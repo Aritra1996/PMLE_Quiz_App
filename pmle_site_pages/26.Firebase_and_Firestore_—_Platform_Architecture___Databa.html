@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Firebase and Firestore — Platform Architecture &amp; Database Guarantees</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --error-container: #fff1f1;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-blue: 3px solid var(--primary);
+      --state-bar-green: 3px solid var(--tertiary);
+      --state-bar-red: 3px solid var(--error);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #7d5d00;
+      --warning-container: #fcf4d6;
+      --focus: var(--primary);
+
+      /* Narrative type scale */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1160px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .headline strong { font-weight: 600; }
+
+    .display-title {
+      font-size: var(--display-size);
+      max-width: 24ch;
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      max-width: 34ch;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .helper {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.5rem);
+      line-height: 1.1;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Carbon structural layers & rules */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .section-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    /* Hero header */
+    .hero {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-lg);
+    }
+
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm) var(--space-lg);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-md);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .tag.neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tag.positive {
+      background: var(--tertiary-container);
+      color: var(--on-surface);
+    }
+    .tag.error {
+      background: var(--error-container);
+      color: var(--error);
+    }
+
+    /* Hero KPI grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+    .kpi-tile.is-focal {
+      border-bottom: var(--indicator);
+    }
+
+    /* Asymmetric two-column layouts */
+    .split-8-4 {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-6-6 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Buttons & controls (Carbon: square corners, min 44px touch target) */
+    button {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      border-radius: 0;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 0;
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn-primary:disabled {
+      background: var(--surface-container-high);
+      color: var(--secondary);
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      background: var(--background);
+      color: var(--primary);
+      border: 0;
+      box-shadow: inset 0 0 0 1px var(--primary);
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-danger {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      background: var(--error);
+      color: var(--on-error);
+      border: 0;
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--on-surface);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xs);
+      background: transparent;
+      border: 0;
+      color: var(--on-surface-variant);
+      font-weight: 400;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Notification / Callout strips */
+    .notice {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--state-bar-blue);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .notice.is-positive { border-left: var(--state-bar-green); }
+    .notice.is-error { border-left: var(--state-bar-red); }
+
+    /* Section 1: Platform Architecture Grid */
+    .platform-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .service-card {
+      min-height: 112px;
+      padding: var(--space-md);
+      background: var(--background);
+      border: 0;
+      text-align: left;
+      display: grid;
+      gap: var(--space-xs);
+      align-content: space-between;
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  opacity var(--dur-short) var(--ease-out);
+    }
+    .service-card:hover {
+      background: var(--surface-container);
+    }
+    .service-card.is-selected {
+      background: var(--primary-container);
+      box-shadow: inset 0 -2px 0 0 var(--primary);
+    }
+    .service-card.is-dimmed {
+      opacity: 0.42;
+    }
+    .service-card-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--on-surface);
+    }
+    .service-card-cat {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .service-card.is-selected .service-card-cat {
+      color: var(--on-primary-container);
+    }
+
+    /* Client SDK bridge banner */
+    .sdk-bridge {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      margin-bottom: var(--space-sm);
+    }
+
+    /* Section 2: Hierarchical Data Explorer */
+    .tree-list {
+      display: grid;
+      gap: 2px;
+    }
+    .tree-node {
+      min-height: 44px;
+      width: 100%;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 0;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .tree-node.indent-1 { padding-left: var(--space-lg); }
+    .tree-node.indent-2 { padding-left: var(--space-xl); }
+    .tree-node.indent-3 { padding-left: calc(var(--space-xl) + var(--space-md)); }
+    .tree-node:hover { background: var(--surface-container-high); }
+    .tree-node.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-left: var(--indicator);
+    }
+
+    .code-panel {
+      background: var(--background);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      border-left: var(--indicator);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Form inputs (Carbon) */
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .carbon-input, .carbon-select {
+      height: 44px;
+      padding: 0 var(--space-md);
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+      width: 100%;
+    }
+    .carbon-select {
+      padding-right: var(--space-xl);
+    }
+    .carbon-input:focus-visible, .carbon-select:focus-visible {
+      border-bottom-color: var(--primary);
+    }
+
+    /* Section 3: Real-Time Sync Devices + Serverless Scaling Chart */
+    .device-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .device-card {
+      background: var(--background);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+      border-top: var(--indicator);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .device-card.is-offline {
+      border-top-color: var(--error);
+      background: var(--error-container);
+    }
+    .device-card.is-flashing {
+      background: var(--primary-container);
+    }
+    .device-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .sync-log {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      display: grid;
+      gap: var(--space-xs);
+      max-height: 110px;
+      overflow-y: auto;
+    }
+    .sync-log-entry {
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      border-left: 2px solid var(--primary);
+    }
+
+    .chart-wrap {
+      background: var(--background);
+      padding: var(--space-md);
+      min-height: 280px;
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+    }
+
+    /* Slider */
+    .slider-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Section 4: ACID Stepper + Multi-Region Schematic */
+    .step-list {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .step-item {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-sm);
+      align-items: center;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border-left: 3px solid var(--outline-variant);
+    }
+    .step-item.is-done { border-left-color: var(--tertiary); }
+    .step-item.is-failed { border-left-color: var(--error); background: var(--error-container); }
+    .step-item.is-rolledback { border-left-color: var(--warning); background: var(--warning-container); }
+
+    .region-svg-wrap {
+      min-height: 240px;
+      background: var(--background);
+      padding: var(--space-md);
+    }
+
+    /* Section 5: Exam Check */
+    .quiz-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .quiz-opt {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 0;
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      color: var(--on-surface);
+    }
+    .quiz-opt:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .quiz-opt.is-correct {
+      background: var(--tertiary-container);
+      box-shadow: inset 3px 0 0 0 var(--tertiary);
+    }
+    .quiz-opt.is-wrong {
+      background: var(--error-container);
+      box-shadow: inset 3px 0 0 0 var(--error);
+    }
+
+    /* Tables */
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .carbon-table th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+    }
+    .carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-top: var(--rule);
+      vertical-align: top;
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Container queries for modular panels */
+    .panel-container { container-type: inline-size; }
+    @container (max-width: 560px) {
+      .platform-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .device-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* Mobile page-level breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .kpi-grid,
+      .split-8-4,
+      .split-5-7,
+      .split-6-6,
+      .platform-grid,
+      .device-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .slider-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- OPENING HOOK & HEADER -->
+    <header class="hero">
+      <div class="hero-meta-row">
+        <span class="label">Module 26 &middot; Exam Context &middot; 02:01:02–02:03:17</span>
+        <span class="tag">Firebase Platform</span>
+        <span class="tag neutral">Firestore NoSQL</span>
+      </div>
+
+      <h1 class="headline display-title">
+        Firebase runs the <strong>entire app platform</strong>; Firestore is its <strong>primary database</strong>
+      </h1>
+
+      <p class="prose">
+        Because Firebase and Firestore frequently appear together in architecture and certification exam questions, separating their scopes prevents a common mistake. Firebase is the comprehensive app development platform covering authentication, messaging, analytics, crash reporting, A/B testing, and databases. Firestore sits inside Firebase as its fully managed, serverless, real-time NoSQL database.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi-tile">
+          <span class="label">Firebase Platform Scope</span>
+          <p class="key-value">6 Services</p>
+          <p class="helper">Backend services, SDKs, and optimization tools across mobile and web</p>
+        </div>
+        <div class="kpi-tile is-focal">
+          <span class="label">Primary Database Service</span>
+          <p class="key-value">Firestore</p>
+          <p class="helper">Flexible NoSQL storage and querying for hierarchical data</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Firestore Guarantees</span>
+          <p class="key-value">4 Pillars</p>
+          <p class="helper">Serverless scaling, real-time sync, ACID compliance, multi-region</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: FIREBASE PLATFORM ARCHITECTURE -->
+    <section class="section-block reveal" aria-labelledby="sec1-heading">
+      <div class="section-head">
+        <span class="label">01 &middot; The Platform Context</span>
+        <h2 id="sec1-heading" class="headline section-title">
+          Firebase unifies <strong>six backend and optimization services</strong> across mobile and web
+        </h2>
+        <p class="prose">
+          Rather than stitching separate vendors for sign-in, telemetry, notifications, and storage, Firebase bundles backend services, SDKs, and management tools into one workflow for building, deploying, and managing apps. Filter by lifecycle stage or select any service tile below to inspect its role.
+        </p>
+      </div>
+
+      <div class="tab-bar" role="tablist" aria-label="Filter Firebase services by lifecycle role">
+        <button class="tab-btn is-active" id="filter-all" role="tab" aria-selected="true" onclick="filterPlatformServices('all')">All Services (6)</button>
+        <button class="tab-btn" id="filter-backend" role="tab" aria-selected="false" onclick="filterPlatformServices('backend')">Build &amp; Backend (3)</button>
+        <button class="tab-btn" id="filter-optimize" role="tab" aria-selected="false" onclick="filterPlatformServices('optimize')">Insights &amp; Optimization (3)</button>
+      </div>
+
+      <div class="split-8-4">
+        <div class="layer panel-container">
+          <div class="sdk-bridge">
+            <span class="label">Client SDKs &middot; Mobile (iOS / Android) &amp; Web Browsers</span>
+            <span class="tag neutral" id="active-filter-badge">Showing: All 6</span>
+          </div>
+
+          <div class="platform-grid" id="platform-grid">
+            <button class="service-card" data-cat="backend" id="svc-auth" onclick="selectService('auth')">
+              <span class="service-card-cat">Build &amp; Backend</span>
+              <span class="service-card-name">Authentication</span>
+              <span class="helper">Manages user sign-in and identity</span>
+            </button>
+
+            <button class="service-card is-selected" data-cat="backend" id="svc-firestore" onclick="selectService('firestore')">
+              <span class="service-card-cat">Primary Database</span>
+              <span class="service-card-name">Firestore</span>
+              <span class="helper">Hierarchical NoSQL database service</span>
+            </button>
+
+            <button class="service-card" data-cat="backend" id="svc-messaging" onclick="selectService('messaging')">
+              <span class="service-card-cat">Build &amp; Backend</span>
+              <span class="service-card-name">User Messaging</span>
+              <span class="helper">Delivers messages to app users</span>
+            </button>
+
+            <button class="service-card" data-cat="optimize" id="svc-analytics" onclick="selectService('analytics')">
+              <span class="service-card-cat">Insights</span>
+              <span class="service-card-name">Analytics</span>
+              <span class="helper">Insights into user behavior</span>
+            </button>
+
+            <button class="service-card" data-cat="optimize" id="svc-crash" onclick="selectService('crash')">
+              <span class="service-card-cat">Reliability</span>
+              <span class="service-card-name">Crash Reporting</span>
+              <span class="helper">Resolve stability issues quickly</span>
+            </button>
+
+            <button class="service-card" data-cat="optimize" id="svc-ab" onclick="selectService('ab')">
+              <span class="service-card-cat">Optimization</span>
+              <span class="service-card-name">A/B Testing</span>
+              <span class="helper">Experiment with features and designs</span>
+            </button>
+          </div>
+        </div>
+
+        <aside class="layer" aria-live="polite">
+          <div style="display: grid; gap: var(--space-md);">
+            <span class="label" id="svc-detail-cat">Primary Database</span>
+            <h3 class="subhead" id="svc-detail-title">Firestore (Database Service)</h3>
+            <p class="helper" id="svc-detail-desc">
+              Firestore is the primary database service within Firebase. While Firebase provides the broader platform of SDKs, auth, messaging, analytics, crash reporting, and A/B testing, Firestore is specifically responsible for storing and querying application data.
+            </p>
+            <div class="layer">
+              <span class="label">Exam Distinction</span>
+              <p class="helper" id="svc-detail-exam" style="margin-top: var(--space-xs); color: var(--on-surface);">
+                If a question asks for a comprehensive mobile/web app platform with A/B testing or crash reporting, the answer is Firebase. If it asks specifically for the serverless hierarchical NoSQL database inside it, the answer is Firestore.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECTION 2: HIERARCHICAL NOSQL DATA MODEL -->
+    <section class="section-block reveal" aria-labelledby="sec2-heading">
+      <div class="section-head">
+        <span class="label">02 &middot; Data Structure</span>
+        <h2 id="sec2-heading" class="headline section-title">
+          Firestore stores <strong>hierarchical NoSQL data</strong> without rigid table schemas
+        </h2>
+        <p class="prose">
+          Unlike relational databases that flatten records into fixed rows and columns, Firestore organizes data in a hierarchy of collections and documents that can nest subcollections beneath them. Select any node in the tree below or test schema flexibility by appending a new field directly to a single document.
+        </p>
+      </div>
+
+      <div class="split-5-7">
+        <div class="layer" style="display: grid; gap: var(--space-md);">
+          <span class="label">Hierarchy Explorer (Click a Node)</span>
+          <div class="tree-list" id="hierarchy-tree">
+            <button class="tree-node is-active" id="node-users" onclick="selectTreeNode('users')">
+              <span>/users</span>
+              <span class="tag neutral">Collection</span>
+            </button>
+            <button class="tree-node indent-1" id="node-user104" onclick="selectTreeNode('user104')">
+              <span>user_104</span>
+              <span class="tag">Document</span>
+            </button>
+            <button class="tree-node indent-2" id="node-orders" onclick="selectTreeNode('orders')">
+              <span>/orders</span>
+              <span class="tag neutral">Subcollection</span>
+            </button>
+            <button class="tree-node indent-3" id="node-order882" onclick="selectTreeNode('order882')">
+              <span>order_882</span>
+              <span class="tag">Document</span>
+            </button>
+            <button class="tree-node indent-1" id="node-user105" onclick="selectTreeNode('user105')">
+              <span>user_105</span>
+              <span class="tag">Document</span>
+            </button>
+          </div>
+
+          <div class="notice">
+            <span class="label">Query Flexibility</span>
+            <p class="helper" style="color: var(--on-surface);">
+              Documents inside the same collection do not need identical fields, and subcollections keep related child records scoped cleanly under their parent path.
+            </p>
+          </div>
+        </div>
+
+        <div class="layer" style="display: grid; gap: var(--space-md);">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+            <div>
+              <span class="label">Selected Path</span>
+              <h3 class="subhead" id="tree-path-title" style="font-family: var(--font-label); margin-top: var(--space-xs);">/users</h3>
+            </div>
+            <span class="tag" id="tree-node-type">Collection</span>
+          </div>
+
+          <pre class="code-panel" id="tree-json-view"></pre>
+
+          <div class="layer" style="display: grid; gap: var(--space-sm);">
+            <span class="label">Test NoSQL Flexibility on user_104</span>
+            <div class="btn-row">
+              <div class="field-group" style="flex: 1 1 140px;">
+                <label class="field-label" for="custom-field-key">Field Name</label>
+                <input class="carbon-input" id="custom-field-key" type="text" value="preferredTheme">
+              </div>
+              <div class="field-group" style="flex: 1 1 140px;">
+                <label class="field-label" for="custom-field-val">Field Value</label>
+                <input class="carbon-input" id="custom-field-val" type="text" value="high-contrast">
+              </div>
+              <button class="btn-primary" onclick="addFlexibleField()">Add to user_104</button>
+            </div>
+            <p class="helper" id="flex-feedback">
+              Notice that adding a field to user_104 leaves user_105 untouched—no table migration required.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: REAL-TIME SYNC & SERVERLESS SCALING -->
+    <section class="section-block reveal" aria-labelledby="sec3-heading">
+      <div class="section-head">
+        <span class="label">03 &middot; Real-Time &amp; Serverless Operations</span>
+        <h2 id="sec3-heading" class="headline section-title">
+          Updates sync <strong>instantly across devices</strong> while capacity <strong>scales serverlessly</strong>
+        </h2>
+        <p class="prose">
+          Two operational traits make Firestore practical for multi-device apps: real-time synchronization pushes changes immediately to every connected client, and a fully managed serverless architecture handles growth automatically without manual server provisioning.
+        </p>
+      </div>
+
+      <!-- 3A: Real-Time Sync Sandbox -->
+      <div class="layer panel-container" style="display: grid; gap: var(--space-md);">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+          <div>
+            <span class="label">Interactive Sync Lab &middot; Shared Document: /sessions/live_board</span>
+            <h3 class="subhead" style="margin-top: var(--space-xs);">Push an update from any client to observe real-time propagation</h3>
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="updateSharedDoc('mobile', 'status', 'Ready for pickup')">Mobile: Set "Ready"</button>
+            <button class="btn-secondary" onclick="updateSharedDoc('web', 'increment', 1)">Web: Increment Items (+1)</button>
+            <button class="btn-secondary" id="toggle-tablet-btn" onclick="toggleTabletOffline()">Disconnect Tablet</button>
+          </div>
+        </div>
+
+        <div class="device-grid">
+          <div class="device-card" id="dev-mobile">
+            <div class="device-header">
+              <span class="subhead" style="font-size: 1rem;">Mobile App</span>
+              <span class="tag positive" id="badge-mobile">Connected</span>
+            </div>
+            <div style="display: grid; gap: var(--space-xs);">
+              <span class="label">Status</span>
+              <p class="helper" id="val-mobile-status" style="color: var(--on-surface); font-family: var(--font-label);">In Progress</p>
+              <span class="label" style="margin-top: var(--space-xs);">Synced Item Count</span>
+              <p class="key-value" id="val-mobile-count">3</p>
+            </div>
+          </div>
+
+          <div class="device-card" id="dev-web">
+            <div class="device-header">
+              <span class="subhead" style="font-size: 1rem;">Web Browser</span>
+              <span class="tag positive" id="badge-web">Connected</span>
+            </div>
+            <div style="display: grid; gap: var(--space-xs);">
+              <span class="label">Status</span>
+              <p class="helper" id="val-web-status" style="color: var(--on-surface); font-family: var(--font-label);">In Progress</p>
+              <span class="label" style="margin-top: var(--space-xs);">Synced Item Count</span>
+              <p class="key-value" id="val-web-count">3</p>
+            </div>
+          </div>
+
+          <div class="device-card" id="dev-tablet">
+            <div class="device-header">
+              <span class="subhead" style="font-size: 1rem;">Tablet Client</span>
+              <span class="tag positive" id="badge-tablet">Connected</span>
+            </div>
+            <div style="display: grid; gap: var(--space-xs);">
+              <span class="label">Status</span>
+              <p class="helper" id="val-tablet-status" style="color: var(--on-surface); font-family: var(--font-label);">In Progress</p>
+              <span class="label" style="margin-top: var(--space-xs);">Synced Item Count</span>
+              <p class="key-value" id="val-tablet-count">3</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="sync-log" id="sync-log" aria-live="polite">
+          <div class="sync-log-entry">Initial listener attached across 3 connected clients (Status: In Progress, Items: 3).</div>
+        </div>
+      </div>
+
+      <!-- 3B: Serverless Scaling Simulator -->
+      <div class="split-5-7">
+        <div class="layer" style="display: grid; gap: var(--space-md);">
+          <span class="label">Serverless Scaling Model</span>
+          <h3 class="subhead">Automatic capacity without infrastructure management</h3>
+          <p class="helper">
+            Drag the traffic load slider to compare how a fixed self-managed cluster behaves during spikes versus Firestore's fully managed serverless scaling.
+          </p>
+
+          <div class="slider-row">
+            <div class="field-group">
+              <label class="field-label" for="traffic-slider">Simulated App Traffic (Requests / Sec)</label>
+              <input type="range" id="traffic-slider" min="100" max="5000" step="100" value="1800" oninput="syncTrafficFromSlider(this.value)">
+            </div>
+            <div class="field-group" style="width: 120px;">
+              <label class="field-label" for="traffic-number">Req / Sec</label>
+              <input class="carbon-input" type="number" id="traffic-number" min="100" max="5000" step="100" value="1800" oninput="syncTrafficFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div class="notice" id="scaling-status-box">
+            <span class="label" id="scaling-status-label">Serverless Status</span>
+            <p class="helper" id="scaling-status-text" style="color: var(--on-surface);">
+              At 1,800 req/s, Firestore scales automatically to match demand with zero server configuration.
+            </p>
+          </div>
+        </div>
+
+        <div class="chart-wrap layer">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm);">
+            <div>
+              <h3 class="subhead">Traffic Demand vs. Provisioned Capacity</h3>
+              <span class="label">Units: Requests / Second (Conceptual Model)</span>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--data-1);"></span>Traffic &amp; Serverless Firestore</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--data-context);"></span>Fixed Self-Managed Limit (2,500)</span>
+            </div>
+          </div>
+
+          <svg id="scaling-svg" viewBox="0 0 600 220" width="100%" height="220" role="img" aria-label="Chart comparing Firestore automatic serverless scaling against a fixed server capacity line">
+            <!-- Horizontal gridlines -->
+            <line x1="56" y1="30" x2="580" y2="30" stroke="var(--outline-variant)" stroke-width="1" />
+            <line x1="56" y1="70" x2="580" y2="70" stroke="var(--outline-variant)" stroke-width="1" />
+            <line x1="56" y1="110" x2="580" y2="110" stroke="var(--outline-variant)" stroke-width="1" />
+            <line x1="56" y1="150" x2="580" y2="150" stroke="var(--outline-variant)" stroke-width="1" />
+            <line x1="56" y1="190" x2="580" y2="190" stroke="var(--outline)" stroke-width="1" />
+
+            <!-- Y-axis mono ticks -->
+            <text x="48" y="34" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">5k</text>
+            <text x="48" y="74" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">3.7k</text>
+            <text x="48" y="114" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">2.5k</text>
+            <text x="48" y="154" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">1.2k</text>
+            <text x="48" y="194" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">0</text>
+
+            <!-- Fixed capacity reference line (2500 = y 110) -->
+            <line x1="56" y1="110" x2="580" y2="110" stroke="var(--data-context)" stroke-width="2" stroke-dasharray="6 4" />
+            <text x="576" y="102" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">Manual Server Cap (2,500)</text>
+
+            <!-- Dynamic traffic curve + serverless match -->
+            <polyline id="traffic-line" fill="none" stroke="var(--data-1)" stroke-width="2.5" points="56,165 160,152 260,140 360,132 460,132 580,132" />
+            <circle id="traffic-dot" cx="580" cy="132" r="5" fill="var(--data-1)" />
+            <text id="traffic-callout" x="572" y="122" text-anchor="end" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-1)">1,800 req/s</text>
+
+            <!-- X-axis labels -->
+            <text x="56" y="210" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">T0</text>
+            <text x="318" y="210" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">Traffic Growth</text>
+            <text x="580" y="210" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">Now</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: ACID COMPLIANCE & MULTI-REGION RELIABILITY -->
+    <section class="section-block reveal" aria-labelledby="sec4-heading">
+      <div class="section-head">
+        <span class="label">04 &middot; Consistency &amp; Availability</span>
+        <h2 id="sec4-heading" class="headline section-title">
+          Complex transactions stay <strong>ACID-compliant</strong> and survive <strong>regional outages</strong>
+        </h2>
+        <p class="prose">
+          Even though Firestore is a NoSQL database, it enforces ACID compliance so multi-step transactions never leave half-finished state behind. Meanwhile, multi-region access automatically replicates data across geographic regions to protect reliability and availability.
+        </p>
+      </div>
+
+      <div class="split-6-6">
+        <!-- 4A: ACID Transaction Stepper -->
+        <div class="layer" style="display: grid; gap: var(--space-md);">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+            <div>
+              <span class="label">ACID Compliance Simulator</span>
+              <h3 class="subhead" style="margin-top: var(--space-xs);">Atomic Credit Transfer ($50)</h3>
+            </div>
+            <span class="tag neutral" id="acid-badge">Ready</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm);">
+            <div class="layer">
+              <span class="label">Account A Balance</span>
+              <p class="key-value" id="bal-a">$200</p>
+            </div>
+            <div class="layer">
+              <span class="label">Account B Balance</span>
+              <p class="key-value" id="bal-b">$100</p>
+            </div>
+          </div>
+
+          <div class="step-list" id="acid-steps">
+            <div class="step-item" id="acid-step-1">
+              <span class="label">01</span>
+              <span class="helper" style="color: var(--on-surface);">Read Account A ($200) and Account B ($100)</span>
+              <span class="label" id="acid-s1-state">Pending</span>
+            </div>
+            <div class="step-item" id="acid-step-2">
+              <span class="label">02</span>
+              <span class="helper" style="color: var(--on-surface);">Deduct $50 from Account A</span>
+              <span class="label" id="acid-s2-state">Pending</span>
+            </div>
+            <div class="step-item" id="acid-step-3">
+              <span class="label">03</span>
+              <span class="helper" style="color: var(--on-surface);">Add $50 to Account B &amp; Commit</span>
+              <span class="label" id="acid-s3-state">Pending</span>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn-primary" onclick="runAcidTx(false)">Run Valid Transaction</button>
+            <button class="btn-danger" onclick="runAcidTx(true)">Inject Failure at Step 3</button>
+            <button class="btn-secondary" onclick="resetAcidTx()">Reset</button>
+          </div>
+
+          <p class="helper" id="acid-explain">
+            Choose a scenario above. ACID guarantees ensure either all steps commit together or the entire transaction rolls back cleanly.
+          </p>
+        </div>
+
+        <!-- 4B: Multi-Region Replication Schematic -->
+        <div class="layer" style="display: grid; gap: var(--space-md);">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+            <div>
+              <span class="label">Multi-Region Access</span>
+              <h3 class="subhead" style="margin-top: var(--space-xs);">Automatic Cross-Region Replication</h3>
+            </div>
+            <span class="tag positive" id="region-avail-badge">100% Available</span>
+          </div>
+
+          <div class="region-svg-wrap">
+            <svg viewBox="0 0 460 210" width="100%" height="210" role="img" aria-label="Multi-region replication schematic showing Region A, Region B, and Region C">
+              <!-- Replication lines -->
+              <line id="link-ab" x1="130" y1="70" x2="330" y2="70" stroke="var(--primary)" stroke-width="2" />
+              <line id="link-ac" x1="110" y1="90" x2="220" y2="150" stroke="var(--primary)" stroke-width="2" />
+              <line id="link-bc" x1="350" y1="90" x2="240" y2="150" stroke="var(--primary)" stroke-width="2" />
+
+              <!-- Region A -->
+              <g id="reg-a-group">
+                <rect id="reg-a-rect" x="20" y="30" width="130" height="64" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="2" />
+                <text x="32" y="54" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">REGION A</text>
+                <text id="reg-a-status" x="32" y="76" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--tertiary)">Healthy Replica</text>
+              </g>
+
+              <!-- Region B -->
+              <g>
+                <rect x="310" y="30" width="130" height="64" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="2" />
+                <text x="322" y="54" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">REGION B</text>
+                <text id="reg-b-status" x="322" y="76" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--tertiary)">Healthy Replica</text>
+              </g>
+
+              <!-- Region C -->
+              <g>
+                <rect x="165" y="132" width="130" height="64" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="2" />
+                <text x="177" y="156" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">REGION C</text>
+                <text id="reg-c-status" x="177" y="178" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--tertiary)">Healthy Replica</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn-danger" id="region-outage-btn" onclick="toggleRegionOutage()">Simulate Region A Outage</button>
+          </div>
+
+          <p class="helper" id="region-explain">
+            All three regions hold synchronized replicas. Clients experience continuous availability even if one region goes offline.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: QUICK COMPARISON & EXAM CHECK -->
+    <section class="section-block reveal" aria-labelledby="sec5-heading">
+      <div class="section-head">
+        <span class="label">05 &middot; Summary &amp; Exam Check</span>
+        <h2 id="sec5-heading" class="headline section-title">
+          Verify the <strong>Firebase vs. Firestore</strong> distinction on four exam scenarios
+        </h2>
+        <p class="prose">
+          Review the side-by-side reference table, then answer the four exam-style checks below to verify you can tell platform capabilities apart from Firestore's database guarantees.
+        </p>
+      </div>
+
+      <table class="carbon-table">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>Firebase (Platform)</th>
+            <th>Firestore (Database Service)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Core Role</strong></td>
+            <td>Comprehensive platform for building, deploying, and managing mobile and web apps</td>
+            <td>Primary NoSQL database service inside Firebase</td>
+          </tr>
+          <tr>
+            <td><strong>Key Capabilities</strong></td>
+            <td>Authentication, databases, user messaging, analytics, crash reporting, A/B testing</td>
+            <td>Hierarchical data storage &amp; querying, serverless scaling, real-time sync, ACID compliance, multi-region replication</td>
+          </tr>
+          <tr>
+            <td><strong>Exam Cue</strong></td>
+            <td>Questions about end-to-end app tools, user insights, or feature experiments</td>
+            <td>Questions about scalable NoSQL storage, multi-device sync, consistency, or regional failover</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="quiz-card">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+          <span class="label" id="quiz-progress">Question 1 of 4</span>
+          <span class="tag" id="quiz-score-badge">Score: 0 / 4</span>
+        </div>
+
+        <h3 class="subhead" id="quiz-question">
+          A mobile team needs crash reporting, user behavior analytics, and A/B testing tools alongside authentication. Which covers all of these?
+        </h3>
+
+        <div class="quiz-options" id="quiz-options"></div>
+
+        <div class="notice" id="quiz-feedback" style="display: none;">
+          <span class="label" id="quiz-feedback-title">Explanation</span>
+          <p class="helper" id="quiz-feedback-body" style="color: var(--on-surface);"></p>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn-primary" id="quiz-next-btn" onclick="nextQuestion()" disabled>Next Question</button>
+          <button class="btn-secondary" onclick="restartQuiz()">Restart Check</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOURCE FOOTER -->
+    <footer style="border-top: var(--rule); padding-top: var(--space-md); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-sm);">
+      <span class="label">Source: Module 26 — Firebase and Firestore (02:01:02–02:03:17)</span>
+      <span class="label">Architecture &amp; Exam Reference</span>
+    </footer>
+  </main>
+
+  <script>
+    /* ============================================================
+       SECTION 1: FIREBASE PLATFORM EXPLORER
+       ============================================================ */
+    const platformServices = {
+      auth: {
+        cat: `Build & Backend`,
+        title: `Authentication`,
+        desc: `Handles user identity and sign-in across mobile and web apps so developers do not have to build custom credential infrastructure from scratch.`,
+        exam: `Authentication is one of Firebase's core backend platform services, working alongside Firestore and messaging.`
+      },
+      firestore: {
+        cat: `Primary Database`,
+        title: `Firestore (Database Service)`,
+        desc: `Firestore is the primary database service within Firebase. While Firebase provides the broader platform of SDKs, auth, messaging, analytics, crash reporting, and A/B testing, Firestore is specifically responsible for storing and querying application data.`,
+        exam: `If a question asks for a comprehensive mobile/web app platform with A/B testing or crash reporting, the answer is Firebase. If it asks specifically for the serverless hierarchical NoSQL database inside it, the answer is Firestore.`
+      },
+      messaging: {
+        cat: `Build & Backend`,
+        title: `User Messaging`,
+        desc: `Enables sending messages to users across mobile and web platforms as part of Firebase's built-in backend toolkit.`,
+        exam: `Messaging is a Firebase platform capability; Firestore handles the underlying database records and real-time data sync.`
+      },
+      analytics: {
+        cat: `Insights`,
+        title: `Analytics`,
+        desc: `Provides insights into user behavior so teams understand how users interact with their deployed mobile and web apps.`,
+        exam: `Analytics belongs to Firebase's optimization and monitoring layer rather than Firestore's database engine.`
+      },
+      crash: {
+        cat: `Reliability`,
+        title: `Crash Reporting`,
+        desc: `Surfaces runtime failures and stability diagnostics so teams can resolve app issues quickly after deployment.`,
+        exam: `Crash reporting is a Firebase platform service—distinct from Firestore's database reliability features like multi-region access.`
+      },
+      ab: {
+        cat: `Optimization`,
+        title: `A/B Testing`,
+        desc: `Lets teams optimize their app by experimenting with different features or designs and measuring the impact.`,
+        exam: `When an exam scenario asks how to experiment with UI designs or feature variants in Firebase, A/B testing is the target tool.`
+      }
+    };
+
+    function selectService(key) {
+      const data = platformServices[key];
+      if (!data) return;
+
+      const cards = document.querySelectorAll(`.service-card`);
+      cards.forEach((card) => card.classList.remove(`is-selected`));
+      const activeCard = document.getElementById(`svc-${key}`);
+      if (activeCard) activeCard.classList.add(`is-selected`);
+
+      const catEl = document.getElementById(`svc-detail-cat`);
+      const titleEl = document.getElementById(`svc-detail-title`);
+      const descEl = document.getElementById(`svc-detail-desc`);
+      const examEl = document.getElementById(`svc-detail-exam`);
+
+      if (catEl) catEl.textContent = data.cat;
+      if (titleEl) titleEl.textContent = data.title;
+      if (descEl) descEl.textContent = data.desc;
+      if (examEl) examEl.textContent = data.exam;
+    }
+
+    function filterPlatformServices(filter) {
+      const tabs = [`all`, `backend`, `optimize`];
+      tabs.forEach((t) => {
+        const btn = document.getElementById(`filter-${t}`);
+        if (btn) {
+          const isActive = t === filter;
+          btn.classList.toggle(`is-active`, isActive);
+          btn.setAttribute(`aria-selected`, isActive ? `true` : `false`);
+        }
+      });
+
+      const badge = document.getElementById(`active-filter-badge`);
+      if (badge) {
+        badge.textContent = filter === `all` ? `Showing: All 6` : (filter === `backend` ? `Showing: Build & Backend (3)` : `Showing: Insights & Optimize (3)`);
+      }
+
+      const cards = document.querySelectorAll(`.service-card`);
+      cards.forEach((card) => {
+        const cat = card.getAttribute(`data-cat`);
+        const match = filter === `all` || cat === filter;
+        card.classList.toggle(`is-dimmed`, !match);
+      });
+    }
+
+    /* ============================================================
+       SECTION 2: HIERARCHICAL NOSQL DATA EXPLORER
+       ============================================================ */
+    let currentTreeNode = `users`;
+    const user104CustomFields = {};
+
+    function getTreeNodePayload(nodeKey) {
+      const baseUser104 = {
+        name: `Maya Lin`,
+        plan: `pro`,
+        platform: `mobile-ios`
+      };
+      const mergedUser104 = Object.assign({}, baseUser104, user104CustomFields);
+
+      const nodes = {
+        users: {
+          path: `/users`,
+          type: `Collection`,
+          body: `{\n  "collection": "users",\n  "documents": ["user_104", "user_105"],\n  "note": "Collections contain documents; each document can have a different shape."\n}`
+        },
+        user104: {
+          path: `/users/user_104`,
+          type: `Document`,
+          body: JSON.stringify(mergedUser104, null, 2) + `\n\n// Subcollections nested under this document:\n// -> /users/user_104/orders`
+        },
+        orders: {
+          path: `/users/user_104/orders`,
+          type: `Subcollection`,
+          body: `{\n  "subcollection": "orders",\n  "parent": "/users/user_104",\n  "documents": ["order_882"],\n  "note": "Hierarchical nesting scopes orders directly beneath the user."\n}`
+        },
+        order882: {
+          path: `/users/user_104/orders/order_882`,
+          type: `Document`,
+          body: JSON.stringify({
+            status: `shipped`,
+            totalUSD: 64.50,
+            items: [`cloud-workbook`, `stylus-tip`]
+          }, null, 2)
+        },
+        user105: {
+          path: `/users/user_105`,
+          type: `Document`,
+          body: JSON.stringify({
+            name: `Devon Patel`,
+            plan: `starter`,
+            region: `us-central`
+          }, null, 2) + `\n\n// Notice: user_105 has "region" while user_104 has "platform".`
+        }
+      };
+      return nodes[nodeKey] || nodes.users;
+    }
+
+    function selectTreeNode(nodeKey) {
+      currentTreeNode = nodeKey;
+      const allNodes = document.querySelectorAll(`.tree-node`);
+      allNodes.forEach((n) => n.classList.remove(`is-active`));
+      const target = document.getElementById(`node-${nodeKey}`);
+      if (target) target.classList.add(`is-active`);
+
+      const payload = getTreeNodePayload(nodeKey);
+      const pathEl = document.getElementById(`tree-path-title`);
+      const typeEl = document.getElementById(`tree-node-type`);
+      const jsonEl = document.getElementById(`tree-json-view`);
+
+      if (pathEl) pathEl.textContent = payload.path;
+      if (typeEl) typeEl.textContent = payload.type;
+      if (jsonEl) jsonEl.textContent = payload.body;
+    }
+
+    function addFlexibleField() {
+      const keyInput = document.getElementById(`custom-field-key`);
+      const valInput = document.getElementById(`custom-field-val`);
+      const feedback = document.getElementById(`flex-feedback`);
+      if (!keyInput || !valInput) return;
+
+      const k = keyInput.value.trim();
+      const v = valInput.value.trim();
+      if (!k || !v) {
+        if (feedback) feedback.textContent = `Enter both a field name and a value to update user_104.`;
+        return;
+      }
+      user104CustomFields[k] = v;
+      selectTreeNode(`user104`);
+      if (feedback) {
+        feedback.textContent = `Added "${k}": "${v}" to /users/user_104 immediately—/users/user_105 remains unchanged.`;
+      }
+    }
+
+    /* ============================================================
+       SECTION 3A: REAL-TIME MULTI-DEVICE SYNC SANDBOX
+       ============================================================ */
+    let sharedState = {
+      status: `In Progress`,
+      count: 3,
+      tabletOnline: true
+    };
+
+    function appendSyncLog(msg) {
+      const log = document.getElementById(`sync-log`);
+      if (!log) return;
+      const entry = document.createElement(`div`);
+      entry.className = `sync-log-entry`;
+      const now = new Date();
+      const ts = now.toTimeString().slice(0, 8);
+      entry.textContent = `[${ts}] ${msg}`;
+      log.prepend(entry);
+    }
+
+    function flashDevices(includeTablet) {
+      const ids = includeTablet ? [`dev-mobile`, `dev-web`, `dev-tablet`] : [`dev-mobile`, `dev-web`];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add(`is-flashing`);
+        setTimeout(() => {
+          el.classList.remove(`is-flashing`);
+        }, 350);
+      });
+    }
+
+    function renderDevices(syncAll) {
+      const targets = [`mobile`, `web`];
+      if (syncAll) targets.push(`tablet`);
+
+      targets.forEach((dev) => {
+        const st = document.getElementById(`val-${dev}-status`);
+        const ct = document.getElementById(`val-${dev}-count`);
+        if (st) st.textContent = sharedState.status;
+        if (ct) ct.textContent = String(sharedState.count);
+      });
+    }
+
+    function updateSharedDoc(source, action, val) {
+      if (action === `status`) {
+        sharedState.status = sharedState.status === `Ready for pickup` ? `In Progress` : val;
+      } else if (action === `increment`) {
+        sharedState.count += val;
+      }
+
+      renderDevices(sharedState.tabletOnline);
+      flashDevices(sharedState.tabletOnline);
+
+      if (sharedState.tabletOnline) {
+        appendSyncLog(`${source.toUpperCase()} write -> Instant sync across all 3 clients (Status: ${sharedState.status}, Items: ${sharedState.count}).`);
+      } else {
+        appendSyncLog(`${source.toUpperCase()} write -> Synced to Mobile & Web; Tablet is offline and queued for catch-up.`);
+      }
+    }
+
+    function toggleTabletOffline() {
+      sharedState.tabletOnline = !sharedState.tabletOnline;
+      const card = document.getElementById(`dev-tablet`);
+      const badge = document.getElementById(`badge-tablet`);
+      const btn = document.getElementById(`toggle-tablet-btn`);
+
+      if (sharedState.tabletOnline) {
+        if (card) card.classList.remove(`is-offline`);
+        if (badge) {
+          badge.textContent = `Connected`;
+          badge.className = `tag positive`;
+        }
+        if (btn) btn.textContent = `Disconnect Tablet`;
+        renderDevices(true);
+        flashDevices(true);
+        appendSyncLog(`Tablet reconnected -> Immediately synchronized to latest state (Status: ${sharedState.status}, Items: ${sharedState.count}).`);
+      } else {
+        if (card) card.classList.add(`is-offline`);
+        if (badge) {
+          badge.textContent = `Offline`;
+          badge.className = `tag error`;
+        }
+        if (btn) btn.textContent = `Reconnect Tablet`;
+        appendSyncLog(`Tablet disconnected. Mobile and Web remain synchronized.`);
+      }
+    }
+
+    /* ============================================================
+       SECTION 3B: SERVERLESS SCALING SLIDER + CHART
+       ============================================================ */
+    function updateScalingChart(rawVal) {
+      let val = Number(rawVal);
+      if (Number.isNaN(val)) val = 1800;
+      val = Math.max(100, Math.min(5000, val));
+
+      // Map 0..5000 -> y 190..30
+      const yNow = 190 - (val / 5000) * 160;
+      const line = document.getElementById(`traffic-line`);
+      const dot = document.getElementById(`traffic-dot`);
+      const callout = document.getElementById(`traffic-callout`);
+      const box = document.getElementById(`scaling-status-box`);
+      const label = document.getElementById(`scaling-status-label`);
+      const text = document.getElementById(`scaling-status-text`);
+
+      if (line) {
+        const yMid1 = 165 - (165 - yNow) * 0.25;
+        const yMid2 = 165 - (165 - yNow) * 0.55;
+        const yMid3 = 165 - (165 - yNow) * 0.85;
+        line.setAttribute(`points`, `56,165 160,${yMid1.toFixed(1)} 260,${yMid2.toFixed(1)} 360,${yMid3.toFixed(1)} 460,${yNow.toFixed(1)} 580,${yNow.toFixed(1)}`);
+      }
+      if (dot) {
+        dot.setAttribute(`cy`, yNow.toFixed(1));
+      }
+      if (callout) {
+        callout.setAttribute(`y`, (yNow - 10).toFixed(1));
+        callout.textContent = `${val.toLocaleString()} req/s`;
+      }
+
+      if (box && label && text) {
+        if (val > 2500) {
+          box.className = `notice is-positive`;
+          label.textContent = `Traffic Spike Handled Automatically`;
+          text.textContent = `At ${val.toLocaleString()} req/s, a fixed 2,500 req/s server would saturate—Firestore scales serverlessly with zero manual intervention.`;
+        } else {
+          box.className = `notice`;
+          label.textContent = `Serverless Status`;
+          text.textContent = `At ${val.toLocaleString()} req/s, Firestore provisions exact capacity automatically without idle server overhead.`;
+        }
+      }
+    }
+
+    function syncTrafficFromSlider(val) {
+      const numEl = document.getElementById(`traffic-number`);
+      if (numEl) numEl.value = val;
+      updateScalingChart(val);
+    }
+
+    function syncTrafficFromNumber(val) {
+      const sliderEl = document.getElementById(`traffic-slider`);
+      if (sliderEl) sliderEl.value = val;
+      updateScalingChart(val);
+    }
+
+    /* ============================================================
+       SECTION 4A: ACID COMPLIANCE STEPPER
+       ============================================================ */
+    let balA = 200;
+    let balB = 100;
+
+    function setAcidStepState(stepNum, cls, labelText) {
+      const stepEl = document.getElementById(`acid-step-${stepNum}`);
+      const stateEl = document.getElementById(`acid-s${stepNum}-state`);
+      if (stepEl) {
+        stepEl.className = `step-item ${cls}`.trim();
+      }
+      if (stateEl) {
+        stateEl.textContent = labelText;
+      }
+    }
+
+    function resetAcidTx() {
+      balA = 200;
+      balB = 100;
+      const aEl = document.getElementById(`bal-a`);
+      const bEl = document.getElementById(`bal-b`);
+      const badge = document.getElementById(`acid-badge`);
+      const explain = document.getElementById(`acid-explain`);
+      if (aEl) aEl.textContent = `$${balA}`;
+      if (bEl) bEl.textContent = `$${balB}`;
+      if (badge) {
+        badge.textContent = `Ready`;
+        badge.className = `tag neutral`;
+      }
+      if (explain) {
+        explain.textContent = `Choose a scenario above. ACID guarantees ensure either all steps commit together or the entire transaction rolls back cleanly.`;
+      }
+      setAcidStepState(1, ``, `Pending`);
+      setAcidStepState(2, ``, `Pending`);
+      setAcidStepState(3, ``, `Pending`);
+    }
+
+    function runAcidTx(injectFailure) {
+      const aEl = document.getElementById(`bal-a`);
+      const bEl = document.getElementById(`bal-b`);
+      const badge = document.getElementById(`acid-badge`);
+      const explain = document.getElementById(`acid-explain`);
+
+      if (injectFailure) {
+        setAcidStepState(1, `is-done`, `Read OK`);
+        setAcidStepState(2, `is-rolledback`, `Rolled Back`);
+        setAcidStepState(3, `is-failed`, `Failed`);
+        if (aEl) aEl.textContent = `$${balA}`;
+        if (bEl) bEl.textContent = `$${balB}`;
+        if (badge) {
+          badge.textContent = `Rolled Back`;
+          badge.className = `tag error`;
+        }
+        if (explain) {
+          explain.textContent = `Step 3 failed mid-transaction. Because Firestore is ACID-compliant, Step 2's deduction was rolled back so Account A and Account B remain consistent ($${balA} / $${balB}).`;
+        }
+      } else {
+        if (balA < 50) {
+          if (explain) explain.textContent = `Account A has insufficient funds for another $50 transfer. Click Reset to restore $200 / $100.`;
+          return;
+        }
+        balA -= 50;
+        balB += 50;
+        setAcidStepState(1, `is-done`, `Read OK`);
+        setAcidStepState(2, `is-done`, `Deducted`);
+        setAcidStepState(3, `is-done`, `Committed`);
+        if (aEl) aEl.textContent = `$${balA}`;
+        if (bEl) bEl.textContent = `$${balB}`;
+        if (badge) {
+          badge.textContent = `Committed`;
+          badge.className = `tag positive`;
+        }
+        if (explain) {
+          explain.textContent = `All three steps succeeded atomically. Account balances updated consistently to $${balA} and $${balB}.`;
+        }
+      }
+    }
+
+    /* ============================================================
+       SECTION 4B: MULTI-REGION REPLICATION SCHEMATIC
+       ============================================================ */
+    let regionAOffline = false;
+
+    function toggleRegionOutage() {
+      regionAOffline = !regionAOffline;
+      const rect = document.getElementById(`reg-a-rect`);
+      const statusA = document.getElementById(`reg-a-status`);
+      const linkAB = document.getElementById(`link-ab`);
+      const linkAC = document.getElementById(`link-ac`);
+      const badge = document.getElementById(`region-avail-badge`);
+      const btn = document.getElementById(`region-outage-btn`);
+      const explain = document.getElementById(`region-explain`);
+
+      if (regionAOffline) {
+        if (rect) rect.setAttribute(`stroke`, `var(--error)`);
+        if (statusA) {
+          statusA.textContent = `Outage Simulated`;
+          statusA.setAttribute(`fill`, `var(--error)`);
+        }
+        if (linkAB) {
+          linkAB.setAttribute(`stroke`, `var(--outline-variant)`);
+          linkAB.setAttribute(`stroke-dasharray`, `4 4`);
+        }
+        if (linkAC) {
+          linkAC.setAttribute(`stroke`, `var(--outline-variant)`);
+          linkAC.setAttribute(`stroke-dasharray`, `4 4`);
+        }
+        if (badge) {
+          badge.textContent = `Failover Active (100% Up)`;
+          badge.className = `tag positive`;
+        }
+        if (btn) {
+          btn.textContent = `Restore Region A`;
+          btn.className = `btn-primary`;
+        }
+        if (explain) {
+          explain.textContent = `Region A is down, but Regions B and C already hold automatic replicas—requests fail over seamlessly without data loss.`;
+        }
+      } else {
+        if (rect) rect.setAttribute(`stroke`, `var(--primary)`);
+        if (statusA) {
+          statusA.textContent = `Healthy Replica`;
+          statusA.setAttribute(`fill`, `var(--tertiary)`);
+        }
+        if (linkAB) {
+          linkAB.setAttribute(`stroke`, `var(--primary)`);
+          linkAB.removeAttribute(`stroke-dasharray`);
+        }
+        if (linkAC) {
+          linkAC.setAttribute(`stroke`, `var(--primary)`);
+          linkAC.removeAttribute(`stroke-dasharray`);
+        }
+        if (badge) {
+          badge.textContent = `100% Available`;
+          badge.className = `tag positive`;
+        }
+        if (btn) {
+          btn.textContent = `Simulate Region A Outage`;
+          btn.className = `btn-danger`;
+        }
+        if (explain) {
+          explain.textContent = `All three regions hold synchronized replicas. Clients experience continuous availability even if one region goes offline.`;
+        }
+      }
+    }
+
+    /* ============================================================
+       SECTION 5: EXAM READINESS CHECK
+       ============================================================ */
+    const quizData = [
+      {
+        q: `A mobile team needs crash reporting, user behavior analytics, and A/B testing tools alongside authentication. Which covers all of these?`,
+        opts: [
+          `Firebase (the comprehensive app development platform)`,
+          `Firestore alone (the NoSQL database service)`,
+          `Multi-region replication`,
+          `ACID transaction compliance`
+        ],
+        correct: 0,
+        why: `Firebase is the full app development platform providing backend services, authentication, messaging, analytics, crash reporting, and A/B testing across mobile and web.`
+      },
+      {
+        q: `How does Firestore store and organize application data?`,
+        opts: [
+          `Fixed SQL tables requiring strict schema migrations`,
+          `A NoSQL database storing and querying hierarchical data`,
+          `Local-only files cached exclusively on one device`,
+          `An A/B testing telemetry log`
+        ],
+        correct: 1,
+        why: `Firestore is a NoSQL database that gives developers flexibility to store and query hierarchical data (collections, documents, and subcollections).`
+      },
+      {
+        q: `An app requires instant updates across mobile phones, tablets, and web browsers without manual server scaling. Which two Firestore features solve this?`,
+        opts: [
+          `Crash reporting and A/B testing`,
+          `Real-time synchronization and fully managed serverless scaling`,
+          `User messaging and authentication`,
+          `Manual cluster sharding and batch CSV exports`
+        ],
+        correct: 1,
+        why: `Firestore is a fully managed serverless solution that scales automatically with traffic and provides real-time synchronization across connected clients.`
+      },
+      {
+        q: `Which pair of guarantees protects Firestore against partial transaction writes and regional infrastructure failures?`,
+        opts: [
+          `Analytics and SDK bundling`,
+          `ACID compliance and multi-region access`,
+          `A/B testing and push messaging`,
+          `Fixed schemas and single-zone hosting`
+        ],
+        correct: 1,
+        why: `ACID compliance ensures data consistency in complex transactions, while multi-region access automatically replicates data across regions for reliability and availability.`
+      }
+    ];
+
+    let quizIdx = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+
+    function renderQuizQuestion() {
+      const item = quizData[quizIdx];
+      if (!item) return;
+
+      quizAnswered = false;
+      const prog = document.getElementById(`quiz-progress`);
+      const scoreBadge = document.getElementById(`quiz-score-badge`);
+      const qEl = document.getElementById(`quiz-question`);
+      const optsEl = document.getElementById(`quiz-options`);
+      const fb = document.getElementById(`quiz-feedback`);
+      const nextBtn = document.getElementById(`quiz-next-btn`);
+
+      if (prog) prog.textContent = `Question ${quizIdx + 1} of ${quizData.length}`;
+      if (scoreBadge) scoreBadge.textContent = `Score: ${quizScore} / ${quizData.length}`;
+      if (qEl) qEl.textContent = item.q;
+      if (fb) fb.style.display = `none`;
+      if (nextBtn) {
+        nextBtn.disabled = true;
+        nextBtn.textContent = quizIdx === quizData.length - 1 ? `Finish Check` : `Next Question`;
+      }
+
+      if (optsEl) {
+        optsEl.innerHTML = ``;
+        item.opts.forEach((optText, idx) => {
+          const btn = document.createElement(`button`);
+          btn.className = `quiz-opt`;
+          btn.textContent = optText;
+          btn.onclick = function() { answerQuiz(idx); };
+          optsEl.appendChild(btn);
+        });
+      }
+    }
+
+    function answerQuiz(chosenIdx) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const item = quizData[quizIdx];
+      const optsEl = document.getElementById(`quiz-options`);
+      const fb = document.getElementById(`quiz-feedback`);
+      const fbTitle = document.getElementById(`quiz-feedback-title`);
+      const fbBody = document.getElementById(`quiz-feedback-body`);
+      const scoreBadge = document.getElementById(`quiz-score-badge`);
+      const nextBtn = document.getElementById(`quiz-next-btn`);
+
+      const isCorrect = chosenIdx === item.correct;
+      if (isCorrect) quizScore += 1;
+
+      if (optsEl) {
+        const btns = optsEl.querySelectorAll(`.quiz-opt`);
+        btns.forEach((b, idx) => {
+          b.disabled = true;
+          if (idx === item.correct) b.classList.add(`is-correct`);
+          else if (idx === chosenIdx) b.classList.add(`is-wrong`);
+        });
+      }
+
+      if (fb && fbTitle && fbBody) {
+        fb.style.display = `grid`;
+        fb.className = isCorrect ? `notice is-positive` : `notice is-error`;
+        fbTitle.textContent = isCorrect ? `Correct` : `Review Distinction`;
+        fbBody.textContent = item.why;
+      }
+
+      if (scoreBadge) scoreBadge.textContent = `Score: ${quizScore} / ${quizData.length}`;
+      if (nextBtn) nextBtn.disabled = false;
+    }
+
+    function nextQuestion() {
+      if (quizIdx < quizData.length - 1) {
+        quizIdx += 1;
+        renderQuizQuestion();
+      } else {
+        const qEl = document.getElementById(`quiz-question`);
+        const optsEl = document.getElementById(`quiz-options`);
+        const fb = document.getElementById(`quiz-feedback`);
+        const fbTitle = document.getElementById(`quiz-feedback-title`);
+        const fbBody = document.getElementById(`quiz-feedback-body`);
+        const nextBtn = document.getElementById(`quiz-next-btn`);
+
+        if (qEl) qEl.textContent = `Check Complete — ${quizScore} of ${quizData.length} Correct`;
+        if (optsEl) optsEl.innerHTML = ``;
+        if (fb && fbTitle && fbBody) {
+          fb.style.display = `grid`;
+          fb.className = quizScore === quizData.length ? `notice is-positive` : `notice`;
+          fbTitle.textContent = `Takeaway`;
+          fbBody.textContent = `Remember the core relationship: Firebase is the complete mobile/web app development platform (auth, messaging, analytics, crash reporting, A/B testing), and Firestore is its primary serverless, real-time, ACID-compliant, multi-region NoSQL database.`;
+        }
+        if (nextBtn) nextBtn.disabled = true;
+      }
+    }
+
+    function restartQuiz() {
+      quizIdx = 0;
+      quizScore = 0;
+      renderQuizQuestion();
+    }
+
+    /* ============================================================
+       INIT & SCROLL REVEAL
+       ============================================================ */
+    (function initPage() {
+      selectService(`firestore`);
+      selectTreeNode(`users`);
+      updateScalingChart(1800);
+      renderQuizQuestion();
+
+      const reveals = document.querySelectorAll(`.reveal`);
+      if (`IntersectionObserver` in window) {
+        const io = new IntersectionObserver((entries, observer) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add(`is-visible`);
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+        reveals.forEach((el) => io.observe(el));
+      } else {
+        reveals.forEach((el) => el.classList.add(`is-visible`));
+      }
+    })();
+  </script>
+</body>
+</html>

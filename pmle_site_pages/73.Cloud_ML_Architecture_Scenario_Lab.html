@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="carbon">
+  <title>Cloud ML Architecture Scenario Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Shared semantic & state tokens */
+      --positive: #198038;
+      --positive-surface: #defbe6;
+      --warning: #785700;
+      --warning-surface: #fcf4d6;
+      --error-surface: #fff1f1;
+      --focus: #0f62fe;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    /* Typography & Carbon Treatments */
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+    .display-title {
+      font-size: var(--display-size);
+    }
+    .section-title {
+      font-size: var(--headline-size);
+    }
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+    }
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    /* Header */
+    .lab-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .header-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .lede {
+      max-width: 68ch;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Carbon Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-size: var(--label-size);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Carbon Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      font-size: var(--body-size);
+      font-weight: 400;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-compact {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-md);
+      font-size: 0.875rem;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--error);
+    }
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--error-surface);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Telemetry Strip */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .metric-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .metric-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      background: var(--surface-container-high);
+      margin-top: var(--space-xs);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    /* Mode & Controls Bar */
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-bottom: var(--rule);
+    }
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-sm);
+    }
+    .segmented-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .segmented-buttons {
+      display: inline-flex;
+      border: 1px solid var(--outline);
+      background: var(--background);
+    }
+    .seg-btn {
+      min-height: 40px;
+      padding: 0 var(--space-md);
+      border: 0;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .seg-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .seg-btn.is-active {
+      background: var(--on-surface);
+      color: var(--background);
+      font-weight: 600;
+    }
+
+    /* Main Asymmetric Workspace (8 + 4) */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Scenario Workbench (Left 8 cols) */
+    .workbench {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .workbench-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+    .workbench-id-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .workbench-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .scenario-question {
+      font-size: 1.0625rem;
+      line-height: 1.6;
+      color: var(--on-surface);
+      max-width: 68ch;
+      margin: 0;
+    }
+
+    /* Constraint Hint Drawer */
+    .constraint-drawer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: none;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .constraint-drawer.is-open {
+      display: flex;
+    }
+    .constraint-list {
+      margin: 0;
+      padding-left: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    /* Answer Option Buttons */
+    .options-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .option-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-left: 3px solid transparent;
+      border-radius: 0;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      align-items: start;
+      gap: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .option-btn:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .option-btn:disabled {
+      cursor: default;
+    }
+    .option-letter {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: 0.875rem;
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .option-text {
+      font-size: var(--body-size);
+      line-height: 1.45;
+      padding-top: 2px;
+    }
+    .option-status {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding-top: 4px;
+    }
+
+    /* Option States */
+    .option-btn.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-left: 3px solid var(--primary);
+      border-color: var(--primary);
+    }
+    .option-btn.is-selected .option-letter {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .option-btn.is-correct {
+      background: var(--positive-surface);
+      border-color: var(--tertiary);
+      border-left: 3px solid var(--tertiary);
+    }
+    .option-btn.is-correct .option-letter {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .option-btn.is-correct .option-status {
+      color: var(--tertiary);
+      font-weight: 600;
+    }
+    .option-btn.is-incorrect {
+      background: var(--error-surface);
+      border-color: var(--error);
+      border-left: 3px solid var(--error);
+    }
+    .option-btn.is-incorrect .option-letter {
+      background: var(--error);
+      color: var(--on-error);
+    }
+    .option-btn.is-incorrect .option-status {
+      color: var(--error);
+      font-weight: 600;
+    }
+    .option-btn.is-dimmed {
+      opacity: 0.78;
+    }
+
+    /* Rationale / Distractor Autopsy Panel */
+    .rationale-panel {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .verdict-strip {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .verdict-strip.is-pass {
+      border-left: 3px solid var(--tertiary);
+    }
+    .verdict-strip.is-fail {
+      border-left: 3px solid var(--error);
+    }
+    .verdict-title {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 600;
+    }
+    .verdict-strip.is-pass .verdict-title {
+      color: var(--tertiary);
+    }
+    .verdict-strip.is-fail .verdict-title {
+      color: var(--error);
+    }
+    .autopsy-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .autopsy-item {
+      padding: var(--space-sm) 0;
+      display: grid;
+      grid-template-columns: 148px minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: start;
+    }
+    .autopsy-item + .autopsy-item {
+      border-top: var(--rule);
+    }
+    .autopsy-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .autopsy-badge.is-win {
+      color: var(--tertiary);
+    }
+    .autopsy-badge.is-loss {
+      color: var(--on-surface-variant);
+    }
+    .autopsy-badge.is-chosen-loss {
+      color: var(--error);
+    }
+    .autopsy-copy {
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+    }
+
+    /* Workbench Footer */
+    .workbench-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+    }
+    .nav-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Right Sidebar (4 cols): Navigator + Domain Mastery */
+    .sidebar-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .sidebar-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    /* Carbon Tabs */
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-sm);
+      min-height: 40px;
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Scenario List */
+    .scenario-nav-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .scenario-nav-item {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      border-left: 2px solid transparent;
+      padding: var(--space-sm) var(--space-sm);
+      min-height: 44px;
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      cursor: pointer;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .scenario-nav-item + .scenario-nav-item {
+      border-top: var(--rule);
+    }
+    .scenario-nav-item:hover {
+      background: var(--surface-container-high);
+    }
+    .scenario-nav-item.is-active {
+      background: var(--background);
+      border-left: var(--indicator);
+      font-weight: 600;
+    }
+    .nav-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .nav-topic {
+      font-size: 0.875rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-indicators {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+    .status-dot-pass { color: var(--tertiary); }
+    .status-dot-fail { color: var(--error); }
+    .status-dot-sel  { color: var(--primary); }
+    .status-dot-flag { color: var(--warning); }
+
+    /* Domain Mastery */
+    .domain-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .domain-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .domain-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+    }
+    .domain-bar-track {
+      height: 6px;
+      background: var(--surface-container-high);
+      width: 100%;
+    }
+    .domain-bar-fill {
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .domain-bar-fill.is-perfect { background: var(--tertiary); }
+    .domain-bar-fill.is-mixed { background: var(--data-2); }
+    .domain-bar-fill.is-low { background: var(--error); }
+
+    /* Reference Decision Matrix Table */
+    .matrix-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .matrix-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      cursor: pointer;
+      min-height: 44px;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .checkbox-input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+    .carbon-table tbody tr {
+      background: var(--background);
+      border-bottom: var(--rule);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+    .carbon-table tbody tr.is-row-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      vertical-align: top;
+    }
+    .mono-cell {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      white-space: nowrap;
+    }
+    .masked-cell {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Inline status notification */
+    .inline-notice {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .inline-notice.is-visible {
+      display: flex;
+    }
+
+    /* Empty filter state */
+    .empty-state {
+      padding: var(--space-lg) var(--space-md);
+      text-align: left;
+      background: var(--background);
+      border: var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    /* Footer */
+    .lab-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .telemetry-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+      }
+      .telemetry-grid {
+        grid-template-columns: 1fr;
+      }
+      .workbench {
+        padding: var(--space-md);
+      }
+      .autopsy-item {
+        grid-template-columns: 1fr;
+        gap: var(--space-xs);
+      }
+      .option-btn {
+        grid-template-columns: 28px minmax(0, 1fr);
+      }
+      .option-status {
+        grid-column: 2;
+        padding-top: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Header -->
+    <header class="lab-header">
+      <div class="header-meta-row">
+        <span class="label">PMLA Practice Set · Module 73</span>
+        <span class="label" id="session-status-label">Session Ready</span>
+      </div>
+      <h1 class="headline display-title">Cloud ML Architecture <strong>Scenario Lab</strong></h1>
+      <p class="lede">
+        Evaluate 10 scenario-based architecture decisions by weighing business requirements against technical constraints. Switch between immediate Study Mode and unassisted Exam Simulation, inspect distractor rationales, and track mastery across six architectural domains.
+      </p>
+    </header>
+
+    <!-- Telemetry Strip -->
+    <section aria-label="Session telemetry" class="telemetry-grid">
+      <div class="metric-tile key-tile">
+        <span class="label">Accuracy</span>
+        <div class="key-value" id="metric-accuracy">—</div>
+        <p class="helper-text" id="metric-accuracy-sub">Answer a scenario to score</p>
+      </div>
+      <div class="metric-tile">
+        <span class="label">Completed</span>
+        <div class="key-value" id="metric-progress">0 / 10</div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progress-fill-bar"></div>
+        </div>
+      </div>
+      <div class="metric-tile">
+        <span class="label">Flagged for Review</span>
+        <div class="key-value" id="metric-flagged">0</div>
+        <p class="helper-text" id="metric-flagged-sub">Mark tricky constraints to revisit</p>
+      </div>
+      <div class="metric-tile">
+        <span class="label">Active Mode</span>
+        <div class="key-value" id="metric-mode-name">Study</div>
+        <p class="helper-text" id="metric-mode-sub">Immediate constraint autopsy</p>
+      </div>
+    </section>
+
+    <!-- Mode & Session Controls -->
+    <section aria-label="Simulation controls" class="control-bar">
+      <div class="control-group">
+        <div class="segmented-wrap">
+          <span class="label">Practice Mode</span>
+          <div class="segmented-buttons" role="group" aria-label="Practice mode selector">
+            <button type="button" class="seg-btn is-active" id="btn-mode-study" onclick="setMode('study')">Study Mode</button>
+            <button type="button" class="seg-btn" id="btn-mode-exam" onclick="setMode('exam')">Exam Simulation</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary btn-compact" id="btn-grade-sim" onclick="gradeSimulation()" style="display: none;">
+          <i data-lucide="check-square" aria-hidden="true"></i>
+          <span>Grade Simulation</span>
+        </button>
+      </div>
+
+      <div class="control-group">
+        <button type="button" class="btn btn-secondary btn-compact" id="btn-export" onclick="exportSummary()">
+          <i data-lucide="download" aria-hidden="true"></i>
+          <span>Export Study Log</span>
+        </button>
+        <button type="button" class="btn btn-danger-ghost btn-compact" id="btn-reset" onclick="handleReset(this)">
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+          <span>Reset Session</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Inline Notice Banner -->
+    <div class="inline-notice" id="inline-notice" role="status" aria-live="polite">
+      <span id="inline-notice-text"></span>
+      <button type="button" class="btn btn-ghost btn-compact" onclick="dismissNotice()">Dismiss</button>
+    </div>
+
+    <!-- Main 8+4 Workspace -->
+    <div class="workspace-grid">
+      <!-- Left 8 cols: Active Scenario Workbench -->
+      <section aria-label="Active scenario workbench" class="workbench">
+        <div class="workbench-top">
+          <div class="workbench-id-group">
+            <span class="label" id="scenario-code">SCENARIO 01 / 10</span>
+            <span class="tag" id="scenario-domain-tag">Security &amp; Guardrails</span>
+            <span class="label" id="scenario-timestamp">04:54:59</span>
+          </div>
+          <div class="workbench-actions">
+            <button type="button" class="btn btn-ghost btn-compact" id="btn-toggle-hint" onclick="toggleHint()">
+              <i data-lucide="eye" aria-hidden="true"></i>
+              <span id="hint-btn-label">Inspect Constraints</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-compact" id="btn-toggle-flag" onclick="toggleFlag()">
+              <i data-lucide="flag" aria-hidden="true"></i>
+              <span id="flag-btn-label">Flag</span>
+            </button>
+          </div>
+        </div>
+
+        <h2 class="subhead" id="scenario-title">Adversarial Input &amp; Safety Mitigation</h2>
+        <p class="scenario-question" id="scenario-prompt"></p>
+
+        <!-- Constraint Hint Drawer -->
+        <div class="constraint-drawer" id="constraint-drawer">
+          <span class="label">Deciding Constraints in Prompt</span>
+          <ul class="constraint-list" id="constraint-list"></ul>
+        </div>
+
+        <!-- Options A-D -->
+        <div class="options-stack" id="options-container" role="group" aria-label="Answer choices"></div>
+
+        <!-- Distractor Autopsy & Rationale -->
+        <div class="rationale-panel" id="rationale-container" style="display: none;"></div>
+
+        <!-- Navigation Footer -->
+        <div class="workbench-footer">
+          <div class="nav-btn-group">
+            <button type="button" class="btn btn-secondary btn-compact" id="btn-prev" onclick="stepScenario(-1)">
+              <i data-lucide="chevron-left" aria-hidden="true"></i>
+              <span>Previous</span>
+            </button>
+            <button type="button" class="btn btn-primary btn-compact" id="btn-next" onclick="stepScenario(1)">
+              <span>Next Scenario</span>
+              <i data-lucide="chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
+          <button type="button" class="btn btn-ghost btn-compact" id="btn-next-unanswered" onclick="jumpNextUnanswered()">
+            <span>Jump to Next Unanswered</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Right 4 cols: Navigator & Domain Breakdown -->
+      <aside class="sidebar-stack" aria-label="Scenario index and mastery">
+        <div class="sidebar-panel">
+          <div class="section-head">
+            <h2 class="subhead">Scenario Index</h2>
+            <span class="label" id="filter-count-label">10 items</span>
+          </div>
+          <div class="tab-row" role="tablist" aria-label="Filter scenarios">
+            <button type="button" class="tab-btn is-active" id="tab-all" onclick="setFilter('all')">All</button>
+            <button type="button" class="tab-btn" id="tab-unanswered" onclick="setFilter('unanswered')">Unanswered</button>
+            <button type="button" class="tab-btn" id="tab-missed" onclick="setFilter('missed')">Missed</button>
+            <button type="button" class="tab-btn" id="tab-flagged" onclick="setFilter('flagged')">Flagged</button>
+          </div>
+          <div class="scenario-nav-list" id="scenario-nav-list"></div>
+        </div>
+
+        <div class="sidebar-panel">
+          <div class="section-head">
+            <h2 class="subhead">Domain Mastery</h2>
+            <span class="label">By Pillar</span>
+          </div>
+          <div class="domain-list" id="domain-mastery-list"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Reference Architecture Matrix -->
+    <section aria-label="Architecture decision matrix" class="matrix-section">
+      <div class="section-head">
+        <div>
+          <h2 class="headline section-title">Constraint-to-Architecture <strong>Decision Matrix</strong></h2>
+          <p class="helper-text">Cross-reference the primary constraint, winning service pattern, and rejected anti-patterns across all 10 scenarios. Click any row to load that scenario.</p>
+        </div>
+      </div>
+
+      <div class="matrix-controls">
+        <label class="checkbox-label" for="toggle-spoiler-lock">
+          <input type="checkbox" id="toggle-spoiler-lock" class="checkbox-input" checked onchange="toggleSpoilerLock(this.checked)">
+          <span>Mask solutions for unanswered scenarios (prevent spoilers)</span>
+        </label>
+        <span class="label" id="matrix-unlock-status">0 / 10 unlocked</span>
+      </div>
+
+      <div class="table-scroll">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Domain</th>
+              <th>Key Constraint</th>
+              <th>Recommended Architecture</th>
+              <th>Primary Anti-Pattern Rejected</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="lab-footer">
+      <span class="label">Source: "73. Practice Questions" Cram Session (04:54:23–05:17:19)</span>
+      <span class="label">Keyboard: A–D Select · ← / → Navigate · F Flag</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const SCENARIOS = [
+      {
+        id: 1,
+        code: `01`,
+        timestamp: `04:54:59`,
+        domain: `Safety & Governance`,
+        shortTopic: `Adversarial Input Filtering`,
+        title: `Adversarial Input & Safety Mitigation`,
+        prompt: `A large enterprise launches a public-facing customer service application powered by a large language model. During post-launch monitoring, the security team discovers that certain users are submitting adversarial inputs designed to bypass safety filters, causing the application to generate violent and inappropriate responses. You need to implement a solution that prevents the model from generating this unsafe content. What is the most effective way to mitigate this security risk?`,
+        constraints: [
+          `Must block adversarial inputs designed to bypass built-in safety filters`,
+          `Must prevent violent or inappropriate model responses from reaching end users`,
+          `Should avoid expensive retraining, prompt fragility, or double-inference latency`
+        ],
+        options: {
+          A: `Configure Model Armor to apply safety filters to user inputs and model responses.`,
+          B: `Perform supervised fine-tuning on the model with a curated dataset of safe interactions.`,
+          C: `Update the system prompt template with strict guidelines against generating violent content.`,
+          D: `Add a separate classifier model to check the output before it reaches the customer.`
+        },
+        correct: `A`,
+        winningPattern: `Model Armor (Bidirectional Input/Output Filtering)`,
+        antiPattern: `Prompt-only rules, retraining, or dual-model output classifiers`,
+        rationales: {
+          A: `Filters both incoming adversarial inputs and outgoing model responses so unsafe content never reaches the customer, without retraining the model or changing application logic.`,
+          B: `Requires substantial data preparation, compute time, and engineering effort to retrain, and still cannot guarantee complete protection against creative adversarial inputs.`,
+          C: `Often ineffective against adversarial attacks because clever formatting or persuasive phrasing can get the model to ignore its original system instructions.`,
+          D: `Introduces real latency because every interaction is processed twice, and adds architectural complexity by forcing the team to maintain and monitor two separate ML models.`
+        }
+      },
+      {
+        id: 2,
+        code: `02`,
+        timestamp: `04:57:22`,
+        domain: `Caching & Cost Control`,
+        shortTopic: `Explicit Context Caching TTL`,
+        title: `Predictable Token Retention for Multi-Turn PDF Chat`,
+        prompt: `You are deploying a multi-turn chat application using Gemini on AI Platform that requires users to query a large set of product manual PDFs. To ensure predictable cost savings and full control over how long the document tokens remain stored, how should you configure the caching mechanism?`,
+        constraints: [
+          `Multi-turn chat repeatedly querying a large set of product manual PDFs`,
+          `Requires predictable cost savings from avoiding token reprocessing`,
+          `Requires full administrator control over exact token retention duration`
+        ],
+        options: {
+          A: `Configure implicit context caching and adjust the automated refresh interval.`,
+          B: `Enable implicit context caching within the standard model parameters.`,
+          C: `Implement explicit context caching and define a custom time to live (TTL).`,
+          D: `Set up explicit context caching without designating an expiration timestamp.`
+        },
+        correct: `C`,
+        winningPattern: `Explicit Context Caching + Custom TTL`,
+        antiPattern: `Implicit caching or explicit caching without expiration`,
+        rationales: {
+          A: `Automated refresh intervals rely on system-managed behavior rather than giving an administrator a strictly defined retention window.`,
+          B: `Relies on automatic cache management within standard model parameters rather than an administrator-defined retention schedule.`,
+          C: `Pairs explicit caching with a custom TTL so you control exactly when cached product manual tokens expire, reducing reprocessing costs across multi-turn conversations while matching business requirements.`,
+          D: `Uses explicit caching, but omitting a TTL or expiration timestamp leaves the retention period unmanaged.`
+        }
+      },
+      {
+        id: 3,
+        code: `03`,
+        timestamp: `04:59:48`,
+        domain: `Fine-Tuning & Hosting`,
+        shortTopic: `Open-Weight Fine-Tuning on VM`,
+        title: `Advisor Tone Replication & Dedicated VM Hosting`,
+        prompt: `A financial services firm wants to build a specialized customer support chatbot that automatically detects a client's emotional sentiment and responds using the precise tone, regulatory vocabulary, and phrasing of a senior wealth advisor. The development team has collected a massive dataset of compliant advisor communications and intends to host the resulting model on a dedicated virtual machine. Which approach should the team select?`,
+        constraints: [
+          `Must learn precise tone, regulatory vocabulary, and phrasing from a massive dataset`,
+          `Must detect sentiment and generate specialized text responses`,
+          `Resulting model must be exportable to host on a dedicated virtual machine (VM)`
+        ],
+        options: {
+          A: `Deploy the latest Llama model from Model Garden and rely on prompt engineering.`,
+          B: `Train a ResNet-based model from TensorFlow Hub.`,
+          C: `Fine-tune the latest Llama model from Model Garden on AI Platform Pipelines.`,
+          D: `Use the Gemini Flash foundational model to build the text generator.`
+        },
+        correct: `C`,
+        winningPattern: `Fine-Tune Llama (Model Garden) on AI Platform Pipelines`,
+        antiPattern: `Managed API-only models or prompt engineering over massive datasets`,
+        rationales: {
+          A: `Relying solely on prompt engineering hits token context limits and struggles to replicate complex style and regulatory variations reliably across a massive dataset.`,
+          B: `ResNet models are designed for image processing, not text generation or conversational sentiment responses.`,
+          C: `Fine-tuning on AI Platform Pipelines automates and manages the training workflow across the full dataset to deeply mimic advisor tone, while allowing the team to export weights to their own VM.`,
+          D: `Gemini Flash is a fully managed service accessed via API, so the team cannot export the underlying model weights to host on their own VM.`
+        }
+      },
+      {
+        id: 4,
+        code: `04`,
+        timestamp: `05:02:14`,
+        domain: `Evaluation & MLOps`,
+        shortTopic: `Auto Side-by-Side Pipeline`,
+        title: `Automated Foundation vs. Fine-Tuned Evaluation`,
+        prompt: `Your company is upgrading a customer support chatbot by evaluating a fine-tuned model against a baseline foundation model. You have executed batch predictions for both models on a test dataset and stored the outputs in Cloud Storage. You want to run an automated evaluation within your AI Platform pipeline to compare model quality and log the metrics to BigQuery. What should you do?`,
+        constraints: [
+          `Comparing two text generation models (fine-tuned vs. baseline foundation model)`,
+          `Batch prediction outputs are already stored in Cloud Storage`,
+          `Needs automated pipeline execution logging comparison metrics directly to BigQuery`
+        ],
+        options: {
+          A: `Use the Auto Side-by-Side pipeline component to evaluate the model outputs from Cloud Storage and write results to BigQuery.`,
+          B: `Create a custom Python-based pipeline component to handle the evaluation.`,
+          C: `Configure a managed Dataflow pipeline component for the same job.`,
+          D: `Deploy a pre-built model evaluation pipeline component.`
+        },
+        correct: `A`,
+        winningPattern: `Auto Side-by-Side Pipeline Component`,
+        antiPattern: `Custom Python/Dataflow parsing or single-model evaluation components`,
+        rationales: {
+          A: `Plugs directly into existing batch predictions in Cloud Storage within the pipeline and writes side-by-side comparison metrics straight to BigQuery without custom parsing code.`,
+          B: `Creates unnecessary overhead writing, testing, and maintaining custom Python code just to parse text outputs and calculate metrics.`,
+          C: `Still forces the team to build and maintain custom processing logic instead of using a built-in component made for this comparison.`,
+          D: `Built for traditional machine learning models or single-model evaluation, not a direct side-by-side comparison of two text generation models.`
+        }
+      },
+      {
+        id: 5,
+        code: `05`,
+        timestamp: `05:04:38`,
+        domain: `Data & SQL Pipelines`,
+        shortTopic: `Document AI in BigQuery SQL`,
+        title: `SQL-Native PDF Extraction at Scale`,
+        prompt: `A financial compliance firm needs to extract specific data fields from millions of submitted PDF forms stored in Cloud Storage and combine this information with their existing analytics warehouse. The organization wants to leverage the skills of their current data analysts by allowing them to run document processing workflows natively using standard SQL commands to minimize the operational footprint. Which architecture should you recommend?`,
+        constraints: [
+          `Extract structured fields from millions of PDF forms in Cloud Storage`,
+          `Data analysts must run workflows natively using standard SQL commands`,
+          `Minimize operational footprint (avoid external compute clusters or app code)`
+        ],
+        options: {
+          A: `Process the documents using Document AI custom extractors and invoke them directly within BigQuery using remote connections.`,
+          B: `Build a custom application on Cloud Run that calls the Gemini Pro model and writes to BigQuery.`,
+          C: `Use Dataflow pipelines that invoke AI Platform models and stream results into BigQuery.`,
+          D: `Orchestrate the Vision API through Cloud Run functions and write the extracted text into BigQuery.`
+        },
+        correct: `A`,
+        winningPattern: `Document AI Custom Extractors + BigQuery Remote Connections`,
+        antiPattern: `External Cloud Run or Dataflow orchestration outside SQL`,
+        rationales: {
+          A: `Remote connections let analysts use BigQuery ML functions over unstructured files in object tables via SQL without external compute clusters, and join extracted fields with warehouse data in one query.`,
+          B: `Requires writing and maintaining external application code and prevents analysts from running extraction workflows natively inside the SQL warehouse.`,
+          C: `Adds extra operational complexity and streaming infrastructure to manage, working against the goal of minimizing the operational footprint.`,
+          D: `Uses an external serverless compute setup that lacks the native SQL warehouse experience requested by the analysts.`
+        }
+      },
+      {
+        id: 6,
+        code: `06`,
+        timestamp: `05:07:05`,
+        domain: `Training & Compute`,
+        shortTopic: `Serverless Custom Training`,
+        title: `Ephemeral Monthly Credit Risk Training`,
+        prompt: `A financial services company needs to train a custom credit risk assessment model every month using an imported Python training application. The data science team wants a completely managed service that provisions the necessary compute resources only for the duration of the training execution and then automatically tears them down without any manual cluster management. Which service should the team select to run this monthly workload?`,
+        constraints: [
+          `Single standalone Python training job run once per month`,
+          `Fully managed on-demand compute provisioning with automatic teardown`,
+          `Zero idle infrastructure cost or manual cluster maintenance`
+        ],
+        options: {
+          A: `AI Platform serverless training custom job.`,
+          B: `Set up AI Platform training clusters infrastructure.`,
+          C: `Use AI Platform pipeline processing execution.`,
+          D: `Run an AI Platform hyperparameter tuning job.`
+        },
+        correct: `A`,
+        winningPattern: `AI Platform Serverless Training Custom Job`,
+        antiPattern: `Persistent clusters, multi-step pipelines, or HPO trial jobs`,
+        rationales: {
+          A: `Automates per-job infrastructure deployment—provisioning compute for a single training run and tearing it down immediately after so the team avoids idle costs and cluster management.`,
+          B: `Introduces unnecessary complexity and ongoing cost for a once-a-month standalone job rather than a massive continuous or multi-node cluster workload.`,
+          C: `Designed for orchestrating multi-step ML workflows rather than executing a single standalone monthly training job.`,
+          D: `Meant for optimizing parameters across multiple trial runs rather than executing one standard monthly training job.`
+        }
+      },
+      {
+        id: 7,
+        code: `07`,
+        timestamp: `05:09:32`,
+        domain: `Training & Storage`,
+        shortTopic: `Cloud Filestore NFS Mount`,
+        title: `Low-Latency Shared Storage for Multi-Node Training`,
+        prompt: `Your team is building a web crawling application that continuously gathers large volumes of unstructured data for a machine learning model. The model training job runs on an AI Platform cluster and requires immediate, low-latency access to these freshly crawled files across multiple training nodes simultaneously. Which storage solution should you implement to meet these requirements?`,
+        constraints: [
+          `Continuous stream of freshly crawled unstructured files`,
+          `Simultaneous multi-node read access with immediate, low-latency availability`,
+          `Direct file-path reading without object-storage propagation delay or custom APIs`
+        ],
+        options: {
+          A: `Mount a Cloud Filestore instance using NFS to the training cluster.`,
+          B: `Stream the raw crawled data into a Cloud Storage bucket.`,
+          C: `Ingest the data into a BigQuery table connected to the cluster.`,
+          D: `Use a replicated Cloud Bigtable instance to serve the data.`
+        },
+        correct: `A`,
+        winningPattern: `Cloud Filestore Mounted via NFS`,
+        antiPattern: `Object buckets (propagation delay), BigQuery, or API-driven Bigtable`,
+        rationales: {
+          A: `Provides the training cluster with a native shared file system over NFS so multiple nodes pick up freshly crawled files immediately and read them as if local, without object-storage propagation delay.`,
+          B: `Object storage does not give distributed training nodes the shared concurrent file-system access needed for immediate high-frequency reads.`,
+          C: `Not suited to serving raw unstructured crawled files with the local file-system latency required by the training cluster.`,
+          D: `Requires specialized API calls rather than standard file paths for training nodes to read raw files directly.`
+        }
+      },
+      {
+        id: 8,
+        code: `08`,
+        timestamp: `05:11:20`,
+        domain: `Caching & Cost Control`,
+        shortTopic: `Gemini Pro to Gemini Flash`,
+        title: `Reducing Live Chat Latency and Inference Spend`,
+        prompt: `A company deployed a customer support chatbot utilizing Gemini Pro on AI Platform. While the model delivers high-quality responses, the production team notices that infrastructure costs are exceeding the budget and response times are too slow for a live chat interface. The team needs to optimize the system for both cost and speed while maintaining acceptable performance. What should the team do?`,
+        constraints: [
+          `Current Gemini Pro deployment exceeds budget and is too slow for live chat`,
+          `Must reduce both per-query cost AND response latency simultaneously`,
+          `Must maintain acceptable conversational quality`
+        ],
+        options: {
+          A: `Fine-tune the Gemini Pro model.`,
+          B: `Switch to Gemini Flash.`,
+          C: `Update the prompt with few-shot examples.`,
+          D: `Implement a retrieval-augmented generation (RAG) pipeline.`
+        },
+        correct: `B`,
+        winningPattern: `Switch Model Tier to Gemini Flash`,
+        antiPattern: `Fine-tuning Pro, adding prompt tokens, or adding RAG hops`,
+        rationales: {
+          A: `Requires a large upfront investment in compute and training data and does not lower inference latency or per-query cost for that tier.`,
+          B: `Costs noticeably less per query than Pro and processes requests faster due to its smaller architecture, directly resolving both the budget overrun and live chat latency.`,
+          C: `Increases the token count on every request, which raises costs and can worsen latency rather than improving it.`,
+          D: `Adds extra infrastructure and search retrieval steps into the request path, typically increasing latency rather than cutting it.`
+        }
+      },
+      {
+        id: 9,
+        code: `09`,
+        timestamp: `05:13:10`,
+        domain: `Collaboration & Governance`,
+        shortTopic: `Colab Enterprise Co-Editing`,
+        title: `Real-Time Multi-User Notebook Development`,
+        prompt: `A team of data scientists wants to collaboratively build and refine machine learning models in a shared environment. They require enterprise-grade security controls and native integration with Cloud Storage, but they also need the ability to concurrently edit code and see each other's updates in real time. Which development option should they select to support this real-time collaboration?`,
+        constraints: [
+          `Concurrent live code editing where teammates see each other's updates instantly`,
+          `Enterprise-grade security controls`,
+          `Native integration with Cloud Storage`
+        ],
+        options: {
+          A: `Colab Enterprise Notebooks.`,
+          B: `AI Platform Workbench Notebooks.`,
+          C: `AI Platform Custom Training Jobs.`,
+          D: `JupyterLab environments on Compute Engine.`
+        },
+        correct: `A`,
+        winningPattern: `Colab Enterprise Notebooks`,
+        antiPattern: `Single-session Workbench, non-interactive jobs, or self-hosted VMs`,
+        rationales: {
+          A: `Built specifically for live co-editing so multiple data scientists can open the same notebook, type code together with instant updates, and keep enterprise security and Cloud Storage integration.`,
+          B: `Does not support native simultaneous live editing for multiple users within a single notebook session.`,
+          C: `Executes non-interactive training scripts at scale rather than supporting interactive notebook development.`,
+          D: `Provides full underlying infrastructure control, but lacks out-of-the-box multi-user real-time collaboration.`
+        }
+      },
+      {
+        id: 10,
+        code: `10`,
+        timestamp: `05:14:58`,
+        domain: `Safety & Governance`,
+        shortTopic: `On-Premises Gemma Deployment`,
+        title: `Strict Air-Gapped Data Residency with Open Weights`,
+        prompt: `A retail company wants to build a custom chatbot that runs entirely within their own data center to meet strict data residency requirements. The chatbot needs to handle customer service inquiries and must not send any data to external cloud services. They are considering using an open-weight model. Which Google AI model approach should they use?`,
+        constraints: [
+          `Strict data residency inside the company's own on-premises data center`,
+          `Zero data may be sent to external cloud services`,
+          `Open-weight model capable of running on local hardware`
+        ],
+        options: {
+          A: `Use Gemma through AI Platform Model Garden with managed deployments.`,
+          B: `Use Gemma and deploy it on the company's own on-premises infrastructure.`,
+          C: `Configure a private endpoint for Gemini within GCP.`,
+          D: `Use Gemini through the AI Platform API with VPC Service Controls enabled.`
+        },
+        correct: `B`,
+        winningPattern: `Open-Weight Gemma Deployed On-Premises`,
+        antiPattern: `Managed GCP deployments, private cloud endpoints, or VPC Service Controls`,
+        rationales: {
+          A: `Managed deployments through Model Garden still require GCP connectivity, working against keeping everything on-premises.`,
+          B: `Gemma's weights are openly available, allowing the company to download the model and run it entirely on local hardware with zero connection to GCP services.`,
+          C: `Even with a private endpoint, Gemini still runs inside Google's cloud infrastructure, so data leaves the company's data center.`,
+          D: `VPC Service Controls secure the cloud perimeter, but do not change the fact that Gemini is a remote cloud-hosted service.`
+        }
+      }
+    ];
+
+    const DOMAIN_PILLARS = [
+      `Safety & Governance`,
+      `Caching & Cost Control`,
+      `Fine-Tuning & Hosting`,
+      `Evaluation & MLOps`,
+      `Data & SQL Pipelines`,
+      `Training & Compute`,
+      `Training & Storage`,
+      `Collaboration & Governance`
+    ];
+
+    let appState = {
+      mode: `study`,          // 'study' | 'exam'
+      examSubmitted: false,
+      currentIndex: 0,
+      filter: `all`,          // 'all' | 'unanswered' | 'missed' | 'flagged'
+      answers: {},            // { [scenarioId]: 'A' | 'B' | 'C' | 'D' }
+      flagged: {},            // { [scenarioId]: true }
+      hintsOpen: {},          // { [scenarioId]: true }
+      spoilerLock: true
+    };
+
+    function isScenarioEvaluated(id) {
+      if (!appState.answers[id]) return false;
+      if (appState.mode === `study`) return true;
+      return appState.examSubmitted;
+    }
+
+    function getScenarioStatus(scenario) {
+      const ans = appState.answers[scenario.id];
+      if (!ans) return `unanswered`;
+      if (appState.mode === `exam` && !appState.examSubmitted) return `selected`;
+      return ans === scenario.correct ? `correct` : `incorrect`;
+    }
+
+    function getFilteredScenarios() {
+      return SCENARIOS.filter((s) => {
+        const status = getScenarioStatus(s);
+        if (appState.filter === `unanswered`) return !appState.answers[s.id];
+        if (appState.filter === `missed`) return status === `incorrect`;
+        if (appState.filter === `flagged`) return Boolean(appState.flagged[s.id]);
+        return true;
+      });
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (err) {
+          // Silently ignore storage rejection in offline previews
+        }
+      }
+    }
+
+    function showNotice(msg) {
+      const banner = document.getElementById(`inline-notice`);
+      const text = document.getElementById(`inline-notice-text`);
+      if (!banner || !text) return;
+      text.textContent = msg;
+      banner.classList.add(`is-visible`);
+    }
+
+    function dismissNotice() {
+      const banner = document.getElementById(`inline-notice`);
+      if (banner) banner.classList.remove(`is-visible`);
+    }
+
+    function setMode(mode) {
+      if (appState.mode === mode) return;
+      appState.mode = mode;
+      if (mode === `exam`) {
+        const answeredCount = Object.keys(appState.answers).length;
+        if (answeredCount > 0 && !appState.examSubmitted) {
+          showNotice(`Switched to Exam Simulation mode. Previously chosen options are kept as selections until you click Grade Simulation.`);
+        }
+      } else {
+        dismissNotice();
+      }
+      renderAll();
+      persistState();
+    }
+
+    function gradeSimulation() {
+      const answeredCount = Object.keys(appState.answers).length;
+      if (answeredCount === 0) {
+        showNotice(`Select at least one answer before grading the simulation.`);
+        return;
+      }
+      appState.examSubmitted = true;
+      if (answeredCount < SCENARIOS.length) {
+        showNotice(`Simulation graded (${answeredCount} of ${SCENARIOS.length} scenarios answered). Unanswered items remain unmarked and can still be reviewed.`);
+      } else {
+        showNotice(`Full 10-scenario simulation graded. Review each scenario's distractor autopsy and the Decision Matrix below.`);
+      }
+      renderAll();
+      persistState();
+    }
+
+    function selectOption(letter) {
+      const scenario = SCENARIOS[appState.currentIndex];
+      if (!scenario) return;
+      if (appState.mode === `study` && appState.answers[scenario.id]) {
+        return;
+      }
+      if (appState.mode === `exam` && appState.examSubmitted) {
+        return;
+      }
+      appState.answers[scenario.id] = letter;
+      renderAll();
+      persistState();
+    }
+
+    function toggleFlag() {
+      const scenario = SCENARIOS[appState.currentIndex];
+      if (!scenario) return;
+      if (appState.flagged[scenario.id]) {
+        delete appState.flagged[scenario.id];
+      } else {
+        appState.flagged[scenario.id] = true;
+      }
+      renderAll();
+      persistState();
+    }
+
+    function toggleHint() {
+      const scenario = SCENARIOS[appState.currentIndex];
+      if (!scenario) return;
+      if (appState.hintsOpen[scenario.id]) {
+        delete appState.hintsOpen[scenario.id];
+      } else {
+        appState.hintsOpen[scenario.id] = true;
+      }
+      renderWorkbench();
+      persistState();
+    }
+
+    function stepScenario(delta) {
+      const next = appState.currentIndex + delta;
+      if (next >= 0 && next < SCENARIOS.length) {
+        appState.currentIndex = next;
+        renderAll();
+        persistState();
+      }
+    }
+
+    function jumpToScenario(index) {
+      if (index >= 0 && index < SCENARIOS.length) {
+        appState.currentIndex = index;
+        renderAll();
+        persistState();
+      }
+    }
+
+    function jumpNextUnanswered() {
+      for (let offset = 1; offset <= SCENARIOS.length; offset++) {
+        const idx = (appState.currentIndex + offset) % SCENARIOS.length;
+        if (!appState.answers[SCENARIOS[idx].id]) {
+          appState.currentIndex = idx;
+          renderAll();
+          persistState();
+          return;
+        }
+      }
+      showNotice(`All 10 scenarios already have a selected answer.`);
+    }
+
+    function setFilter(filterName) {
+      appState.filter = filterName;
+      renderSidebar();
+      persistState();
+    }
+
+    function toggleSpoilerLock(checked) {
+      appState.spoilerLock = Boolean(checked);
+      renderMatrix();
+      persistState();
+    }
+
+    function handleReset(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = `Click again to confirm`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            const s = btn.querySelector(`span`);
+            if (s) s.textContent = `Reset Session`;
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      const span = btn.querySelector(`span`);
+      if (span) span.textContent = `Reset Session`;
+      appState.answers = {};
+      appState.flagged = {};
+      appState.hintsOpen = {};
+      appState.examSubmitted = false;
+      appState.currentIndex = 0;
+      appState.filter = `all`;
+      dismissNotice();
+      renderAll();
+      persistState();
+    }
+
+    function exportSummary() {
+      const lines = [
+        `CLOUD ML ARCHITECTURE SCENARIO LAB — STUDY LOG`,
+        `Source: "73. Practice Questions" Cram Session (04:54:23-05:17:19)`,
+        `Mode: ${appState.mode === `study` ? `Study Mode` : `Exam Simulation`}`,
+        ``
+      ];
+      let correctCount = 0;
+      let evaluatedCount = 0;
+
+      SCENARIOS.forEach((s) => {
+        const ans = appState.answers[s.id];
+        const evaluated = isScenarioEvaluated(s.id);
+        let statusText = `UNANSWERED`;
+        if (ans && !evaluated) statusText = `SELECTED (${ans} - UNGRADED)`;
+        if (evaluated) {
+          evaluatedCount++;
+          if (ans === s.correct) {
+            correctCount++;
+            statusText = `CORRECT (${ans})`;
+          } else {
+            statusText = `INCORRECT (Chose ${ans}, Correct ${s.correct})`;
+          }
+        }
+        lines.push(`[${s.code}] ${s.title} (${s.domain}) — ${statusText}${appState.flagged[s.id] ? ` [FLAGGED]` : ``}`);
+        lines.push(`    Recommended: ${s.winningPattern}`);
+        if (evaluated && ans !== s.correct) {
+          lines.push(`    Why ${ans} fails: ${s.rationales[ans]}`);
+          lines.push(`    Why ${s.correct} wins: ${s.rationales[s.correct]}`);
+        }
+        lines.push(``);
+      });
+
+      lines.splice(3, 0, `Evaluated Score: ${correctCount} / ${evaluatedCount} (${evaluatedCount ? Math.round((correctCount / evaluatedCount) * 100) : 0}%)`, ``);
+      const reportText = lines.join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: reportText,
+          contentType: `text/plain`,
+          encoding: `UTF-8`,
+          filename: `cloud-ml-scenario-lab-log.txt`
+        });
+        showNotice(`Exported study log to cloud-ml-scenario-lab-log.txt.`);
+      } else {
+        showNotice(`File export requires the host download bridge.`);
+      }
+    }
+
+    function renderTelemetryAndControls() {
+      const answeredCount = Object.keys(appState.answers).length;
+      const flaggedCount = Object.keys(appState.flagged).length;
+
+      let evaluatedCount = 0;
+      let correctCount = 0;
+      SCENARIOS.forEach((s) => {
+        if (isScenarioEvaluated(s.id)) {
+          evaluatedCount++;
+          if (appState.answers[s.id] === s.correct) correctCount++;
+        }
+      });
+
+      const accEl = document.getElementById(`metric-accuracy`);
+      const accSubEl = document.getElementById(`metric-accuracy-sub`);
+      if (accEl && accSubEl) {
+        if (evaluatedCount === 0) {
+          accEl.textContent = `—`;
+          accSubEl.textContent = appState.mode === `exam`
+            ? `${answeredCount} selected · Grade to reveal score`
+            : `Answer a scenario to score`;
+        } else {
+          const pct = Math.round((correctCount / evaluatedCount) * 100);
+          accEl.textContent = `${pct}%`;
+          accSubEl.textContent = `${correctCount} of ${evaluatedCount} evaluated correct`;
+        }
+      }
+
+      const progEl = document.getElementById(`metric-progress`);
+      const progBar = document.getElementById(`progress-fill-bar`);
+      if (progEl) progEl.textContent = `${answeredCount} / ${SCENARIOS.length}`;
+      if (progBar) progBar.style.width = `${(answeredCount / SCENARIOS.length) * 100}%`;
+
+      const flagEl = document.getElementById(`metric-flagged`);
+      if (flagEl) flagEl.textContent = `${flaggedCount}`;
+
+      const modeNameEl = document.getElementById(`metric-mode-name`);
+      const modeSubEl = document.getElementById(`metric-mode-sub`);
+      const btnStudy = document.getElementById(`btn-mode-study`);
+      const btnExam = document.getElementById(`btn-mode-exam`);
+      const btnGrade = document.getElementById(`btn-grade-sim`);
+
+      if (modeNameEl && modeSubEl) {
+        if (appState.mode === `study`) {
+          modeNameEl.textContent = `Study`;
+          modeSubEl.textContent = `Immediate constraint autopsy`;
+        } else {
+          modeNameEl.textContent = appState.examSubmitted ? `Graded` : `Exam Sim`;
+          modeSubEl.textContent = appState.examSubmitted
+            ? `Simulation graded (${correctCount}/${SCENARIOS.length})`
+            : `Answers held until graded`;
+        }
+      }
+
+      if (btnStudy) btnStudy.classList.toggle(`is-active`, appState.mode === `study`);
+      if (btnExam) btnExam.classList.toggle(`is-active`, appState.mode === `exam`);
+      if (btnGrade) {
+        btnGrade.style.display = (appState.mode === `exam` && !appState.examSubmitted) ? `inline-flex` : `none`;
+      }
+
+      const statusLabel = document.getElementById(`session-status-label`);
+      if (statusLabel) {
+        statusLabel.textContent = answeredCount === 0
+          ? `Ready · 10 Scenarios`
+          : `${answeredCount}/10 Answered · ${correctCount} Verified`;
+      }
+    }
+
+    function renderWorkbench() {
+      const scenario = SCENARIOS[appState.currentIndex];
+      if (!scenario) return;
+
+      const codeEl = document.getElementById(`scenario-code`);
+      const domainEl = document.getElementById(`scenario-domain-tag`);
+      const tsEl = document.getElementById(`scenario-timestamp`);
+      const titleEl = document.getElementById(`scenario-title`);
+      const promptEl = document.getElementById(`scenario-prompt`);
+
+      if (codeEl) codeEl.textContent = `SCENARIO ${scenario.code} / 10`;
+      if (domainEl) domainEl.textContent = scenario.domain;
+      if (tsEl) tsEl.textContent = `Timestamp ${scenario.timestamp}`;
+      if (titleEl) titleEl.textContent = scenario.title;
+      if (promptEl) promptEl.textContent = scenario.prompt;
+
+      // Hint Drawer
+      const hintOpen = Boolean(appState.hintsOpen[scenario.id]);
+      const drawer = document.getElementById(`constraint-drawer`);
+      const hintList = document.getElementById(`constraint-list`);
+      const hintLabel = document.getElementById(`hint-btn-label`);
+      if (drawer && hintList && hintLabel) {
+        drawer.classList.toggle(`is-open`, hintOpen);
+        hintLabel.textContent = hintOpen ? `Hide Constraints` : `Inspect Constraints`;
+        hintList.innerHTML = scenario.constraints
+          .map((c) => `<li>${c}</li>`)
+          .join(``);
+      }
+
+      // Flag Button
+      const isFlagged = Boolean(appState.flagged[scenario.id]);
+      const flagLabel = document.getElementById(`flag-btn-label`);
+      if (flagLabel) flagLabel.textContent = isFlagged ? `Flagged` : `Flag`;
+
+      // Options A-D
+      const optionsContainer = document.getElementById(`options-container`);
+      const chosen = appState.answers[scenario.id];
+      const evaluated = isScenarioEvaluated(scenario.id);
+      const locked = (appState.mode === `study` && Boolean(chosen)) || (appState.mode === `exam` && appState.examSubmitted);
+
+      if (optionsContainer) {
+        optionsContainer.innerHTML = [`A`, `B`, `C`, `D`].map((letter) => {
+          let cls = `option-btn`;
+          let statusHtml = ``;
+
+          if (evaluated) {
+            if (letter === scenario.correct) {
+              cls += ` is-correct`;
+              statusHtml = `<span class="option-status"><i data-lucide="check-circle-2" aria-hidden="true"></i><span>Best Fit</span></span>`;
+            } else if (letter === chosen) {
+              cls += ` is-incorrect`;
+              statusHtml = `<span class="option-status"><i data-lucide="x-circle" aria-hidden="true"></i><span>Selected</span></span>`;
+            } else {
+              cls += ` is-dimmed`;
+            }
+          } else if (letter === chosen) {
+            cls += ` is-selected`;
+            statusHtml = `<span class="option-status"><span>Selected</span></span>`;
+          }
+
+          return `
+            <button type="button" class="${cls}" ${locked ? `disabled` : ``} onclick="selectOption('${letter}')">
+              <span class="option-letter">${letter}</span>
+              <span class="option-text">${scenario.options[letter]}</span>
+              ${statusHtml}
+            </button>
+          `;
+        }).join(``);
+      }
+
+      // Rationale / Distractor Autopsy
+      const rationaleEl = document.getElementById(`rationale-container`);
+      if (rationaleEl) {
+        if (!evaluated) {
+          rationaleEl.style.display = `none`;
+          rationaleEl.innerHTML = ``;
+        } else {
+          const isPass = chosen === scenario.correct;
+          const verdictStripClass = isPass ? `verdict-strip is-pass` : `verdict-strip is-fail`;
+          const verdictIcon = isPass ? `check-circle-2` : `alert-circle`;
+          const verdictHeading = isPass
+            ? `Correct Architecture (${scenario.correct}) — ${scenario.winningPattern}`
+            : `Review Needed (Chose ${chosen}, Optimal is ${scenario.correct}) — ${scenario.winningPattern}`;
+
+          const autopsyRows = [`A`, `B`, `C`, `D`].map((letter) => {
+            const isWin = letter === scenario.correct;
+            const isChosenLoss = !isWin && letter === chosen;
+            let badgeClass = `autopsy-badge is-loss`;
+            let badgeLabel = `Option ${letter} · Eliminated`;
+            if (isWin) {
+              badgeClass = `autopsy-badge is-win`;
+              badgeLabel = `Option ${letter} · Optimal`;
+            } else if (isChosenLoss) {
+              badgeClass = `autopsy-badge is-chosen-loss`;
+              badgeLabel = `Option ${letter} · Your Pick`;
+            }
+            return `
+              <div class="autopsy-item">
+                <span class="${badgeClass}">${badgeLabel}</span>
+                <div class="autopsy-copy">${scenario.rationales[letter]}</div>
+              </div>
+            `;
+          }).join(``);
+
+          rationaleEl.style.display = `flex`;
+          rationaleEl.innerHTML = `
+            <div class="${verdictStripClass}">
+              <div class="verdict-title">
+                <i data-lucide="${verdictIcon}" aria-hidden="true"></i>
+                <span>${verdictHeading}</span>
+              </div>
+              <span class="label">Source ${scenario.timestamp}</span>
+            </div>
+            <div class="autopsy-list">
+              ${autopsyRows}
+            </div>
+          `;
+        }
+      }
+
+      // Prev / Next state
+      const prevBtn = document.getElementById(`btn-prev`);
+      const nextBtn = document.getElementById(`btn-next`);
+      if (prevBtn) prevBtn.disabled = appState.currentIndex === 0;
+      if (nextBtn) nextBtn.disabled = appState.currentIndex === SCENARIOS.length - 1;
+    }
+
+    function renderSidebar() {
+      // Tab states
+      [`all`, `unanswered`, `missed`, `flagged`].forEach((tab) => {
+        const el = document.getElementById(`tab-${tab}`);
+        if (el) el.classList.toggle(`is-active`, appState.filter === tab);
+      });
+
+      const filtered = getFilteredScenarios();
+      const countLabel = document.getElementById(`filter-count-label`);
+      if (countLabel) countLabel.textContent = `${filtered.length} ${filtered.length === 1 ? `item` : `items`}`;
+
+      const listEl = document.getElementById(`scenario-nav-list`);
+      if (listEl) {
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="empty-state">
+              <span class="label">No matching scenarios</span>
+              <p class="helper-text">No scenarios currently match the "${appState.filter}" filter.</p>
+              <button type="button" class="btn btn-secondary btn-compact" onclick="setFilter('all')">Show all 10 scenarios</button>
+            </div>
+          `;
+        } else {
+          listEl.innerHTML = filtered.map((s) => {
+            const idx = SCENARIOS.findIndex((item) => item.id === s.id);
+            const isActive = idx === appState.currentIndex;
+            const status = getScenarioStatus(s);
+            const isFlagged = Boolean(appState.flagged[s.id]);
+
+            let statusBadge = `<span class="label">—</span>`;
+            if (status === `correct`) statusBadge = `<span class="status-dot-pass" title="Correct"><i data-lucide="check" aria-hidden="true"></i></span>`;
+            if (status === `incorrect`) statusBadge = `<span class="status-dot-fail" title="Missed"><i data-lucide="x" aria-hidden="true"></i></span>`;
+            if (status === `selected`) statusBadge = `<span class="status-dot-sel" title="Selected">${appState.answers[s.id]}</span>`;
+            const flagBadge = isFlagged ? `<span class="status-dot-flag" title="Flagged"><i data-lucide="flag" aria-hidden="true"></i></span>` : ``;
+
+            return `
+              <button type="button" class="scenario-nav-item ${isActive ? `is-active` : ``}" onclick="jumpToScenario(${idx})">
+                <span class="nav-num">${s.code}</span>
+                <span class="nav-topic">${s.shortTopic}</span>
+                <span class="nav-indicators">${flagBadge}${statusBadge}</span>
+              </button>
+            `;
+          }).join(``);
+        }
+      }
+
+      // Domain Mastery Breakdown
+      const domainListEl = document.getElementById(`domain-mastery-list`);
+      if (domainListEl) {
+        domainListEl.innerHTML = DOMAIN_PILLARS.map((domain) => {
+          const items = SCENARIOS.filter((s) => s.domain === domain);
+          const evaluatedItems = items.filter((s) => isScenarioEvaluated(s.id));
+          const correctItems = evaluatedItems.filter((s) => appState.answers[s.id] === s.correct);
+          const total = items.length;
+          const evalCount = evaluatedItems.length;
+          const corrCount = correctItems.length;
+          const pct = evalCount > 0 ? Math.round((corrCount / total) * 100) : 0;
+
+          let barClass = `domain-bar-fill`;
+          if (evalCount > 0) {
+            if (corrCount === evalCount && evalCount === total) barClass += ` is-perfect`;
+            else if (corrCount === 0) barClass += ` is-low`;
+            else barClass += ` is-mixed`;
+          }
+
+          const rightReadout = evalCount === 0
+            ? `0 / ${total}`
+            : `${corrCount} / ${total} (${Math.round((corrCount / evalCount) * 100)}%)`;
+
+          return `
+            <div class="domain-row">
+              <div class="domain-row-head">
+                <span>${domain}</span>
+                <span class="label">${rightReadout}</span>
+              </div>
+              <div class="domain-bar-track" aria-hidden="true">
+                <div class="${barClass}" style="width: ${pct}%;"></div>
+              </div>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    function renderMatrix() {
+      const tbody = document.getElementById(`matrix-tbody`);
+      const lockCheckbox = document.getElementById(`toggle-spoiler-lock`);
+      const unlockStatus = document.getElementById(`matrix-unlock-status`);
+
+      if (lockCheckbox) lockCheckbox.checked = appState.spoilerLock;
+
+      let unlockedCount = 0;
+      if (tbody) {
+        tbody.innerHTML = SCENARIOS.map((s, idx) => {
+          const evaluated = isScenarioEvaluated(s.id);
+          const isUnlocked = !appState.spoilerLock || evaluated;
+          if (isUnlocked) unlockedCount++;
+
+          const isRowActive = idx === appState.currentIndex;
+          const patternCell = isUnlocked
+            ? `<strong>${s.winningPattern}</strong>`
+            : `<span class="masked-cell">[Answer scenario ${s.code} to unlock]</span>`;
+          const antiCell = isUnlocked
+            ? s.antiPattern
+            : `<span class="masked-cell">—</span>`;
+
+          return `
+            <tr class="${isRowActive ? `is-row-active` : ``}" onclick="jumpToScenario(${idx})">
+              <td class="mono-cell">${s.code}</td>
+              <td>${s.domain}</td>
+              <td>${s.constraints[0]}</td>
+              <td>${patternCell}</td>
+              <td>${antiCell}</td>
+            </tr>
+          `;
+        }).join(``);
+      }
+
+      if (unlockStatus) {
+        unlockStatus.textContent = appState.spoilerLock
+          ? `${unlockedCount} / ${SCENARIOS.length} unlocked`
+          : `All ${SCENARIOS.length} patterns visible`;
+      }
+    }
+
+    function renderAll() {
+      renderTelemetryAndControls();
+      renderWorkbench();
+      renderSidebar();
+      renderMatrix();
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function handleKeyShortcuts(e) {
+      const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : ``;
+      if (tag === `input` || tag === `textarea` || tag === `select`) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const key = e.key.toUpperCase();
+      if (key === `A` || key === `1`) selectOption(`A`);
+      else if (key === `B` || key === `2`) selectOption(`B`);
+      else if (key === `C` || key === `3`) selectOption(`C`);
+      else if (key === `D` || key === `4`) selectOption(`D`);
+      else if (e.key === `ArrowRight`) stepScenario(1);
+      else if (e.key === `ArrowLeft`) stepScenario(-1);
+      else if (key === `F`) toggleFlag();
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.mode === `study` || saved.mode === `exam`) appState.mode = saved.mode;
+            if (typeof saved.examSubmitted === `boolean`) appState.examSubmitted = saved.examSubmitted;
+            if (typeof saved.currentIndex === `number` && saved.currentIndex >= 0 && saved.currentIndex < SCENARIOS.length) {
+              appState.currentIndex = saved.currentIndex;
+            }
+            if ([`all`, `unanswered`, `missed`, `flagged`].includes(saved.filter)) {
+              appState.filter = saved.filter;
+            }
+            if (saved.answers && typeof saved.answers === `object`) appState.answers = saved.answers;
+            if (saved.flagged && typeof saved.flagged === `object`) appState.flagged = saved.flagged;
+            if (saved.hintsOpen && typeof saved.hintsOpen === `object`) appState.hintsOpen = saved.hintsOpen;
+            if (typeof saved.spoilerLock === `boolean`) appState.spoilerLock = saved.spoilerLock;
+          }
+        } catch (err) {
+          // Proceed with fresh default state
+        }
+      }
+
+      document.addEventListener(`keydown`, handleKeyShortcuts);
+      renderAll();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

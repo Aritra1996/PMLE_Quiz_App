@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Managed Service for Apache Airflow — Low Ops &amp; Workflow Orchestration</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Semantic */
+      --positive: #198038;
+      --positive-container: #defbe6;
+      --warning: #8e6a00;
+      --warning-container: #fcf4d6;
+      --error-container: #fff1f1;
+      --focus: #0f62fe;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.35rem, 1.4rem + 3.4vw, 4rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg);
+      max-width: 1160px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Carbon Typography & Helpers */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .display-title {
+      font-size: var(--display-size);
+      line-height: 1.1;
+      max-width: 18ch;
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      max-width: 34ch;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+
+    /* Carbon Layers & Rules */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .list-ruled > * + * {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    /* Hero Block */
+    .hero-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+    .hero-top-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .hero-lede {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.55;
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Tags (Carbon 24px pills, --rounded-full only on tags) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+      border-radius: var(--rounded-full);
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tag-positive {
+      background: var(--positive-container);
+      color: var(--on-surface);
+    }
+    .tag-warning {
+      background: var(--warning-container);
+      color: var(--on-surface);
+    }
+
+    /* Summary Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .metric-tile {
+      background: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    /* Asymmetric Splits */
+    .split-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .split-7-5 {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    /* Carbon Notification Callout */
+    .callout-strip {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      margin-top: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .callout-strip.is-positive {
+      border-left-color: var(--tertiary);
+    }
+    .callout-strip.is-error {
+      border-left-color: var(--error);
+    }
+
+    /* Carbon Tabs & Buttons */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      margin-bottom: var(--space-lg);
+    }
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: left;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background-color: var(--surface-container-high);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: 0;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      background-color: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      text-align: left;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--primary);
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      background-color: transparent;
+      color: var(--primary);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      text-align: left;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-secondary:hover {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Interactive Responsibility Matrix */
+    .matrix-container {
+      container-type: inline-size;
+    }
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .duty-row {
+      background: var(--background);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) auto;
+      gap: var(--space-sm) var(--space-md);
+      align-items: center;
+      border-left: 3px solid var(--outline-variant);
+      transition: border-color var(--dur-short) var(--ease-out);
+    }
+    .duty-row.owner-google {
+      border-left-color: var(--primary);
+    }
+    .duty-row.owner-you {
+      border-left-color: var(--data-2);
+    }
+    .duty-row.owner-myth {
+      border-left-color: var(--error);
+    }
+    .duty-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      margin: 0;
+    }
+    .duty-desc {
+      grid-column: 1 / -1;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .stack-diagram-box {
+      background: var(--background);
+      padding: var(--space-md);
+      border: var(--rule);
+    }
+    .stack-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Section 2: Lineage & 4-Stage Workflow Explorer */
+    .lineage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-xl);
+    }
+    .lineage-card {
+      background: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .lineage-card.is-highlighted {
+      border-bottom: var(--indicator);
+    }
+
+    .workflow-shell {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .workflow-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+    .stage-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .stage-btn {
+      appearance: none;
+      background: var(--background);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .stage-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .stage-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+    .stage-num {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    .workflow-visual-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .dag-panel {
+      background: var(--background);
+      padding: var(--space-md);
+      border: var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-height: 220px;
+    }
+    .stage-detail-panel {
+      background: var(--background);
+      padding: var(--space-lg);
+      border-left: 2px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Section 3: Names Table & Decoder */
+    .carbon-table-wrap {
+      overflow-x: auto;
+      border-bottom: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody tr {
+      border-bottom: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody tr.is-selected {
+      background: var(--primary-container);
+    }
+    .carbon-table td {
+      padding: var(--space-md);
+      vertical-align: top;
+    }
+    .name-cell {
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .context-btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .context-btn {
+      appearance: none;
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 0;
+      border-left: 2px solid transparent;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .context-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .context-btn.is-active {
+      border-left: 2px solid var(--primary);
+      font-weight: 600;
+      background: var(--background);
+    }
+
+    /* Section 4: Concept Check */
+    .quiz-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .quiz-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      justify-content: space-between;
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .quiz-option {
+      appearance: none;
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-radius: 0;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      line-height: 1.4;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-option:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .quiz-option:disabled {
+      cursor: default;
+    }
+    .quiz-option.is-correct {
+      background: var(--positive-container);
+      border-color: var(--tertiary);
+      font-weight: 600;
+    }
+    .quiz-option.is-wrong {
+      background: var(--error-container);
+      border-color: var(--error);
+    }
+    .quiz-feedback {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border-left: 3px solid var(--outline);
+      display: none;
+    }
+    .quiz-feedback.is-visible {
+      display: block;
+    }
+    .quiz-feedback.is-correct {
+      border-left-color: var(--tertiary);
+    }
+    .quiz-feedback.is-wrong {
+      border-left-color: var(--error);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Container Queries */
+    @container (max-width: 440px) {
+      .duty-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Responsive Breakpoint */
+    @media (max-width: 820px) {
+      .split-5-7,
+      .split-7-5,
+      .workflow-visual-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md);
+        gap: var(--space-xl);
+      }
+      .layer,
+      .workflow-shell,
+      .quiz-card {
+        padding: var(--space-md);
+      }
+    }
+
+    /* Scroll reveal */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-section.is-pending {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal-section.is-pending {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO / OPENING THESIS -->
+    <header class="hero-block">
+      <div class="hero-top-meta">
+        <p class="label">Cloud Data Orchestration · Excerpt 36</p>
+        <span class="tag">02:26:43 – 02:27:41</span>
+      </div>
+      <h1 class="headline display-title">
+        Managed Service for <strong>Apache Airflow</strong>
+      </h1>
+      <p class="hero-lede">
+        Google takes over much of the infrastructure and maintenance behind your data workflows—yet configuration choices such as scaling parameters still belong to you. Rather than hands-off “no ops,” Managed Airflow runs on a <strong>low-ops</strong> model.
+      </p>
+      <div class="summary-grid" aria-label="Core service overview">
+        <div class="metric-tile key-tile">
+          <p class="label">Operational Model</p>
+          <p class="key-value">Low ops</p>
+          <p class="helper-text">Infrastructure &amp; maintenance managed by Google; scaling configured by you</p>
+        </div>
+        <div class="metric-tile">
+          <p class="label">Underlying Framework</p>
+          <p class="key-value">Apache Airflow</p>
+          <p class="helper-text">Open-source programmatic tool originally built by Airbnb</p>
+        </div>
+        <div class="metric-tile">
+          <p class="label">Recognized Names</p>
+          <p class="key-value">3 Aliases</p>
+          <p class="helper-text">Managed Service for Apache Airflow · Managed Airflow · Cloud Composer</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: LOW OPS VS NO OPS -->
+    <section class="reveal-section" aria-labelledby="sec1-heading">
+      <div class="section-head">
+        <p class="label">01 · Operational Boundary</p>
+        <h2 id="sec1-heading" class="headline section-title">
+          Google manages infrastructure and maintenance, while <strong>you configure scaling parameters</strong>
+        </h2>
+      </div>
+
+      <div class="split-5-7">
+        <div>
+          <p class="prose">
+            The central advantage of Managed Service for Apache Airflow is operational relief: Google handles much of the underlying infrastructure and routine maintenance on your behalf.
+          </p>
+          <p class="prose">
+            However, managed does not mean zero configuration. You still retain responsibility for operational settings such as <strong>scaling parameters</strong>, alongside defining and overseeing the workflows themselves.
+          </p>
+          <div class="callout-strip">
+            <p class="label">Mental Model</p>
+            <p class="prose">
+              <strong>“Low ops rather than no ops.”</strong> Expect far less infrastructure upkeep than self-hosting, but plan for deliberate parameter tuning as workloads change.
+            </p>
+          </div>
+        </div>
+
+        <div class="layer matrix-container">
+          <p class="label">Interactive Responsibility Comparator</p>
+          <div class="tab-bar" role="tablist" aria-label="Operational models">
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mode="self" onclick="setOpsMode('self')">
+              Self-Hosted Airflow
+            </button>
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-mode="managed" onclick="setOpsMode('managed')">
+              Managed Airflow (Low Ops)
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mode="noops" onclick="setOpsMode('noops')">
+              Hypothetical “No Ops”
+            </button>
+          </div>
+
+          <div class="stack-diagram-box">
+            <p class="label" id="ops-diagram-caption">Architecture split · Managed Airflow (Low Ops)</p>
+            <svg class="stack-svg" viewBox="0 0 600 136" role="img" aria-labelledby="ops-diagram-caption">
+              <!-- Top Layer: Configuration & Workflows -->
+              <rect id="svg-top-box" x="12" y="12" width="576" height="48" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="1.5" />
+              <text x="26" y="33" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="var(--on-surface-variant)">CONFIGURATION &amp; WORKFLOW LAYER</text>
+              <text id="svg-top-text" x="26" y="50" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">You configure scaling parameters &amp; programmatic workflows</text>
+
+              <!-- Connector -->
+              <line x1="300" y1="60" x2="300" y2="76" stroke="var(--outline)" stroke-width="1.5" stroke-dasharray="3 3" />
+
+              <!-- Bottom Layer: Infrastructure & Maintenance -->
+              <rect id="svg-bot-box" x="12" y="76" width="576" height="48" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="1.5" />
+              <text x="26" y="97" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="var(--on-surface-variant)">INFRASTRUCTURE &amp; MAINTENANCE LAYER</text>
+              <text id="svg-bot-text" x="26" y="114" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Google handles much of the infrastructure &amp; maintenance</text>
+            </svg>
+          </div>
+
+          <div class="matrix-grid" id="ops-matrix" aria-live="polite">
+            <!-- Populated by script -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: ORIGIN & 4-STAGE PROGRAMMATIC ENGINE -->
+    <section class="reveal-section" aria-labelledby="sec2-heading">
+      <div class="section-head">
+        <p class="label">02 · Framework Lineage &amp; Capabilities</p>
+        <h2 id="sec2-heading" class="headline section-title">
+          Born at Airbnb and adopted by Apache to <strong>create, schedule, manage, and monitor</strong> workflows
+        </h2>
+      </div>
+
+      <div class="lineage-grid" aria-label="Apache Airflow origin timeline">
+        <div class="lineage-card">
+          <p class="label">01 · Origin</p>
+          <h3 class="subhead">Developed by Airbnb</h3>
+          <p class="helper-text">
+            Airflow started as an internal engineering tool created at Airbnb before entering the broader open-source world.
+          </p>
+        </div>
+        <div class="lineage-card">
+          <p class="label">02 · Ecosystem</p>
+          <h3 class="subhead">Added to Apache</h3>
+          <p class="helper-text">
+            Transitioned into the Apache ecosystem as an open-source programmatic framework for data workflow orchestration.
+          </p>
+        </div>
+        <div class="lineage-card is-highlighted">
+          <p class="label">03 · Managed Service</p>
+          <h3 class="subhead">Run with Google Cloud Ops</h3>
+          <p class="helper-text">
+            Delivers Apache Airflow’s programmatic model while offloading much of the infrastructure and maintenance to Google.
+          </p>
+        </div>
+      </div>
+
+      <div class="workflow-shell">
+        <div class="workflow-controls">
+          <div>
+            <p class="label">Interactive Lifecycle Explorer</p>
+            <p class="prose">
+              Step through the four core responsibilities Airflow provides for data workflows.
+            </p>
+          </div>
+          <button type="button" class="btn-secondary" onclick="advanceWorkflowStage()">
+            Next stage →
+          </button>
+        </div>
+
+        <div class="stage-tabs" role="tablist" aria-label="Workflow lifecycle stages">
+          <button type="button" class="stage-btn is-active" role="tab" aria-selected="true" data-stage="0" onclick="setWorkflowStage(0)">
+            <span class="stage-num">01</span> Create
+          </button>
+          <button type="button" class="stage-btn" role="tab" aria-selected="false" data-stage="1" onclick="setWorkflowStage(1)">
+            <span class="stage-num">02</span> Schedule
+          </button>
+          <button type="button" class="stage-btn" role="tab" aria-selected="false" data-stage="2" onclick="setWorkflowStage(2)">
+            <span class="stage-num">03</span> Manage
+          </button>
+          <button type="button" class="stage-btn" role="tab" aria-selected="false" data-stage="3" onclick="setWorkflowStage(3)">
+            <span class="stage-num">04</span> Monitor
+          </button>
+        </div>
+
+        <div class="workflow-visual-grid">
+          <div class="dag-panel">
+            <p class="label">Programmatic Data Workflow Pipeline</p>
+            <svg class="stack-svg" viewBox="0 0 640 165" role="img" aria-label="Four-stage Apache Airflow data workflow lifecycle">
+              <!-- Connecting lines -->
+              <line x1="146" y1="82" x2="174" y2="82" stroke="var(--outline)" stroke-width="2" />
+              <line x1="306" y1="82" x2="334" y2="82" stroke="var(--outline)" stroke-width="2" />
+              <line x1="466" y1="82" x2="494" y2="82" stroke="var(--outline)" stroke-width="2" />
+
+              <!-- Node 0: Create -->
+              <g id="dag-node-0" style="cursor:pointer" onclick="setWorkflowStage(0)">
+                <rect id="dag-rect-0" x="14" y="42" width="132" height="80" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="2" />
+                <text x="26" y="66" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)">01 · AUTHOR</text>
+                <text x="26" y="92" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600" fill="var(--on-surface)">Create</text>
+                <text x="26" y="110" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">PROGRAMMATIC</text>
+              </g>
+
+              <!-- Node 1: Schedule -->
+              <g id="dag-node-1" style="cursor:pointer" onclick="setWorkflowStage(1)">
+                <rect id="dag-rect-1" x="174" y="42" width="132" height="80" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1.5" />
+                <text x="186" y="66" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)">02 · TRIGGER</text>
+                <text x="186" y="92" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600" fill="var(--on-surface)">Schedule</text>
+                <text x="186" y="110" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">TIMING RULES</text>
+              </g>
+
+              <!-- Node 2: Manage -->
+              <g id="dag-node-2" style="cursor:pointer" onclick="setWorkflowStage(2)">
+                <rect id="dag-rect-2" x="334" y="42" width="132" height="80" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1.5" />
+                <text x="346" y="66" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)">03 · ORCHESTRATE</text>
+                <text x="346" y="92" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600" fill="var(--on-surface)">Manage</text>
+                <text x="346" y="110" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">WORKFLOW RUNS</text>
+              </g>
+
+              <!-- Node 3: Monitor -->
+              <g id="dag-node-3" style="cursor:pointer" onclick="setWorkflowStage(3)">
+                <rect id="dag-rect-3" x="494" y="42" width="132" height="80" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1.5" />
+                <text x="506" y="66" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)">04 · OBSERVE</text>
+                <text x="506" y="92" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600" fill="var(--on-surface)">Monitor</text>
+                <text x="506" y="110" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">STATUS &amp; HEALTH</text>
+              </g>
+            </svg>
+            <p class="helper-text">Select any stage node or tab to inspect its role in the data workflow lifecycle.</p>
+          </div>
+
+          <div class="stage-detail-panel" id="stage-detail" aria-live="polite">
+            <!-- Populated by script -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: NAMING EVOLUTION -->
+    <section class="reveal-section" aria-labelledby="sec3-heading">
+      <div class="section-head">
+        <p class="label">03 · Terminology &amp; Naming History</p>
+        <h2 id="sec3-heading" class="headline section-title">
+          Keep three names in mind: <strong>Managed Service for Apache Airflow</strong>, <strong>Managed Airflow</strong>, and <strong>Cloud Composer</strong>
+        </h2>
+      </div>
+
+      <div class="split-7-5">
+        <div>
+          <p class="prose">
+            Because the service has changed names and carries a widely used shorthand, technical discussions and older study guides often refer to the exact same offering differently. Keeping all three names connected prevents mistaking historical references for separate products.
+          </p>
+          <div class="carbon-table-wrap" style="margin-top: var(--space-lg);">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th scope="col">Service Name</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Usage Context</th>
+                </tr>
+              </thead>
+              <tbody id="names-table-body">
+                <tr data-alias="full" class="is-selected">
+                  <td class="name-cell">Managed Service for Apache Airflow</td>
+                  <td><span class="tag">Current full name</span></td>
+                  <td>Explicitly pairs Google’s managed operational layer with the Apache Airflow tool.</td>
+                </tr>
+                <tr data-alias="short">
+                  <td class="name-cell">Managed Airflow</td>
+                  <td><span class="tag tag-neutral">Common shorthand</span></td>
+                  <td>Frequently used shorthand in conversations, overviews, and quick references.</td>
+                </tr>
+                <tr data-alias="legacy">
+                  <td class="name-cell">Cloud Composer</td>
+                  <td><span class="tag tag-warning">Former name</span></td>
+                  <td>Earlier service name—still appears in older materials and prior references.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="layer">
+          <p class="label">Context Decoder</p>
+          <p class="helper-text" style="margin: var(--space-xs) 0 var(--space-md);">
+            Choose where you encountered a reference to highlight the matching alias:
+          </p>
+          <div class="context-btn-group">
+            <button type="button" class="context-btn is-active" data-alias="full" onclick="setAliasContext('full')">
+              <span>Reading formal service listings</span>
+              <span class="label">Full</span>
+            </button>
+            <button type="button" class="context-btn" data-alias="short" onclick="setAliasContext('short')">
+              <span>Speaking with teammates or instructors</span>
+              <span class="label">Short</span>
+            </button>
+            <button type="button" class="context-btn" data-alias="legacy" onclick="setAliasContext('legacy')">
+              <span>Reviewing older guides or notes</span>
+              <span class="label">Former</span>
+            </button>
+          </div>
+          <div class="callout-strip" id="alias-detail" style="margin-top: 0; background: var(--background);" aria-live="polite">
+            <!-- Populated by script -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: QUICK CONCEPT CHECK -->
+    <section class="reveal-section" aria-labelledby="sec4-heading">
+      <div class="section-head">
+        <p class="label">04 · Knowledge Check</p>
+        <h2 id="sec4-heading" class="headline section-title">
+          Verify the <strong>three essential takeaways</strong>
+        </h2>
+      </div>
+
+      <div class="quiz-header-bar">
+        <p class="label" id="quiz-score-label">Score: 0 / 3 answered</p>
+        <button type="button" class="btn-secondary" id="reset-quiz-btn" onclick="resetQuiz(this)">
+          Reset check
+        </button>
+      </div>
+
+      <div class="quiz-grid" id="quiz-grid">
+        <!-- Populated by script -->
+      </div>
+    </section>
+
+    <!-- SOURCE FOOTER -->
+    <footer class="source-footer">
+      <p class="label">
+        Source: “36_managed_airflow.md” · Managed Airflow · Timestamps 02:26:43 – 02:27:41
+      </p>
+      <p class="label">
+        Reference Video ID: W1o_MSfUwmA (offset 8803s)
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var opsModes = {
+        self: {
+          caption: `Architecture split · Self-Hosted Apache Airflow`,
+          topBoxFill: `var(--primary-container)`,
+          topBoxStroke: `var(--primary)`,
+          topText: `You configure scaling parameters, workflows & cluster setup`,
+          botBoxFill: `var(--primary-container)`,
+          botBoxStroke: `var(--primary)`,
+          botText: `You provision, patch, and maintain all underlying infrastructure`,
+          duties: [
+            {
+              title: `Infrastructure provisioning`,
+              ownerClass: `owner-you`,
+              badgeClass: `tag tag-neutral`,
+              ownerLabel: `Managed by You`,
+              desc: `You stand up and operate the compute and environment running Apache Airflow.`
+            },
+            {
+              title: `Ongoing maintenance`,
+              ownerClass: `owner-you`,
+              badgeClass: `tag tag-neutral`,
+              ownerLabel: `Managed by You`,
+              desc: `Upgrades, health upkeep, and infrastructure maintenance rest with your team.`
+            },
+            {
+              title: `Scaling parameters`,
+              ownerClass: `owner-you`,
+              badgeClass: `tag tag-neutral`,
+              ownerLabel: `Configured by You`,
+              desc: `You plan capacity and tune scaling behavior manually across nodes.`
+            },
+            {
+              title: `Data workflow orchestration`,
+              ownerClass: `owner-you`,
+              badgeClass: `tag tag-neutral`,
+              ownerLabel: `Authored by You`,
+              desc: `You programmatically create, schedule, manage, and monitor workflows.`
+            }
+          ]
+        },
+        managed: {
+          caption: `Architecture split · Managed Airflow (Low Ops)`,
+          topBoxFill: `var(--primary-container)`,
+          topBoxStroke: `var(--primary)`,
+          topText: `You configure scaling parameters & programmatic workflows`,
+          botBoxFill: `var(--surface-container)`,
+          botBoxStroke: `var(--primary)`,
+          botText: `Google handles much of the infrastructure & maintenance`,
+          duties: [
+            {
+              title: `Infrastructure provisioning`,
+              ownerClass: `owner-google`,
+              badgeClass: `tag`,
+              ownerLabel: `Handled by Google`,
+              desc: `Google handles much of the underlying infrastructure so your team avoids heavy setup.`
+            },
+            {
+              title: `Ongoing maintenance`,
+              ownerClass: `owner-google`,
+              badgeClass: `tag`,
+              ownerLabel: `Handled by Google`,
+              desc: `Routine platform maintenance is offloaded to Google’s managed service.`
+            },
+            {
+              title: `Scaling parameters`,
+              ownerClass: `owner-you`,
+              badgeClass: `tag tag-warning`,
+              ownerLabel: `Configured by You`,
+              desc: `Why it is “low ops” rather than “no ops”: you still configure scaling parameters.`
+            },
+            {
+              title: `Data workflow orchestration`,
+              ownerClass: `owner-you`,
+              badgeClass: `tag tag-neutral`,
+              ownerLabel: `Authored by You`,
+              desc: `You use Apache Airflow’s programmatic framework to create, schedule, manage, and monitor workflows.`
+            }
+          ]
+        },
+        noops: {
+          caption: `Architecture split · Hypothetical “No Ops” (Not How Managed Airflow Works)`,
+          topBoxFill: `var(--error-container)`,
+          topBoxStroke: `var(--error)`,
+          topText: `Myth: zero configuration required from your team`,
+          botBoxFill: `var(--surface-container)`,
+          botBoxStroke: `var(--outline)`,
+          botText: `Reality: scaling parameters & workflow logic still need your input`,
+          duties: [
+            {
+              title: `Infrastructure provisioning`,
+              ownerClass: `owner-google`,
+              badgeClass: `tag`,
+              ownerLabel: `Handled by Google`,
+              desc: `Infrastructure is genuinely offloaded—this part matches the managed promise.`
+            },
+            {
+              title: `Ongoing maintenance`,
+              ownerClass: `owner-google`,
+              badgeClass: `tag`,
+              ownerLabel: `Handled by Google`,
+              desc: `Google absorbs much of the maintenance burden for the environment.`
+            },
+            {
+              title: `Scaling parameters`,
+              ownerClass: `owner-myth`,
+              badgeClass: `tag tag-warning`,
+              ownerLabel: `Still Required`,
+              desc: `Managed Airflow does not eliminate configuration: you still set scaling parameters.`
+            },
+            {
+              title: `Data workflow orchestration`,
+              ownerClass: `owner-myth`,
+              badgeClass: `tag tag-neutral`,
+              ownerLabel: `Still Authored`,
+              desc: `Workflows are programmatic—someone must still design, schedule, and monitor them.`
+            }
+          ]
+        }
+      };
+
+      var workflowStages = [
+        {
+          index: `01 / 04`,
+          verb: `Create`,
+          headline: `Author data workflows programmatically`,
+          summary: `Because Apache Airflow is an open-source programmatic framework, workflows are created in code—giving engineering teams repeatable, versionable pipeline definitions.`,
+          ownership: `Authored by your team using Apache Airflow’s programmatic framework.`
+        },
+        {
+          index: `02 / 04`,
+          verb: `Schedule`,
+          headline: `Automate when data workflows run`,
+          summary: `Once created, Airflow schedules workflows to execute reliably according to defined timing or triggers rather than manual launches.`,
+          ownership: `Schedules defined by you; execution environment maintained by Google.`
+        },
+        {
+          index: `03 / 04`,
+          verb: `Manage`,
+          headline: `Coordinate execution across pipeline steps`,
+          summary: `Airflow manages workflow runs as they progress, handling orchestration across tasks while Google handles much of the underlying service maintenance.`,
+          ownership: `Shared boundary: workflow coordination in Airflow, scaling parameters tuned by you.`
+        },
+        {
+          index: `04 / 04`,
+          verb: `Monitor`,
+          headline: `Observe workflow health and outcomes`,
+          summary: `Monitoring completes the loop—allowing teams to track workflow runs, inspect status, and verify that scheduled data pipelines finished as expected.`,
+          ownership: `Monitored by your team while Google maintains the managed infrastructure.`
+        }
+      ];
+
+      var aliasContexts = {
+        full: {
+          tag: `Current Full Name`,
+          title: `Managed Service for Apache Airflow`,
+          body: `The full descriptive name pairing Google’s managed infrastructure layer with the open-source Apache Airflow framework.`
+        },
+        short: {
+          tag: `Common Shorthand`,
+          title: `Managed Airflow`,
+          body: `The everyday shortened name you will hear most often in lectures, architecture discussions, and team notes.`
+        },
+        legacy: {
+          tag: `Former Name`,
+          title: `Cloud Composer`,
+          body: `The previous name of this exact service—important to recognize whenever older tutorials, diagrams, or legacy docs mention it.`
+        }
+      };
+
+      var quizQuestions = [
+        {
+          id: `q1`,
+          label: `Question 01 · Operations`,
+          prompt: `Why is Managed Airflow best described as “low ops” rather than “no ops”?`,
+          options: [
+            `Google manages the workflow code while you run all the servers.`,
+            `Google handles much of the infrastructure and maintenance, but you still configure settings such as scaling parameters.`,
+            `It runs only on local developer machines without cloud infrastructure.`
+          ],
+          correctIndex: 1,
+          explanation: `Correct—Google handles much of the infrastructure and maintenance, yet you still configure parameters such as scaling.`
+        },
+        {
+          id: `q2`,
+          label: `Question 02 · Origins`,
+          prompt: `Which company originally developed Airflow before it joined the Apache ecosystem?`,
+          options: [
+            `Airbnb`,
+            `Google`,
+            `Netflix`
+          ],
+          correctIndex: 0,
+          explanation: `Correct—Airflow was originally developed by Airbnb before being added to the Apache ecosystem.`
+        },
+        {
+          id: `q3`,
+          label: `Question 03 · Naming`,
+          prompt: `If an older reference mentions “Cloud Composer,” what is it referring to?`,
+          options: [
+            `A completely unrelated static website builder`,
+            `The former name for Managed Service for Apache Airflow (Managed Airflow)`,
+            `A mandatory replacement for Apache Airflow’s programmatic framework`
+          ],
+          correctIndex: 1,
+          explanation: `Correct—this service used to be called Cloud Composer and is now called Managed Service for Apache Airflow or Managed Airflow.`
+        }
+      ];
+
+      var currentStageIndex = 0;
+      var quizState = {};
+
+      function setOpsMode(modeKey) {
+        var mode = opsModes[modeKey];
+        if (!mode) return;
+
+        var tabs = document.querySelectorAll('[data-mode]');
+        for (var i = 0; i < tabs.length; i++) {
+          var btn = tabs[i];
+          var isMatch = btn.getAttribute('data-mode') === modeKey;
+          btn.classList.toggle('is-active', isMatch);
+          btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        }
+
+        var caption = document.getElementById('ops-diagram-caption');
+        if (caption) caption.textContent = mode.caption;
+
+        var topBox = document.getElementById('svg-top-box');
+        var topText = document.getElementById('svg-top-text');
+        var botBox = document.getElementById('svg-bot-box');
+        var botText = document.getElementById('svg-bot-text');
+
+        if (topBox) {
+          topBox.setAttribute('fill', mode.topBoxFill);
+          topBox.setAttribute('stroke', mode.topBoxStroke);
+        }
+        if (topText) topText.textContent = mode.topText;
+        if (botBox) {
+          botBox.setAttribute('fill', mode.botBoxFill);
+          botBox.setAttribute('stroke', mode.botBoxStroke);
+        }
+        if (botText) botText.textContent = mode.botText;
+
+        var matrix = document.getElementById('ops-matrix');
+        if (!matrix) return;
+
+        var html = '';
+        for (var j = 0; j < mode.duties.length; j++) {
+          var d = mode.duties[j];
+          html += '<div class="duty-row ' + d.ownerClass + '">';
+          html += '<p class="duty-title">' + d.title + '</p>';
+          html += '<span class="' + d.badgeClass + '">' + d.ownerLabel + '</span>';
+          html += '<p class="duty-desc">' + d.desc + '</p>';
+          html += '</div>';
+        }
+        matrix.innerHTML = html;
+      }
+
+      function setWorkflowStage(idx) {
+        var stage = workflowStages[idx];
+        if (!stage) return;
+        currentStageIndex = idx;
+
+        var btns = document.querySelectorAll('[data-stage]');
+        for (var i = 0; i < btns.length; i++) {
+          var btn = btns[i];
+          var isMatch = Number(btn.getAttribute('data-stage')) === idx;
+          btn.classList.toggle('is-active', isMatch);
+          btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        }
+
+        for (var n = 0; n < workflowStages.length; n++) {
+          var rect = document.getElementById('dag-rect-' + n);
+          if (!rect) continue;
+          if (n === idx) {
+            rect.setAttribute('fill', 'var(--primary-container)');
+            rect.setAttribute('stroke', 'var(--primary)');
+            rect.setAttribute('stroke-width', '2');
+          } else {
+            rect.setAttribute('fill', 'var(--surface-container)');
+            rect.setAttribute('stroke', 'var(--outline-variant)');
+            rect.setAttribute('stroke-width', '1.5');
+          }
+        }
+
+        var detail = document.getElementById('stage-detail');
+        if (!detail) return;
+        detail.innerHTML =
+          '<div>' +
+            '<p class="label">' + stage.index + ' · ' + stage.verb + '</p>' +
+            '<h3 class="subhead" style="margin-top: var(--space-xs);">' + stage.headline + '</h3>' +
+            '<p class="prose" style="margin-top: var(--space-sm);">' + stage.summary + '</p>' +
+          '</div>' +
+          '<div class="list-ruled">' +
+            '<div>' +
+              '<p class="label">In Managed Airflow</p>' +
+              '<p class="helper-text" style="margin-top: var(--space-xs);">' + stage.ownership + '</p>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function advanceWorkflowStage() {
+        var next = (currentStageIndex + 1) % workflowStages.length;
+        setWorkflowStage(next);
+      }
+
+      function setAliasContext(aliasKey) {
+        var item = aliasContexts[aliasKey];
+        if (!item) return;
+
+        var ctxBtns = document.querySelectorAll('.context-btn[data-alias]');
+        for (var i = 0; i < ctxBtns.length; i++) {
+          var btn = ctxBtns[i];
+          btn.classList.toggle('is-active', btn.getAttribute('data-alias') === aliasKey);
+        }
+
+        var rows = document.querySelectorAll('#names-table-body tr[data-alias]');
+        for (var j = 0; j < rows.length; j++) {
+          var row = rows[j];
+          row.classList.toggle('is-selected', row.getAttribute('data-alias') === aliasKey);
+        }
+
+        var detail = document.getElementById('alias-detail');
+        if (!detail) return;
+        detail.innerHTML =
+          '<p class="label">' + item.tag + '</p>' +
+          '<p class="subhead">' + item.title + '</p>' +
+          '<p class="helper-text">' + item.body + '</p>';
+      }
+
+      function renderQuiz() {
+        var grid = document.getElementById('quiz-grid');
+        if (!grid) return;
+
+        var html = '';
+        for (var i = 0; i < quizQuestions.length; i++) {
+          var q = quizQuestions[i];
+          html += '<article class="quiz-card" id="card-' + q.id + '">';
+          html += '<div>';
+          html += '<p class="label">' + q.label + '</p>';
+          html += '<h3 class="subhead" style="margin-top: var(--space-xs);">' + q.prompt + '</h3>';
+          html += '</div>';
+          html += '<div class="quiz-options">';
+          for (var j = 0; j < q.options.length; j++) {
+            html += '<button type="button" class="quiz-option" data-qid="' + q.id + '" data-opt="' + j + '" onclick="answerQuiz(\'' + q.id + '\', ' + j + ')">';
+            html += q.options[j];
+            html += '</button>';
+          }
+          html += '</div>';
+          html += '<div class="quiz-feedback" id="fb-' + q.id + '" aria-live="polite"></div>';
+          html += '</article>';
+        }
+        grid.innerHTML = html;
+        updateQuizScore();
+      }
+
+      function answerQuiz(qid, optIndex) {
+        var q = null;
+        for (var i = 0; i < quizQuestions.length; i++) {
+          if (quizQuestions[i].id === qid) {
+            q = quizQuestions[i];
+            break;
+          }
+        }
+        if (!q) return;
+
+        var isCorrect = optIndex === q.correctIndex;
+        quizState[qid] = isCorrect;
+
+        var btns = document.querySelectorAll('.quiz-option[data-qid="' + qid + '"]');
+        for (var j = 0; j < btns.length; j++) {
+          var btn = btns[j];
+          var idx = Number(btn.getAttribute('data-opt'));
+          btn.disabled = true;
+          btn.classList.remove('is-correct', 'is-wrong');
+          if (idx === q.correctIndex) {
+            btn.classList.add('is-correct');
+          } else if (idx === optIndex && !isCorrect) {
+            btn.classList.add('is-wrong');
+          }
+        }
+
+        var fb = document.getElementById('fb-' + qid);
+        if (fb) {
+          fb.textContent = isCorrect
+            ? q.explanation
+            : `Not quite. ` + q.explanation;
+          fb.className = 'quiz-feedback is-visible ' + (isCorrect ? 'is-correct' : 'is-wrong');
+        }
+
+        updateQuizScore();
+      }
+
+      function updateQuizScore() {
+        var answered = 0;
+        var correct = 0;
+        for (var i = 0; i < quizQuestions.length; i++) {
+          var id = quizQuestions[i].id;
+          if (typeof quizState[id] === 'boolean') {
+            answered++;
+            if (quizState[id]) correct++;
+          }
+        }
+        var label = document.getElementById('quiz-score-label');
+        if (label) {
+          label.textContent = 'Score: ' + correct + ' / ' + quizQuestions.length + ' correct (' + answered + ' answered)';
+        }
+      }
+
+      function resetQuiz(btn) {
+        quizState = {};
+        renderQuiz();
+        if (btn) {
+          btn.textContent = 'Check reset';
+          setTimeout(function () {
+            btn.textContent = 'Reset check';
+          }, 1400);
+        }
+      }
+
+      /* Expose handlers globally for inline event attributes */
+      window.setOpsMode = setOpsMode;
+      window.setWorkflowStage = setWorkflowStage;
+      window.advanceWorkflowStage = advanceWorkflowStage;
+      window.setAliasContext = setAliasContext;
+      window.answerQuiz = answerQuiz;
+      window.resetQuiz = resetQuiz;
+
+      /* Scroll-triggered reveals */
+      function initReveals() {
+        var sections = document.querySelectorAll('.reveal-section');
+        if (!('IntersectionObserver' in window) || sections.length === 0) return;
+
+        var observer = new IntersectionObserver(function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting) {
+              entries[i].target.classList.remove('is-pending');
+              observer.unobserve(entries[i].target);
+            }
+          }
+        }, { threshold: 0.1 });
+
+        for (var j = 0; j < sections.length; j++) {
+          var rect = sections[j].getBoundingClientRect();
+          if (rect.top > window.innerHeight * 0.92) {
+            sections[j].classList.add('is-pending');
+            observer.observe(sections[j]);
+          }
+        }
+      }
+
+      /* Initialize artifact state */
+      setOpsMode('managed');
+      setWorkflowStage(0);
+      setAliasContext('full');
+      renderQuiz();
+      initReveals();
+    })();
+  </script>
+</body>
+</html>

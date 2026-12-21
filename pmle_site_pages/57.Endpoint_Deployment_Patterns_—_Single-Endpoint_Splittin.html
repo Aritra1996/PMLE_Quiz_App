@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Endpoint Deployment Patterns — Single-Endpoint Splitting vs. Multi-Endpoint Isolation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-error: 3px solid var(--error);
+      --indicator-success: 3px solid var(--tertiary);
+      --indicator-info: 3px solid var(--primary);
+
+      /* Shared semantic tokens */
+      --positive: #198038;
+      --warning: #7c5200;
+      --focus: #0f62fe;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.35rem, 1.4rem + 3.5vw, 4.125rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.375rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1160px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography */
+    h1, h2, h3, h4, p, ul, ol {
+      margin: 0;
+    }
+
+    .display-headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      color: var(--on-surface);
+    }
+    .display-headline strong {
+      font-weight: 600;
+    }
+
+    .section-headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      color: var(--on-surface);
+    }
+    .section-headline strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--on-surface);
+    }
+
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .mono-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .helper-text {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+    }
+
+    .prose {
+      max-width: 65ch;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .prose p {
+      color: var(--on-surface);
+    }
+
+    /* Carbon Layers */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background-color: var(--surface-container-high);
+    }
+
+    /* Hero Header */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-xl);
+      align-items: start;
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .hero-main {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .hero-lede {
+      font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 58ch;
+    }
+
+    .hero-summary-tiles {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    .summary-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .summary-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+
+    .summary-tile-value {
+      font-family: var(--font-label);
+      font-size: 1.5rem;
+      font-weight: 300;
+      line-height: 1.25;
+      color: var(--on-surface);
+    }
+
+    /* Section Header */
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Asymmetric Narrative Split */
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .split-layout-wide {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    /* Interactive Sandbox Panel */
+    .sandbox {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .sandbox-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--space-md);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .input-label {
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    /* Carbon Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      line-height: 1.2;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      text-align: left;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-tab {
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-bottom: 2px solid var(--outline-variant);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-tab:hover:not(:disabled) {
+      background-color: var(--surface-container-high);
+    }
+    .btn-tab.is-active {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .btn-danger-toggle {
+      background-color: var(--background);
+      color: var(--error);
+      border: 1px solid var(--error);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-danger-toggle:hover:not(:disabled) {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .btn-danger-toggle.is-active {
+      background-color: var(--error);
+      color: var(--on-error);
+      font-weight: 600;
+    }
+
+    .button-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Slider & Numeric Input */
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      min-height: 44px;
+    }
+
+    input[type="range"] {
+      width: 200px;
+      max-width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .number-input {
+      height: 44px;
+      width: 78px;
+      background-color: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Metric Grid */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .metric-tile {
+      background-color: var(--background);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-bottom: 2px solid var(--outline-variant);
+      transition: border-color var(--dur-short) var(--ease-out);
+    }
+    .metric-tile.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .metric-tile.is-error {
+      border-bottom: 2px solid var(--error);
+    }
+    .metric-tile.is-positive {
+      border-bottom: 2px solid var(--tertiary);
+    }
+
+    .metric-value {
+      font-family: var(--font-label);
+      font-size: 1.75rem;
+      font-weight: 300;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+    .metric-value.text-primary { color: var(--primary); }
+    .metric-value.text-error { color: var(--error); }
+    .metric-value.text-positive { color: var(--tertiary); }
+
+    /* Notification Strip */
+    .notification {
+      background-color: var(--background);
+      padding: var(--space-md);
+      border-left: var(--indicator-info);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .notification.is-error {
+      border-left: var(--indicator-error);
+    }
+    .notification.is-positive {
+      border-left: var(--indicator-success);
+    }
+    .notification-body {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .notification-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    /* SVG Diagram Container */
+    .diagram-frame {
+      background-color: var(--background);
+      padding: var(--space-md);
+      border: var(--rule);
+      width: 100%;
+    }
+
+    .diagram-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* SVG Text classes */
+    .svg-label {
+      font-family: var(--font-label);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      fill: var(--on-surface-variant);
+    }
+    .svg-title {
+      font-family: var(--font-headline);
+      font-size: 14px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .svg-mono {
+      font-family: var(--font-label);
+      font-size: 13px;
+      font-weight: 500;
+      fill: var(--on-surface);
+    }
+    .svg-sub {
+      font-family: var(--font-body);
+      font-size: 12px;
+      fill: var(--on-surface-variant);
+    }
+
+    /* Traffic pulse animation */
+    @keyframes flowDash {
+      to { stroke-dashoffset: -24; }
+    }
+    .flow-line {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1.2s linear infinite;
+    }
+
+    /* Benefits 3-col Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .feature-card {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .feature-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .feature-list > li + li {
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+    }
+
+    /* Progress / Rollout Stage Bars */
+    .bar-track {
+      height: 12px;
+      width: 100%;
+      background-color: var(--surface-container-high);
+      display: flex;
+      overflow: hidden;
+    }
+    .bar-fill-v1 {
+      background-color: var(--data-context);
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .bar-fill-v2 {
+      background-color: var(--primary);
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .bar-fill-v2.is-error {
+      background-color: var(--error);
+    }
+
+    .utilization-bar-track {
+      height: 10px;
+      width: 100%;
+      background-color: var(--surface-container-high);
+      overflow: hidden;
+    }
+    .utilization-bar-fill {
+      height: 100%;
+      background-color: var(--primary);
+      transition: width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .utilization-bar-fill.is-error {
+      background-color: var(--error);
+    }
+    .utilization-bar-fill.is-positive {
+      background-color: var(--tertiary);
+    }
+    .utilization-bar-fill.is-warning {
+      background-color: var(--warning);
+    }
+
+    /* Carbon Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+
+    .carbon-table thead th {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      border-top: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+
+    .carbon-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+
+    .carbon-table .col-dimension {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      width: 24%;
+    }
+
+    /* Scenario Selector */
+    .scenario-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .scenario-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .scenario-btn {
+      width: 100%;
+      background-color: var(--surface-container);
+      border: 0;
+      border-left: 2px solid transparent;
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .scenario-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+    .scenario-btn.is-active {
+      background-color: var(--surface-container);
+      border-left: var(--indicator);
+    }
+    .scenario-btn-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      line-height: 1.35;
+    }
+
+    .scenario-detail {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Container queries for internal cards */
+    .card-wrapper { container-type: inline-size; }
+    .endpoint-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+    @container (max-width: 560px) {
+      .endpoint-pair {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .hero,
+      .split-layout,
+      .scenario-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-lg);
+      }
+      .sandbox {
+        padding: var(--space-md);
+      }
+      input[type="range"] {
+        width: 150px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .flow-line {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO -->
+    <header class="hero">
+      <div class="hero-main">
+        <div class="hero-meta-row">
+          <span class="label">ML Serving Architecture</span>
+          <span class="tag">Platform Endpoints</span>
+        </div>
+        <h1 class="display-headline">Endpoint Deployment <strong>Patterns</strong></h1>
+        <p class="hero-lede">
+          When serving machine learning models in production, how you map models to endpoint addresses determines how safely you release new versions and how reliably you isolate competing workloads.
+        </p>
+      </div>
+
+      <div class="hero-summary-tiles" aria-label="Pattern overview">
+        <div class="summary-tile is-indicated">
+          <span class="label">Pattern 01 · Traffic Splitting</span>
+          <div class="summary-tile-value">1 URL · N Models</div>
+          <p class="helper-text">Route percentages of live traffic between Model v1 and a canary v2 inside one endpoint—zero client code changes.</p>
+        </div>
+        <div class="summary-tile">
+          <span class="label">Pattern 02 · Workload Isolation</span>
+          <div class="summary-tile-value">N URLs · N Node Pools</div>
+          <p class="helper-text">Deploy the same model artifact to separate endpoints with independent machines, replica counts, and billing.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: SAME ENDPOINT (TRAFFIC SPLITTING) -->
+    <section class="section-block" aria-labelledby="sec-1-title">
+      <div class="section-head">
+        <span class="label">Pattern 01 · Single Serving Address</span>
+        <h2 id="sec-1-title" class="section-headline">One URL, multiple models: <strong>traffic splitting inside a single endpoint</strong></h2>
+      </div>
+
+      <div class="split-layout">
+        <div class="prose">
+          <p>
+            In the first pattern, more than one model version lives behind a single serving address. Incoming requests arrive from a client application at one URL—from the application’s point of view, nothing changes.
+          </p>
+          <p>
+            Inside the endpoint, <strong>traffic splitting</strong> routes each prediction request according to assigned percentages. In a typical canary setup, <strong>75%</strong> of traffic stays on Model v1 (the version running reliably in production) while <strong>25%</strong> goes to Model v2, the <strong>canary</strong>.
+          </p>
+          <p>
+            A canary is a new model version given a small share of real production traffic so you can observe its behavior before committing to it. Because routing lives in endpoint configuration rather than application code, shifting percentages requires no code changes and no model redeployment.
+          </p>
+        </div>
+
+        <!-- INTERACTIVE SANDBOX 1 -->
+        <div class="sandbox" aria-label="Traffic Split and Canary Rollout Simulator">
+          <div class="sandbox-header">
+            <div>
+              <span class="label">Interactive Router Simulation</span>
+              <h3 class="subhead">Canary Rollout &amp; Risk Mitigation</h3>
+            </div>
+            <button type="button" id="btn-degrade-v2" class="btn-danger-toggle" onclick="toggleV2Degradation()" aria-pressed="false">
+              Simulate v2 Latency Spike
+            </button>
+          </div>
+
+          <div class="controls-row">
+            <div class="control-group">
+              <label for="slider-canary" class="input-label">Canary Share (Model v2 %)</label>
+              <div class="slider-wrap">
+                <input type="range" id="slider-canary" min="0" max="100" step="1" value="25" oninput="syncCanaryFromSlider(this.value)">
+                <input type="number" id="input-canary" class="number-input" min="0" max="100" step="1" value="25" aria-label="Canary Share Percentage" oninput="syncCanaryFromNumber(this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="input-label">Rollout Stage Presets</span>
+              <div class="button-group" role="group" aria-label="Rollout stage presets">
+                <button type="button" class="btn-tab" data-stage="0" onclick="setCanaryStage(0)">0% Rollback</button>
+                <button type="button" class="btn-tab" data-stage="5" onclick="setCanaryStage(5)">5% Start</button>
+                <button type="button" class="btn-tab is-active" data-stage="25" onclick="setCanaryStage(25)">25% Canary</button>
+                <button type="button" class="btn-tab" data-stage="50" onclick="setCanaryStage(50)">50% Split</button>
+                <button type="button" class="btn-tab" data-stage="100" onclick="setCanaryStage(100)">100% Cutover</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Proportion Bar -->
+          <div>
+            <div style="display:flex; justify-content:space-between; margin-bottom: var(--space-xs);">
+              <span class="label" id="bar-label-v1">Model v1 (Production): 75%</span>
+              <span class="label" id="bar-label-v2">Model v2 (Canary): 25%</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div id="bar-v1" class="bar-fill-v1" style="width: 75%;"></div>
+              <div id="bar-v2" class="bar-fill-v2" style="width: 25%;"></div>
+            </div>
+          </div>
+
+          <!-- Live Architectural SVG -->
+          <div class="diagram-frame">
+            <svg class="diagram-svg" viewBox="0 0 680 220" role="img" aria-label="Single endpoint traffic splitting diagram">
+              <!-- Client Application -->
+              <rect x="12" y="76" width="136" height="68" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+              <text x="24" y="98" class="svg-label">Client App</text>
+              <text x="24" y="118" class="svg-title">1 Serving URL</text>
+              <text x="24" y="134" class="svg-sub">No code changes</text>
+
+              <!-- Line Client -> Endpoint -->
+              <line x1="148" y1="110" x2="210" y2="110" stroke="var(--on-surface)" stroke-width="2"/>
+              <polygon points="208,105 216,110 208,115" fill="var(--on-surface)"/>
+
+              <!-- Endpoint Router Box -->
+              <rect x="218" y="42" width="164" height="136" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="2"/>
+              <text x="232" y="66" class="svg-label">Platform Endpoint</text>
+              <text x="232" y="88" class="svg-title">Traffic Splitter</text>
+              <text x="232" y="108" class="svg-sub">Config-only routing</text>
+              <line x1="232" y1="122" x2="368" y2="122" stroke="var(--outline-variant)" stroke-width="1"/>
+              <text id="svg-split-readout" x="232" y="144" class="svg-mono">v1: 75% | v2: 25%</text>
+              <text x="232" y="162" class="svg-sub">0 redeployments</text>
+
+              <!-- Path to v1 -->
+              <path id="svg-path-v1" d="M 382 86 L 474 56" fill="none" stroke="var(--data-context)" stroke-width="3.5" class="flow-line"/>
+              <text id="svg-pct-v1" x="415" y="54" class="svg-mono">75%</text>
+
+              <!-- Path to v2 -->
+              <path id="svg-path-v2" d="M 382 134 L 474 164" fill="none" stroke="var(--primary)" stroke-width="2" class="flow-line"/>
+              <text id="svg-pct-v2" x="415" y="176" class="svg-mono">25%</text>
+
+              <!-- Model v1 Box -->
+              <rect id="svg-box-v1" x="478" y="20" width="190" height="72" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+              <text x="492" y="42" class="svg-label">Stable Production</text>
+              <text x="492" y="62" class="svg-title">Model Version 1</text>
+              <text id="svg-status-v1" x="492" y="80" class="svg-sub">42 ms p95 · 99.9% valid</text>
+
+              <!-- Model v2 Box -->
+              <rect id="svg-box-v2" x="478" y="128" width="190" height="72" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="2"/>
+              <text id="svg-label-v2" x="492" y="150" class="svg-label">Canary Release</text>
+              <text x="492" y="170" class="svg-title">Model Version 2</text>
+              <text id="svg-status-v2" x="492" y="188" class="svg-sub">38 ms p95 · Observing live</text>
+            </svg>
+          </div>
+
+          <!-- Metrics Readout -->
+          <div class="metric-grid">
+            <div class="metric-tile is-primary">
+              <span class="label">Production v1 Traffic</span>
+              <div id="metric-v1-pct" class="metric-value">75%</div>
+              <span class="helper-text">Reliable baseline model</span>
+            </div>
+            <div class="metric-tile" id="tile-v2-pct">
+              <span class="label">Canary v2 Traffic</span>
+              <div id="metric-v2-pct" class="metric-value text-primary">25%</div>
+              <span id="metric-v2-helper" class="helper-text">Live observation share</span>
+            </div>
+            <div class="metric-tile" id="tile-impact">
+              <span class="label">Users Exposed to Risk</span>
+              <div id="metric-impact-pct" class="metric-value text-positive">0%</div>
+              <span id="metric-impact-helper" class="helper-text">Both versions healthy</span>
+            </div>
+          </div>
+
+          <!-- Status Banner -->
+          <div id="canary-notification" class="notification" role="status" aria-live="polite">
+            <div class="notification-body">
+              <div id="canary-notif-title" class="notification-title">Canary active at 25% — gradual observation</div>
+              <p id="canary-notif-desc" class="helper-text">
+                Both Model v1 and Model v2 are serving real production requests simultaneously, allowing side-by-side comparison of accuracy, latency, and business metrics.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Three Benefits Grounded in Source -->
+      <div class="card-grid reveal">
+        <article class="feature-card">
+          <span class="label">Benefit 01</span>
+          <h3 class="subhead">Gradual Rollout</h3>
+          <p class="helper-text">
+            Start a new version at a minimal 5% share, raise it to 25%, move to 50%, and take it to 100% only after live behavior earns confidence.
+          </p>
+        </article>
+        <article class="feature-card">
+          <span class="label">Benefit 02</span>
+          <h3 class="subhead">Risk Mitigation</h3>
+          <p class="helper-text">
+            If the canary returns bad predictions or its latency spikes, only that percentage of users is affected—and traffic shifts back to v1 via configuration without redeploying.
+          </p>
+        </article>
+        <article class="feature-card">
+          <span class="label">Benefit 03</span>
+          <h3 class="subhead">Live A/B Testing</h3>
+          <p class="helper-text">
+            Because both versions serve production requests concurrently, teams can compare accuracy, latency, and business metrics on identical live traffic instead of relying on offline evaluation alone.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 2: MULTIPLE ENDPOINTS (ISOLATION & SIZING) -->
+    <section class="section-block" aria-labelledby="sec-2-title">
+      <div class="section-head">
+        <span class="label">Pattern 02 · Independent Infrastructure</span>
+        <h2 id="sec-2-title" class="section-headline">Separate URLs, separate nodes: <strong>isolating workloads across multiple endpoints</strong></h2>
+      </div>
+
+      <div class="split-layout-wide">
+        <div class="prose">
+          <p>
+            The second pattern deploys the <strong>same model artifact</strong> (such as Model v1) to multiple distinct endpoints. Each deployment receives its own serving address and runs on its own independent set of compute nodes.
+          </p>
+          <p>
+            For instance, a <strong>low-performance endpoint</strong> uses a smaller machine type and low replica count for development or a low-traffic internal tool, while a <strong>high-performance endpoint</strong> pairs stronger machines—and potentially accelerators—with a higher replica count to absorb heavy customer-facing production traffic.
+          </p>
+        </div>
+
+        <!-- INTERACTIVE SANDBOX 2 -->
+        <div class="sandbox card-wrapper" aria-label="Multi-Endpoint Isolation vs Shared Contention Simulator">
+          <div class="sandbox-header">
+            <div>
+              <span class="label">Infrastructure &amp; Burst Simulator</span>
+              <h3 class="subhead">Workload Isolation vs. Shared-Endpoint Contention</h3>
+            </div>
+
+            <div class="controls-row">
+              <div class="control-group">
+                <span class="input-label">Deployment Architecture</span>
+                <div class="button-group" role="group" aria-label="Deployment architecture mode">
+                  <button type="button" id="btn-arch-multi" class="btn-tab is-active" onclick="setArchMode('multi')">Multiple Endpoints (Isolated)</button>
+                  <button type="button" id="btn-arch-shared" class="btn-tab" onclick="setArchMode('shared')">Single Shared Endpoint</button>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <span class="input-label">Incoming Workload Condition</span>
+                <div class="button-group" role="group" aria-label="Traffic condition">
+                  <button type="button" id="btn-load-steady" class="btn-tab is-active" onclick="setLoadCondition('steady')">Steady Demand</button>
+                  <button type="button" id="btn-load-burst" class="btn-tab" onclick="setLoadCondition('burst')">Internal Tool Burst (+400%)</button>
+                  <button type="button" id="btn-load-quiet" class="btn-tab" onclick="setLoadCondition('quiet')">Off-Peak (Light Only)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual Endpoint Cards -->
+          <div class="endpoint-pair" id="endpoint-visual-pair">
+            <!-- Low-Perf Endpoint / Internal Consumer -->
+            <div class="layer" style="background-color: var(--background); border: var(--rule); display: flex; flex-direction: column; gap: var(--space-md);">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:var(--space-sm);">
+                <div>
+                  <span class="label" id="ep-low-badge">Endpoint A · Low Performance</span>
+                  <h4 class="subhead" id="ep-low-title">Internal Tool / Dev</h4>
+                </div>
+                <span class="tag" id="ep-low-tag">url-a.platform/v1</span>
+              </div>
+
+              <ul class="feature-list">
+                <li>
+                  <span class="label">Model &amp; Compute Sizing</span>
+                  <div class="mono-value" id="ep-low-spec" style="font-size:0.9375rem;">Model v1 · Small CPU · 2 Replicas</div>
+                </li>
+                <li>
+                  <div style="display:flex; justify-content:space-between; margin-bottom:var(--space-xs);">
+                    <span class="label">Node Pool Utilization</span>
+                    <span class="mono-value" id="ep-low-util-val" style="font-size:0.875rem;">28%</span>
+                  </div>
+                  <div class="utilization-bar-track">
+                    <div id="ep-low-util-bar" class="utilization-bar-fill is-positive" style="width: 28%;"></div>
+                  </div>
+                </li>
+                <li>
+                  <span class="label">Observed Latency</span>
+                  <div class="mono-value" id="ep-low-lat" style="font-size:1.375rem;">48 ms</div>
+                </li>
+              </ul>
+            </div>
+
+            <!-- High-Perf Endpoint / Customer Production -->
+            <div class="layer" id="ep-high-card" style="background-color: var(--background); border: var(--rule); border-bottom: var(--indicator); display: flex; flex-direction: column; gap: var(--space-md);">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:var(--space-sm);">
+                <div>
+                  <span class="label" id="ep-high-badge">Endpoint B · High Performance</span>
+                  <h4 class="subhead" id="ep-high-title">Customer Production App</h4>
+                </div>
+                <span class="tag" id="ep-high-tag">url-b.platform/v1</span>
+              </div>
+
+              <ul class="feature-list">
+                <li>
+                  <span class="label">Model &amp; Compute Sizing</span>
+                  <div class="mono-value" id="ep-high-spec" style="font-size:0.9375rem;">Model v1 · Accelerator + High CPU · 8 Replicas</div>
+                </li>
+                <li>
+                  <div style="display:flex; justify-content:space-between; margin-bottom:var(--space-xs);">
+                    <span class="label">Node Pool Utilization</span>
+                    <span class="mono-value" id="ep-high-util-val" style="font-size:0.875rem;">62%</span>
+                  </div>
+                  <div class="utilization-bar-track">
+                    <div id="ep-high-util-bar" class="utilization-bar-fill" style="width: 62%;"></div>
+                  </div>
+                </li>
+                <li>
+                  <span class="label">Customer App Latency</span>
+                  <div class="mono-value" id="ep-high-lat" style="font-size:1.375rem;">19 ms</div>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Architectural Tradeoff Metrics -->
+          <div class="metric-grid">
+            <div class="metric-tile" id="tile-isolation">
+              <span class="label">Customer Latency Impact</span>
+              <div id="metric-cust-impact" class="metric-value text-positive">Unaffected</div>
+              <span id="metric-cust-helper" class="helper-text">Isolated on dedicated high-perf nodes</span>
+            </div>
+            <div class="metric-tile">
+              <span class="label">Active Node Pools</span>
+              <div id="metric-node-pools" class="metric-value">2 Independent</div>
+              <span id="metric-node-helper" class="helper-text">Scaled separately per environment</span>
+            </div>
+            <div class="metric-tile" id="tile-billing">
+              <span class="label">Cost &amp; Provisioning Profile</span>
+              <div id="metric-billing" class="metric-value">2 Separate Bills</div>
+              <span id="metric-billing-helper" class="helper-text">Pay for each deployment independently</span>
+            </div>
+          </div>
+
+          <div id="arch-notification" class="notification is-positive" role="status" aria-live="polite">
+            <div class="notification-body">
+              <div id="arch-notif-title" class="notification-title">Isolated resources matched to each consumer</div>
+              <p id="arch-notif-desc" class="helper-text">
+                Each application calls its own endpoint URL. You avoid sizing a single shared endpoint for peak combined demand, while paying separately for both independent sets of nodes.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Insights on Multi-Endpoint Tradeoffs -->
+      <div class="card-grid reveal">
+        <article class="feature-card">
+          <span class="label">Advantage 01</span>
+          <h3 class="subhead">Right-Sized Environments</h3>
+          <p class="helper-text">
+            Assign smaller machines and fewer replicas to development or low-traffic internal tools, while backing customer-facing applications with accelerators and higher replica counts.
+          </p>
+        </article>
+        <article class="feature-card">
+          <span class="label">Advantage 02</span>
+          <h3 class="subhead">Burst Isolation</h3>
+          <p class="helper-text">
+            When one application sends a sudden burst of requests, it consumes only its own endpoint’s capacity—leaving the other application’s latency completely unaffected.
+          </p>
+        </article>
+        <article class="feature-card">
+          <span class="label">Tradeoff to Weigh</span>
+          <h3 class="subhead">Two Independent Node Sets</h3>
+          <p class="helper-text">
+            You avoid paying for oversized peak capacity during light-only periods, but deploying the same model to two endpoints means running—and paying for—two separate deployments.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 3: COMPARISON & DECISION GUIDE -->
+    <section class="section-block" aria-labelledby="sec-3-title">
+      <div class="section-head">
+        <span class="label">Architectural Comparison &amp; Selection</span>
+        <h2 id="sec-3-title" class="section-headline">Matching the pattern <strong>to the operational problem</strong></h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">Same Endpoint (Traffic Splitting)</th>
+              <th scope="col">Multiple Endpoints (Isolation)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-dimension">Serving Addresses</td>
+              <td>Single URL; client application requires zero changes.</td>
+              <td>Separate URL per deployment; clients target specific endpoints.</td>
+            </tr>
+            <tr>
+              <td class="col-dimension">Models Deployed</td>
+              <td>Multiple model versions (e.g., Model v1 + Canary v2) behind one address.</td>
+              <td>Same model artifact (e.g., Model v1) deployed across distinct node pools.</td>
+            </tr>
+            <tr>
+              <td class="col-dimension">Traffic Control</td>
+              <td>Percentage split configured inside the endpoint (e.g., 75% / 25%).</td>
+              <td>Routed at the client/environment level by choosing which URL to call.</td>
+            </tr>
+            <tr>
+              <td class="col-dimension">Infrastructure &amp; Scaling</td>
+              <td>Shared endpoint capacity sized for combined consumer traffic.</td>
+              <td>Independent machine types, optional accelerators, and replica counts.</td>
+            </tr>
+            <tr>
+              <td class="col-dimension">Failure &amp; Burst Behavior</td>
+              <td>Canary failures capped to split %; rollback is an instant config change.</td>
+              <td>Traffic bursts consume only their own endpoint; neighbor latency stays isolated.</td>
+            </tr>
+            <tr>
+              <td class="col-dimension">Cost Tradeoff</td>
+              <td>Avoids duplicate node pools, but risks over-provisioning for mixed light/heavy apps.</td>
+              <td>Avoids peak over-provisioning for light apps, but bills two independent node sets.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Interactive Scenario Decision Matrix -->
+      <div class="scenario-layout reveal" aria-label="Deployment Scenario Selector">
+        <div class="scenario-list" role="tablist" aria-label="Engineering scenarios">
+          <button type="button" class="scenario-btn is-active" data-scenario="0" role="tab" aria-selected="true" onclick="selectScenario(0)">
+            <span class="label">Scenario 01 · Safe Release</span>
+            <span class="scenario-btn-title">Rolling out Model v2 with minimal user risk</span>
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="1" role="tab" aria-selected="false" onclick="selectScenario(1)">
+            <span class="label">Scenario 02 · Live Evaluation</span>
+            <span class="scenario-btn-title">Comparing accuracy and latency of v1 vs. v2 on real requests</span>
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="2" role="tab" aria-selected="false" onclick="selectScenario(2)">
+            <span class="label">Scenario 03 · Environment Sizing</span>
+            <span class="scenario-btn-title">Serving an internal tool and a high-traffic public app with Model v1</span>
+          </button>
+          <button type="button" class="scenario-btn" data-scenario="3" role="tab" aria-selected="false" onclick="selectScenario(3)">
+            <span class="label">Scenario 04 · Burst Protection</span>
+            <span class="scenario-btn-title">Preventing batch or internal spikes from degrading production SLA</span>
+          </button>
+        </div>
+
+        <div class="scenario-detail" role="tabpanel">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm); border-bottom: var(--rule); padding-bottom: var(--space-sm);">
+            <span class="label" id="scen-kicker">Recommended Architecture</span>
+            <span class="tag" id="scen-tag">Same Endpoint · Traffic Splitting</span>
+          </div>
+          <h3 class="subhead" id="scen-headline">Deploy Model v2 as a Canary Behind the Production URL</h3>
+          <p id="scen-rationale">
+            Keep your client application pointed at its existing single endpoint URL. Route 95% or 75% to reliable Model v1 and send 5%–25% to Model v2. If latency spikes or predictions degrade, shift traffic back to v1 in endpoint configuration without redeploying code or containers.
+          </p>
+          <div class="layer" style="background-color: var(--background); border-left: var(--indicator);">
+            <span class="label">Configuration Blueprint</span>
+            <div class="mono-value" id="scen-config" style="font-size:0.9375rem; margin-top:var(--space-xs);">
+              1 Endpoint URL → v1 (75%) / v2 Canary (25%) → Step to 50% → 100%
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOURCE FOOTER -->
+    <footer class="source-footer">
+      <div>
+        <span class="label">Source Material</span>
+        <p class="helper-text">Based on Lecture 57, “Endpoint Deployment Patterns” (03:33:41–03:38:22).</p>
+      </div>
+      <div>
+        <span class="label">Note on Simulated Figures</span>
+        <p class="helper-text">Latency and utilization metrics in the interactive sandboxes are illustrative scenario models demonstrating the documented routing and isolation mechanics.</p>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    // State for Section 1 (Canary Traffic Splitting)
+    var canaryPercent = 25;
+    var isV2Degraded = false;
+
+    // State for Section 2 (Multi-Endpoint Isolation)
+    var archMode = 'multi';
+    var loadCondition = 'steady';
+
+    // Scenario Data (using template literals for safe escaping)
+    var scenarios = [
+      {
+        tag: `Same Endpoint · Traffic Splitting`,
+        headline: `Deploy Model v2 as a Canary Behind the Production URL`,
+        rationale: `Keep your client application pointed at its existing single endpoint URL. Route 75%–95% to reliable Model v1 and send 5%–25% to Model v2. If latency spikes or predictions degrade, shift traffic back to v1 in endpoint configuration without redeploying code or models.`,
+        config: `1 Endpoint URL → Model v1 (75%) / Model v2 Canary (25%) → Step 5% → 25% → 50% → 100%`
+      },
+      {
+        tag: `Same Endpoint · Live A/B Testing`,
+        headline: `Evaluate Two Model Versions Concurrently on Production Traffic`,
+        rationale: `Offline evaluation alone misses real-world distribution shifts. Splitting live traffic (for example, 75%/25% or 50%/50%) behind one endpoint lets both versions process identical production requests simultaneously so you can compare accuracy, latency, and business metrics side by side.`,
+        config: `1 Endpoint URL → Model v1 (50%–75%) & Model v2 (25%–50%) → Compare live telemetry`
+      },
+      {
+        tag: `Multiple Endpoints · Right-Sized Nodes`,
+        headline: `Separate Low-Performance and High-Performance Serving Addresses`,
+        rationale: `Deploy the same Model v1 artifact to two independent endpoints. Size the internal tool or dev endpoint with smaller machines and a low replica count, while backing the customer-facing endpoint with stronger machines, optional accelerators, and higher replicas—avoiding peak over-provisioning for light consumers.`,
+        config: `URL-A (Small CPU, 2 Replicas) + URL-B (Accelerator + High CPU, 8 Replicas) · 2 Separate Bills`
+      },
+      {
+        tag: `Multiple Endpoints · Workload Isolation`,
+        headline: `Contain Traffic Bursts Within Dedicated Node Pools`,
+        rationale: `When each application targets its own endpoint, a sudden burst of requests from one consumer exhausts only its own endpoint’s capacity. Your other application’s latency remains unaffected, and each node pool scales independently.`,
+        config: `URL-A absorbs burst on its own nodes → URL-B customer production latency remains flat`
+      }
+    ];
+
+    function syncCanaryFromSlider(val) {
+      var parsed = parseInt(val, 10);
+      if (isNaN(parsed)) parsed = 0;
+      parsed = Math.max(0, Math.min(100, parsed));
+      canaryPercent = parsed;
+      var numEl = document.getElementById('input-canary');
+      if (numEl) numEl.value = parsed;
+      updateCanaryUI();
+    }
+
+    function syncCanaryFromNumber(val) {
+      var parsed = parseInt(val, 10);
+      if (isNaN(parsed)) parsed = 0;
+      parsed = Math.max(0, Math.min(100, parsed));
+      canaryPercent = parsed;
+      var sliderEl = document.getElementById('slider-canary');
+      if (sliderEl) sliderEl.value = parsed;
+      updateCanaryUI();
+    }
+
+    function setCanaryStage(pct) {
+      canaryPercent = pct;
+      var sliderEl = document.getElementById('slider-canary');
+      var numEl = document.getElementById('input-canary');
+      if (sliderEl) sliderEl.value = pct;
+      if (numEl) numEl.value = pct;
+      updateCanaryUI();
+    }
+
+    function toggleV2Degradation() {
+      isV2Degraded = !isV2Degraded;
+      var btn = document.getElementById('btn-degrade-v2');
+      if (btn) {
+        btn.classList.toggle('is-active', isV2Degraded);
+        btn.setAttribute('aria-pressed', isV2Degraded ? 'true' : 'false');
+        btn.textContent = isV2Degraded ? 'Restore Healthy Model v2' : 'Simulate v2 Latency Spike';
+      }
+      updateCanaryUI();
+    }
+
+    function updateCanaryUI() {
+      var v1Pct = 100 - canaryPercent;
+      var v2Pct = canaryPercent;
+
+      // Update preset tab active states
+      var stageBtns = document.querySelectorAll('[data-stage]');
+      stageBtns.forEach(function(btn) {
+        var stageVal = parseInt(btn.getAttribute('data-stage'), 10);
+        btn.classList.toggle('is-active', stageVal === canaryPercent);
+      });
+
+      // Proportion bars
+      var barV1 = document.getElementById('bar-v1');
+      var barV2 = document.getElementById('bar-v2');
+      var lblV1 = document.getElementById('bar-label-v1');
+      var lblV2 = document.getElementById('bar-label-v2');
+
+      if (barV1) barV1.style.width = v1Pct + '%';
+      if (barV2) {
+        barV2.style.width = v2Pct + '%';
+        barV2.classList.toggle('is-error', isV2Degraded && v2Pct > 0);
+      }
+      if (lblV1) lblV1.textContent = `Model v1 (Production): ${v1Pct}%`;
+      if (lblV2) lblV2.textContent = `Model v2 (Canary): ${v2Pct}%`;
+
+      // SVG updates
+      var svgSplit = document.getElementById('svg-split-readout');
+      var svgPctV1 = document.getElementById('svg-pct-v1');
+      var svgPctV2 = document.getElementById('svg-pct-v2');
+      var svgPathV1 = document.getElementById('svg-path-v1');
+      var svgPathV2 = document.getElementById('svg-path-v2');
+      var svgBoxV2 = document.getElementById('svg-box-v2');
+      var svgStatusV2 = document.getElementById('svg-status-v2');
+
+      if (svgSplit) svgSplit.textContent = `v1: ${v1Pct}% | v2: ${v2Pct}%`;
+      if (svgPctV1) svgPctV1.textContent = `${v1Pct}%`;
+      if (svgPctV2) svgPctV2.textContent = `${v2Pct}%`;
+
+      if (svgPathV1) {
+        svgPathV1.setAttribute('stroke-width', v1Pct === 0 ? '1' : String(1.5 + (v1Pct / 100) * 3.5));
+        svgPathV1.setAttribute('opacity', v1Pct === 0 ? '0.25' : '1');
+      }
+      if (svgPathV2) {
+        svgPathV2.setAttribute('stroke-width', v2Pct === 0 ? '1' : String(1.5 + (v2Pct / 100) * 3.5));
+        svgPathV2.setAttribute('opacity', v2Pct === 0 ? '0.25' : '1');
+        svgPathV2.setAttribute('stroke', isV2Degraded && v2Pct > 0 ? 'var(--error)' : 'var(--primary)');
+      }
+      if (svgBoxV2) {
+        svgBoxV2.setAttribute('stroke', isV2Degraded && v2Pct > 0 ? 'var(--error)' : 'var(--primary)');
+      }
+      if (svgStatusV2) {
+        if (v2Pct === 0) {
+          svgStatusV2.textContent = `0% traffic · Standby`;
+        } else if (isV2Degraded) {
+          svgStatusV2.textContent = `410 ms p95 · Bad predictions`;
+        } else {
+          svgStatusV2.textContent = `38 ms p95 · Observing live`;
+        }
+      }
+
+      // Metric tiles
+      var mV1 = document.getElementById('metric-v1-pct');
+      var mV2 = document.getElementById('metric-v2-pct');
+      var mV2Helper = document.getElementById('metric-v2-helper');
+      var tileV2 = document.getElementById('tile-v2-pct');
+      var mImpact = document.getElementById('metric-impact-pct');
+      var mImpactHelper = document.getElementById('metric-impact-helper');
+      var tileImpact = document.getElementById('tile-impact');
+
+      if (mV1) mV1.textContent = `${v1Pct}%`;
+      if (mV2) {
+        mV2.textContent = `${v2Pct}%`;
+        mV2.classList.remove('text-primary', 'text-error');
+        mV2.classList.add(isV2Degraded && v2Pct > 0 ? 'text-error' : 'text-primary');
+      }
+      if (tileV2) {
+        tileV2.classList.remove('is-error');
+        if (isV2Degraded && v2Pct > 0) tileV2.classList.add('is-error');
+      }
+      if (mV2Helper) {
+        mV2Helper.textContent = v2Pct === 0 ? `Traffic shifted to stable v1` : (v2Pct === 100 ? `Full production cutover` : `Live observation share`);
+      }
+
+      var exposedPct = isV2Degraded ? v2Pct : 0;
+      if (mImpact) {
+        mImpact.textContent = `${exposedPct}%`;
+        mImpact.classList.remove('text-error', 'text-positive');
+        mImpact.classList.add(exposedPct > 0 ? 'text-error' : 'text-positive');
+      }
+      if (tileImpact) {
+        tileImpact.classList.remove('is-error', 'is-positive');
+        tileImpact.classList.add(exposedPct > 0 ? 'is-error' : 'is-positive');
+      }
+      if (mImpactHelper) {
+        if (!isV2Degraded) {
+          mImpactHelper.textContent = `Both versions healthy`;
+        } else if (exposedPct === 0) {
+          mImpactHelper.textContent = `Rolled back via config — 0% impacted`;
+        } else {
+          mImpactHelper.textContent = `Blast radius capped at canary share`;
+        }
+      }
+
+      // Notification strip
+      var notif = document.getElementById('canary-notification');
+      var notifTitle = document.getElementById('canary-notif-title');
+      var notifDesc = document.getElementById('canary-notif-desc');
+      if (notif && notifTitle && notifDesc) {
+        notif.classList.remove('is-error', 'is-positive');
+        if (isV2Degraded && v2Pct > 0) {
+          notif.classList.add('is-error');
+          notifTitle.textContent = `Model v2 degraded — only ${v2Pct}% of users affected`;
+          notifDesc.textContent = `Because traffic is split inside the endpoint, ${v1Pct}% of requests still hit stable Model v1. Click "0% Rollback" to shift 100% back to v1 immediately without redeploying.`;
+        } else if (isV2Degraded && v2Pct === 0) {
+          notif.classList.add('is-positive');
+          notifTitle.textContent = `Instant rollback complete — 100% on Model v1`;
+          notifDesc.textContent = `Traffic returned to Model v1 via an endpoint configuration change alone. Zero application code changes or container redeployments were needed.`;
+        } else if (v2Pct === 0) {
+          notif.classList.add('is-positive');
+          notifTitle.textContent = `100% production traffic on Model v1`;
+          notifDesc.textContent = `Model v2 receives 0% traffic. Raise the canary share to 5% or 25% to begin observing v2 on real production requests.`;
+        } else if (v2Pct === 100) {
+          notif.classList.add('is-positive');
+          notifTitle.textContent = `100% cutover to Model v2 complete`;
+          notifDesc.textContent = `After gradual observation across earlier stages, all production traffic now runs on Model v2 at the exact same endpoint URL.`;
+        } else {
+          notifTitle.textContent = `Canary active at ${v2Pct}% — live A/B comparison`;
+          notifDesc.textContent = `Both Model v1 (${v1Pct}%) and Model v2 (${v2Pct}%) serve real production requests concurrently, enabling side-by-side comparison of accuracy, latency, and business metrics.`;
+        }
+      }
+    }
+
+    function setArchMode(mode) {
+      archMode = mode;
+      var btnMulti = document.getElementById('btn-arch-multi');
+      var btnShared = document.getElementById('btn-arch-shared');
+      if (btnMulti) btnMulti.classList.toggle('is-active', mode === 'multi');
+      if (btnShared) btnShared.classList.toggle('is-active', mode === 'shared');
+      updateArchUI();
+    }
+
+    function setLoadCondition(cond) {
+      loadCondition = cond;
+      var btnSteady = document.getElementById('btn-load-steady');
+      var btnBurst = document.getElementById('btn-load-burst');
+      var btnQuiet = document.getElementById('btn-load-quiet');
+      if (btnSteady) btnSteady.classList.toggle('is-active', cond === 'steady');
+      if (btnBurst) btnBurst.classList.toggle('is-active', cond === 'burst');
+      if (btnQuiet) btnQuiet.classList.toggle('is-active', cond === 'quiet');
+      updateArchUI();
+    }
+
+    function updateArchUI() {
+      var epLowBadge = document.getElementById('ep-low-badge');
+      var epLowTag = document.getElementById('ep-low-tag');
+      var epLowSpec = document.getElementById('ep-low-spec');
+      var epLowUtilVal = document.getElementById('ep-low-util-val');
+      var epLowUtilBar = document.getElementById('ep-low-util-bar');
+      var epLowLat = document.getElementById('ep-low-lat');
+
+      var epHighBadge = document.getElementById('ep-high-badge');
+      var epHighTag = document.getElementById('ep-high-tag');
+      var epHighSpec = document.getElementById('ep-high-spec');
+      var epHighUtilVal = document.getElementById('ep-high-util-val');
+      var epHighUtilBar = document.getElementById('ep-high-util-bar');
+      var epHighLat = document.getElementById('ep-high-lat');
+
+      var mCustImpact = document.getElementById('metric-cust-impact');
+      var mCustHelper = document.getElementById('metric-cust-helper');
+      var tileIsolation = document.getElementById('tile-isolation');
+      var mNodePools = document.getElementById('metric-node-pools');
+      var mNodeHelper = document.getElementById('metric-node-helper');
+      var mBilling = document.getElementById('metric-billing');
+      var mBillingHelper = document.getElementById('metric-billing-helper');
+
+      var notif = document.getElementById('arch-notification');
+      var notifTitle = document.getElementById('arch-notif-title');
+      var notifDesc = document.getElementById('arch-notif-desc');
+
+      if (!epLowUtilBar || !epHighUtilBar) return;
+
+      epLowUtilBar.classList.remove('is-positive', 'is-error', 'is-warning');
+      epHighUtilBar.classList.remove('is-positive', 'is-error', 'is-warning');
+      if (tileIsolation) tileIsolation.classList.remove('is-positive', 'is-error');
+      if (mCustImpact) mCustImpact.classList.remove('text-positive', 'text-error');
+      if (notif) notif.classList.remove('is-positive', 'is-error');
+
+      if (archMode === 'multi') {
+        if (epLowBadge) epLowBadge.textContent = `Endpoint A · Low Performance`;
+        if (epLowTag) epLowTag.textContent = `url-a.platform/v1`;
+        if (epLowSpec) epLowSpec.textContent = `Model v1 · Small CPU · 2 Replicas`;
+
+        if (epHighBadge) epHighBadge.textContent = `Endpoint B · High Performance`;
+        if (epHighTag) epHighTag.textContent = `url-b.platform/v1`;
+        if (epHighSpec) epHighSpec.textContent = `Model v1 · Accelerator + High CPU · 8 Replicas`;
+
+        if (mNodePools) mNodePools.textContent = `2 Independent`;
+        if (mNodeHelper) mNodeHelper.textContent = `Scaled separately per environment`;
+        if (mBilling) mBilling.textContent = `2 Separate Bills`;
+        if (mBillingHelper) mBillingHelper.textContent = `Pay for both deployments independently`;
+
+        if (loadCondition === 'steady') {
+          epLowUtilVal.textContent = `28%`;
+          epLowUtilBar.style.width = `28%`;
+          epLowUtilBar.classList.add('is-positive');
+          epLowLat.textContent = `48 ms`;
+
+          epHighUtilVal.textContent = `62%`;
+          epHighUtilBar.style.width = `62%`;
+          epHighLat.textContent = `19 ms`;
+
+          mCustImpact.textContent = `Unaffected`;
+          mCustImpact.classList.add('text-positive');
+          if (tileIsolation) tileIsolation.classList.add('is-positive');
+          mCustHelper.textContent = `Isolated on dedicated high-perf nodes`;
+
+          notif.classList.add('is-positive');
+          notifTitle.textContent = `Right-sized resources per consumer`;
+          notifDesc.textContent = `The internal tool runs economically on small machines while customer production runs on high-performance nodes. In exchange, you pay for both independent deployments.`;
+        } else if (loadCondition === 'burst') {
+          epLowUtilVal.textContent = `96%`;
+          epLowUtilBar.style.width = `96%`;
+          epLowUtilBar.classList.add('is-error');
+          epLowLat.textContent = `290 ms`;
+
+          epHighUtilVal.textContent = `62%`;
+          epHighUtilBar.style.width = `62%`;
+          epHighLat.textContent = `19 ms`;
+
+          mCustImpact.textContent = `0 ms Spike`;
+          mCustImpact.classList.add('text-positive');
+          if (tileIsolation) tileIsolation.classList.add('is-positive');
+          mCustHelper.textContent = `Burst consumed only Endpoint A capacity`;
+
+          notif.classList.add('is-positive');
+          notifTitle.textContent = `Burst isolated — Customer Production unaffected`;
+          notifDesc.textContent = `The +400% internal burst saturates only Endpoint A’s small node pool. Customer-facing Endpoint B retains its full 19 ms latency.`;
+        } else {
+          epLowUtilVal.textContent = `14%`;
+          epLowUtilBar.style.width = `14%`;
+          epLowUtilBar.classList.add('is-positive');
+          epLowLat.textContent = `44 ms`;
+
+          epHighUtilVal.textContent = `18%`;
+          epHighUtilBar.style.width = `18%`;
+          epHighLat.textContent = `17 ms`;
+
+          mCustImpact.textContent = `Independent`;
+          mCustImpact.classList.add('text-positive');
+          if (tileIsolation) tileIsolation.classList.add('is-positive');
+          mCustHelper.textContent = `Each endpoint scales down on its own schedule`;
+
+          notif.classList.add('is-positive');
+          notifTitle.textContent = `Independent scaling during off-peak hours`;
+          notifDesc.textContent = `Low-demand internal tools never force the whole architecture to stay over-provisioned, though both independent node sets incur separate baseline costs.`;
+        }
+      } else {
+        // Shared Single Endpoint anti-pattern for mixed workloads
+        if (epLowBadge) epLowBadge.textContent = `Consumer A · Internal Tool`;
+        if (epLowTag) epLowTag.textContent = `shared-url.platform/v1`;
+        if (epLowSpec) epLowSpec.textContent = `Shares Model v1 · Peak-Sized Node Pool`;
+
+        if (epHighBadge) epHighBadge.textContent = `Consumer B · Customer Production`;
+        if (epHighTag) epHighTag.textContent = `shared-url.platform/v1`;
+        if (epHighSpec) epHighSpec.textContent = `Shares Model v1 · Peak-Sized Node Pool`;
+
+        if (mNodePools) mNodePools.textContent = `1 Shared Pool`;
+        if (mNodeHelper) mNodeHelper.textContent = `Must size for heaviest consumer`;
+        if (mBilling) mBilling.textContent = `Peak Over-Provisioned`;
+        if (mBillingHelper) mBillingHelper.textContent = `Pay peak capacity even during light load`;
+
+        if (loadCondition === 'steady') {
+          epLowUtilVal.textContent = `68%`;
+          epLowUtilBar.style.width = `68%`;
+          epLowLat.textContent = `24 ms`;
+
+          epHighUtilVal.textContent = `68%`;
+          epHighUtilBar.style.width = `68%`;
+          epHighLat.textContent = `24 ms`;
+
+          mCustImpact.textContent = `Coupled`;
+          mCustHelper.textContent = `Both apps share one capacity queue`;
+
+          notifTitle.textContent = `Shared capacity requires sizing for the heaviest consumer`;
+          notifDesc.textContent = `When light internal apps and heavy customer apps share one endpoint, that endpoint must be provisioned for the heaviest combined demand.`;
+        } else if (loadCondition === 'burst') {
+          epLowUtilVal.textContent = `98%`;
+          epLowUtilBar.style.width = `98%`;
+          epLowUtilBar.classList.add('is-error');
+          epLowLat.textContent = `185 ms`;
+
+          epHighUtilVal.textContent = `98%`;
+          epHighUtilBar.style.width = `98%`;
+          epHighUtilBar.classList.add('is-error');
+          epHighLat.textContent = `185 ms`;
+
+          mCustImpact.textContent = `+166 ms Degradation`;
+          mCustImpact.classList.add('text-error');
+          if (tileIsolation) tileIsolation.classList.add('is-error');
+          mCustHelper.textContent = `Internal burst contends with customer traffic`;
+
+          notif.classList.add('is-error');
+          notifTitle.textContent = `Noisy neighbor contention on shared endpoint`;
+          notifDesc.textContent = `An unexpected burst from the internal tool consumes the shared endpoint’s capacity, spiking latency for customer-facing production requests.`;
+        } else {
+          epLowUtilVal.textContent = `12%`;
+          epLowUtilBar.style.width = `12%`;
+          epLowUtilBar.classList.add('is-warning');
+          epLowLat.textContent = `21 ms`;
+
+          epHighUtilVal.textContent = `12%`;
+          epHighUtilBar.style.width = `12%`;
+          epHighUtilBar.classList.add('is-warning');
+          epHighLat.textContent = `21 ms`;
+
+          mCustImpact.textContent = `Idle Waste`;
+          mCustHelper.textContent = `Paying for heavy peak nodes under light load`;
+
+          notif.classList.add('is-error');
+          notifTitle.textContent = `Paying for peak capacity during light-only periods`;
+          notifDesc.textContent = `Because the single endpoint was sized for your heaviest consumer, you continue paying for high-capacity hardware even when only light workloads send requests.`;
+        }
+      }
+    }
+
+    function selectScenario(idx) {
+      var data = scenarios[idx];
+      if (!data) return;
+
+      var btns = document.querySelectorAll('.scenario-btn');
+      btns.forEach(function(btn) {
+        var bIdx = parseInt(btn.getAttribute('data-scenario'), 10);
+        var active = bIdx === idx;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+
+      var tagEl = document.getElementById('scen-tag');
+      var headEl = document.getElementById('scen-headline');
+      var ratEl = document.getElementById('scen-rationale');
+      var cfgEl = document.getElementById('scen-config');
+
+      if (tagEl) tagEl.textContent = data.tag;
+      if (headEl) headEl.textContent = data.headline;
+      if (ratEl) ratEl.textContent = data.rationale;
+      if (cfgEl) cfgEl.textContent = data.config;
+    }
+
+    // Scroll reveal observer
+    (function initScrollReveal() {
+      var els = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        els.forEach(function(el) { el.classList.add('is-visible'); });
+        return;
+      }
+      var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      els.forEach(function(el) { observer.observe(el); });
+    })();
+
+    // Initialize interactive views
+    updateCanaryUI();
+    updateArchUI();
+  </script>
+</body>
+</html>

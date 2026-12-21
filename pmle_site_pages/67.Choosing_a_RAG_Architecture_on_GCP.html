@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Choosing a RAG Architecture on GCP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --primary-hover: #0353e9;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-strong: 3px solid var(--primary);
+
+      /* Shared tokens */
+      --positive: var(--tertiary);
+      --warning: #8e6a00;
+      --focus: var(--primary);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.35rem, 1.5rem + 3.4vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus ring */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Carbon Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .display-title strong { font-weight: 600; }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-heading strong { font-weight: 600; }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+      line-height: 1.6;
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Section Structure */
+    .section-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+    }
+
+    .section-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-bottom: var(--space-md);
+    }
+
+    .hero-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .hero-lede {
+      max-width: 65ch;
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.55;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .hero-lede strong {
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+
+    /* Carbon Flat Gray Layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .summary-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+      align-content: start;
+      border-bottom: 2px solid transparent;
+    }
+    .summary-tile.is-focal {
+      border-bottom: var(--indicator);
+    }
+    .summary-tile-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.125rem;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0 0;
+    }
+
+    /* Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tag-positive {
+      background: color-mix(in srgb, var(--tertiary) 14%, var(--background));
+      color: var(--tertiary);
+    }
+
+    /* Carbon Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* Section 1: Spectrum Explorer (Asymmetric 5 + 7 split) */
+    .spectrum-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .option-selector-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+
+    .option-tab-btn {
+      width: 100%;
+      min-height: 44px;
+      background: var(--surface-container);
+      border: 0;
+      border-left: 3px solid transparent;
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-xs) var(--space-md);
+      align-items: center;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .option-tab-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .option-tab-btn.is-active {
+      background: var(--surface-container);
+      border-left: var(--indicator-strong);
+    }
+    .option-tab-btn.is-active .option-btn-name {
+      color: var(--primary);
+    }
+    .option-btn-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.0625rem;
+    }
+    .option-btn-meta {
+      grid-column: 1 / -1;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    .spectrum-detail-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    .spectrum-chart-wrap {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+    .spectrum-chart-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .pipeline-ownership-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .ownership-cell {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+    }
+    .ownership-stage {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .ownership-owner {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    /* Section 2: Interactive Wiring Architecture */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .arch-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .arch-diagram-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+      align-content: space-between;
+    }
+
+    .arch-svg-frame {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm);
+      min-height: 330px;
+      display: flex;
+      align-items: center;
+    }
+    .arch-svg-frame svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .step-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .arch-inspector {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .stage-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      border-top: var(--rule);
+    }
+    .stage-row {
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--rule);
+      border-left: 3px solid transparent;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+      cursor: pointer;
+      background: transparent;
+      text-align: left;
+      font-family: var(--font-body);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .stage-row:hover {
+      background: var(--surface-container-high);
+    }
+    .stage-row.is-active {
+      background: var(--background);
+      border-left: var(--indicator-strong);
+    }
+    .stage-row-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    .stage-row-desc {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    /* Section 3: Comparison Table */
+    .table-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      background: var(--surface-container);
+      border: 1px solid transparent;
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .chip-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .chip-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-bottom: var(--indicator);
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border-top: var(--rule);
+    }
+
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+    .carbon-table tbody tr {
+      background: var(--background);
+      border-bottom: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+    }
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+
+    /* Section 4: Path Finder + Concept Check */
+    .decision-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .form-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    .field-group {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .carbon-select {
+      width: 100%;
+      height: 44px;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      background-color: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+    .carbon-select:disabled {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      cursor: not-allowed;
+    }
+
+    .recommendation-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      border-left: var(--indicator-strong);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    .notification-strip {
+      background: var(--background);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+    }
+    .notification-strip.is-positive {
+      border-left-color: var(--tertiary);
+    }
+    .notification-strip.is-error {
+      border-left-color: var(--error);
+    }
+
+    /* Concept Check */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .quiz-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .quiz-options {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+    }
+    .quiz-opt-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .quiz-opt-btn.is-correct {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+      font-weight: 600;
+    }
+    .quiz-opt-btn.is-wrong {
+      background: var(--surface-container-high);
+      border-color: var(--error);
+      color: var(--on-surface);
+    }
+    .quiz-feedback {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      margin: 0;
+      padding: var(--space-sm);
+      background: var(--background);
+      border-left: 3px solid var(--outline);
+    }
+    .quiz-feedback.is-correct {
+      border-left-color: var(--tertiary);
+    }
+    .quiz-feedback.is-wrong {
+      border-left-color: var(--error);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Container queries for internal panels */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 460px) {
+      .pipeline-ownership-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 900px) {
+      .spectrum-layout,
+      .arch-workspace,
+      .decision-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .summary-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .pipeline-ownership-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO / OPENING -->
+    <header class="hero">
+      <div class="hero-top-bar">
+        <p class="label">GCP Architecture Guide · Retrieval Augmented Generation</p>
+        <span class="tag">3 Core Options</span>
+      </div>
+
+      <h1 class="display-title">Choosing a <strong>RAG architecture on GCP</strong></h1>
+
+      <p class="hero-lede">
+        <strong>Retrieval Augmented Generation (RAG)</strong> retrieves relevant data and feeds it into a model context so the model can generate more accurate, grounded responses. On Google Cloud Platform, your application can plug in one of three options underneath—<strong>Agent Search</strong>, <strong>RAG Engine</strong>, or <strong>Vector Search</strong>—arranged along a single tradeoff between operational complexity and architectural control.
+      </p>
+
+      <div class="summary-strip" aria-label="Overview of GCP RAG Options">
+        <article class="summary-tile">
+          <p class="label">01 · Lower Complexity / Lower Control</p>
+          <h2 class="summary-tile-title">Agent Search</h2>
+          <p class="helper-text">Most managed option. Handles parsing, indexing, and retrieval out of the box—resting on Vector Search underneath.</p>
+        </article>
+        <article class="summary-tile is-focal">
+          <p class="label">02 · Middle Bridge / Dual Backend</p>
+          <h2 class="summary-tile-title">RAG Engine</h2>
+          <p class="helper-text">Sits in between. Hands off search to Agent Search directly, or manages search itself atop Vector Search storage.</p>
+        </article>
+        <article class="summary-tile">
+          <p class="label">03 · Higher Complexity / Higher Control</p>
+          <h2 class="summary-tile-title">Vector Search</h2>
+          <p class="helper-text">Raw vector database building block. Gives you storage and expects you to assemble parsing, indexing, and retrieval around it.</p>
+        </article>
+      </div>
+    </header>
+
+    <!-- SECTION 1: COMPLEXITY VS. CONTROL SPECTRUM -->
+    <section class="section-block" aria-labelledby="sec-1-heading">
+      <div class="section-header">
+        <p class="label">01 · Complexity vs. Control</p>
+        <h2 class="section-heading" id="sec-1-heading"><strong>Managed convenience gives way to raw assembly</strong> as you move from Agent Search to Vector Search</h2>
+        <p class="prose">
+          Select an option below to inspect where it sits on the complexity-versus-control curve and which pipeline stages GCP manages for you versus what your engineering team builds.
+        </p>
+      </div>
+
+      <div class="spectrum-layout">
+        <div class="option-selector-list" role="tablist" aria-label="Select GCP RAG option">
+          <button type="button" class="option-tab-btn is-active" id="spec-btn-agent" role="tab" aria-selected="true" onclick="selectSpectrumOption('agent')">
+            <span class="option-btn-name">Agent Search</span>
+            <span class="tag">Out of the box</span>
+            <span class="option-btn-meta">Lower complexity, lower control</span>
+          </button>
+          <button type="button" class="option-tab-btn" id="spec-btn-rag" role="tab" aria-selected="false" onclick="selectSpectrumOption('rag')">
+            <span class="option-btn-name">RAG Engine</span>
+            <span class="tag tag-neutral">In between</span>
+            <span class="option-btn-meta">Flexible orchestration over either backend</span>
+          </button>
+          <button type="button" class="option-tab-btn" id="spec-btn-vector" role="tab" aria-selected="false" onclick="selectSpectrumOption('vector')">
+            <span class="option-btn-name">Vector Search</span>
+            <span class="tag tag-neutral">Raw block</span>
+            <span class="option-btn-meta">Higher complexity, higher control</span>
+          </button>
+        </div>
+
+        <div class="spectrum-detail-panel card-wrapper">
+          <div class="spectrum-chart-wrap">
+            <p class="label">Relative Spectrum · Complexity &amp; Control</p>
+            <svg id="spectrum-svg" viewBox="0 0 600 190" role="img" aria-label="Complexity versus Control spectrum placing Agent Search, RAG Engine, and Vector Search">
+              <!-- Gridlines -->
+              <line x1="60" y1="32" x2="540" y2="32" stroke="var(--outline-variant)" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="60" y1="90" x2="540" y2="90" stroke="var(--outline-variant)" stroke-width="1" stroke-dasharray="3 3" />
+              <line x1="60" y1="145" x2="540" y2="145" stroke="var(--on-surface)" stroke-width="1" />
+
+              <!-- Axis labels -->
+              <text x="60" y="168" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">LOWER COMPLEXITY / CONTROL</text>
+              <text x="540" y="168" text-anchor="end" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">HIGHER COMPLEXITY / CONTROL</text>
+
+              <!-- Connecting spine -->
+              <line x1="120" y1="122" x2="300" y2="85" stroke="var(--data-context)" stroke-width="2" />
+              <line x1="300" y1="85" x2="480" y2="48" stroke="var(--data-context)" stroke-width="2" />
+
+              <!-- Agent Search Node -->
+              <g id="node-spec-agent" style="cursor:pointer" onclick="selectSpectrumOption('agent')">
+                <circle id="ring-spec-agent" cx="120" cy="122" r="18" fill="var(--primary-container)" opacity="1" />
+                <circle id="dot-spec-agent" cx="120" cy="122" r="8" fill="var(--data-1)" />
+                <text x="120" y="96" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-headline)" font-weight="600" font-size="13">Agent Search</text>
+              </g>
+
+              <!-- RAG Engine Node -->
+              <g id="node-spec-rag" style="cursor:pointer" onclick="selectSpectrumOption('rag')">
+                <circle id="ring-spec-rag" cx="300" cy="85" r="18" fill="var(--primary-container)" opacity="0" />
+                <circle id="dot-spec-rag" cx="300" cy="85" r="8" fill="var(--data-context)" />
+                <text x="300" y="59" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-headline)" font-weight="600" font-size="13">RAG Engine</text>
+              </g>
+
+              <!-- Vector Search Node -->
+              <g id="node-spec-vector" style="cursor:pointer" onclick="selectSpectrumOption('vector')">
+                <circle id="ring-spec-vector" cx="480" cy="48" r="18" fill="var(--primary-container)" opacity="0" />
+                <circle id="dot-spec-vector" cx="480" cy="48" r="8" fill="var(--data-context)" />
+                <text x="480" y="24" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-headline)" font-weight="600" font-size="13">Vector Search</text>
+              </g>
+            </svg>
+          </div>
+
+          <div>
+            <p class="label" id="spec-detail-kicker">Selected Option · Lower Complexity, Lower Control</p>
+            <h3 class="subhead" id="spec-detail-title" style="margin-top: var(--space-xs);">Agent Search</h3>
+            <p class="prose" id="spec-detail-body" style="margin-top: var(--space-sm);">
+              The most managed RAG option on GCP. It handles document parsing, indexing, and retrieval for you out of the box, while relying on Vector Search underneath as its own vector database.
+            </p>
+          </div>
+
+          <div class="pipeline-ownership-grid" id="spec-ownership-grid">
+            <div class="ownership-cell">
+              <span class="ownership-stage">Parsing</span>
+              <span class="ownership-owner" id="own-parsing">Managed by Agent Search</span>
+            </div>
+            <div class="ownership-cell">
+              <span class="ownership-stage">Indexing</span>
+              <span class="ownership-owner" id="own-indexing">Managed by Agent Search</span>
+            </div>
+            <div class="ownership-cell">
+              <span class="ownership-stage">Retrieval Execution</span>
+              <span class="ownership-owner" id="own-retrieval">Managed by Agent Search</span>
+            </div>
+            <div class="ownership-cell">
+              <span class="ownership-stage">Vector Database</span>
+              <span class="ownership-owner" id="own-storage">Vector Search (internal fallback)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: UNDER THE HOOD WIRING DIAGRAM -->
+    <section class="section-block" id="architecture-explorer" aria-labelledby="sec-2-heading">
+      <div class="section-header">
+        <p class="label">02 · Architectural Dependencies</p>
+        <h2 class="section-heading" id="sec-2-heading"><strong>RAG Engine can rely on either sibling</strong>, and Agent Search itself rests on Vector Search</h2>
+        <p class="prose">
+          Rather than three isolated silos, GCP’s RAG stack forms a layered dependency graph. Switch between the four valid wiring configurations below and step through how a request flows from your application to vector storage and back into model context.
+        </p>
+      </div>
+
+      <div class="tab-bar" role="tablist" aria-label="Select GCP RAG wiring configuration">
+        <button type="button" class="tab-btn is-active" id="path-tab-agent" role="tab" aria-selected="true" onclick="selectArchPath('agent')">Path 1: App → Agent Search</button>
+        <button type="button" class="tab-btn" id="path-tab-rag-agent" role="tab" aria-selected="false" onclick="selectArchPath('rag-agent')">Path 2: App → RAG Engine (via Agent Search)</button>
+        <button type="button" class="tab-btn" id="path-tab-rag-vector" role="tab" aria-selected="false" onclick="selectArchPath('rag-vector')">Path 3: App → RAG Engine (via Vector Search)</button>
+        <button type="button" class="tab-btn" id="path-tab-vector" role="tab" aria-selected="false" onclick="selectArchPath('vector')">Path 4: App → Vector Search</button>
+      </div>
+
+      <div class="arch-workspace">
+        <div class="arch-diagram-box">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+            <div>
+              <p class="label" id="arch-diagram-label">Wiring Topology · Path 1 of 4</p>
+              <h3 class="subhead" id="arch-diagram-title" style="margin-top: var(--space-xs);">Direct Agent Search</h3>
+            </div>
+            <span class="tag" id="arch-diagram-badge">Lower Complexity</span>
+          </div>
+
+          <div class="arch-svg-frame">
+            <svg id="arch-svg" viewBox="0 0 640 320" role="img" aria-label="Architecture wiring diagram showing Application, RAG Engine, Agent Search, Vector Search, and Model Context">
+              <defs>
+                <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-1)" />
+                </marker>
+                <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--outline)" />
+                </marker>
+              </defs>
+
+              <!-- Connections (drawn behind nodes) -->
+              <!-- App to RAG Engine -->
+              <path id="edge-app-rag" d="M 150 64 L 245 64" fill="none" stroke="var(--outline-variant)" stroke-width="2" marker-end="url(#arrow-muted)" />
+              <!-- App to Agent Search (curved top-down or direct) -->
+              <path id="edge-app-agent" d="M 90 92 L 90 148 L 245 148" fill="none" stroke="var(--outline-variant)" stroke-width="2" marker-end="url(#arrow-muted)" />
+              <!-- App to Vector Search (custom assembly) -->
+              <path id="edge-app-vector" d="M 66 92 L 66 254 L 245 254" fill="none" stroke="var(--outline-variant)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-muted)" />
+
+              <!-- RAG Engine to Agent Search -->
+              <path id="edge-rag-agent" d="M 335 92 L 335 120" fill="none" stroke="var(--outline-variant)" stroke-width="2" marker-end="url(#arrow-muted)" />
+              <!-- RAG Engine to Vector Search -->
+              <path id="edge-rag-vector" d="M 425 64 L 460 64 L 460 254 L 425 254" fill="none" stroke="var(--outline-variant)" stroke-width="2" marker-end="url(#arrow-muted)" />
+
+              <!-- Agent Search to Vector Search (fallback) -->
+              <path id="edge-agent-vector" d="M 335 178 L 335 224" fill="none" stroke="var(--outline-variant)" stroke-width="2" marker-end="url(#arrow-muted)" />
+
+              <!-- Grounded retrieval return to Model Context -->
+              <path id="edge-to-model" d="M 425 148 L 495 148" fill="none" stroke="var(--outline-variant)" stroke-width="2" marker-end="url(#arrow-muted)" />
+
+              <!-- Edge labels -->
+              <text id="lbl-rag-agent" x="345" y="110" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">HANDS OFF SEARCH</text>
+              <text id="lbl-rag-vector" x="468" y="160" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">MANAGES SEARCH</text>
+              <text id="lbl-agent-vector" x="345" y="205" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">FALLS BACK ON DB</text>
+              <text id="lbl-app-vector" x="76" y="244" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">CUSTOM PIPELINE</text>
+
+              <!-- Node: Application -->
+              <g id="node-app">
+                <rect id="box-app" x="20" y="34" width="130" height="58" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5" />
+                <text x="32" y="54" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">LAYER 01</text>
+                <text x="32" y="74" font-family="var(--font-headline)" font-weight="600" font-size="14" fill="var(--on-surface)">Your Application</text>
+              </g>
+
+              <!-- Node: RAG Engine -->
+              <g id="node-rag">
+                <rect id="box-rag" x="245" y="34" width="180" height="58" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5" />
+                <text x="257" y="54" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">IN-BETWEEN LAYER</text>
+                <text x="257" y="74" font-family="var(--font-headline)" font-weight="600" font-size="14" fill="var(--on-surface)">RAG Engine</text>
+              </g>
+
+              <!-- Node: Agent Search -->
+              <g id="node-agent">
+                <rect id="box-agent" x="245" y="120" width="180" height="58" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5" />
+                <text x="257" y="140" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">MANAGED SEARCH</text>
+                <text x="257" y="160" font-family="var(--font-headline)" font-weight="600" font-size="14" fill="var(--on-surface)">Agent Search</text>
+              </g>
+
+              <!-- Node: Vector Search -->
+              <g id="node-vector">
+                <rect id="box-vector" x="245" y="224" width="180" height="58" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5" />
+                <text x="257" y="244" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">VECTOR DATABASE</text>
+                <text x="257" y="264" font-family="var(--font-headline)" font-weight="600" font-size="14" fill="var(--on-surface)">Vector Search</text>
+              </g>
+
+              <!-- Node: Model Context -->
+              <g id="node-model">
+                <rect id="box-model" x="495" y="120" width="128" height="58" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5" />
+                <text x="507" y="140" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">OUTPUT</text>
+                <text x="507" y="160" font-family="var(--font-headline)" font-weight="600" font-size="14" fill="var(--on-surface)">Model Context</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="step-controls">
+            <button type="button" class="btn btn-primary" onclick="stepArchStage(1)">
+              <span>Step next stage</span>
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="stepArchStage(-1)">
+              <span>Previous</span>
+            </button>
+            <span class="label" id="arch-step-counter" style="margin-left:auto;">Stage 1 of 4</span>
+          </div>
+        </div>
+
+        <div class="arch-inspector">
+          <div>
+            <p class="label">Execution Flow Breakdown</p>
+            <p class="prose" id="arch-summary-prose" style="margin-top: var(--space-xs);">
+              Your application plugs directly into Agent Search, which takes care of parsing, indexing, and retrieval out of the box while relying on Vector Search underneath as its own vector database.
+            </p>
+          </div>
+
+          <div class="stage-list" role="group" aria-label="Pipeline stages for selected path">
+            <button type="button" class="stage-row is-active" id="stage-row-0" onclick="selectArchStage(0)">
+              <span class="label">Stage 1 · Parsing &amp; Ingestion</span>
+              <span class="stage-row-title" id="stage-title-0">Handled by Agent Search</span>
+              <span class="stage-row-desc" id="stage-desc-0">Agent Search parses source documents automatically out of the box.</span>
+            </button>
+            <button type="button" class="stage-row" id="stage-row-1" onclick="selectArchStage(1)">
+              <span class="label">Stage 2 · Vector Storage &amp; Indexing</span>
+              <span class="stage-row-title" id="stage-title-1">Agent Search + Vector Search DB</span>
+              <span class="stage-row-desc" id="stage-desc-1">Agent Search indexes content and falls back on Vector Search as its vector database.</span>
+            </button>
+            <button type="button" class="stage-row" id="stage-row-2" onclick="selectArchStage(2)">
+              <span class="label">Stage 3 · Retrieval &amp; Search</span>
+              <span class="stage-row-title" id="stage-title-2">Handled by Agent Search</span>
+              <span class="stage-row-desc" id="stage-desc-2">Query matching and retrieval run inside Agent Search with minimal setup.</span>
+            </button>
+            <button type="button" class="stage-row" id="stage-row-3" onclick="selectArchStage(3)">
+              <span class="label">Stage 4 · Grounded Model Context</span>
+              <span class="stage-row-title" id="stage-title-3">Relevant data fed to model</span>
+              <span class="stage-row-desc" id="stage-desc-3">Retrieved context is passed to the LLM so responses are accurate and grounded.</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: STRUCTURED COMPARISON TABLE -->
+    <section class="section-block" aria-labelledby="sec-3-heading">
+      <div class="section-header">
+        <p class="label">03 · Side-by-Side Matrix</p>
+        <h2 class="section-heading" id="sec-3-heading"><strong>How every architectural path divides responsibility</strong></h2>
+        <p class="prose">
+          Filter the comparison matrix by what you want GCP to manage versus what your team owns.
+        </p>
+      </div>
+
+      <div class="table-controls">
+        <div class="filter-group" role="group" aria-label="Filter matrix rows by management model">
+          <button type="button" class="chip-btn is-active" id="filter-all" onclick="filterMatrix('all')">All 4 Configurations</button>
+          <button type="button" class="chip-btn" id="filter-managed-search" onclick="filterMatrix('managed-search')">Managed Search</button>
+          <button type="button" class="chip-btn" id="filter-own-search" onclick="filterMatrix('own-search')">Custom / Owned Search</button>
+        </div>
+        <span class="label" id="matrix-count">Showing 4 configurations</span>
+      </div>
+
+      <div class="table-scroll">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th>Configuration</th>
+              <th>Complexity</th>
+              <th>Control</th>
+              <th>Parsing &amp; Indexing</th>
+              <th>Search Execution</th>
+              <th>Vector Database</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-tbody">
+            <tr data-category="managed-search">
+              <td><strong>Agent Search</strong></td>
+              <td class="mono-cell">Lower</td>
+              <td class="mono-cell">Lower</td>
+              <td>Handled out of the box by Agent Search</td>
+              <td>Handled out of the box by Agent Search</td>
+              <td>Vector Search (internal fallback)</td>
+            </tr>
+            <tr data-category="managed-search">
+              <td><strong>RAG Engine + Agent Search</strong></td>
+              <td class="mono-cell">Moderate</td>
+              <td class="mono-cell">Moderate</td>
+              <td>Delegated through RAG Engine to Agent Search</td>
+              <td>Handed off to Agent Search directly</td>
+              <td>Vector Search (via Agent Search)</td>
+            </tr>
+            <tr data-category="own-search">
+              <td><strong>RAG Engine + Vector Search</strong></td>
+              <td class="mono-cell">Moderate–High</td>
+              <td class="mono-cell">Moderate–High</td>
+              <td>Coordinated by RAG Engine</td>
+              <td>Managed by RAG Engine itself</td>
+              <td>Vector Search (storage layer)</td>
+            </tr>
+            <tr data-category="own-search">
+              <td><strong>Vector Search (Direct)</strong></td>
+              <td class="mono-cell">Higher</td>
+              <td class="mono-cell">Higher</td>
+              <td>Assembled by your application</td>
+              <td>Assembled by your application</td>
+              <td>Vector Search (raw building block)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 4: INTERACTIVE DECISION GUIDE & CONCEPT CHECK -->
+    <section class="section-block" aria-labelledby="sec-4-heading">
+      <div class="section-header">
+        <p class="label">04 · Path Finder &amp; Concept Check</p>
+        <h2 class="section-heading" id="sec-4-heading"><strong>Match your team’s priorities</strong> to a GCP RAG configuration</h2>
+        <p class="prose">
+          Set your constraints below to identify which configuration fits best, then inspect that exact path in the wiring diagram above.
+        </p>
+      </div>
+
+      <div class="decision-grid">
+        <form class="form-panel" onsubmit="return false;">
+          <div class="field-group">
+            <label class="field-label" for="pref-priority">1. Complexity vs. Control Priority</label>
+            <select class="carbon-select" id="pref-priority" onchange="updateRecommendation()">
+              <option value="low">Lower complexity — out-of-the-box managed pipeline</option>
+              <option value="mid">Middle ground — use RAG Engine as an intermediate layer</option>
+              <option value="high">Maximum control — assemble around raw vector storage</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="pref-pipeline">2. Parsing, Indexing &amp; Assembly</label>
+            <select class="carbon-select" id="pref-pipeline" onchange="updateRecommendation()">
+              <option value="auto">Handled for us out of the box</option>
+              <option value="hybrid">RAG Engine coordinates retrieval over a chosen backend</option>
+              <option value="custom">We will build and assemble the surrounding pipeline</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="pref-backend">3. RAG Engine Retrieval Backend (if middle ground)</label>
+            <select class="carbon-select" id="pref-backend" onchange="updateRecommendation()" disabled>
+              <option value="agent">Hand off search directly to Agent Search</option>
+              <option value="vector">RAG Engine manages search on Vector Search storage</option>
+            </select>
+            <p class="helper-text" id="backend-helper">Enabled when RAG Engine is selected as your priority.</p>
+          </div>
+        </form>
+
+        <div class="recommendation-card" aria-live="polite">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+            <p class="label">Recommended GCP Path</p>
+            <span class="tag tag-positive" id="rec-badge">Managed End-to-End</span>
+          </div>
+
+          <h3 class="subhead" id="rec-title">Agent Search</h3>
+          <p class="prose" id="rec-reason">
+            Because you prioritized lower complexity and out-of-the-box parsing, indexing, and retrieval, Agent Search gives you the most managed path while relying on Vector Search underneath as its vector database.
+          </p>
+
+          <div class="notification-strip" id="rec-tradeoff-strip">
+            <p class="label" style="color:var(--on-surface);">Architectural Note</p>
+            <p class="helper-text" id="rec-tradeoff-text" style="color:var(--on-surface);">
+              You trade fine-grained pipeline customization for immediate out-of-the-box retrieval.
+            </p>
+          </div>
+
+          <div>
+            <button type="button" class="btn btn-primary" onclick="loadRecommendedInDiagram()">
+              <span>Inspect this path in Section 2 diagram</span>
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 13V3M4 7l4-4 4 4"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Concept Check -->
+      <div style="margin-top: var(--space-md); display: grid; gap: var(--space-md);">
+        <div>
+          <p class="label">Quick Check · Verify the Dependency Model</p>
+          <p class="helper-text" style="margin-top: var(--space-xs);">Test your understanding of how the three GCP RAG layers relate underneath.</p>
+        </div>
+
+        <div class="quiz-grid">
+          <div class="quiz-card">
+            <p class="label">Question 01</p>
+            <p class="subhead" style="font-size: 1rem;">Which component does Agent Search fall back on as its own vector database?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt-btn" onclick="answerQuiz(1, 'a', this)">RAG Engine</button>
+              <button type="button" class="quiz-opt-btn" onclick="answerQuiz(1, 'b', this)">Vector Search</button>
+              <button type="button" class="quiz-opt-btn" onclick="answerQuiz(1, 'c', this)">The LLM context window</button>
+            </div>
+            <p class="quiz-feedback" id="quiz-fb-1" hidden></p>
+          </div>
+
+          <div class="quiz-card">
+            <p class="label">Question 02</p>
+            <p class="subhead" style="font-size: 1rem;">When RAG Engine uses Vector Search as its vector database, who manages the search?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt-btn" onclick="answerQuiz(2, 'a', this)">RAG Engine manages the search itself</button>
+              <button type="button" class="quiz-opt-btn" onclick="answerQuiz(2, 'b', this)">Vector Search performs parsing and retrieval</button>
+              <button type="button" class="quiz-opt-btn" onclick="answerQuiz(2, 'c', this)">Agent Search automatically intercepts it</button>
+            </div>
+            <p class="quiz-feedback" id="quiz-fb-2" hidden></p>
+          </div>
+
+          <div class="quiz-card">
+            <p class="label">Question 03</p>
+            <p class="subhead" style="font-size: 1rem;">Which option expects you to assemble parsing, indexing, and retrieval yourself?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt-btn" onclick="answerQuiz(3, 'a', this)">Agent Search</button>
+              <button type="button" class="quiz-opt-btn" onclick="answerQuiz(3, 'b', this)">RAG Engine (via Agent Search)</button>
+              <button type="button" class="quiz-opt-btn" onclick="answerQuiz(3, 'c', this)">Vector Search</button>
+            </div>
+            <p class="quiz-feedback" id="quiz-fb-3" hidden></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <span>Source: Excerpts from “67. RAG Options on GCP” (Time Range 4:20:41–4:22:25).</span>
+      <span class="label">GCP RAG Reference · Interactive Architecture Explainer</span>
+    </footer>
+  </main>
+
+  <script>
+    const SPECTRUM_DATA = {
+      agent: {
+        kicker: `Selected Option · Lower Complexity, Lower Control`,
+        title: `Agent Search`,
+        body: `The most managed RAG option on GCP. It handles document parsing, indexing, and retrieval for you out of the box, while falling back on Vector Search underneath as its own vector database.`,
+        parsing: `Managed by Agent Search`,
+        indexing: `Managed by Agent Search`,
+        retrieval: `Managed by Agent Search`,
+        storage: `Vector Search (internal fallback)`
+      },
+      rag: {
+        kicker: `Selected Option · Middle Complexity, Middle Control`,
+        title: `RAG Engine`,
+        body: `Sits between Agent Search and Vector Search and can rely on either one for retrieval: it can hand off searching to Agent Search directly, or manage the search itself on top of Vector Search's storage.`,
+        parsing: `Delegated or coordinated via RAG Engine`,
+        indexing: `Agent Search or RAG Engine managed`,
+        retrieval: `Handed to Agent Search OR run by RAG Engine`,
+        storage: `Vector Search (direct or via Agent Search)`
+      },
+      vector: {
+        kicker: `Selected Option · Higher Complexity, Higher Control`,
+        title: `Vector Search`,
+        body: `Hands you the raw vector database building block and expects you to assemble the surrounding RAG pipeline—parsing, indexing, and retrieval orchestration—around it.`,
+        parsing: `Custom-assembled by your team`,
+        indexing: `Custom-assembled by your team`,
+        retrieval: `Custom-assembled by your team`,
+        storage: `Vector Search (raw building block)`
+      }
+    };
+
+    const ARCH_PATHS = {
+      'agent': {
+        label: `Wiring Topology · Path 1 of 4`,
+        title: `Direct Agent Search`,
+        badge: `Lower Complexity`,
+        summary: `Your application connects directly to Agent Search, which handles parsing, indexing, and retrieval out of the box while falling back on Vector Search as its own vector database.`,
+        activeNodes: [`app`, `agent`, `vector`, `model`],
+        activeEdges: [`edge-app-agent`, `edge-agent-vector`, `edge-to-model`],
+        activeLabels: [`lbl-agent-vector`],
+        stages: [
+          {
+            title: `Handled by Agent Search`,
+            desc: `Agent Search parses your source data automatically without custom chunking code.`,
+            focusNodes: [`app`, `agent`],
+            focusEdges: [`edge-app-agent`]
+          },
+          {
+            title: `Agent Search + Vector Search DB`,
+            desc: `Agent Search builds the index and falls back on Vector Search as its underlying vector database.`,
+            focusNodes: [`agent`, `vector`],
+            focusEdges: [`edge-agent-vector`]
+          },
+          {
+            title: `Handled out of the box by Agent Search`,
+            desc: `Retrieval queries run through Agent Search directly against the indexed store.`,
+            focusNodes: [`agent`, `vector`],
+            focusEdges: [`edge-agent-vector`]
+          },
+          {
+            title: `Relevant data fed to model context`,
+            desc: `Agent Search returns retrieved context to feed the model for accurate, grounded responses.`,
+            focusNodes: [`agent`, `model`],
+            focusEdges: [`edge-to-model`]
+          }
+        ]
+      },
+      'rag-agent': {
+        label: `Wiring Topology · Path 2 of 4`,
+        title: `RAG Engine using Agent Search`,
+        badge: `Balanced · Delegated Search`,
+        summary: `Your application connects to RAG Engine, which uses Agent Search as its retrieval source—handing off searching directly to Agent Search (which itself rests on Vector Search).`,
+        activeNodes: [`app`, `rag`, `agent`, `vector`, `model`],
+        activeEdges: [`edge-app-rag`, `edge-rag-agent`, `edge-agent-vector`, `edge-to-model`],
+        activeLabels: [`lbl-rag-agent`, `lbl-agent-vector`],
+        stages: [
+          {
+            title: `RAG Engine routes through Agent Search`,
+            desc: `Application connects to RAG Engine, which relies on Agent Search for managed ingestion.`,
+            focusNodes: [`app`, `rag`, `agent`],
+            focusEdges: [`edge-app-rag`, `edge-rag-agent`]
+          },
+          {
+            title: `Agent Search + Vector Search fallback`,
+            desc: `Agent Search indexes the data and stores vectors in its Vector Search database layer.`,
+            focusNodes: [`agent`, `vector`],
+            focusEdges: [`edge-agent-vector`]
+          },
+          {
+            title: `Search handed off to Agent Search`,
+            desc: `RAG Engine delegates the search execution directly to Agent Search.`,
+            focusNodes: [`rag`, `agent`],
+            focusEdges: [`edge-rag-agent`]
+          },
+          {
+            title: `Grounded context supplied to model`,
+            desc: `Retrieved passages are fed into the model context to ground generation.`,
+            focusNodes: [`agent`, `model`],
+            focusEdges: [`edge-to-model`]
+          }
+        ]
+      },
+      'rag-vector': {
+        label: `Wiring Topology · Path 3 of 4`,
+        title: `RAG Engine using Vector Search`,
+        badge: `Balanced · Owned Search`,
+        summary: `Your application connects to RAG Engine, which uses Vector Search directly as its vector database—meaning RAG Engine manages the search itself on top of Vector Search's storage.`,
+        activeNodes: [`app`, `rag`, `vector`, `model`],
+        activeEdges: [`edge-app-rag`, `edge-rag-vector`, `edge-to-model`],
+        activeLabels: [`lbl-rag-vector`],
+        stages: [
+          {
+            title: `Managed via RAG Engine`,
+            desc: `Your application sends documents and queries to RAG Engine instead of building raw plumbing.`,
+            focusNodes: [`app`, `rag`],
+            focusEdges: [`edge-app-rag`]
+          },
+          {
+            title: `Stored in Vector Search`,
+            desc: `RAG Engine writes and organizes embeddings inside Vector Search's storage layer.`,
+            focusNodes: [`rag`, `vector`],
+            focusEdges: [`edge-rag-vector`]
+          },
+          {
+            title: `RAG Engine manages search itself`,
+            desc: `Rather than handing search to Agent Search, RAG Engine runs search directly over Vector Search.`,
+            focusNodes: [`rag`, `vector`],
+            focusEdges: [`edge-rag-vector`]
+          },
+          {
+            title: `Grounded context supplied to model`,
+            desc: `Relevant chunks from Vector Search are passed back into the model context.`,
+            focusNodes: [`rag`, `model`],
+            focusEdges: [`edge-to-model`]
+          }
+        ]
+      },
+      'vector': {
+        label: `Wiring Topology · Path 4 of 4`,
+        title: `Direct Vector Search`,
+        badge: `Higher Control`,
+        summary: `Your application connects directly to Vector Search—the raw building block—and you assemble parsing, indexing, and retrieval logic around its vector storage.`,
+        activeNodes: [`app`, `vector`, `model`],
+        activeEdges: [`edge-app-vector`, `edge-to-model`],
+        activeLabels: [`lbl-app-vector`],
+        stages: [
+          {
+            title: `Custom-assembled by your team`,
+            desc: `You build your own document parsing and chunking pipeline before data enters the database.`,
+            focusNodes: [`app`],
+            focusEdges: [`edge-app-vector`]
+          },
+          {
+            title: `Direct writes to Vector Search`,
+            desc: `Your pipeline generates embeddings and indexes them directly into Vector Search storage.`,
+            focusNodes: [`app`, `vector`],
+            focusEdges: [`edge-app-vector`]
+          },
+          {
+            title: `Custom retrieval logic`,
+            desc: `Your application queries Vector Search directly and orchestrates ranking or filtering.`,
+            focusNodes: [`app`, `vector`],
+            focusEdges: [`edge-app-vector`]
+          },
+          {
+            title: `Custom prompt assembly to model`,
+            desc: `Your application feeds retrieved data into the model context for grounded generation.`,
+            focusNodes: [`vector`, `model`],
+            focusEdges: [`edge-to-model`]
+          }
+        ]
+      }
+    };
+
+    const QUIZ_FEEDBACK = {
+      1: {
+        correct: `b`,
+        rightMsg: `Correct. Even though Agent Search hides the plumbing out of the box, it falls back on Vector Search as its own vector database.`,
+        wrongMsg: `Not quite. Agent Search is the most managed option, and underneath it falls back on Vector Search as its own vector database.`
+      },
+      2: {
+        correct: `a`,
+        rightMsg: `Correct. When paired with Vector Search as its vector database, RAG Engine manages the search itself on top of Vector Search's storage.`,
+        wrongMsg: `Not quite. Vector Search only supplies the storage building block; in that pairing, RAG Engine manages the search itself.`
+      },
+      3: {
+        correct: `c`,
+        rightMsg: `Correct. Vector Search sits at the high-complexity, high-control end: it gives you the raw building block and expects you to assemble the rest around it.`,
+        wrongMsg: `Not quite. Vector Search is the raw building block at the higher-control end that expects you to assemble the surrounding pipeline.`
+      }
+    };
+
+    let currentArchPath = 'agent';
+    let currentArchStage = 0;
+    let currentRecommendedPath = 'agent';
+
+    function selectSpectrumOption(key) {
+      const data = SPECTRUM_DATA[key];
+      if (!data) return;
+
+      const keys = [`agent`, `rag`, `vector`];
+      keys.forEach(function(k) {
+        const btn = document.getElementById(`spec-btn-${k}`);
+        if (btn) {
+          const isActive = k === key;
+          btn.classList.toggle(`is-active`, isActive);
+          btn.setAttribute(`aria-selected`, isActive ? `true` : `false`);
+        }
+        const ring = document.getElementById(`ring-spec-${k}`);
+        const dot = document.getElementById(`dot-spec-${k}`);
+        if (ring) ring.setAttribute(`opacity`, k === key ? `1` : `0`);
+        if (dot) dot.setAttribute(`fill`, k === key ? `var(--data-1)` : `var(--data-context)`);
+      });
+
+      const kicker = document.getElementById(`spec-detail-kicker`);
+      const title = document.getElementById(`spec-detail-title`);
+      const body = document.getElementById(`spec-detail-body`);
+      const parsing = document.getElementById(`own-parsing`);
+      const indexing = document.getElementById(`own-indexing`);
+      const retrieval = document.getElementById(`own-retrieval`);
+      const storage = document.getElementById(`own-storage`);
+
+      if (kicker) kicker.textContent = data.kicker;
+      if (title) title.textContent = data.title;
+      if (body) body.textContent = data.body;
+      if (parsing) parsing.textContent = data.parsing;
+      if (indexing) indexing.textContent = data.indexing;
+      if (retrieval) retrieval.textContent = data.retrieval;
+      if (storage) storage.textContent = data.storage;
+    }
+
+    function selectArchPath(pathKey) {
+      if (!ARCH_PATHS[pathKey]) return;
+      currentArchPath = pathKey;
+      currentArchStage = 0;
+
+      const tabKeys = [`agent`, `rag-agent`, `rag-vector`, `vector`];
+      tabKeys.forEach(function(k) {
+        const tab = document.getElementById(`path-tab-${k}`);
+        if (tab) {
+          const isActive = k === pathKey;
+          tab.classList.toggle(`is-active`, isActive);
+          tab.setAttribute(`aria-selected`, isActive ? `true` : `false`);
+        }
+      });
+
+      renderArchState();
+    }
+
+    function selectArchStage(stageIdx) {
+      if (stageIdx < 0 || stageIdx > 3) return;
+      currentArchStage = stageIdx;
+      renderArchState();
+    }
+
+    function stepArchStage(delta) {
+      let next = currentArchStage + delta;
+      if (next > 3) next = 0;
+      if (next < 0) next = 3;
+      currentArchStage = next;
+      renderArchState();
+    }
+
+    function renderArchState() {
+      const cfg = ARCH_PATHS[currentArchPath];
+      if (!cfg) return;
+
+      const labelEl = document.getElementById(`arch-diagram-label`);
+      const titleEl = document.getElementById(`arch-diagram-title`);
+      const badgeEl = document.getElementById(`arch-diagram-badge`);
+      const summaryEl = document.getElementById(`arch-summary-prose`);
+      const counterEl = document.getElementById(`arch-step-counter`);
+
+      if (labelEl) labelEl.textContent = cfg.label;
+      if (titleEl) titleEl.textContent = cfg.title;
+      if (badgeEl) badgeEl.textContent = cfg.badge;
+      if (summaryEl) summaryEl.textContent = cfg.summary;
+      if (counterEl) counterEl.textContent = `Stage ${currentArchStage + 1} of 4`;
+
+      cfg.stages.forEach(function(st, idx) {
+        const row = document.getElementById(`stage-row-${idx}`);
+        const tEl = document.getElementById(`stage-title-${idx}`);
+        const dEl = document.getElementById(`stage-desc-${idx}`);
+        if (row) row.classList.toggle(`is-active`, idx === currentArchStage);
+        if (tEl) tEl.textContent = st.title;
+        if (dEl) dEl.textContent = st.desc;
+      });
+
+      const activeStage = cfg.stages[currentArchStage];
+
+      const allNodes = [`app`, `rag`, `agent`, `vector`, `model`];
+      allNodes.forEach(function(n) {
+        const g = document.getElementById(`node-${n}`);
+        const rect = document.getElementById(`box-${n}`);
+        if (!g || !rect) return;
+
+        const inPath = cfg.activeNodes.indexOf(n) !== -1;
+        const inStage = activeStage.focusNodes.indexOf(n) !== -1;
+
+        g.setAttribute(`opacity`, inPath ? `1` : `0.28`);
+        if (inStage) {
+          rect.setAttribute(`fill`, `var(--primary-container)`);
+          rect.setAttribute(`stroke`, `var(--primary)`);
+          rect.setAttribute(`stroke-width`, `2.5`);
+        } else if (inPath) {
+          rect.setAttribute(`fill`, `var(--surface-container)`);
+          rect.setAttribute(`stroke`, `var(--on-surface)`);
+          rect.setAttribute(`stroke-width`, `1.5`);
+        } else {
+          rect.setAttribute(`fill`, `var(--surface-container)`);
+          rect.setAttribute(`stroke`, `var(--outline-variant)`);
+          rect.setAttribute(`stroke-width`, `1`);
+        }
+      });
+
+      const allEdges = [
+        `edge-app-rag`,
+        `edge-app-agent`,
+        `edge-app-vector`,
+        `edge-rag-agent`,
+        `edge-rag-vector`,
+        `edge-agent-vector`,
+        `edge-to-model`
+      ];
+      allEdges.forEach(function(edgeId) {
+        const pathEl = document.getElementById(edgeId);
+        if (!pathEl) return;
+
+        const inPath = cfg.activeEdges.indexOf(edgeId) !== -1;
+        const inStage = activeStage.focusEdges.indexOf(edgeId) !== -1;
+
+        if (inStage) {
+          pathEl.setAttribute(`stroke`, `var(--data-1)`);
+          pathEl.setAttribute(`stroke-width`, `3`);
+          pathEl.setAttribute(`marker-end`, `url(#arrow-active)`);
+          pathEl.setAttribute(`opacity`, `1`);
+        } else if (inPath) {
+          pathEl.setAttribute(`stroke`, `var(--on-surface)`);
+          pathEl.setAttribute(`stroke-width`, `1.75`);
+          pathEl.setAttribute(`marker-end`, `url(#arrow-muted)`);
+          pathEl.setAttribute(`opacity`, `0.85`);
+        } else {
+          pathEl.setAttribute(`stroke`, `var(--outline-variant)`);
+          pathEl.setAttribute(`stroke-width`, `1.25`);
+          pathEl.setAttribute(`marker-end`, `url(#arrow-muted)`);
+          pathEl.setAttribute(`opacity`, `0.35`);
+        }
+      });
+
+      const allLabels = [`lbl-rag-agent`, `lbl-rag-vector`, `lbl-agent-vector`, `lbl-app-vector`];
+      allLabels.forEach(function(lblId) {
+        const lbl = document.getElementById(lblId);
+        if (!lbl) return;
+        const visible = cfg.activeLabels.indexOf(lblId) !== -1;
+        lbl.setAttribute(`opacity`, visible ? `1` : `0.25`);
+      });
+
+      // Adjust edge-to-model vertical origin based on path
+      const returnEdge = document.getElementById(`edge-to-model`);
+      if (returnEdge) {
+        if (currentArchPath === `rag-vector`) {
+          returnEdge.setAttribute(`d`, `M 425 64 L 495 148`);
+        } else if (currentArchPath === `vector`) {
+          returnEdge.setAttribute(`d`, `M 425 254 L 495 148`);
+        } else {
+          returnEdge.setAttribute(`d`, `M 425 148 L 495 148`);
+        }
+      }
+    }
+
+    function filterMatrix(category) {
+      const chipIds = [`filter-all`, `filter-managed-search`, `filter-own-search`];
+      chipIds.forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle(`is-active`, id === `filter-${category}`);
+      });
+
+      const tbody = document.getElementById(`matrix-tbody`);
+      if (!tbody) return;
+      const rows = tbody.querySelectorAll(`tr`);
+      let visibleCount = 0;
+
+      rows.forEach(function(row) {
+        const rowCat = row.getAttribute(`data-category`);
+        const show = category === `all` || rowCat === category;
+        row.style.display = show ? `` : `none`;
+        if (show) visibleCount += 1;
+      });
+
+      const countEl = document.getElementById(`matrix-count`);
+      if (countEl) {
+        countEl.textContent = `Showing ${visibleCount} configuration${visibleCount === 1 ? `` : `s`}`;
+      }
+    }
+
+    function updateRecommendation() {
+      const prioEl = document.getElementById(`pref-priority`);
+      const pipeEl = document.getElementById(`pref-pipeline`);
+      const backEl = document.getElementById(`pref-backend`);
+      const helperEl = document.getElementById(`backend-helper`);
+
+      if (!prioEl || !pipeEl || !backEl) return;
+
+      const prio = prioEl.value;
+      const pipe = pipeEl.value;
+      const useMid = prio === `mid` || pipe === `hybrid`;
+
+      backEl.disabled = !useMid;
+      if (helperEl) {
+        helperEl.textContent = useMid
+          ? `Select whether RAG Engine hands off search to Agent Search or runs search on Vector Search.`
+          : `Enabled when RAG Engine is selected as your priority or pipeline model.`;
+      }
+
+      let pathKey = `agent`;
+      let title = `Agent Search`;
+      let badge = `Lower Complexity · Out of the Box`;
+      let reason = `Because you prioritized lower complexity and out-of-the-box automation, Agent Search handles parsing, indexing, and retrieval for you while falling back on Vector Search underneath.`;
+      let tradeoff = `You accept lower architectural control in exchange for the fastest managed setup.`;
+
+      if (prio === `high` || pipe === `custom`) {
+        if (prio === `mid` && pipe === `custom`) {
+          pathKey = `rag-vector`;
+          title = `RAG Engine + Vector Search`;
+          badge = `Balanced · Owned Search`;
+          reason = `RAG Engine sits between managed simplicity and custom assembly—using Vector Search for storage while managing the search layer itself.`;
+          tradeoff = `Gives you direct Vector Search storage without assembling the entire search engine from scratch.`;
+        } else {
+          pathKey = `vector`;
+          title = `Vector Search (Direct)`;
+          badge = `Higher Control · Raw Building Block`;
+          reason = `Vector Search gives you the raw vector database building block and expects your team to assemble parsing, indexing, and retrieval around it for maximum control.`;
+          tradeoff = `Highest implementation complexity: every surrounding RAG stage must be built and maintained by your team.`;
+        }
+      } else if (useMid) {
+        if (backEl.value === `agent`) {
+          pathKey = `rag-agent`;
+          title = `RAG Engine + Agent Search`;
+          badge = `Balanced · Delegated Search`;
+          reason = `RAG Engine acts as the middle layer in your application and hands off searching directly to Agent Search (which rests on Vector Search underneath).`;
+          tradeoff = `Keeps RAG Engine as your application interface while still leveraging Agent Search's out-of-the-box search.`;
+        } else {
+          pathKey = `rag-vector`;
+          title = `RAG Engine + Vector Search`;
+          badge = `Balanced · Managed Search on Vector DB`;
+          reason = `RAG Engine uses Vector Search directly as its vector database, managing the search itself on top of Vector Search's storage.`;
+          tradeoff = `More direct involvement with Vector Search storage than Agent Search, without building raw search plumbing.`;
+        }
+      }
+
+      currentRecommendedPath = pathKey;
+
+      const recBadge = document.getElementById(`rec-badge`);
+      const recTitle = document.getElementById(`rec-title`);
+      const recReason = document.getElementById(`rec-reason`);
+      const recTradeoff = document.getElementById(`rec-tradeoff-text`);
+
+      if (recBadge) recBadge.textContent = badge;
+      if (recTitle) recTitle.textContent = title;
+      if (recReason) recReason.textContent = reason;
+      if (recTradeoff) recTradeoff.textContent = tradeoff;
+    }
+
+    function loadRecommendedInDiagram() {
+      selectArchPath(currentRecommendedPath);
+      const target = document.getElementById(`architecture-explorer`);
+      if (target) {
+        target.scrollIntoView({ behavior: `smooth`, block: `start` });
+      }
+    }
+
+    function answerQuiz(qNum, choice, btnEl) {
+      const qData = QUIZ_FEEDBACK[qNum];
+      if (!qData || !btnEl) return;
+
+      const card = btnEl.closest(`.quiz-card`);
+      if (card) {
+        const allBtns = card.querySelectorAll(`.quiz-opt-btn`);
+        allBtns.forEach(function(b) {
+          b.classList.remove(`is-correct`, `is-wrong`);
+        });
+      }
+
+      const isCorrect = choice === qData.correct;
+      btnEl.classList.add(isCorrect ? `is-correct` : `is-wrong`);
+
+      const fb = document.getElementById(`quiz-fb-${qNum}`);
+      if (fb) {
+        fb.hidden = false;
+        fb.classList.remove(`is-correct`, `is-wrong`);
+        fb.classList.add(isCorrect ? `is-correct` : `is-wrong`);
+        fb.textContent = isCorrect ? qData.rightMsg : qData.wrongMsg;
+      }
+    }
+
+    // Initialize default views
+    selectSpectrumOption(`agent`);
+    selectArchPath(`agent`);
+    updateRecommendation();
+  </script>
+</body>
+</html>

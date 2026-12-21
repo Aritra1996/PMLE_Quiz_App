@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Model Optimization — Efficiency, Techniques, and the Accuracy Trade-Off</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --primary-hover: #0353e9;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --baseline-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-error: 2px solid var(--error);
+      --state-bar-blue: 3px solid var(--primary);
+      --state-bar-green: 3px solid var(--tertiary);
+      --state-bar-warning: 3px solid var(--warning);
+      --state-bar-red: 3px solid var(--error);
+
+      /* Shared semantic tokens */
+      --positive: #198038;
+      --warning: #735500;
+      --focus: #0f62fe;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.5rem, 1.5rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.375rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1160px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Carbon Typography & Treatments */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .hero-title {
+      font-size: var(--display-size);
+      margin-top: var(--space-sm);
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      margin-top: var(--space-xs);
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .prose-muted {
+      max-width: 65ch;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Flat gray layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    /* Hero section */
+    .hero {
+      display: grid;
+      gap: var(--space-lg);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+    }
+
+    .hero-lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 60ch;
+      margin: 0;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .key-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      border-bottom: var(--indicator);
+    }
+    .key-tile.neutral-tile {
+      border-bottom: var(--rule);
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tile-caption {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Sections */
+    .narrative-section {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* Section 1: Interactive Transformation Lab */
+    .lab-container {
+      container-type: inline-size;
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .lab-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .mode-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-xs);
+    }
+
+    .mode-buttons {
+      display: flex;
+      gap: var(--space-sm);
+    }
+
+    .mode-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border: 1px solid var(--outline);
+      border-radius: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .mode-btn:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .mode-btn.is-selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .mode-btn:disabled {
+      background: var(--surface-container);
+      border-color: var(--outline-variant);
+      color: var(--on-surface-variant);
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    @container (max-width: 760px) {
+      .lab-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .viz-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+
+    .matrix-and-graph {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    .weight-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+
+    .weight-cell {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-xs);
+      display: grid;
+      gap: var(--space-xs);
+      justify-items: center;
+      border-bottom: 2px solid var(--outline-variant);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .weight-cell.is-pruned {
+      background: var(--surface-container-high);
+      opacity: 0.55;
+      border-bottom: 2px dashed var(--outline);
+    }
+    .weight-cell.is-quantized {
+      border-bottom: var(--indicator);
+    }
+    .weight-cell.cluster-0 { border-bottom: 3px solid var(--data-1); }
+    .weight-cell.cluster-1 { border-bottom: 3px solid var(--data-2); }
+    .weight-cell.cluster-2 { border-bottom: 3px solid var(--data-3); }
+    .weight-cell.cluster-3 { border-bottom: 3px solid var(--data-4); }
+
+    .weight-num {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+    .weight-cell.is-pruned .weight-num {
+      color: var(--on-surface-variant);
+      text-decoration: line-through;
+    }
+
+    .weight-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .centroid-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0;
+    }
+    .centroid-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+    .centroid-swatch {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+    }
+
+    .schematic-box {
+      background: var(--background);
+      padding: var(--space-md);
+      min-height: 180px;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .schematic-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Right side detail list */
+    .detail-panel {
+      display: grid;
+      gap: var(--space-md);
+      padding: var(--space-md) 0;
+    }
+
+    .detail-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .detail-list > * + * {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+    }
+
+    .detail-item {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .detail-text {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    .profile-meters {
+      display: grid;
+      gap: var(--space-sm);
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+    .meter-row {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .meter-val {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+    .meter-track {
+      height: 8px;
+      background: var(--surface-container-high);
+      width: 100%;
+      overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .meter-fill.is-accuracy {
+      background: var(--data-2);
+    }
+
+    /* Section 2: Three Concrete Benefits */
+    .benefit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .benefit-btn {
+      text-align: left;
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-lg);
+      min-height: 44px;
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .benefit-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .benefit-btn.is-active {
+      border-bottom: var(--indicator);
+      background: var(--surface-container);
+    }
+
+    .pipeline-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: center;
+    }
+
+    .pipeline-svg-wrap {
+      background: var(--background);
+      padding: var(--space-md);
+      min-height: 160px;
+    }
+
+    .benefit-detail-copy {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Section 3: Trade-off Explorer */
+    .tradeoff-panel {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+      gap: var(--space-lg);
+      align-items: end;
+    }
+
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .carbon-select {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      height: 44px;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .carbon-number {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      height: 44px;
+      padding: 0 var(--space-md);
+      width: 88px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-wrap {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .carbon-range {
+      width: 100%;
+      height: 44px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .chart-and-verdict {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .chart-card {
+      background: var(--background);
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+      padding: var(--space-md) 0;
+      min-height: 330px;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      display: inline-block;
+    }
+
+    .verdict-column {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .verdict-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .notification-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      border-left: var(--state-bar-green);
+    }
+    .notification-strip.is-warning {
+      border-left: var(--state-bar-warning);
+    }
+    .notification-strip.is-error {
+      border-left: var(--state-bar-red);
+    }
+
+    .status-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+    }
+
+    /* Section 4: Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .carbon-table tbody tr:nth-child(even) td {
+      background: var(--surface-container-low);
+    }
+    .carbon-table tbody tr.is-highlighted td {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .table-jump-btn {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--primary-hover);
+      background: transparent;
+      border: 0;
+      padding: var(--space-xs) 0;
+      min-height: 44px;
+      text-align: left;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .table-jump-btn:hover {
+      color: var(--on-surface);
+    }
+    .carbon-table tbody tr.is-highlighted .table-jump-btn {
+      color: var(--on-primary-container);
+      font-weight: 600;
+    }
+
+    /* Footer / Source note */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .source-note {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Scroll reveal */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-section.is-pending {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .summary-strip,
+      .benefit-grid,
+      .pipeline-panel,
+      .controls-row,
+      .chart-and-verdict {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .weight-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- Opening Thesis -->
+    <header class="hero">
+      <p class="label">Machine Learning Deployment Guide</p>
+      <h1 class="headline hero-title">Model <strong>Optimization</strong></h1>
+      <p class="hero-lede">
+        Model optimization transforms a trained model to make it more efficient while preserving acceptable accuracy—keeping the model doing its job well, with less overhead.
+      </p>
+
+      <div class="summary-strip" aria-label="Optimization overview">
+        <div class="key-tile neutral-tile">
+          <span class="label">Starting Point</span>
+          <span class="key-value">Baseline Model</span>
+          <p class="tile-caption">Full precision and full structure as originally trained.</p>
+        </div>
+        <div class="key-tile">
+          <span class="label">Transformation</span>
+          <span class="key-value">4 Core Methods</span>
+          <p class="tile-caption">Quantization, pruning, weight clustering, and distillation.</p>
+        </div>
+        <div class="key-tile neutral-tile">
+          <span class="label">Target Outcome</span>
+          <span class="key-value">Lower Overhead</span>
+          <p class="tile-caption">Smaller footprint, faster predictions, hardware fit—within acceptable accuracy.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Four Techniques -->
+    <section class="narrative-section reveal-section" id="techniques-section">
+      <div class="section-head">
+        <p class="label">01 — Structural Techniques</p>
+        <h2 class="headline section-title">Four ways to <strong>shrink or simplify</strong> a model</h2>
+        <p class="prose">
+          Quantization, pruning, weight clustering, and distillation each modify a model differently, yet every technique aims at the same outcome: a lighter model that still performs close to the original. Select a technique below to inspect how it alters an illustrative layer of weights and connections.
+        </p>
+      </div>
+
+      <div class="lab-container">
+        <div class="lab-toolbar">
+          <div class="tab-row" role="tablist" aria-label="Optimization technique">
+            <button type="button" role="tab" id="tab-baseline" class="tab-btn is-active" aria-selected="true" onclick="selectTechnique('baseline')">Baseline</button>
+            <button type="button" role="tab" id="tab-quantization" class="tab-btn" aria-selected="false" onclick="selectTechnique('quantization')">Quantization</button>
+            <button type="button" role="tab" id="tab-pruning" class="tab-btn" aria-selected="false" onclick="selectTechnique('pruning')">Pruning</button>
+            <button type="button" role="tab" id="tab-clustering" class="tab-btn" aria-selected="false" onclick="selectTechnique('clustering')">Weight Clustering</button>
+            <button type="button" role="tab" id="tab-distillation" class="tab-btn" aria-selected="false" onclick="selectTechnique('distillation')">Distillation</button>
+          </div>
+
+          <div class="mode-group">
+            <span class="label" id="intensity-mode-label">Compression Strength</span>
+            <div class="mode-buttons" role="group" aria-labelledby="intensity-mode-label">
+              <button type="button" id="btn-conservative" class="mode-btn is-selected" onclick="setStrength('conservative')" disabled>Conservative</button>
+              <button type="button" id="btn-aggressive" class="mode-btn" onclick="setStrength('aggressive')" disabled>Aggressive</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-grid">
+          <!-- Visual Canvas -->
+          <div class="layer">
+            <div class="viz-header">
+              <span class="label" id="viz-title">Illustrative 4x4 Weight Tensor</span>
+              <span class="tag" id="viz-badge">Full Precision Reference</span>
+            </div>
+
+            <div class="matrix-and-graph">
+              <div id="weight-grid" class="weight-grid" aria-live="polite"></div>
+              <div id="centroid-strip" class="centroid-strip" hidden></div>
+
+              <div class="schematic-box">
+                <span class="label" id="schematic-label">Layer Connectivity Schematic</span>
+                <svg id="schematic-svg" class="schematic-svg" viewBox="0 0 460 155" role="img" aria-label="Neural layer connection schematic"></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Explanatory Panel -->
+          <div class="detail-panel">
+            <div>
+              <p class="label" id="detail-kicker">Reference Architecture</p>
+              <h3 class="subhead" id="detail-heading">Unoptimized Baseline Model</h3>
+            </div>
+
+            <div class="detail-list">
+              <div class="detail-item">
+                <span class="label">How It Works</span>
+                <p class="detail-text" id="detail-mechanism"></p>
+              </div>
+              <div class="detail-item">
+                <span class="label">What Changes in the Model</span>
+                <p class="detail-text" id="detail-change"></p>
+              </div>
+              <div class="detail-item">
+                <span class="label">Primary Outcome</span>
+                <p class="detail-text" id="detail-outcome"></p>
+              </div>
+            </div>
+
+            <div class="profile-meters">
+              <span class="label">Illustrative Structural Profile</span>
+              <div class="meter-row">
+                <div class="meter-head">
+                  <span class="label">Size &amp; Memory Savings</span>
+                  <span class="meter-val" id="meter-size-text">None (Reference)</span>
+                </div>
+                <div class="meter-track"><div class="meter-fill" id="meter-size-bar" style="width: 8%;"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-head">
+                  <span class="label">Speed &amp; Simplicity Gain</span>
+                  <span class="meter-val" id="meter-speed-text">Baseline</span>
+                </div>
+                <div class="meter-track"><div class="meter-fill" id="meter-speed-bar" style="width: 8%;"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-head">
+                  <span class="label">Accuracy Preservation</span>
+                  <span class="meter-val" id="meter-acc-text">Highest</span>
+                </div>
+                <div class="meter-track"><div class="meter-fill is-accuracy" id="meter-acc-bar" style="width: 98%;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Three Concrete Benefits -->
+    <section class="narrative-section reveal-section" id="benefits-section">
+      <div class="section-head">
+        <p class="label">02 — Concrete Efficiency Gains</p>
+        <h2 class="headline section-title">Less storage, faster predictions, and <strong>better hardware fit</strong></h2>
+        <p class="prose">
+          Transforming a model pays off in three practical ways once you move toward deployment. Select a benefit to trace how the optimization translates into real-world engineering gains.
+        </p>
+      </div>
+
+      <div class="benefit-grid" role="tablist" aria-label="Optimization benefits">
+        <button type="button" role="tab" id="benefit-size" class="benefit-btn is-active" aria-selected="true" onclick="selectBenefit('size')">
+          <span class="label">Benefit 01</span>
+          <span class="subhead">Size Reduction</span>
+          <span class="tile-caption">Takes up less storage on disk and less memory when loaded.</span>
+        </button>
+        <button type="button" role="tab" id="benefit-latency" class="benefit-btn" aria-selected="false" onclick="selectBenefit('latency')">
+          <span class="label">Benefit 02</span>
+          <span class="subhead">Latency Reduction</span>
+          <span class="tile-caption">Runs faster so predictions return quicker once deployed.</span>
+        </button>
+        <button type="button" role="tab" id="benefit-accelerator" class="benefit-btn" aria-selected="false" onclick="selectBenefit('accelerator')">
+          <span class="label">Benefit 03</span>
+          <span class="subhead">Accelerator Compatibility</span>
+          <span class="tile-caption">Easier to run on specialized GPUs or TPUs built for lower precision.</span>
+        </button>
+      </div>
+
+      <div class="layer pipeline-panel" id="benefit-panel">
+        <div class="pipeline-svg-wrap">
+          <span class="label" id="pipeline-caption">Deployment Pipeline Impact</span>
+          <svg id="pipeline-svg" class="schematic-svg" viewBox="0 0 460 150" role="img" aria-label="Deployment pipeline impact diagram"></svg>
+        </div>
+        <div class="benefit-detail-copy">
+          <span class="label" id="benefit-focus-label">01 — Storage &amp; Memory Footprint</span>
+          <h3 class="subhead" id="benefit-focus-title">Smaller artifacts fit tighter memory budgets</h3>
+          <p class="prose" id="benefit-focus-body"></p>
+          <p class="prose-muted" id="benefit-focus-techniques"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: The Trade-Off -->
+    <section class="narrative-section reveal-section" id="tradeoff-section">
+      <div class="section-head">
+        <p class="label">03 — The Central Trade-Off</p>
+        <h2 class="headline section-title">Nothing comes free: balancing efficiency against <strong>user experience</strong></h2>
+        <p class="prose">
+          Optimizing for size or latency usually costs a bit of accuracy loss. How much that accuracy drop matters depends on your model and your application—so every optimization decision should be judged by its effect on the people using the product.
+        </p>
+      </div>
+
+      <div class="tradeoff-panel">
+        <div class="controls-row">
+          <div class="field-group">
+            <label for="app-profile" class="label">Application Context</label>
+            <select id="app-profile" class="carbon-select" onchange="updateTradeoff()">
+              <option value="realtime">Real-Time Autocomplete or Voice Response (Latency Critical)</option>
+              <option value="balanced" selected>Everyday Mobile or Edge Classification (Balanced UX)</option>
+              <option value="precision">High-Stakes Screening or Precision Scoring (Accuracy Critical)</option>
+            </select>
+          </div>
+
+          <div class="slider-wrap">
+            <label for="intensity-slider" class="label">Optimization Intensity (Illustrative)</label>
+            <input type="range" id="intensity-slider" class="carbon-range" min="0" max="100" value="45" oninput="syncIntensityFromSlider(this.value)">
+          </div>
+
+          <div class="field-group">
+            <label for="intensity-number" class="label">Intensity Level</label>
+            <input type="number" id="intensity-number" class="carbon-number" min="0" max="100" value="45" oninput="syncIntensityFromNumber(this.value)">
+          </div>
+        </div>
+
+        <div class="chart-and-verdict">
+          <div class="chart-card">
+            <div class="viz-header">
+              <div>
+                <h3 class="subhead">Illustrative Efficiency vs. Accuracy Curve</h3>
+                <span class="label">Conceptual model across optimization intensity (0 = unoptimized, 100 = aggressive)</span>
+              </div>
+            </div>
+
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--data-1);"></span>Efficiency Gain (Size &amp; Speed)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--data-2);"></span>Accuracy Preserved</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--tertiary);"></span>Acceptable Accuracy Threshold</span>
+            </div>
+
+            <svg id="tradeoff-svg" class="schematic-svg" viewBox="0 0 600 260" role="img" aria-label="Illustrative optimization trade-off curve"></svg>
+          </div>
+
+          <div class="verdict-column">
+            <div class="verdict-metrics">
+              <div class="key-tile">
+                <span class="label">Efficiency Gain</span>
+                <span class="key-value" id="readout-efficiency">45%</span>
+                <p class="tile-caption">Illustrative overhead reduction</p>
+              </div>
+              <div class="key-tile neutral-tile">
+                <span class="label">Accuracy Retained</span>
+                <span class="key-value" id="readout-accuracy">96%</span>
+                <p class="tile-caption" id="readout-threshold">Target floor: 92%</p>
+              </div>
+            </div>
+
+            <div class="notification-strip" id="ux-verdict-box" aria-live="polite">
+              <span class="status-label" id="ux-verdict-status">Acceptable Accuracy Preserved</span>
+              <p class="detail-text" id="ux-verdict-text"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Summary Reference Table -->
+    <section class="narrative-section reveal-section" id="reference-section">
+      <div class="section-head">
+        <p class="label">04 — Technique Reference</p>
+        <h2 class="headline section-title">Comparing the four <strong>optimization paths</strong></h2>
+        <p class="prose-muted">
+          Click any technique row—or return to the Transformation Lab above—to highlight how each approach shrinks or simplifies the model.
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Technique</th>
+              <th scope="col">How It Simplifies</th>
+              <th scope="col">Primary Efficiency Gains</th>
+              <th scope="col">Trade-Off Consideration</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="row-quantization">
+              <td class="mono-cell"><button type="button" class="table-jump-btn" onclick="jumpToLab('quantization')">Quantization</button></td>
+              <td>Lowers numerical precision of weights and operations instead of storing full-precision values.</td>
+              <td>Size reduction, faster execution, strong GPU/TPU accelerator compatibility.</td>
+              <td>Coarser precision can introduce rounding errors if pushed too far.</td>
+            </tr>
+            <tr id="row-pruning">
+              <td class="mono-cell"><button type="button" class="table-jump-btn" onclick="jumpToLab('pruning')">Pruning</button></td>
+              <td>Removes redundant or low-impact weights and connections from the network.</td>
+              <td>Smaller sparse representation and fewer active operations per prediction.</td>
+              <td>Removing too many connections degrades the model’s learned capacity.</td>
+            </tr>
+            <tr id="row-clustering">
+              <td class="mono-cell"><button type="button" class="table-jump-btn" onclick="jumpToLab('clustering')">Weight Clustering</button></td>
+              <td>Groups similar weight values together so multiple weights share a smaller set of centroids.</td>
+              <td>Substantial storage and memory reduction via shared weight representations.</td>
+              <td>Merging distinct weights into fewer clusters can blur fine-grained distinctions.</td>
+            </tr>
+            <tr id="row-distillation">
+              <td class="mono-cell"><button type="button" class="table-jump-btn" onclick="jumpToLab('distillation')">Distillation</button></td>
+              <td>Trains a smaller, simpler student model to reproduce the behavior of a larger original model.</td>
+              <td>Lower latency and smaller footprint from a fundamentally compact architecture.</td>
+              <td>Smaller student capacity may struggle to match complex edge cases.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <p class="source-note">Source: Excerpts from "19_model_optimization.md" (Time Range: 1:35:56 – 1:37:39).</p>
+      <p class="source-note">Note: The 4x4 weight matrices, structural meters, and trade-off curve are illustrative conceptual models created to visualize the principles in the source text rather than fixed empirical benchmarks.</p>
+    </footer>
+
+  </main>
+
+  <script>
+    const BASELINE_WEIGHTS = [
+      0.8412, -0.0214, 0.4189, -0.0087,
+      0.1124, -0.7635, 0.0341, 0.6290,
+      -0.4812, 0.0195, 0.9104, -0.1288,
+      0.0451, 0.5532, -0.8240, 0.0142
+    ];
+
+    const TECHNIQUE_DATA = {
+      baseline: {
+        kicker: `Reference Architecture`,
+        heading: `Unoptimized Baseline Model`,
+        badge: `Full Precision Reference`,
+        vizTitle: `Illustrative 4x4 Weight Tensor (32-bit Float)`,
+        schematicLabel: `Dense Layer Connectivity (All 16 Paths Active)`,
+        mechanism: `The trained model retains every original parameter at full numerical precision. It delivers its peak learned accuracy, with no compression or structural simplification applied yet.`,
+        change: `No weights are rounded, removed, clustered, or transferred to a smaller architecture. All parameters and operations remain intact.`,
+        outcome: `Serves as the accuracy benchmark against which optimized variants are measured for acceptable trade-offs.`,
+        sizeScore: 8,
+        sizeLabel: `None (Reference)`,
+        speedScore: 8,
+        speedLabel: `Baseline`,
+        accScore: 98,
+        accLabel: `Reference Peak`
+      },
+      quantization: {
+        kicker: `Precision Reduction`,
+        heading: `Quantization`,
+        badge: `Lower-Precision Representation`,
+        vizTitle: `Quantized 4x4 Weight Tensor`,
+        schematicLabel: `Simplified Lower-Precision Arithmetic Paths`,
+        mechanism: `Converts high-precision floating-point weights and calculations into lower-precision representations (such as 8-bit or 4-bit integers).`,
+        change: `Continuous decimals snap to discrete levels. Each weight requires fewer bits in storage and memory, and math operations become simpler.`,
+        outcome: `Shrinks storage and memory footprint while unlocking faster execution on GPUs and TPUs built for lower precision.`,
+        conservative: {
+          sizeScore: 68,
+          sizeLabel: `High Savings`,
+          speedScore: 72,
+          speedLabel: `Faster Ops`,
+          accScore: 95,
+          accLabel: `Near-Original`
+        },
+        aggressive: {
+          sizeScore: 90,
+          sizeLabel: `Maximum Savings`,
+          speedScore: 92,
+          speedLabel: `Fastest Ops`,
+          accScore: 82,
+          accLabel: `Noticeable Rounding Loss`
+        }
+      },
+      pruning: {
+        kicker: `Sparsity & Connection Removal`,
+        heading: `Pruning`,
+        badge: `Redundant Weights Zeroed`,
+        vizTitle: `Pruned 4x4 Weight Tensor`,
+        schematicLabel: `Sparse Layer Connectivity (Low-Impact Paths Removed)`,
+        mechanism: `Identifies weights and connections that contribute least to predictions and sets them to zero, removing unnecessary structure.`,
+        change: `Near-zero parameters drop out of the matrix and their network connections disappear, leaving a lighter, sparser model.`,
+        outcome: `Reduces storage requirements and cuts redundant work during inference while keeping key pathways active.`,
+        conservative: {
+          sizeScore: 55,
+          sizeLabel: `Moderate Savings`,
+          speedScore: 58,
+          speedLabel: `Moderate Speedup`,
+          accScore: 96,
+          accLabel: `Very Close to Original`
+        },
+        aggressive: {
+          sizeScore: 84,
+          sizeLabel: `High Sparsity`,
+          speedScore: 80,
+          speedLabel: `Streamlined`,
+          accScore: 79,
+          accLabel: `Capacity Loss Risk`
+        }
+      },
+      clustering: {
+        kicker: `Shared Parameter Values`,
+        heading: `Weight Clustering`,
+        badge: `Grouped Into Shared Centroids`,
+        vizTitle: `Clustered 4x4 Weight Tensor`,
+        schematicLabel: `Layer Paths Grouped by Shared Weight Centroids`,
+        mechanism: `Groups weights with similar numerical values into clusters so that many parameters point to a small table of shared centroid values.`,
+        change: `Instead of storing 16 distinct numbers, weights map to just a handful of shared centroids (4 clusters in conservative mode, 2 in aggressive mode).`,
+        outcome: `Compresses storage and memory significantly because repeated cluster indices compress far better than arbitrary floats.`,
+        conservative: {
+          sizeScore: 66,
+          sizeLabel: `Compact Storage`,
+          speedScore: 48,
+          speedLabel: `Memory-Friendly`,
+          accScore: 94,
+          accLabel: `Close to Original`
+        },
+        aggressive: {
+          sizeScore: 88,
+          sizeLabel: `Highly Compressed`,
+          speedScore: 60,
+          speedLabel: `Minimal Unique Values`,
+          accScore: 78,
+          accLabel: `Fine Detail Blurred`
+        }
+      },
+      distillation: {
+        kicker: `Compact Student Architecture`,
+        heading: `Knowledge Distillation`,
+        badge: `Teacher-to-Student Transfer`,
+        vizTitle: `Distilled Architecture Overview`,
+        schematicLabel: `Compact Student Trained to Mimic Large Teacher`,
+        mechanism: `Trains a smaller, simpler student model to imitate the outputs and behavior of a larger, already-trained teacher model.`,
+        change: `Replaces the heavy multi-layer teacher with a compact student network containing far fewer layers and parameters.`,
+        outcome: `Produces a genuinely smaller, simpler model that runs predictions much quicker once deployed.`,
+        conservative: {
+          sizeScore: 70,
+          sizeLabel: `Smaller Student`,
+          speedScore: 76,
+          speedLabel: `Quicker Predictions`,
+          accScore: 93,
+          accLabel: `Strong Alignment`
+        },
+        aggressive: {
+          sizeScore: 92,
+          sizeLabel: `Tiny Student`,
+          speedScore: 94,
+          speedLabel: `Rapid Inference`,
+          accScore: 81,
+          accLabel: `Edge-Case Drop`
+        }
+      }
+    };
+
+    const BENEFIT_DATA = {
+      size: {
+        label: `01 — Storage & Memory Footprint`,
+        title: `Less storage on disk and less memory in RAM`,
+        body: `Once optimized, a model occupies substantially less storage space and active memory. That makes distribution lighter and allows models to fit onto devices or memory-constrained environments where the original model would be too large.`,
+        techniques: `Driven directly by Quantization (fewer bits per weight), Weight Clustering (shared centroids), Pruning (sparse representations), and Distillation (smaller student architecture).`,
+        stages: [
+          { tag: `DISK`, title: `Model Artifact`, sub: `Smaller file footprint` },
+          { tag: `RAM`, title: `Memory Load`, sub: `Lower active footprint` },
+          { tag: `FIT`, title: `Deployment Target`, sub: `Fits tighter budgets` }
+        ]
+      },
+      latency: {
+        label: `02 — Prediction Speed`,
+        title: `Smaller, simpler models return predictions quicker`,
+        body: `A lighter model has fewer operations or simpler arithmetic to execute for every input. Once deployed, predictions come back faster—improving responsiveness in interactive applications.`,
+        techniques: `Driven strongly by Distillation (fewer layers to traverse), Quantization (faster low-precision math), and Pruning (skipping zeroed connections).`,
+        stages: [
+          { tag: `INPUT`, title: `User Request`, sub: `Arrives at model` },
+          { tag: `COMPUTE`, title: `Simpler Pass`, sub: `Fewer or lighter ops` },
+          { tag: `OUTPUT`, title: `Quick Prediction`, sub: `Lower response delay` }
+        ]
+      },
+      accelerator: {
+        label: `03 — Specialized Hardware`,
+        title: `Easier to run efficiently on GPUs and TPUs`,
+        body: `Specialized accelerators such as GPUs and TPUs often achieve their best throughput with lower-precision numbers or simplified operations. Optimizing a model aligns its math with what that hardware executes fastest.`,
+        techniques: `Driven primarily by Quantization (lower-precision arithmetic tailored for tensor cores and TPUs) and Distillation (clean, dense smaller layers).`,
+        stages: [
+          { tag: `FORMAT`, title: `Lower Precision`, sub: `Simplified operations` },
+          { tag: `SILICON`, title: `GPU / TPU Core`, sub: `Hardware-aligned ops` },
+          { tag: `SCALE`, title: `Efficient Execution`, sub: `Higher throughput` }
+        ]
+      }
+    };
+
+    const APP_PROFILES = {
+      realtime: {
+        name: `Real-Time Autocomplete or Voice`,
+        floor: 88,
+        summary: `Responsiveness dominates the user experience. A small accuracy trade-off is often acceptable if predictions arrive without noticeable delay.`
+      },
+      balanced: {
+        name: `Everyday Mobile or Edge Classification`,
+        floor: 92,
+        summary: `Both efficiency and accuracy matter. Moderate optimization shrinks size and latency while keeping predictions reliable for daily use.`
+      },
+      precision: {
+        name: `High-Stakes Precision Task`,
+        floor: 96,
+        summary: `Even modest accuracy loss can degrade user trust or safety. Optimization must stay conservative so accuracy remains close to the baseline.`
+      }
+    };
+
+    let currentTech = 'baseline';
+    let currentStrength = 'conservative';
+    let currentBenefit = 'size';
+
+    function selectTechnique(tech) {
+      if (!TECHNIQUE_DATA[tech]) return;
+      currentTech = tech;
+
+      const tabs = document.querySelectorAll('.tab-btn');
+      tabs.forEach(function(btn) {
+        const isMatch = btn.id === 'tab-' + tech;
+        btn.classList.toggle('is-active', isMatch);
+        btn.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+      });
+
+      const consBtn = document.getElementById('btn-conservative');
+      const aggBtn = document.getElementById('btn-aggressive');
+      const isBaseline = tech === 'baseline';
+      if (consBtn) consBtn.disabled = isBaseline;
+      if (aggBtn) aggBtn.disabled = isBaseline;
+
+      updateTableHighlight(tech);
+      renderLab();
+    }
+
+    function setStrength(strength) {
+      if (currentTech === 'baseline') return;
+      currentStrength = strength;
+
+      const consBtn = document.getElementById('btn-conservative');
+      const aggBtn = document.getElementById('btn-aggressive');
+      if (consBtn) consBtn.classList.toggle('is-selected', strength === 'conservative');
+      if (aggBtn) aggBtn.classList.toggle('is-selected', strength === 'aggressive');
+
+      renderLab();
+    }
+
+    function jumpToLab(tech) {
+      selectTechnique(tech);
+      const target = document.getElementById('techniques-section');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function updateTableHighlight(tech) {
+      const rows = ['quantization', 'pruning', 'clustering', 'distillation'];
+      rows.forEach(function(name) {
+        const row = document.getElementById('row-' + name);
+        if (row) {
+          row.classList.toggle('is-highlighted', name === tech);
+        }
+      });
+    }
+
+    function quantizeVal(val, step) {
+      return Math.round(val / step) * step;
+    }
+
+    function clusterWeights(weights, numClusters) {
+      const centroids = numClusters === 2 ? [-0.45, 0.45] : [-0.72, -0.05, 0.42, 0.85];
+      return weights.map(function(w) {
+        let bestIdx = 0;
+        let bestDist = Math.abs(w - centroids[0]);
+        for (let i = 1; i < centroids.length; i++) {
+          const d = Math.abs(w - centroids[i]);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        return { value: centroids[bestIdx], cluster: bestIdx, centroids: centroids };
+      });
+    }
+
+    function renderLab() {
+      const data = TECHNIQUE_DATA[currentTech];
+      if (!data) return;
+
+      const profile = currentTech === 'baseline' ? data : data[currentStrength];
+
+      setText('viz-title', data.vizTitle);
+      setText('viz-badge', data.badge);
+      setText('schematic-label', data.schematicLabel);
+      setText('detail-kicker', data.kicker);
+      setText('detail-heading', data.heading);
+      setText('detail-mechanism', data.mechanism);
+      setText('detail-change', data.change);
+      setText('detail-outcome', data.outcome);
+
+      setText('meter-size-text', profile.sizeLabel);
+      setText('meter-speed-text', profile.speedLabel);
+      setText('meter-acc-text', profile.accLabel);
+      setBarWidth('meter-size-bar', profile.sizeScore);
+      setBarWidth('meter-speed-bar', profile.speedScore);
+      setBarWidth('meter-acc-bar', profile.accScore);
+
+      renderWeightMatrix();
+      renderSchematic();
+    }
+
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function setBarWidth(id, pct) {
+      const el = document.getElementById(id);
+      if (el) el.style.width = pct + '%';
+    }
+
+    function renderWeightMatrix() {
+      const grid = document.getElementById('weight-grid');
+      const centroidStrip = document.getElementById('centroid-strip');
+      if (!grid || !centroidStrip) return;
+
+      if (currentTech === 'distillation') {
+        grid.innerHTML = '';
+        grid.style.display = 'none';
+        centroidStrip.hidden = false;
+        const studentLabel = currentStrength === 'conservative'
+          ? `Student retains compact core layers with softer teacher guidance`
+          : `Aggressive student compresses further into minimal layers for rapid inference`;
+        centroidStrip.innerHTML =
+          `<div class="centroid-chip"><span class="centroid-swatch" style="background: var(--data-context);"></span>Teacher: Deep Reference Model</div>` +
+          `<div class="centroid-chip"><span class="centroid-swatch" style="background: var(--data-1);"></span>Student: ${studentLabel}</div>`;
+        return;
+      }
+
+      grid.style.display = 'grid';
+      let html = '';
+
+      if (currentTech === 'clustering') {
+        const k = currentStrength === 'conservative' ? 4 : 2;
+        const clustered = clusterWeights(BASELINE_WEIGHTS, k);
+        const colors = ['var(--data-1)', 'var(--data-2)', 'var(--data-3)', 'var(--data-4)'];
+        const cents = clustered[0].centroids;
+
+        clustered.forEach(function(item) {
+          html += `<div class="weight-cell cluster-${item.cluster}">
+            <span class="weight-num">${item.value >= 0 ? '+' : ''}${item.value.toFixed(2)}</span>
+            <span class="weight-meta">Cluster C${item.cluster + 1}</span>
+          </div>`;
+        });
+
+        let cHtml = '';
+        cents.forEach(function(c, idx) {
+          cHtml += `<div class="centroid-chip">
+            <span class="centroid-swatch" style="background: ${colors[idx]};"></span>
+            <span>C${idx + 1} = ${c >= 0 ? '+' : ''}${c.toFixed(2)}</span>
+          </div>`;
+        });
+        centroidStrip.innerHTML = cHtml;
+        centroidStrip.hidden = false;
+      } else {
+        centroidStrip.hidden = true;
+        centroidStrip.innerHTML = '';
+
+        BASELINE_WEIGHTS.forEach(function(w) {
+          if (currentTech === 'baseline') {
+            html += `<div class="weight-cell">
+              <span class="weight-num">${w >= 0 ? '+' : ''}${w.toFixed(4)}</span>
+              <span class="weight-meta">32-bit</span>
+            </div>`;
+          } else if (currentTech === 'quantization') {
+            const step = currentStrength === 'conservative' ? 0.05 : 0.25;
+            const q = quantizeVal(w, step);
+            const bits = currentStrength === 'conservative' ? `8-bit step` : `4-bit step`;
+            html += `<div class="weight-cell is-quantized">
+              <span class="weight-num">${q >= 0 ? '+' : ''}${q.toFixed(2)}</span>
+              <span class="weight-meta">${bits}</span>
+            </div>`;
+          } else if (currentTech === 'pruning') {
+            const thresh = currentStrength === 'conservative' ? 0.15 : 0.45;
+            const pruned = Math.abs(w) < thresh;
+            html += `<div class="weight-cell ${pruned ? 'is-pruned' : ''}">
+              <span class="weight-num">${pruned ? '0.0000' : (w >= 0 ? '+' : '') + w.toFixed(4)}</span>
+              <span class="weight-meta">${pruned ? 'Pruned' : 'Active'}</span>
+            </div>`;
+          }
+        });
+      }
+
+      grid.innerHTML = html;
+    }
+
+    function renderSchematic() {
+      const svg = document.getElementById('schematic-svg');
+      if (!svg) return;
+
+      if (currentTech === 'distillation') {
+        const studentNodes = currentStrength === 'conservative' ? 3 : 2;
+        let s = '';
+        // Teacher block
+        s += `<rect x="18" y="14" width="160" height="126" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />`;
+        s += `<text x="28" y="32" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">TEACHER (ORIGINAL)</text>`;
+        const tCols = [42, 82, 122, 158];
+        tCols.forEach(function(cx, ci) {
+          for (let r = 0; r < 4; r++) {
+            const cy = 50 + r * 24;
+            if (ci < tCols.length - 1) {
+              for (let nr = 0; nr < 4; nr++) {
+                s += `<line x1="${cx}" y1="${cy}" x2="${tCols[ci + 1]}" y2="${50 + nr * 24}" stroke="var(--data-context)" stroke-width="1" opacity="0.65" />`;
+              }
+            }
+            s += `<circle cx="${cx}" cy="${cy}" r="5" fill="var(--data-context)" />`;
+          }
+        });
+
+        // Transfer arrow
+        s += `<line x1="188" y1="77" x2="254" y2="77" stroke="var(--data-1)" stroke-width="2" />`;
+        s += `<polygon points="254,72 264,77 254,82" fill="var(--data-1)" />`;
+        s += `<text x="224" y="65" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">GUIDES</text>`;
+
+        // Student block
+        s += `<rect x="274" y="32" width="166" height="90" fill="var(--surface-container)" stroke="var(--data-1)" stroke-width="2" />`;
+        s += `<text x="284" y="50" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">STUDENT (COMPACT)</text>`;
+        const sCols = [308, 358, 408];
+        sCols.forEach(function(cx, ci) {
+          for (let r = 0; r < studentNodes; r++) {
+            const cy = studentNodes === 3 ? 68 + r * 20 : 75 + r * 26;
+            if (ci < sCols.length - 1) {
+              for (let nr = 0; nr < studentNodes; nr++) {
+                const ny = studentNodes === 3 ? 68 + nr * 20 : 75 + nr * 26;
+                s += `<line x1="${cx}" y1="${cy}" x2="${sCols[ci + 1]}" y2="${ny}" stroke="var(--data-1)" stroke-width="1.6" />`;
+              }
+            }
+            s += `<circle cx="${cx}" cy="${cy}" r="6" fill="var(--data-1)" />`;
+          }
+        });
+        svg.innerHTML = s;
+        return;
+      }
+
+      // Standard bipartite 4x4 connection view
+      const leftY = [26, 58, 90, 122];
+      const rightY = [26, 58, 90, 122];
+      const thresh = currentStrength === 'conservative' ? 0.15 : 0.45;
+      const k = currentStrength === 'conservative' ? 4 : 2;
+      const clustered = currentTech === 'clustering' ? clusterWeights(BASELINE_WEIGHTS, k) : null;
+      const clusterColors = ['var(--data-1)', 'var(--data-2)', 'var(--data-3)', 'var(--data-4)'];
+
+      let markup = '';
+      markup += `<text x="64" y="146" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">INPUT NODES</text>`;
+      markup += `<text x="396" y="146" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">OUTPUT NODES</text>`;
+
+      let idx = 0;
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 4; j++) {
+          const w = BASELINE_WEIGHTS[idx];
+          let stroke = 'var(--data-context)';
+          let width = '1.5';
+          let dash = '';
+          let opacity = '0.85';
+
+          if (currentTech === 'quantization') {
+            stroke = 'var(--data-1)';
+            width = currentStrength === 'conservative' ? '2.2' : '3';
+            dash = currentStrength === 'conservative' ? '4 2' : '6 4';
+          } else if (currentTech === 'pruning') {
+            const pruned = Math.abs(w) < thresh;
+            if (pruned) {
+              stroke = 'var(--outline-variant)';
+              width = '1';
+              dash = '2 4';
+              opacity = '0.45';
+            } else {
+              stroke = 'var(--data-1)';
+              width = '2.2';
+            }
+          } else if (currentTech === 'clustering' && clustered) {
+            stroke = clusterColors[clustered[idx].cluster];
+            width = '2';
+          }
+
+          markup += `<line x1="76" y1="${leftY[i]}" x2="384" y2="${rightY[j]}" stroke="${stroke}" stroke-width="${width}" ${dash ? 'stroke-dasharray="' + dash + '"' : ''} opacity="${opacity}" />`;
+          idx++;
+        }
+      }
+
+      leftY.forEach(function(y) {
+        markup += `<circle cx="64" cy="${y}" r="8" fill="var(--background)" stroke="var(--on-surface)" stroke-width="2" />`;
+      });
+      rightY.forEach(function(y) {
+        markup += `<circle cx="396" cy="${y}" r="8" fill="var(--primary)" />`;
+      });
+
+      svg.innerHTML = markup;
+    }
+
+    function selectBenefit(key) {
+      const data = BENEFIT_DATA[key];
+      if (!data) return;
+      currentBenefit = key;
+
+      ['size', 'latency', 'accelerator'].forEach(function(id) {
+        const btn = document.getElementById('benefit-' + id);
+        if (btn) {
+          const active = id === key;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+      });
+
+      setText('benefit-focus-label', data.label);
+      setText('benefit-focus-title', data.title);
+      setText('benefit-focus-body', data.body);
+      setText('benefit-focus-techniques', data.techniques);
+
+      const svg = document.getElementById('pipeline-svg');
+      if (!svg) return;
+
+      let markup = '';
+      const xPos = [14, 168, 322];
+      data.stages.forEach(function(st, i) {
+        const x = xPos[i];
+        const isFocus = i === 1;
+        markup += `<rect x="${x}" y="28" width="124" height="86" fill="${isFocus ? 'var(--primary-container)' : 'var(--surface-container)'}" stroke="${isFocus ? 'var(--primary)' : 'var(--outline-variant)'}" stroke-width="${isFocus ? '2' : '1'}" />`;
+        markup += `<text x="${x + 12}" y="48" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">${st.tag}</text>`;
+        markup += `<text x="${x + 12}" y="72" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">${st.title}</text>`;
+        markup += `<text x="${x + 12}" y="92" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)">${st.sub}</text>`;
+
+        if (i < 2) {
+          const ax = x + 128;
+          markup += `<line x1="${ax}" y1="71" x2="${ax + 20}" y2="71" stroke="var(--primary)" stroke-width="2" />`;
+          markup += `<polygon points="${ax + 18},66 ${ax + 26},71 ${ax + 18},76" fill="var(--primary)" />`;
+        }
+      });
+
+      svg.innerHTML = markup;
+    }
+
+    function syncIntensityFromSlider(val) {
+      const num = document.getElementById('intensity-number');
+      if (num) num.value = val;
+      updateTradeoff();
+    }
+
+    function syncIntensityFromNumber(val) {
+      let clamped = parseInt(val, 10);
+      if (isNaN(clamped)) clamped = 0;
+      if (clamped < 0) clamped = 0;
+      if (clamped > 100) clamped = 100;
+      const slider = document.getElementById('intensity-slider');
+      if (slider) slider.value = clamped;
+      updateTradeoff();
+    }
+
+    function calcEfficiency(x) {
+      // Concave diminishing returns efficiency curve (0..92%)
+      return Math.round(92 * (1 - Math.exp(-0.026 * x)));
+    }
+
+    function calcAccuracy(x) {
+      // Gentle plateau then steeper accuracy drop at aggressive intensity (99% down to ~74%)
+      const drop = 25 * Math.pow(x / 100, 2.25);
+      return Math.round(99 - drop);
+    }
+
+    function updateTradeoff() {
+      const slider = document.getElementById('intensity-slider');
+      const select = document.getElementById('app-profile');
+      if (!slider || !select) return;
+
+      const intensity = parseInt(slider.value, 10) || 0;
+      const profile = APP_PROFILES[select.value] || APP_PROFILES.balanced;
+
+      const eff = calcEfficiency(intensity);
+      const acc = calcAccuracy(intensity);
+      const floor = profile.floor;
+
+      setText('readout-efficiency', eff + '%');
+      setText('readout-accuracy', acc + '%');
+      setText('readout-threshold', `Target floor: ${floor}%`);
+
+      const verdictBox = document.getElementById('ux-verdict-box');
+      const verdictStatus = document.getElementById('ux-verdict-status');
+      const verdictText = document.getElementById('ux-verdict-text');
+
+      if (verdictBox && verdictStatus && verdictText) {
+        verdictBox.classList.remove('is-warning', 'is-error');
+        if (acc >= floor + 2) {
+          verdictStatus.textContent = `Acceptable Accuracy Preserved`;
+          verdictText.textContent = `For ${profile.name}, this balance delivers meaningful size and latency gains while keeping accuracy comfortably above your target floor. ${profile.summary}`;
+        } else if (acc >= floor) {
+          verdictBox.classList.add('is-warning');
+          verdictStatus.textContent = `Near Accuracy Boundary`;
+          verdictText.textContent = `Efficiency is high, but accuracy sits right on the edge of acceptability for ${profile.name}. Validate carefully on real user inputs before deploying.`;
+        } else {
+          verdictBox.classList.add('is-error');
+          verdictStatus.textContent = `Accuracy Loss Exceeds Threshold`;
+          verdictText.textContent = `Pushing optimization this hard degrades accuracy below the ${floor}% floor needed for ${profile.name}, risking a noticeably worse user experience. Dial intensity back.`;
+        }
+      }
+
+      renderTradeoffChart(intensity, eff, acc, floor);
+    }
+
+    function renderTradeoffChart(intensity, eff, acc, floor) {
+      const svg = document.getElementById('tradeoff-svg');
+      if (!svg) return;
+
+      const padL = 48;
+      const padR = 48;
+      const padT = 22;
+      const padB = 34;
+      const w = 600 - padL - padR;
+      const h = 260 - padT - padB;
+
+      function px(x) { return padL + (x / 100) * w; }
+      function py(y) { return padT + h - (y / 100) * h; }
+
+      let out = '';
+
+      // Horizontal gridlines
+      [0, 25, 50, 75, 100].forEach(function(val) {
+        const y = py(val);
+        out += `<line x1="${padL}" y1="${y}" x2="${padL + w}" y2="${y}" stroke="${val === 0 ? 'var(--outline)' : 'var(--outline-variant)'}" stroke-width="1" />`;
+        out += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">${val}%</text>`;
+      });
+
+      // Acceptable floor band
+      const floorY = py(floor);
+      out += `<rect x="${padL}" y="${padT}" width="${w}" height="${floorY - padT}" fill="var(--tertiary)" opacity="0.07" />`;
+      out += `<line x1="${padL}" y1="${floorY}" x2="${padL + w}" y2="${floorY}" stroke="var(--tertiary)" stroke-width="1.5" stroke-dasharray="4 3" />`;
+      out += `<text x="${padL + 6}" y="${floorY - 6}" font-family="var(--font-label)" font-size="10" fill="var(--tertiary)">MIN ACCEPTABLE ACCURACY (${floor}%)</text>`;
+
+      // Build curve paths
+      let effPath = '';
+      let accPath = '';
+      for (let x = 0; x <= 100; x += 5) {
+        const ex = px(x);
+        const ey = py(calcEfficiency(x));
+        const ay = py(calcAccuracy(x));
+        effPath += (x === 0 ? 'M' : 'L') + ex.toFixed(1) + ',' + ey.toFixed(1) + ' ';
+        accPath += (x === 0 ? 'M' : 'L') + ex.toFixed(1) + ',' + ay.toFixed(1) + ' ';
+      }
+
+      out += `<path d="${effPath}" fill="none" stroke="var(--data-1)" stroke-width="2.5" />`;
+      out += `<path d="${accPath}" fill="none" stroke="var(--data-2)" stroke-width="2.5" />`;
+
+      // Direct end labels
+      out += `<text x="${padL + w + 6}" y="${py(calcEfficiency(100)) + 4}" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">EFF</text>`;
+      out += `<text x="${padL + w + 6}" y="${py(calcAccuracy(100)) + 4}" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">ACC</text>`;
+
+      // Active operating point crosshair
+      const cx = px(intensity);
+      const cEffY = py(eff);
+      const cAccY = py(acc);
+
+      out += `<line x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + h}" stroke="var(--on-surface)" stroke-width="1" stroke-dasharray="3 3" />`;
+      out += `<circle cx="${cx}" cy="${cEffY}" r="5" fill="var(--data-1)" stroke="var(--background)" stroke-width="1.5" />`;
+      out += `<circle cx="${cx}" cy="${cAccY}" r="5" fill="${acc >= floor ? 'var(--data-2)' : 'var(--error)'}" stroke="var(--background)" stroke-width="1.5" />`;
+
+      // X-axis ticks
+      [0, 25, 50, 75, 100].forEach(function(val) {
+        out += `<text x="${px(val)}" y="${padT + h + 18}" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">${val}</text>`;
+      });
+
+      svg.innerHTML = out;
+    }
+
+    function initScrollReveals() {
+      const sections = document.querySelectorAll('.reveal-section');
+      if (!('IntersectionObserver' in window) || sections.length === 0) return;
+
+      sections.forEach(function(sec) {
+        sec.classList.add('is-pending');
+      });
+
+      const observer = new IntersectionObserver(function(entries, obs) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove('is-pending');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      sections.forEach(function(sec) {
+        observer.observe(sec);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      selectTechnique('baseline');
+      selectBenefit('size');
+      updateTradeoff();
+      initScrollReveals();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,2067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Agent Platform Pipelines — Architecture &amp; Execution Guide</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-hover: #0353e9;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --on-error: #ffffff;
+      --error-container: #fff1f1;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-primary: 3px solid var(--primary);
+      --state-bar-valid: 3px solid var(--tertiary);
+      --state-bar-error: 3px solid var(--error);
+
+      /* Shared tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Page Grid */
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.12;
+      margin: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface);
+      max-width: 24ch;
+    }
+    .display-title strong {
+      font-weight: 600;
+    }
+
+    .lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0 0 var(--space-xl);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .section-head h2 {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      margin: var(--space-xs) 0 0;
+      max-width: 34ch;
+    }
+    .section-head h2 strong {
+      font-weight: 600;
+    }
+
+    h3 {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0 0 var(--space-sm);
+    }
+
+    .prose {
+      max-width: 65ch;
+    }
+    .prose p {
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface);
+    }
+    .prose p:last-child {
+      margin-bottom: 0;
+    }
+    .mono-inline {
+      font-family: var(--font-label);
+      font-size: 0.9em;
+      background-color: var(--surface-container);
+      padding: 0.08rem var(--space-xs);
+    }
+
+    /* Navigation Rail (in-flow chapter jump strip) */
+    .chapter-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+      padding: var(--space-sm) 0;
+      margin-bottom: var(--space-lg);
+    }
+    .chapter-link {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      text-decoration: none;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      border-bottom: 2px solid transparent;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .chapter-link:hover {
+      color: var(--primary);
+      background-color: var(--surface-container);
+    }
+    .chapter-link.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Key-Figure Summary Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background-color: var(--surface-container-high);
+    }
+    .key-tile {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.15;
+      margin: var(--space-sm) 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    /* Asymmetric Narrative Split */
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .split-grid-wide {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    /* Buttons (Carbon square corners, left-aligned) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background-color: var(--surface-container);
+    }
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover {
+      background-color: var(--surface-container);
+    }
+    .btn[aria-pressed="true"],
+    .btn.is-selected {
+      background-color: var(--on-surface);
+      color: var(--background);
+      border-color: var(--on-surface);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      background-color: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background-color: var(--surface-container-high);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Tags (only element using --rounded-full) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag-valid {
+      background-color: var(--tertiary-container);
+      color: var(--on-surface);
+    }
+    .tag-error {
+      background-color: var(--error-container);
+      color: var(--on-surface);
+    }
+    .tag-neutral {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Notifications */
+    .notice {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--state-bar-primary);
+      display: flex;
+      gap: var(--space-sm);
+      align-items: flex-start;
+    }
+    .layer .notice {
+      background-color: var(--background);
+    }
+    .notice-valid {
+      border-left: var(--state-bar-valid);
+    }
+    .notice-error {
+      border-left: var(--state-bar-error);
+    }
+    .notice-icon {
+      flex-shrink: 0;
+      margin-top: var(--space-xs);
+    }
+    .notice-icon-primary { color: var(--primary); }
+    .notice-icon-valid { color: var(--tertiary); }
+    .notice-icon-error { color: var(--error); }
+
+    /* Form Controls */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .carbon-select {
+      height: 44px;
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      width: 100%;
+      cursor: pointer;
+    }
+    .layer .carbon-select {
+      background-color: var(--background);
+    }
+
+    /* Interactive Diagram Frame */
+    .diagram-frame {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      margin-top: var(--space-md);
+      min-height: 220px;
+      overflow-x: auto;
+    }
+    .diagram-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      min-width: 520px;
+    }
+
+    /* Cache Step Matrix */
+    .cache-workbench {
+      container-type: inline-size;
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .cache-controls-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .step-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .step-card {
+      background-color: var(--background);
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .step-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .toggle-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      width: 100%;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .toggle-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+    .toggle-btn[data-state="active"] {
+      background-color: var(--primary-container);
+      border-color: var(--primary);
+      color: var(--on-primary-container);
+    }
+    .toggle-btn[data-state="warn"] {
+      background-color: var(--error-container);
+      border-color: var(--error);
+      color: var(--on-surface);
+    }
+
+    /* Timeline Comparison Bars */
+    .timeline-viz {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      min-height: 180px;
+    }
+    .timeline-track-row {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr) 72px;
+      gap: var(--space-md);
+      align-items: center;
+      padding: var(--space-sm) 0;
+    }
+    .timeline-track-row + .timeline-track-row {
+      border-top: var(--rule);
+    }
+    .bar-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2px;
+      height: 32px;
+    }
+    .bar-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      transition: opacity var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .bar-exec {
+      background-color: var(--data-1);
+      color: var(--on-primary);
+    }
+    .bar-cached {
+      background-color: var(--tertiary-container);
+      color: var(--on-surface);
+      border: 1px dashed var(--tertiary);
+    }
+    .bar-baseline {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Signature Table */
+    .data-table-wrap {
+      overflow-x: auto;
+      background-color: var(--background);
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .data-table th {
+      background-color: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      color: var(--on-surface);
+    }
+    .data-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-top: var(--rule);
+      vertical-align: top;
+    }
+    .data-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+    .data-table .num-col {
+      text-align: right;
+      font-family: var(--font-label);
+      white-space: nowrap;
+    }
+
+    /* Stack Layer Explorer */
+    .stack-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+    }
+    .stack-tier {
+      background-color: var(--surface-container);
+      border-left: 3px solid transparent;
+      padding: var(--space-md);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      border-top: 0;
+      border-right: 0;
+      border-bottom: 0;
+      min-height: 44px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .stack-tier:hover {
+      background-color: var(--surface-container-high);
+    }
+    .stack-tier.is-active {
+      background-color: var(--primary-container);
+      border-left: var(--state-bar-primary);
+    }
+    .stack-tier-managed {
+      border-left: 3px solid var(--outline);
+    }
+    .stack-tier-managed.is-active {
+      border-left: var(--state-bar-valid);
+      background-color: var(--tertiary-container);
+    }
+
+    /* Component Catalogue & Composer */
+    .component-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .component-card {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-top: 2px solid transparent;
+    }
+    .component-card.is-in-pipeline {
+      border-top: var(--indicator);
+    }
+    .component-op {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      word-break: break-word;
+      margin: var(--space-xs) 0;
+    }
+    .composer-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background-color: var(--background);
+      border: var(--rule);
+      min-height: 92px;
+    }
+    .composer-node {
+      background-color: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-left: var(--state-bar-primary);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .composer-arrow {
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+    }
+
+    /* Knowledge Check */
+    .quiz-list {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .quiz-item {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+    }
+    .quiz-options {
+      display: grid;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+    .quiz-opt {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid transparent;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      background-color: var(--surface-container-high);
+    }
+    .quiz-opt.is-correct {
+      background-color: var(--tertiary-container);
+      border-color: var(--tertiary);
+    }
+    .quiz-opt.is-wrong {
+      background-color: var(--error-container);
+      border-color: var(--error);
+    }
+    .quiz-feedback {
+      margin-top: var(--space-sm);
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Footer */
+    .artifact-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Scroll Reveal */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+
+    /* Container & Mobile Responsiveness */
+    @container (max-width: 520px) {
+      .timeline-track-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+    }
+
+    @media (max-width: 820px) {
+      .split-grid,
+      .split-grid-wide {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-lg);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .timeline-track-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+      .diagram-svg {
+        min-width: 440px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- OPENING HEADER -->
+    <header>
+      <span class="label">ML Pipeline Architecture · Lecture 62 (03:52:29–04:01:30)</span>
+      <h1 class="display-title">Acyclic by design, <strong>continuous in operation</strong>: how Agent Platform Pipelines work</h1>
+      <p class="lede">
+        Machine learning workflows must retrain whenever live data drifts, yet Agent Platform Pipelines prohibit circular loops inside a run. Here is how orchestration-level triggers, signature-based execution caching, managed SDK compilation, and prebuilt Kubeflow components resolve that tension.
+      </p>
+
+      <nav class="chapter-nav" aria-label="Section navigation">
+        <a href="#ch-dag" class="chapter-link is-active" onclick="setActiveNav(this)">01 · DAG Retraining</a>
+        <a href="#ch-launch" class="chapter-link" onclick="setActiveNav(this)">02 · Schedules &amp; Triggers</a>
+        <a href="#ch-cache" class="chapter-link" onclick="setActiveNav(this)">03 · Execution Caching</a>
+        <a href="#ch-managed" class="chapter-link" onclick="setActiveNav(this)">04 · Managed SDKs</a>
+        <a href="#ch-components" class="chapter-link" onclick="setActiveNav(this)">05 · Prebuilt Components</a>
+        <a href="#ch-check" class="chapter-link" onclick="setActiveNav(this)">06 · Concept Check</a>
+      </nav>
+
+      <div class="kpi-grid">
+        <div class="layer key-tile">
+          <span class="label">Graph Structure</span>
+          <div class="key-value">DAG</div>
+          <p class="helper-text">Directed acyclic execution; retraining starts a new run rather than looping back.</p>
+        </div>
+        <div class="layer">
+          <span class="label">Launch Modes</span>
+          <div class="key-value">2</div>
+          <p class="helper-text">Recurring Scheduler API cron expressions or event-driven Cloud Run triggers.</p>
+        </div>
+        <div class="layer">
+          <span class="label">Default Caching</span>
+          <div class="key-value">ON</div>
+          <p class="helper-text">Matches component signature (inputs, args, definition) to skip redundant work.</p>
+        </div>
+        <div class="layer">
+          <span class="label">Component Ecosystem</span>
+          <div class="key-value">7+ Ops</div>
+          <p class="helper-text">Prebuilt ML ops plus BigQuery, Dataflow, Managed Spark, and GitHub URLs.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- CHAPTER 1: DAG & RETRAINING PARADOX -->
+    <section id="ch-dag" class="reveal-section">
+      <div class="section-head">
+        <span class="label">01 · Orchestration Topology</span>
+        <h2>Retraining cycles happen <strong>between separate DAG runs</strong>, never inside one</h2>
+      </div>
+
+      <div class="split-grid">
+        <div class="prose">
+          <p>
+            In Agent Platform, pipelines are structured as a <strong>directed acyclic graph (DAG)</strong>: steps connect strictly in one direction with no loops that could create circular dependencies. That raises an immediate engineering question—if cycles are forbidden, how can a production model retrain when monitoring detects data drift or performance degradation?
+          </p>
+          <p>
+            Retraining does not bend the graph backward within the same execution. Instead, retraining cycles live at the <strong>orchestration level</strong>. When model monitoring detects shifted data, it triggers an entirely separate pipeline execution starting from data ingestion again.
+          </p>
+          <p>
+            Consider a churn prediction model: <strong>DAG Run 1</strong> succeeds on Monday. On Friday, monitoring flags that customer behavior patterns have shifted significantly. The orchestrator launches <strong>DAG Run 2</strong>—reusing the exact same pipeline definition, but passing updated parameters such as new date ranges, refreshed data sources, or incremented version numbers.
+          </p>
+        </div>
+
+        <div class="layer">
+          <span class="label">Interactive Schematic · DAG Execution vs. Retrain Loop</span>
+          <h3>Inspect how orchestration separates runs</h3>
+          <div class="btn-row" role="group" aria-label="DAG scenario selector">
+            <button type="button" class="btn btn-secondary is-selected" id="dag-btn-valid" onclick="setDagView('valid')">
+              <i data-lucide="git-branch" width="16" height="16" aria-hidden="true"></i>
+              Orchestration-Level Retrain (Valid)
+            </button>
+            <button type="button" class="btn btn-secondary" id="dag-btn-loop" onclick="setDagView('loop')">
+              <i data-lucide="alert-triangle" width="16" height="16" aria-hidden="true"></i>
+              In-Graph Backward Loop (Blocked)
+            </button>
+          </div>
+
+          <div class="diagram-frame" id="dag-diagram-container" aria-live="polite">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div class="notice notice-valid" id="dag-notice" style="margin-top: var(--space-md);">
+            <span id="dag-notice-icon-wrap" aria-hidden="true">
+              <i data-lucide="check-circle" width="18" height="18" class="notice-icon notice-icon-valid"></i>
+            </span>
+            <div>
+              <strong id="dag-notice-title">Acyclic invariant preserved across both Monday and Friday runs</strong>
+              <p class="helper-text" id="dag-notice-body">
+                Run 1 completes cleanly. Friday drift detection triggers Run 2 from Data Ingestion with updated parameters (date range, source snapshot, version increment) while keeping each DAG strictly one-way.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 2: SCHEDULES VS TRIGGERS -->
+    <section id="ch-launch" class="reveal-section">
+      <div class="section-head">
+        <span class="label">02 · Pipeline Initiation</span>
+        <h2>Two ways runs kick off: <strong>scheduled cron cadences</strong> and <strong>event triggers</strong></h2>
+      </div>
+
+      <div class="split-grid">
+        <div class="prose">
+          <p>
+            Every pipeline execution begins through one of two mechanisms: a time-based <strong>schedule</strong> or an event-driven <strong>trigger</strong>.
+          </p>
+          <p>
+            With a <strong>schedule</strong>, you define a recurring cron expression through the Agent Platform Scheduler API. New runs launch automatically on a nightly, weekly, or monthly cadence—nothing needs to stay running in your own environment for the schedule to fire.
+          </p>
+          <p>
+            With a <strong>trigger</strong>, execution starts in response to an external event. A standard cloud pattern uses a <strong>Cloud Run function</strong> to submit a new pipeline job whenever a new file lands in a Cloud Storage bucket, or when a Pub/Sub message signals that upstream data is ready.
+          </p>
+        </div>
+
+        <div class="layer">
+          <div class="tab-bar" role="tablist" aria-label="Pipeline kickoff modes">
+            <button type="button" class="tab-btn is-active" id="tab-schedule" role="tab" aria-selected="true" onclick="setLaunchMode('schedule')">
+              Schedule (Scheduler API)
+            </button>
+            <button type="button" class="tab-btn" id="tab-trigger" role="tab" aria-selected="false" onclick="setLaunchMode('trigger')">
+              Trigger (Event-Driven)
+            </button>
+          </div>
+
+          <div id="launch-panel-controls">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div class="diagram-frame" id="launch-diagram" aria-live="polite">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 3: EXECUTION CACHING SIMULATOR -->
+    <section id="ch-cache" class="reveal-section">
+      <div class="section-head">
+        <span class="label">03 · Cost &amp; Latency Optimization</span>
+        <h2>Execution caching turns a <strong>15-minute pipeline</strong> into <strong>10 minutes</strong> by matching step signatures</h2>
+      </div>
+
+      <div class="prose" style="margin-bottom: var(--space-lg);">
+        <p>
+          Agent Platform Pipelines enable execution caching by default. For every step, the platform computes a <strong>signature</strong> from three elements: the step’s <strong>inputs</strong>, its <strong>arguments</strong>, and its <strong>component definition</strong>. If a previous run in the same project already produced an output with a matching signature, Agent Platform skips running that component and passes the stored output straight to the next step.
+        </p>
+        <p>
+          Skipping redundant work yields major runtime and compute savings—especially when the cached step is a multi-hour training job or a large BigQuery extraction. You control caching at two levels: per individual step (for example, turning caching off while editing a step’s code so every change runs fresh) or across the entire pipeline run, which overrides every step-level setting.
+        </p>
+      </div>
+
+      <div class="layer cache-workbench">
+        <div class="cache-controls-row">
+          <div class="control-group">
+            <label class="control-label" for="cache-pipeline-override">Pipeline-Level Cache Setting (Overrides Steps)</label>
+            <select id="cache-pipeline-override" class="carbon-select" onchange="updateCacheSim()">
+              <option value="on">Enabled (Respect per-step cache settings)</option>
+              <option value="off">Disabled for Entire Run (Force all steps fresh)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <span class="control-label">Lecture Scenarios &amp; Presets</span>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" onclick="applyCachePreset('run1')">Run 1: Cold Start (15m)</button>
+              <button type="button" class="btn btn-primary" onclick="applyCachePreset('run2')">Run 2: Step 2 Unchanged (10m)</button>
+              <button type="button" class="btn btn-secondary" onclick="applyCachePreset('code_edit')">Code Edit on Step 2</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Step Cards -->
+        <div class="step-cards-grid" id="cache-step-cards">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Runtime Comparison & KPIs -->
+        <div class="timeline-viz">
+          <span class="label" style="margin-bottom: var(--space-sm);">Execution Timeline Comparison (5 min nominal per step)</span>
+          <div class="timeline-track-row">
+            <div>
+              <span class="label">Run 1 Baseline</span>
+              <div class="helper-text">Cold project state</div>
+            </div>
+            <div class="bar-strip" aria-label="Run 1 takes 15 minutes across 3 executed steps">
+              <div class="bar-seg bar-baseline">Step 1 · 5m</div>
+              <div class="bar-seg bar-baseline">Step 2 · 5m</div>
+              <div class="bar-seg bar-baseline">Step 3 · 5m</div>
+            </div>
+            <div class="num-col" style="font-family: var(--font-label); font-weight: 600;">15 min</div>
+          </div>
+          <div class="timeline-track-row" id="current-run-timeline">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- KPI Strip + Signature Table -->
+        <div class="kpi-grid" id="cache-kpis">
+          <!-- Rendered by JS -->
+        </div>
+
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Inputs</th>
+                <th>Arguments</th>
+                <th>Definition / Code</th>
+                <th>Effective Cache</th>
+                <th class="num-col">Duration</th>
+              </tr>
+            </thead>
+            <tbody id="cache-signature-tbody">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 4: MANAGED INFRASTRUCTURE & SDKS -->
+    <section id="ch-managed" class="reveal-section">
+      <div class="section-head">
+        <span class="label">04 · Authoring &amp; Runtime Abstraction</span>
+        <h2>Write in <strong>Kubeflow Pipelines</strong> or <strong>TFX</strong>; Agent Platform runs the infrastructure</h2>
+      </div>
+
+      <div class="split-grid-wide">
+        <div class="prose">
+          <p>
+            You define pipeline logic using either the <strong>Kubeflow Pipelines (KFP) SDK</strong> or the <strong>TensorFlow Extended (TFX) SDK</strong>. Regardless of which SDK you prefer, both compile down to a standard pipeline specification—essentially Kubeflow Pipelines.
+          </p>
+          <p>
+            Once compiled and submitted, Agent Platform Pipelines abstracts away the orchestration and infrastructure layers completely. Everything is fully managed: no Kubernetes cluster setup, no manual compute scaling, and no separate orchestration engine to operate or patch.
+          </p>
+        </div>
+
+        <div class="layer">
+          <div class="btn-row" style="margin-bottom: var(--space-md);">
+            <button type="button" class="btn btn-secondary is-selected" id="sdk-btn-kfp" onclick="setSdkView('kfp')">Kubeflow Pipelines (KFP) SDK</button>
+            <button type="button" class="btn btn-secondary" id="sdk-btn-tfx" onclick="setSdkView('tfx')">TensorFlow Extended (TFX) SDK</button>
+          </div>
+
+          <div class="stack-grid" id="stack-layers">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div class="layer" style="margin-top: var(--space-md);" id="stack-detail-panel" aria-live="polite">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 5: PREBUILT COMPONENTS & COMPOSER -->
+    <section id="ch-components" class="reveal-section">
+      <div class="section-head">
+        <span class="label">05 · Reusable Building Blocks</span>
+        <h2>Prebuilt components wrap ML jobs, <strong>BigQuery, Dataflow, and Spark</strong> into ready steps</h2>
+      </div>
+
+      <div class="prose" style="margin-bottom: var(--space-lg);">
+        <p>
+          Rather than writing boilerplate Python, containerizing each script, and calling platform APIs manually, you can import prebuilt Kubeflow Pipelines components, pass a few arguments, and drop them straight into your workflow. Beyond ML training and deployment, prebuilt components integrate services like <strong>BigQuery</strong>, <strong>Dataflow</strong>, and <strong>Managed Spark</strong> as regular steps in the same DAG—and Kubeflow Pipelines can also load community-shared components directly from a <strong>GitHub repository URL</strong> without copying code into your project.
+        </p>
+      </div>
+
+      <!-- Interactive Pipeline Composer Strip -->
+      <div class="layer" style="margin-bottom: var(--space-lg);">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-md); margin-bottom: var(--space-md);">
+          <div>
+            <span class="label">Interactive DAG Workbench</span>
+            <h3>Compose an acyclic workflow from prebuilt components</h3>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" onclick="loadComposerPreset('online')">Preset: Custom Online Endpoint</button>
+            <button type="button" class="btn btn-secondary" onclick="loadComposerPreset('batch')">Preset: Dataflow + Batch Predict</button>
+            <button type="button" class="btn btn-ghost" onclick="clearComposer()">Clear Pipeline</button>
+          </div>
+        </div>
+
+        <div class="composer-strip" id="composer-strip" aria-live="polite">
+          <!-- Rendered by JS -->
+        </div>
+        <p class="helper-text" id="composer-status" style="margin-top: var(--space-sm);"></p>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="btn-row" style="margin-bottom: var(--space-md);" role="group" aria-label="Filter components by category">
+        <button type="button" class="btn btn-secondary is-selected" id="cat-all" onclick="filterComponents('all')">All Components (10)</button>
+        <button type="button" class="btn btn-secondary" id="cat-train" onclick="filterComponents('train')">Training &amp; Tuning (3)</button>
+        <button type="button" class="btn btn-secondary" id="cat-serve" onclick="filterComponents('serve')">Registry &amp; Serving (4)</button>
+        <button type="button" class="btn btn-secondary" id="cat-data" onclick="filterComponents('data')">Data &amp; Community Reuse (3)</button>
+      </div>
+
+      <div class="component-grid" id="component-grid">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- CHAPTER 6: CONCEPT CHECK -->
+    <section id="ch-check" class="reveal-section">
+      <div class="section-head">
+        <span class="label">06 · Verification</span>
+        <h2>Verify your mental model of <strong>Agent Platform Pipelines</strong></h2>
+      </div>
+
+      <div class="split-grid">
+        <div class="prose">
+          <p>
+            Test the four architectural mechanics covered in the lecture: why retraining stays acyclic, how execution caching computes step signatures, how pipeline-level overrides work, and how prebuilt or GitHub-hosted components compose workflows.
+          </p>
+          <div class="layer" style="margin-top: var(--space-md);">
+            <span class="label">Score</span>
+            <div class="key-value" id="quiz-score">0 / 4</div>
+            <p class="helper-text" id="quiz-summary">Select an answer for each question to check your understanding.</p>
+            <div class="btn-row" style="margin-top: var(--space-md);">
+              <button type="button" class="btn btn-secondary" id="quiz-reset-btn" onclick="resetQuiz(this)">Reset Answers</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="quiz-list" id="quiz-list">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <footer class="artifact-footer">
+      <div>
+        <span class="label">Source Material</span>
+        <p class="helper-text">Grounded in Lecture 62: "Agent Platform Pipelines" (timestamps 03:52:29–04:01:30).</p>
+      </div>
+      <div>
+        <span class="label">Architecture Summary</span>
+        <p class="helper-text">Acyclic DAGs · Cron &amp; Event Triggers · Signature Caching · Managed KFP/TFX · Prebuilt Ops</p>
+      </div>
+    </footer>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // DATA DEFINITIONS (All strings use backticks for apostrophe/quote safety)
+    // =========================================================================
+
+    const CACHE_STEPS = [
+      {
+        id: 1,
+        name: `Step 1: BigQuery Extraction`,
+        baseMinutes: 5,
+        inputsChanged: true,
+        codeEdited: false,
+        stepCacheEnabled: true
+      },
+      {
+        id: 2,
+        name: `Step 2: Feature Transform`,
+        baseMinutes: 5,
+        inputsChanged: false,
+        codeEdited: false,
+        stepCacheEnabled: true
+      },
+      {
+        id: 3,
+        name: `Step 3: Model Training`,
+        baseMinutes: 5,
+        inputsChanged: true,
+        codeEdited: false,
+        stepCacheEnabled: true
+      }
+    ];
+
+    const LAUNCH_CONFIG = {
+      schedule: {
+        options: [
+          { id: `nightly`, label: `Nightly · 02:00 UTC`, cron: `0 2 * * *`, desc: `Scheduler API fires a fresh DAG run every night with zero client infrastructure needed.` },
+          { id: `weekly`, label: `Weekly · Monday 00:00`, cron: `0 0 * * 1`, desc: `Ideal for recurring churn model refreshes aligned to weekly reporting windows.` },
+          { id: `monthly`, label: `Monthly · 1st Day`, cron: `0 0 1 * *`, desc: `Low-frequency batch retraining schedule managed entirely by the Scheduler API.` }
+        ],
+        selected: `weekly`
+      },
+      trigger: {
+        options: [
+          { id: `gcs`, label: `Cloud Storage · New File`, event: `google.cloud.storage.object.v1.finalized`, desc: `A new dataset lands in a Cloud Storage bucket, invoking a Cloud Run function that submits the pipeline job.` },
+          { id: `pubsub`, label: `Pub/Sub · Upstream Ready`, event: `google.cloud.pubsub.topic.v1.messagePublished`, desc: `Upstream ETL publishes a Pub/Sub message once tables are ready, triggering the Cloud Run function.` },
+          { id: `drift`, label: `Monitoring · Drift Alert`, event: `monitoring.drift_threshold_exceeded`, desc: `Model monitoring detects shifted behavior and triggers a fresh DAG run from data ingestion.` }
+        ],
+        selected: `gcs`
+      }
+    };
+
+    const STACK_STATE = {
+      sdk: `kfp`,
+      activeLayer: `compile`
+    };
+
+    const STACK_LAYERS = [
+      {
+        id: `author`,
+        owner: `YOU AUTHOR`,
+        managed: false,
+        titleKfp: `Kubeflow Pipelines (KFP) SDK`,
+        titleTfx: `TensorFlow Extended (TFX) SDK`,
+        descKfp: `You write Python pipeline logic using @dsl.pipeline and import prebuilt or custom components, specifying inputs, arguments, and caching overrides.`,
+        descTfx: `You define end-to-end TensorFlow Extended components and pipeline definitions using the TFX SDK in Python.`
+      },
+      {
+        id: `compile`,
+        owner: `COMPILATION LAYER`,
+        managed: false,
+        titleKfp: `Standard Pipeline Spec (Kubeflow Pipelines YAML/JSON)`,
+        titleTfx: `Standard Pipeline Spec (Compiled from TFX to KFP Spec)`,
+        descKfp: `The KFP SDK compiles your Python DAG into a portable, standard pipeline specification containing component definitions and step edges.`,
+        descTfx: `Regardless of using TFX instead of KFP, TFX compiles down to the exact same standard pipeline specification (essentially Kubeflow Pipelines).`
+      },
+      {
+        id: `orchestrate`,
+        owner: `AGENT PLATFORM MANAGED`,
+        managed: true,
+        titleKfp: `Managed Orchestration Engine & Signature Cache`,
+        titleTfx: `Managed Orchestration Engine & Signature Cache`,
+        descKfp: `Agent Platform parses the compiled spec, tracks step dependencies, evaluates input/argument/definition signatures for caching, and dispatches steps—no separate orchestration server to maintain.`,
+        descTfx: `Agent Platform executes the compiled TFX workflow with the same managed orchestrator and signature cache—no separate orchestration engine to maintain.`
+      },
+      {
+        id: `infra`,
+        owner: `AGENT PLATFORM MANAGED`,
+        managed: true,
+        titleKfp: `Serverless Compute & Auto-Scaling (No Kubernetes Setup)`,
+        titleTfx: `Serverless Compute & Auto-Scaling (No Kubernetes Setup)`,
+        descKfp: `Compute provisions automatically per step and scales down when finished. You never set up a Kubernetes cluster or manage node scaling.`,
+        descTfx: `Compute provisions automatically per step and scales down when finished. You never set up a Kubernetes cluster or manage node scaling.`
+      }
+    ];
+
+    const COMPONENTS = [
+      {
+        id: `custom-train`,
+        op: `CustomTrainingJobOp`,
+        spoken: `Custom Training Job Op`,
+        category: `train`,
+        catLabel: `Training & Tuning`,
+        summary: `Launches a custom training job via the Custom Job API when bringing your own containerized training code instead of a managed training service.`,
+        inputs: `Container image URI, machine spec, dataset URI`,
+        outputs: `Trained model artifact`
+      },
+      {
+        id: `automl-img`,
+        op: `AutoMLImageTrainingJobRunOp`,
+        spoken: `AutoML Image Training Job Run Op`,
+        category: `train`,
+        catLabel: `Training & Tuning`,
+        summary: `Runs an AutoML training job on image data and returns a trained model. Equivalent components exist for tabular, text, and forecasting data.`,
+        inputs: `Managed image dataset, training budget`,
+        outputs: `Trained AutoML model`
+      },
+      {
+        id: `hp-tune`,
+        op: `HyperparameterTuningJobRunOp`,
+        spoken: `Hyperparameter Tuning Job Run Op`,
+        category: `train`,
+        catLabel: `Training & Tuning`,
+        summary: `Creates a hyperparameter tuning job and waits for completion; trial results return as outputs that downstream pipeline steps can read.`,
+        inputs: `Search space spec, max trial count, training container`,
+        outputs: `Best trial hyperparameters & metrics`
+      },
+      {
+        id: `model-upload`,
+        op: `ModelUploadOp`,
+        spoken: `Model Upload Op`,
+        category: `serve`,
+        catLabel: `Registry & Serving`,
+        summary: `Uploads a trained model artifact from a training step into the Agent Platform Model Registry with version metadata.`,
+        inputs: `Trained model artifact, serving container`,
+        outputs: `Registered Model resource`
+      },
+      {
+        id: `model-deploy`,
+        op: `ModelDeployOp`,
+        spoken: `Model Deployed Op`,
+        category: `serve`,
+        catLabel: `Registry & Serving`,
+        summary: `Deploys an uploaded model from Model Registry to a managed endpoint to serve low-latency online predictions.`,
+        inputs: `Registered Model resource, endpoint, traffic split`,
+        outputs: `Live prediction endpoint`
+      },
+      {
+        id: `batch-predict`,
+        op: `ModelBatchPredictOp`,
+        spoken: `Model Batch Predict Op`,
+        category: `serve`,
+        catLabel: `Registry & Serving`,
+        summary: `Runs asynchronous batch predictions on input data from Cloud Storage or BigQuery and writes predictions back to either destination.`,
+        inputs: `Model resource, GCS or BigQuery input path`,
+        outputs: `Predictions in GCS or BigQuery`
+      },
+      {
+        id: `bq-predict`,
+        op: `BigQueryPredictModelJobOp`,
+        spoken: `BigQuery Predict Model Job Op`,
+        category: `serve`,
+        catLabel: `Registry & Serving`,
+        summary: `Runs ML.PREDICT directly on a BigQuery ML model inside BigQuery without exporting data to external compute.`,
+        inputs: `BigQuery ML model, SQL query / source table`,
+        outputs: `BigQuery prediction table`
+      },
+      {
+        id: `dataflow-op`,
+        op: `Dataflow Preprocessing Step`,
+        spoken: `Dataflow Component`,
+        category: `data`,
+        catLabel: `Data & Community Reuse`,
+        summary: `Executes an Apache Beam / Dataflow job for large-scale data preprocessing as a regular step inside the same ML pipeline DAG.`,
+        inputs: `Raw GCS/BigQuery data, Beam template`,
+        outputs: `Cleaned feature dataset`
+      },
+      {
+        id: `spark-op`,
+        op: `Managed Spark Step`,
+        spoken: `Managed Spark Component`,
+        category: `data`,
+        catLabel: `Data & Community Reuse`,
+        summary: `Runs large-scale distributed transformations on Managed Spark alongside ML training and deployment steps in one workflow.`,
+        inputs: `Spark job spec, large-scale data tables`,
+        outputs: `Transformed Parquet / BigQuery dataset`
+      },
+      {
+        id: `github-url`,
+        op: `load_component_from_url()`,
+        spoken: `GitHub URL Loader`,
+        category: `data`,
+        catLabel: `Data & Community Reuse`,
+        summary: `Kubeflow Pipelines can load a component directly from a URL pointing to a GitHub repository, letting you reuse community-shared components without copying code.`,
+        inputs: `GitHub raw component YAML URL`,
+        outputs: `Reusable pipeline step factory`
+      }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        id: `q1`,
+        prompt: `How does Agent Platform Pipelines retrain a model on drifted data when DAGs forbid backward loops?`,
+        options: [
+          `It adds a conditional back-edge inside the active DAG so monitoring jumps back to ingestion.`,
+          `Monitoring triggers a brand-new, separate DAG execution starting from data ingestion with updated parameters.`,
+          `It converts the DAG into a cyclic graph automatically once a model is uploaded to Model Registry.`
+        ],
+        correct: 1,
+        explanation: `Retraining cycles happen at the orchestration level by starting a new DAG run (e.g., Run 2 on Friday) with fresh date ranges, data sources, or version numbers.`
+      },
+      {
+        id: `q2`,
+        prompt: `Which three elements determine whether a step matches a previous execution's cache signature?`,
+        options: [
+          `Step inputs, step arguments, and component definition.`,
+          `Kubernetes node pool, cron schedule, and endpoint traffic split.`,
+          `GitHub repository star count, SDK choice (KFP vs TFX), and output bucket name.`
+        ],
+        correct: 0,
+        explanation: `Agent Platform computes a signature from the component's inputs, arguments, and definition; matching runs in the same project reuse the stored output.`
+      },
+      {
+        id: `q3`,
+        prompt: `If caching is turned OFF at the pipeline-run level while Step 2 has step-level caching turned ON, what happens?`,
+        options: [
+          `Step 2 still uses the cache because step settings take precedence.`,
+          `The pipeline fails compilation with a conflicting cache policy error.`,
+          `Step 2 executes fresh because the pipeline-level setting overrides individual step settings.`
+        ],
+        correct: 2,
+        explanation: `Pipeline-level caching overrides individual step-level caching settings, allowing you to force an entirely fresh run across all steps.`
+      },
+      {
+        id: `q4`,
+        prompt: `What happens when you write a pipeline using the TensorFlow Extended (TFX) SDK instead of the KFP SDK?`,
+        options: [
+          `You must provision and scale your own Kubernetes cluster for TFX.`,
+          `It compiles down to a standard Kubeflow Pipelines spec and runs on the same managed infrastructure.`,
+          `Prebuilt components like BigQueryPredictModelJobOp become unavailable.`
+        ],
+        correct: 1,
+        explanation: `Both KFP and TFX SDKs compile down to a standard pipeline specification, and Agent Platform Pipelines manages orchestration, clusters, and scaling for you.`
+      }
+    ];
+
+    let activeLaunchMode = `schedule`;
+    let activeComponentFilter = `all`;
+    let composerQueue = [`dataflow-op`, `custom-train`, `model-upload`, `model-deploy`];
+    let quizAnswers = {};
+
+    // =========================================================================
+    // NAVIGATION HIGHLIGHT
+    // =========================================================================
+    function setActiveNav(el) {
+      const links = document.querySelectorAll(`.chapter-link`);
+      links.forEach(function (link) {
+        link.classList.remove(`is-active`);
+      });
+      if (el) el.classList.add(`is-active`);
+    }
+
+    // =========================================================================
+    // CHAPTER 1: DAG RETRAIN SIMULATOR
+    // =========================================================================
+    function setDagView(mode) {
+      const btnValid = document.getElementById(`dag-btn-valid`);
+      const btnLoop = document.getElementById(`dag-btn-loop`);
+      const container = document.getElementById(`dag-diagram-container`);
+      const notice = document.getElementById(`dag-notice`);
+      const noticeIconWrap = document.getElementById(`dag-notice-icon-wrap`);
+      const noticeTitle = document.getElementById(`dag-notice-title`);
+      const noticeBody = document.getElementById(`dag-notice-body`);
+
+      if (!container || !notice || !noticeTitle || !noticeBody) return;
+
+      if (btnValid) btnValid.classList.toggle(`is-selected`, mode === `valid`);
+      if (btnLoop) btnLoop.classList.toggle(`is-selected`, mode === `loop`);
+
+      if (mode === `valid`) {
+        notice.className = `notice notice-valid`;
+        if (noticeIconWrap) {
+          noticeIconWrap.innerHTML = `<i data-lucide="check-circle" width="18" height="18" class="notice-icon notice-icon-valid"></i>`;
+        }
+        noticeTitle.textContent = `Acyclic invariant preserved across both Monday and Friday runs`;
+        noticeBody.textContent = `Run 1 completes cleanly. Friday drift detection triggers Run 2 from Data Ingestion with updated parameters (date range, source snapshot, version increment) while keeping each DAG strictly one-way.`;
+
+        container.innerHTML = `
+          <svg class="diagram-svg" viewBox="0 0 640 210" role="img" aria-label="Diagram showing Run 1 on Monday completing, monitoring detecting drift on Friday, and triggering separate acyclic Run 2">
+            <defs>
+              <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)"></path>
+              </marker>
+              <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--tertiary)"></path>
+              </marker>
+            </defs>
+
+            <!-- Run 1 Lane -->
+            <text x="10" y="22" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">DAG RUN 1 · MONDAY (PARAMS: RANGE=W1, V=1)</text>
+            <rect x="10" y="34" width="110" height="40" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+            <text x="65" y="58" text-anchor="middle" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">Data Ingestion</text>
+
+            <line x1="120" y1="54" x2="152" y2="54" stroke="var(--primary)" stroke-width="1.5" marker-end="url(#arrow-blue)"></line>
+
+            <rect x="156" y="34" width="110" height="40" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+            <text x="211" y="58" text-anchor="middle" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">Train Model v1</text>
+
+            <line x1="266" y1="54" x2="298" y2="54" stroke="var(--primary)" stroke-width="1.5" marker-end="url(#arrow-blue)"></line>
+
+            <rect x="302" y="34" width="110" height="40" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+            <text x="357" y="58" text-anchor="middle" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">Deploy Endpoint</text>
+
+            <line x1="412" y1="54" x2="444" y2="54" stroke="var(--primary)" stroke-width="1.5" marker-end="url(#arrow-blue)"></line>
+
+            <rect x="448" y="34" width="180" height="40" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="1.5"></rect>
+            <text x="538" y="52" text-anchor="middle" font-family="var(--font-body)" font-size="12" font-weight="600" fill="var(--on-primary-container)">Model Monitoring</text>
+            <text x="538" y="66" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-primary-container)">FRIDAY: DRIFT DETECTED</text>
+
+            <!-- Orchestration Trigger Connector -->
+            <path d="M 538 74 L 538 104 L 65 104 L 65 136" fill="none" stroke="var(--tertiary)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-green)"></path>
+            <rect x="190" y="92" width="260" height="22" fill="var(--tertiary-container)"></rect>
+            <text x="320" y="107" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--on-surface)">ORCHESTRATION TRIGGERS NEW DAG RUN</text>
+
+            <!-- Run 2 Lane -->
+            <text x="10" y="132" font-family="var(--font-label)" font-size="11" fill="var(--tertiary)">DAG RUN 2 · FRIDAY (PARAMS: RANGE=W2, V=2)</text>
+            <rect x="10" y="142" width="110" height="40" fill="var(--tertiary-container)" stroke="var(--tertiary)" stroke-width="1.5"></rect>
+            <text x="65" y="166" text-anchor="middle" font-family="var(--font-body)" font-size="12" font-weight="600" fill="var(--on-surface)">Data Ingestion</text>
+
+            <line x1="120" y1="162" x2="152" y2="162" stroke="var(--tertiary)" stroke-width="1.5" marker-end="url(#arrow-green)"></line>
+
+            <rect x="156" y="142" width="110" height="40" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+            <text x="211" y="166" text-anchor="middle" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">Train Model v2</text>
+
+            <line x1="266" y1="162" x2="298" y2="162" stroke="var(--tertiary)" stroke-width="1.5" marker-end="url(#arrow-green)"></line>
+
+            <rect x="302" y="142" width="110" height="40" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+            <text x="357" y="166" text-anchor="middle" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">Deploy Model v2</text>
+          </svg>
+        `;
+      } else {
+        notice.className = `notice notice-error`;
+        if (noticeIconWrap) {
+          noticeIconWrap.innerHTML = `<i data-lucide="alert-triangle" width="18" height="18" class="notice-icon notice-icon-error"></i>`;
+        }
+        noticeTitle.textContent = `Invalid topology: circular dependency inside a single DAG`;
+        noticeBody.textContent = `Agent Platform Pipelines reject edges that loop back to an earlier step (such as Monitoring pointing back to Data Ingestion inside Run 1), because a directed acyclic graph cannot have cycles.`;
+
+        container.innerHTML = `
+          <svg class="diagram-svg" viewBox="0 0 640 180" role="img" aria-label="Diagram showing an invalid circular edge from Monitoring back to Data Ingestion inside a single run">
+            <defs>
+              <marker id="arrow-err" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--error)"></path>
+              </marker>
+            </defs>
+
+            <text x="10" y="24" font-family="var(--font-label)" font-size="11" fill="var(--error)">INVALID GRAPH · CYCLE DETECTED INSIDE SINGLE PIPELINE</text>
+            <rect x="10" y="42" width="120" height="44" fill="var(--surface-container)" stroke="var(--outline-variant)"></rect>
+            <text x="70" y="68" text-anchor="middle" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">Data Ingestion</text>
+
+            <line x1="130" y1="64" x2="170" y2="64" stroke="var(--on-surface)" stroke-width="1.5"></line>
+
+            <rect x="174" y="42" width="120" height="44" fill="var(--surface-container)" stroke="var(--outline-variant)"></rect>
+            <text x="234" y="68" text-anchor="middle" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">Train Model</text>
+
+            <line x1="294" y1="64" x2="334" y2="64" stroke="var(--on-surface)" stroke-width="1.5"></line>
+
+            <rect x="338" y="42" width="120" height="44" fill="var(--surface-container)" stroke="var(--outline-variant)"></rect>
+            <text x="398" y="68" text-anchor="middle" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">Deploy</text>
+
+            <line x1="458" y1="64" x2="498" y2="64" stroke="var(--on-surface)" stroke-width="1.5"></line>
+
+            <rect x="502" y="42" width="124" height="44" fill="var(--error-container)" stroke="var(--error)" stroke-width="1.5"></rect>
+            <text x="564" y="68" text-anchor="middle" font-family="var(--font-body)" font-size="12" font-weight="600" fill="var(--on-surface)">Monitor Drift</text>
+
+            <!-- Forbidden Back-Edge -->
+            <path d="M 564 86 L 564 134 L 70 134 L 70 92" fill="none" stroke="var(--error)" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrow-err)"></path>
+            <rect x="180" y="120" width="280" height="26" fill="var(--error-container)" stroke="var(--error)"></rect>
+            <text x="320" y="137" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--error)">BLOCKED: CIRCULAR DEPENDENCY</text>
+          </svg>
+        `;
+      }
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // CHAPTER 2: SCHEDULES VS TRIGGERS
+    // =========================================================================
+    function setLaunchMode(mode) {
+      activeLaunchMode = mode;
+      const tabSched = document.getElementById(`tab-schedule`);
+      const tabTrig = document.getElementById(`tab-trigger`);
+      if (tabSched) {
+        tabSched.classList.toggle(`is-active`, mode === `schedule`);
+        tabSched.setAttribute(`aria-selected`, String(mode === `schedule`));
+      }
+      if (tabTrig) {
+        tabTrig.classList.toggle(`is-active`, mode === `trigger`);
+        tabTrig.setAttribute(`aria-selected`, String(mode === `trigger`));
+      }
+      renderLaunchPanel();
+    }
+
+    function selectLaunchOption(optId) {
+      LAUNCH_CONFIG[activeLaunchMode].selected = optId;
+      renderLaunchPanel();
+    }
+
+    function renderLaunchPanel() {
+      const controlsEl = document.getElementById(`launch-panel-controls`);
+      const diagramEl = document.getElementById(`launch-diagram`);
+      if (!controlsEl || !diagramEl) return;
+
+      const cfg = LAUNCH_CONFIG[activeLaunchMode];
+      const current = cfg.options.find(function (o) { return o.id === cfg.selected; }) || cfg.options[0];
+
+      let btnsHtml = `<div class="btn-row" role="group" aria-label="Select pattern">`;
+      cfg.options.forEach(function (opt) {
+        const selClass = opt.id === current.id ? ` is-selected` : ``;
+        btnsHtml += `<button type="button" class="btn btn-secondary${selClass}" onclick="selectLaunchOption('${opt.id}')">${opt.label}</button>`;
+      });
+      btnsHtml += `</div>`;
+      controlsEl.innerHTML = btnsHtml;
+
+      if (activeLaunchMode === `schedule`) {
+        diagramEl.innerHTML = `
+          <svg class="diagram-svg" viewBox="0 0 600 130" role="img" aria-label="Scheduler API cron cadence flow">
+            <defs>
+              <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)"></path>
+              </marker>
+            </defs>
+            <rect x="10" y="20" width="165" height="64" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="1.5"></rect>
+            <text x="92" y="44" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">CRON EXPRESSION</text>
+            <text x="92" y="66" text-anchor="middle" font-family="var(--font-label)" font-size="15" font-weight="600" fill="var(--primary)">${current.cron}</text>
+
+            <line x1="175" y1="52" x2="215" y2="52" stroke="var(--primary)" stroke-width="1.5" marker-end="url(#arr-s)"></line>
+
+            <rect x="220" y="20" width="170" height="64" fill="var(--primary-container)"></rect>
+            <text x="305" y="46" text-anchor="middle" font-family="var(--font-body)" font-size="12" font-weight="600" fill="var(--on-primary-container)">Agent Platform</text>
+            <text x="305" y="64" text-anchor="middle" font-family="var(--font-body)" font-size="12" fill="var(--on-primary-container)">Scheduler API</text>
+
+            <line x1="390" y1="52" x2="430" y2="52" stroke="var(--primary)" stroke-width="1.5" marker-end="url(#arr-s)"></line>
+
+            <rect x="435" y="20" width="155" height="64" fill="var(--surface-container)" stroke="var(--outline-variant)"></rect>
+            <text x="512" y="48" text-anchor="middle" font-family="var(--font-body)" font-size="12" font-weight="600" fill="var(--on-surface)">New DAG Run</text>
+            <text x="512" y="66" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">ZERO LOCAL DAEMONS</text>
+          </svg>
+          <p class="helper-text" style="margin-top: var(--space-sm);">${current.desc}</p>
+        `;
+      } else {
+        diagramEl.innerHTML = `
+          <svg class="diagram-svg" viewBox="0 0 600 130" role="img" aria-label="Event trigger flow via Cloud Run function">
+            <defs>
+              <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)"></path>
+              </marker>
+            </defs>
+            <rect x="10" y="20" width="185" height="64" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="1.5"></rect>
+            <text x="102" y="44" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">EVENT SIGNAL</text>
+            <text x="102" y="65" text-anchor="middle" font-family="var(--font-body)" font-size="12" font-weight="600" fill="var(--on-surface)">${current.label}</text>
+
+            <line x1="195" y1="52" x2="225" y2="52" stroke="var(--primary)" stroke-width="1.5" marker-end="url(#arr-t)"></line>
+
+            <rect x="230" y="20" width="165" height="64" fill="var(--primary-container)"></rect>
+            <text x="312" y="46" text-anchor="middle" font-family="var(--font-body)" font-size="12" font-weight="600" fill="var(--on-primary-container)">Cloud Run Function</text>
+            <text x="312" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-primary-container)">SUBMITS PIPELINE JOB</text>
+
+            <line x1="395" y1="52" x2="425" y2="52" stroke="var(--primary)" stroke-width="1.5" marker-end="url(#arr-t)"></line>
+
+            <rect x="430" y="20" width="160" height="64" fill="var(--surface-container)" stroke="var(--outline-variant)"></rect>
+            <text x="510" y="48" text-anchor="middle" font-family="var(--font-body)" font-size="12" font-weight="600" fill="var(--on-surface)">New DAG Run</text>
+            <text x="510" y="66" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">REACTIVE EXECUTION</text>
+          </svg>
+          <p class="helper-text" style="margin-top: var(--space-sm);"><span class="mono-inline">${current.event}</span> — ${current.desc}</p>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // CHAPTER 3: EXECUTION CACHING SIMULATOR
+    // =========================================================================
+    function applyCachePreset(preset) {
+      const overrideEl = document.getElementById(`cache-pipeline-override`);
+      if (!overrideEl) return;
+
+      if (preset === `run1`) {
+        overrideEl.value = `on`;
+        CACHE_STEPS[0].inputsChanged = true; CACHE_STEPS[0].codeEdited = false; CACHE_STEPS[0].stepCacheEnabled = true;
+        CACHE_STEPS[1].inputsChanged = true; CACHE_STEPS[1].codeEdited = false; CACHE_STEPS[1].stepCacheEnabled = true;
+        CACHE_STEPS[2].inputsChanged = true; CACHE_STEPS[2].codeEdited = false; CACHE_STEPS[2].stepCacheEnabled = true;
+      } else if (preset === `run2`) {
+        overrideEl.value = `on`;
+        CACHE_STEPS[0].inputsChanged = true; CACHE_STEPS[0].codeEdited = false; CACHE_STEPS[0].stepCacheEnabled = true;
+        CACHE_STEPS[1].inputsChanged = false; CACHE_STEPS[1].codeEdited = false; CACHE_STEPS[1].stepCacheEnabled = true;
+        CACHE_STEPS[2].inputsChanged = true; CACHE_STEPS[2].codeEdited = false; CACHE_STEPS[2].stepCacheEnabled = true;
+      } else if (preset === `code_edit`) {
+        overrideEl.value = `on`;
+        CACHE_STEPS[0].inputsChanged = false; CACHE_STEPS[0].codeEdited = false; CACHE_STEPS[0].stepCacheEnabled = true;
+        CACHE_STEPS[1].inputsChanged = false; CACHE_STEPS[1].codeEdited = true; CACHE_STEPS[1].stepCacheEnabled = false;
+        CACHE_STEPS[2].inputsChanged = false; CACHE_STEPS[2].codeEdited = false; CACHE_STEPS[2].stepCacheEnabled = true;
+      }
+      updateCacheSim();
+    }
+
+    function toggleStepField(index, field) {
+      const step = CACHE_STEPS[index];
+      if (!step) return;
+      step[field] = !step[field];
+      updateCacheSim();
+    }
+
+    function updateCacheSim() {
+      const overrideEl = document.getElementById(`cache-pipeline-override`);
+      const cardsEl = document.getElementById(`cache-step-cards`);
+      const timelineEl = document.getElementById(`current-run-timeline`);
+      const kpisEl = document.getElementById(`cache-kpis`);
+      const tbodyEl = document.getElementById(`cache-signature-tbody`);
+
+      if (!overrideEl || !cardsEl || !timelineEl || !kpisEl || !tbodyEl) return;
+
+      const pipelineCacheOn = overrideEl.value === `on`;
+      let totalMinutes = 0;
+      let cachedCount = 0;
+      let executedCount = 0;
+
+      let cardsHtml = ``;
+      let barsHtml = ``;
+      let rowsHtml = ``;
+
+      CACHE_STEPS.forEach(function (step, idx) {
+        const signatureMatches = !step.inputsChanged && !step.codeEdited;
+        const effectiveCacheOn = pipelineCacheOn && step.stepCacheEnabled;
+        const isCached = effectiveCacheOn && signatureMatches;
+        const stepMinutes = isCached ? 0 : step.baseMinutes;
+
+        totalMinutes += stepMinutes;
+        if (isCached) {
+          cachedCount += 1;
+        } else {
+          executedCount += 1;
+        }
+
+        const statusTag = isCached
+          ? `<span class="tag tag-valid">CACHED (0m)</span>`
+          : `<span class="tag">EXECUTES (5m)</span>`;
+
+        const inputsState = step.inputsChanged ? `warn` : `active`;
+        const inputsText = step.inputsChanged ? `Changed vs Run 1` : `Identical to Run 1`;
+
+        const codeState = step.codeEdited ? `warn` : `active`;
+        const codeText = step.codeEdited ? `Modified Definition` : `Unchanged Definition`;
+
+        const cacheState = step.stepCacheEnabled ? `active` : `warn`;
+        const cacheText = step.stepCacheEnabled ? `Step Cache: ON` : `Step Cache: OFF`;
+
+        cardsHtml += `
+          <div class="step-card">
+            <div class="step-card-header">
+              <div>
+                <span class="label">Component ${step.id}</span>
+                <div style="font-weight: 600; margin-top: var(--space-xs);">${step.name}</div>
+              </div>
+              ${statusTag}
+            </div>
+            <button type="button" class="toggle-btn" data-state="${inputsState}" onclick="toggleStepField(${idx}, 'inputsChanged')">
+              <span>Inputs / Args:</span>
+              <strong>${inputsText}</strong>
+            </button>
+            <button type="button" class="toggle-btn" data-state="${codeState}" onclick="toggleStepField(${idx}, 'codeEdited')">
+              <span>Code / Def:</span>
+              <strong>${codeText}</strong>
+            </button>
+            <button type="button" class="toggle-btn" data-state="${cacheState}" onclick="toggleStepField(${idx}, 'stepCacheEnabled')">
+              <span>Step Setting:</span>
+              <strong>${cacheText}</strong>
+            </button>
+          </div>
+        `;
+
+        if (isCached) {
+          barsHtml += `<div class="bar-seg bar-cached">Step ${step.id} · Cached (0m)</div>`;
+        } else {
+          barsHtml += `<div class="bar-seg bar-exec">Step ${step.id} · Run (5m)</div>`;
+        }
+
+        const effectiveLabel = !pipelineCacheOn
+          ? `Disabled (Pipeline Override)`
+          : (step.stepCacheEnabled ? `Enabled` : `Disabled (Step Setting)`);
+
+        rowsHtml += `
+          <tr>
+            <td><strong>${step.name}</strong></td>
+            <td>${step.inputsChanged ? `New hash` : `Matched`}</td>
+            <td>${step.inputsChanged ? `Updated` : `Matched`}</td>
+            <td>${step.codeEdited ? `Edited` : `Matched`}</td>
+            <td>${effectiveLabel}</td>
+            <td class="num-col">${stepMinutes} min</td>
+          </tr>
+        `;
+      });
+
+      cardsEl.innerHTML = cardsHtml;
+      tbodyEl.innerHTML = rowsHtml;
+
+      timelineEl.innerHTML = `
+        <div>
+          <span class="label">Current Run</span>
+          <div class="helper-text">${pipelineCacheOn ? `Pipeline cache ON` : `Pipeline override OFF`}</div>
+        </div>
+        <div class="bar-strip" aria-label="Current run timeline">${barsHtml}</div>
+        <div class="num-col" style="font-family: var(--font-label); font-weight: 600; color: ${totalMinutes < 15 ? `var(--tertiary)` : `var(--on-surface)`};">${totalMinutes} min</div>
+      `;
+
+      const saved = 15 - totalMinutes;
+      const pct = Math.round((cachedCount / CACHE_STEPS.length) * 100);
+      kpisEl.innerHTML = `
+        <div class="layer key-tile" style="background-color: var(--background);">
+          <span class="label">Total Pipeline Runtime</span>
+          <div class="key-value">${totalMinutes} min</div>
+          <p class="helper-text">Baseline cold run is 15 min.</p>
+        </div>
+        <div class="layer" style="background-color: var(--background);">
+          <span class="label">Compute Time Saved</span>
+          <div class="key-value">${saved} min</div>
+          <p class="helper-text">${cachedCount} of 3 steps reused from cache.</p>
+        </div>
+        <div class="layer" style="background-color: var(--background);">
+          <span class="label">Steps Executed Fresh</span>
+          <div class="key-value">${executedCount}</div>
+          <p class="helper-text">5 min each when signature misses or cache is off.</p>
+        </div>
+        <div class="layer" style="background-color: var(--background);">
+          <span class="label">Cache Hit Rate</span>
+          <div class="key-value">${pct}%</div>
+          <p class="helper-text">${pipelineCacheOn ? `Step-level settings active.` : `Overridden by pipeline OFF.`}</p>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // CHAPTER 4: MANAGED INFRASTRUCTURE STACK
+    // =========================================================================
+    function setSdkView(sdk) {
+      STACK_STATE.sdk = sdk;
+      const btnKfp = document.getElementById(`sdk-btn-kfp`);
+      const btnTfx = document.getElementById(`sdk-btn-tfx`);
+      if (btnKfp) btnKfp.classList.toggle(`is-selected`, sdk === `kfp`);
+      if (btnTfx) btnTfx.classList.toggle(`is-selected`, sdk === `tfx`);
+      renderStack();
+    }
+
+    function selectStackLayer(layerId) {
+      STACK_STATE.activeLayer = layerId;
+      renderStack();
+    }
+
+    function renderStack() {
+      const stackEl = document.getElementById(`stack-layers`);
+      const detailEl = document.getElementById(`stack-detail-panel`);
+      if (!stackEl || !detailEl) return;
+
+      let html = ``;
+      let activeObj = STACK_LAYERS[0];
+
+      STACK_LAYERS.forEach(function (layer) {
+        const isActive = layer.id === STACK_STATE.activeLayer;
+        if (isActive) activeObj = layer;
+        const title = STACK_STATE.sdk === `kfp` ? layer.titleKfp : layer.titleTfx;
+        const managedCls = layer.managed ? ` stack-tier-managed` : ``;
+        const activeCls = isActive ? ` is-active` : ``;
+        const tagCls = layer.managed ? `tag tag-valid` : `tag tag-neutral`;
+
+        html += `
+          <button type="button" class="stack-tier${managedCls}${activeCls}" onclick="selectStackLayer('${layer.id}')">
+            <div>
+              <span class="label">${layer.owner}</span>
+              <div style="font-weight: 600; margin-top: var(--space-xs);">${title}</div>
+            </div>
+            <span class="${tagCls}">${layer.managed ? `Fully Managed` : `User Code / Spec`}</span>
+          </button>
+        `;
+      });
+
+      stackEl.innerHTML = html;
+
+      const activeTitle = STACK_STATE.sdk === `kfp` ? activeObj.titleKfp : activeObj.titleTfx;
+      const activeDesc = STACK_STATE.sdk === `kfp` ? activeObj.descKfp : activeObj.descTfx;
+      detailEl.innerHTML = `
+        <span class="label">${activeObj.owner}</span>
+        <h3 style="margin-top: var(--space-xs);">${activeTitle}</h3>
+        <p class="helper-text" style="font-size: 0.9375rem; color: var(--on-surface);">${activeDesc}</p>
+      `;
+    }
+
+    // =========================================================================
+    // CHAPTER 5: PREBUILT COMPONENTS & COMPOSER
+    // =========================================================================
+    function filterComponents(cat) {
+      activeComponentFilter = cat;
+      [`all`, `train`, `serve`, `data`].forEach(function (id) {
+        const btn = document.getElementById(`cat-${id}`);
+        if (btn) btn.classList.toggle(`is-selected`, id === cat);
+      });
+      renderComponents();
+    }
+
+    function toggleComposerComponent(compId) {
+      const idx = composerQueue.indexOf(compId);
+      if (idx >= 0) {
+        composerQueue.splice(idx, 1);
+      } else {
+        composerQueue.push(compId);
+      }
+      renderComposer();
+      renderComponents();
+    }
+
+    function loadComposerPreset(preset) {
+      if (preset === `online`) {
+        composerQueue = [`dataflow-op`, `hp-tune`, `custom-train`, `model-upload`, `model-deploy`];
+      } else if (preset === `batch`) {
+        composerQueue = [`spark-op`, `automl-img`, `model-upload`, `batch-predict`];
+      }
+      renderComposer();
+      renderComponents();
+    }
+
+    function clearComposer() {
+      composerQueue = [];
+      renderComposer();
+      renderComponents();
+    }
+
+    function renderComposer() {
+      const stripEl = document.getElementById(`composer-strip`);
+      const statusEl = document.getElementById(`composer-status`);
+      if (!stripEl || !statusEl) return;
+
+      if (composerQueue.length === 0) {
+        stripEl.innerHTML = `<span class="helper-text">No steps selected yet. Add components from the catalog below or load a preset workflow.</span>`;
+        statusEl.textContent = `0 steps in pipeline.`;
+        return;
+      }
+
+      let html = ``;
+      composerQueue.forEach(function (id, index) {
+        const comp = COMPONENTS.find(function (c) { return c.id === id; });
+        if (!comp) return;
+        if (index > 0) {
+          html += `<span class="composer-arrow" aria-hidden="true">-&gt;</span>`;
+        }
+        html += `
+          <div class="composer-node">
+            <div>
+              <span class="label">Step ${index + 1}</span>
+              <div style="font-family: var(--font-label); font-size: 0.875rem; font-weight: 600;">${comp.op}</div>
+            </div>
+            <button type="button" class="btn btn-ghost" style="min-height: 44px; padding: 0 var(--space-sm);" aria-label="Remove ${comp.op}" onclick="toggleComposerComponent('${comp.id}')">&times;</button>
+          </div>
+        `;
+      });
+      stripEl.innerHTML = html;
+      statusEl.textContent = `Valid acyclic DAG with ${composerQueue.length} sequential step${composerQueue.length === 1 ? `` : `s`} compiled to standard Kubeflow Pipelines spec.`;
+    }
+
+    function renderComponents() {
+      const gridEl = document.getElementById(`component-grid`);
+      if (!gridEl) return;
+
+      const filtered = COMPONENTS.filter(function (c) {
+        return activeComponentFilter === `all` || c.category === activeComponentFilter;
+      });
+
+      let html = ``;
+      filtered.forEach(function (comp) {
+        const inPipeline = composerQueue.indexOf(comp.id) >= 0;
+        const cardCls = inPipeline ? `component-card is-in-pipeline` : `component-card`;
+        const btnCls = inPipeline ? `btn btn-primary` : `btn btn-secondary`;
+        const btnText = inPipeline ? `In Pipeline (Remove)` : `+ Add to Pipeline`;
+
+        html += `
+          <article class="${cardCls}">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+                <span class="label">${comp.catLabel}</span>
+                ${inPipeline ? `<span class="tag">Step in DAG</span>` : ``}
+              </div>
+              <div class="component-op">${comp.op}</div>
+              <p class="helper-text" style="color: var(--on-surface); margin-bottom: var(--space-sm);">${comp.summary}</p>
+              <div class="helper-text"><strong>Inputs:</strong> ${comp.inputs}</div>
+              <div class="helper-text"><strong>Outputs:</strong> ${comp.outputs}</div>
+            </div>
+            <div>
+              <button type="button" class="${btnCls}" onclick="toggleComposerComponent('${comp.id}')">${btnText}</button>
+            </div>
+          </article>
+        `;
+      });
+
+      gridEl.innerHTML = html;
+    }
+
+    // =========================================================================
+    // CHAPTER 6: CONCEPT CHECK
+    // =========================================================================
+    function answerQuiz(qId, optIndex) {
+      quizAnswers[qId] = optIndex;
+      const resetBtn = document.getElementById(`quiz-reset-btn`);
+      if (resetBtn) {
+        resetBtn.dataset.armed = `false`;
+        resetBtn.textContent = `Reset Answers`;
+      }
+      renderQuiz();
+    }
+
+    function resetQuiz(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Click again to confirm reset`;
+        return;
+      }
+      quizAnswers = {};
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Reset Answers`;
+      }
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const listEl = document.getElementById(`quiz-list`);
+      const scoreEl = document.getElementById(`quiz-score`);
+      const summaryEl = document.getElementById(`quiz-summary`);
+      if (!listEl || !scoreEl || !summaryEl) return;
+
+      let correctCount = 0;
+      let answeredCount = 0;
+      let html = ``;
+
+      QUIZ_QUESTIONS.forEach(function (q, qIdx) {
+        const chosen = quizAnswers[q.id];
+        const hasAnswered = typeof chosen === `number`;
+        if (hasAnswered) {
+          answeredCount += 1;
+          if (chosen === q.correct) correctCount += 1;
+        }
+
+        let optsHtml = ``;
+        q.options.forEach(function (optText, oIdx) {
+          let cls = `quiz-opt`;
+          let statusLabel = ``;
+          if (hasAnswered) {
+            if (oIdx === q.correct) {
+              cls += ` is-correct`;
+              statusLabel = `<span class="tag tag-valid">Correct</span>`;
+            } else if (oIdx === chosen) {
+              cls += ` is-wrong`;
+              statusLabel = `<span class="tag tag-error">Incorrect</span>`;
+            }
+          }
+          optsHtml += `
+            <button type="button" class="${cls}" onclick="answerQuiz('${q.id}', ${oIdx})">
+              <span>${optText}</span>
+              ${statusLabel}
+            </button>
+          `;
+        });
+
+        const feedbackHtml = hasAnswered
+          ? `<div class="quiz-feedback">${q.explanation}</div>`
+          : ``;
+
+        html += `
+          <div class="quiz-item">
+            <span class="label">Question ${qIdx + 1} of ${QUIZ_QUESTIONS.length}</span>
+            <h3 style="margin-top: var(--space-xs);">${q.prompt}</h3>
+            <div class="quiz-options">${optsHtml}</div>
+            ${feedbackHtml}
+          </div>
+        `;
+      });
+
+      listEl.innerHTML = html;
+      scoreEl.textContent = `${correctCount} / ${QUIZ_QUESTIONS.length}`;
+      if (answeredCount === 0) {
+        summaryEl.textContent = `Select an answer for each question to check your understanding.`;
+      } else if (answeredCount < QUIZ_QUESTIONS.length) {
+        summaryEl.textContent = `${answeredCount} of ${QUIZ_QUESTIONS.length} answered.`;
+      } else {
+        summaryEl.textContent = `All ${QUIZ_QUESTIONS.length} questions answered.`;
+      }
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    document.addEventListener(`DOMContentLoaded`, function () {
+      setDagView(`valid`);
+      renderLaunchPanel();
+      updateCacheSim();
+      renderStack();
+      renderComposer();
+      renderComponents();
+      renderQuiz();
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Natural Language API &amp; Document AI — Pre-Trained ML in GCP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-width: 3px;
+
+      /* Shared tokens */
+      --positive: #198038;
+      --warning: #8e6a00;
+      --focus: var(--primary);
+      --entity-2-bg: #e8daff;
+      --entity-3-bg: #d9fbfb;
+      --entity-4-bg: #ffd6e8;
+      --positive-bg: #defbe6;
+      --warning-bg: #fcf4d6;
+      --error-bg: #fff1f1;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.35rem, 1.4rem + 3.4vw, 4.1rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.5rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.45rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography & Carbon defining treatments */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong { font-weight: 600; }
+    .display-title {
+      font-size: var(--display-size);
+      max-width: 24ch;
+    }
+    .section-title {
+      font-size: var(--headline-size);
+    }
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+    .lede {
+      font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.28rem);
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      line-height: 1.55;
+      margin: var(--space-md) 0 0;
+    }
+    .helper {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Flat gray layers (Carbon treatment 1) */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+    .layer-white {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+
+    /* Section head (Carbon treatment 5) */
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .story-section {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* Hero header */
+    .hero {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Key-figure tiles */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      border-bottom: 2px solid transparent;
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    /* Chapter quick index (flush-left Carbon nav strip) */
+    .chapter-index {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+      padding-top: var(--space-xs);
+    }
+    .chapter-link {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      text-decoration: none;
+      border-left: 2px solid var(--outline-variant);
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .chapter-link:hover {
+      background: var(--surface-container-high);
+      border-left-color: var(--primary);
+    }
+    .chapter-link-title {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Carbon Buttons & Tabs */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-compact {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+    }
+    .btn[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Carbon Horizontal Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: 0;
+    }
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Carbon Notification Strip */
+    .notice {
+      background: var(--surface-container);
+      border-left: var(--state-bar-width) solid var(--primary);
+      padding: var(--space-md);
+      display: flex;
+      gap: var(--space-sm);
+      align-items: flex-start;
+    }
+    .notice-positive { border-left-color: var(--positive); }
+    .notice-warning { border-left-color: var(--warning); }
+    .notice-icon {
+      color: var(--primary);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .notice-positive .notice-icon { color: var(--positive); }
+    .notice-warning .notice-icon { color: var(--warning); }
+
+    /* Asymmetric workbench layouts */
+    .workbench-wrap {
+      container-type: inline-size;
+    }
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    @container (max-width: 780px) {
+      .workbench-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Interactive controls row */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-sm);
+    }
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+    .carbon-select {
+      height: 44px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      border-radius: 0;
+      cursor: pointer;
+    }
+
+    /* Section 01: NLP Specimen & Token Dissector */
+    .specimen-box {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .sentence-flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs) var(--space-sm);
+      align-items: baseline;
+      line-height: 2;
+      font-size: clamp(1.125rem, 1rem + 0.4vw, 1.35rem);
+    }
+    .token-btn {
+      font-family: var(--font-body);
+      font-size: inherit;
+      font-weight: 400;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid transparent;
+      border-bottom: 2px solid var(--outline-variant);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      line-height: 1.2;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .token-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .token-btn.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-bottom: var(--indicator);
+    }
+    .token-sub {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+    }
+
+    /* Lens coloring inside token buttons */
+    .token-btn.ent-person {
+      background: var(--primary-container);
+      border-bottom: 2px solid var(--data-1);
+    }
+    .token-btn.ent-good {
+      background: var(--entity-2-bg);
+      border-bottom: 2px solid var(--data-2);
+    }
+    .token-btn.ent-location {
+      background: var(--entity-3-bg);
+      border-bottom: 2px solid var(--data-3);
+    }
+    .token-btn.ent-date {
+      background: var(--entity-4-bg);
+      border-bottom: 2px solid var(--data-4);
+    }
+    .token-btn.sent-driver {
+      background: var(--positive-bg);
+      border-bottom: 2px solid var(--positive);
+      font-weight: 600;
+    }
+    .token-btn.sent-driver-neg {
+      background: var(--error-bg);
+      border-bottom: 2px solid var(--error);
+      font-weight: 600;
+    }
+    .token-btn.sent-driver-neu {
+      background: var(--warning-bg);
+      border-bottom: 2px solid var(--warning);
+      font-weight: 600;
+    }
+    .token-btn.syn-root {
+      background: var(--primary-container);
+      border-bottom: 2px solid var(--primary);
+      font-weight: 600;
+    }
+    .token-btn.syn-subj {
+      background: var(--entity-3-bg);
+      border-bottom: 2px solid var(--data-3);
+    }
+    .token-btn.syn-obj {
+      background: var(--entity-2-bg);
+      border-bottom: 2px solid var(--data-2);
+    }
+
+    /* Sentiment Scale */
+    .sentiment-meter {
+      display: grid;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background: var(--surface-container);
+    }
+    .meter-track {
+      position: relative;
+      height: 12px;
+      background: var(--surface-container-high);
+      width: 100%;
+    }
+    .meter-zero {
+      position: absolute;
+      left: 50%;
+      top: -4px;
+      bottom: -4px;
+      width: 2px;
+      background: var(--on-surface);
+    }
+    .meter-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--positive);
+      transition: left var(--dur-short) var(--ease-out), width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .meter-axis {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Syntax SVG Container */
+    .svg-frame {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      overflow-x: auto;
+    }
+    .svg-diagram {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Tables (Carbon spec) */
+    .carbon-table-wrap {
+      overflow-x: auto;
+      background: var(--background);
+      border-top: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    table.carbon-table thead tr {
+      background: var(--surface-container-high);
+    }
+    table.carbon-table th {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    table.carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    table.carbon-table tbody tr.is-row-selected {
+      background: var(--primary-container);
+    }
+    .num-col {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Document AI Interactive Canvas */
+    .doc-canvas {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .doc-header-band {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+    .doc-zone {
+      border: 1px dashed var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      display: grid;
+      gap: 2px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .doc-zone:hover {
+      background: var(--surface-container-high);
+    }
+    .doc-zone.is-highlighted {
+      background: var(--primary-container);
+      border: 2px solid var(--primary);
+    }
+    .doc-zone-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    /* Classification cards */
+    .classify-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .doc-card {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      border-left: 3px solid var(--outline-variant);
+      transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .doc-card.is-classified {
+      border-left-color: var(--primary);
+    }
+
+    /* Batch Queue */
+    .batch-bar {
+      height: 8px;
+      background: var(--surface-container-high);
+      width: 100%;
+      overflow: hidden;
+    }
+    .batch-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width var(--dur-long) var(--ease-out);
+    }
+
+    /* Code block (BigQuery SQL) */
+    .code-panel {
+      background: var(--background);
+      border: var(--rule);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre;
+      margin: 0;
+    }
+    .sql-kw { color: var(--primary); font-weight: 600; }
+    .sql-fn { color: var(--data-2); font-weight: 500; }
+    .sql-str { color: var(--tertiary); }
+    .sql-cmt { color: var(--on-surface-variant); }
+
+    /* List separators (Carbon treatment 5) */
+    .carbon-list {
+      display: grid;
+      gap: 0;
+    }
+    .carbon-list-item {
+      padding: var(--space-sm) 0;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .carbon-list > .carbon-list-item + .carbon-list-item {
+      border-top: var(--rule);
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Utility visibility */
+    .is-hidden { display: none !important; }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .layer {
+        padding: var(--space-md);
+      }
+      .doc-header-band {
+        flex-direction: column;
+      }
+      .btn {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Hero / Thesis -->
+    <header class="hero">
+      <div class="hero-meta">
+        <span class="label">Google Cloud · Pre-Trained ML APIs</span>
+        <span class="tag">Lecture 40 · 2:40:05–2:46:04</span>
+      </div>
+      <h1 class="headline display-title">
+        Structured intelligence from raw text and documents, <strong>without training a model</strong>
+      </h1>
+      <p class="lede">
+        Google Cloud pre-trained APIs solve common machine learning tasks through a single API call—extracting text, analyzing images, transcribing audio, or translating languages. Two specialized text and document services carry the heavy lifting for enterprise workflows: <strong>Cloud Natural Language API</strong> and <strong>Document AI</strong>.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi-tile key-tile">
+          <span class="label">Model Training Required</span>
+          <span class="key-value">0</span>
+          <p class="helper">Ready immediately via API call for general-purpose ML tasks</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Cloud Natural Language API</span>
+          <span class="key-value">3 Lenses</span>
+          <p class="helper">Sentiment analysis, entity extraction, and grammatical syntax parsing</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Document AI Capabilities</span>
+          <span class="key-value">4 Stages</span>
+          <p class="helper">Classification, entity extraction, batch scale, and custom extractors</p>
+        </div>
+      </div>
+
+      <nav class="chapter-index" aria-label="Section index">
+        <a class="chapter-link" href="#sec-nlp">
+          <span class="label">01 · Unstructured Text</span>
+          <span class="chapter-link-title">Cloud Natural Language API</span>
+        </a>
+        <a class="chapter-link" href="#sec-docai">
+          <span class="label">02 · Business Documents</span>
+          <span class="chapter-link-title">Document AI Capabilities</span>
+        </a>
+        <a class="chapter-link" href="#sec-bigquery">
+          <span class="label">03 · Native SQL Execution</span>
+          <span class="chapter-link-title">BigQuery Remote Connections</span>
+        </a>
+        <a class="chapter-link" href="#sec-compare">
+          <span class="label">04 · Workload Selection</span>
+          <span class="chapter-link-title">Decision Guide &amp; Matrix</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- SECTION 1: Cloud Natural Language API -->
+    <section id="sec-nlp" class="story-section" aria-labelledby="nlp-heading">
+      <div class="section-head">
+        <span class="label">01 · Cloud Natural Language API</span>
+        <h2 id="nlp-heading" class="headline section-title">
+          Dissecting unstructured prose into <strong>sentiment, entities, and syntax</strong>
+        </h2>
+      </div>
+
+      <p class="prose">
+        When you have raw, unstructured text and do not need domain-specific model customization, the Cloud Natural Language API provides three core capabilities out of the box: scoring emotional tone, identifying named things with external knowledge links, and mapping how every word functions grammatically.
+      </p>
+
+      <div class="layer workbench-wrap">
+        <div class="controls-row" style="justify-content: space-between; margin-bottom: var(--space-md);">
+          <div class="tab-bar" role="tablist" aria-label="Natural Language API capabilities">
+            <button id="tab-sentiment" class="tab-btn is-active" role="tab" aria-selected="true" onclick="setNlpLens('sentiment')">
+              01 Sentiment Analysis
+            </button>
+            <button id="tab-entities" class="tab-btn" role="tab" aria-selected="false" onclick="setNlpLens('entities')">
+              02 Entity Extraction
+            </button>
+            <button id="tab-syntax" class="tab-btn" role="tab" aria-selected="false" onclick="setNlpLens('syntax')">
+              03 Syntax Parsing
+            </button>
+          </div>
+
+          <div class="field-group">
+            <label for="nlp-scope-select" class="field-label">Passage Scope</label>
+            <select id="nlp-scope-select" class="carbon-select" onchange="setNlpScope(this.value)">
+              <option value="full">Full passage (2 sentences)</option>
+              <option value="s1">Sentence 1 only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="workbench-grid">
+          <!-- Left: Interactive Text Specimen + Lens Visualization -->
+          <div style="display: grid; gap: var(--space-md);">
+            <div class="specimen-box">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); flex-wrap: wrap;">
+                <span class="label">Lecture Specimen · Click any token to inspect</span>
+                <span id="nlp-lens-tag" class="tag">Active lens: Sentiment</span>
+              </div>
+
+              <div id="nlp-sentence-tokens" class="sentence-flow" aria-live="polite"></div>
+
+              <!-- Sentiment Polarity Panel -->
+              <div id="nlp-sentiment-panel" class="sentiment-meter">
+                <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-sm);">
+                  <div>
+                    <span class="label">Passage Sentiment Score</span>
+                    <div id="sentiment-score-val" class="key-value" style="color: var(--positive);">+0.85</div>
+                  </div>
+                  <div class="field-group">
+                    <label for="verb-sensitivity-select" class="field-label">Verb Sensitivity Check (Conceptual)</label>
+                    <select id="verb-sensitivity-select" class="carbon-select" onchange="setVerbComparison(this.value)">
+                      <option value="loves">Baseline: "loves" (Lecture score +0.85)</option>
+                      <option value="uses">Conceptual neutral swap: "uses" (~0.00)</option>
+                      <option value="dislikes">Conceptual negative swap: "dislikes" (~ -0.65)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="meter-track" aria-hidden="true">
+                  <div class="meter-zero"></div>
+                  <div id="sentiment-meter-fill" class="meter-fill" style="left: 50%; width: 42.5%;"></div>
+                </div>
+                <div class="meter-axis">
+                  <span>-1.0 Negative</span>
+                  <span>0.0 Neutral</span>
+                  <span>+1.0 Positive</span>
+                </div>
+                <p id="sentiment-note" class="helper">
+                  A score of <strong>+0.85</strong> signals a strongly positive tone across the sentence. The verb <em>loves</em> carries the strongest positive weight.
+                </p>
+              </div>
+
+              <!-- Entities Legend & Metadata Panel -->
+              <div id="nlp-entities-panel" class="is-hidden" style="display: grid; gap: var(--space-sm);">
+                <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm);">
+                  <span class="tag">Person</span>
+                  <span class="tag" style="background: var(--entity-2-bg);">Consumer Good</span>
+                  <span class="tag" style="background: var(--entity-3-bg);">Location</span>
+                  <span class="tag" style="background: var(--entity-4-bg);">Date</span>
+                </div>
+                <div class="carbon-table-wrap">
+                  <table class="carbon-table">
+                    <thead>
+                      <tr>
+                        <th>Entity</th>
+                        <th>Type</th>
+                        <th>Salience &amp; Metadata</th>
+                        <th>External Link</th>
+                      </tr>
+                    </thead>
+                    <tbody id="entity-table-body"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Syntax Dependency Diagram Panel -->
+              <div id="nlp-syntax-panel" class="is-hidden" style="display: grid; gap: var(--space-sm);">
+                <span class="label">Grammatical Structure · Sentence 1 Parse Graph</span>
+                <div class="svg-frame">
+                  <svg id="syntax-svg" class="svg-diagram" viewBox="0 0 680 190" role="img" aria-label="Syntax parsing tree for John loves his new iPhone">
+                    <defs>
+                      <marker id="arrow-primary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)"></path>
+                      </marker>
+                      <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--outline)"></path>
+                      </marker>
+                    </defs>
+
+                    <!-- Dependency Arcs -->
+                    <!-- Root (loves, x=200) -> Subject (John, x=75) -->
+                    <path d="M 190 66 C 190 22, 75 22, 75 66" fill="none" stroke="var(--primary)" stroke-width="2" marker-end="url(#arrow-primary)"></path>
+                    <text x="132" y="25" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--primary)">SUBJECT (NSUBJ)</text>
+
+                    <!-- Root (loves, x=200) -> Object (iPhone, x=595) -->
+                    <path d="M 215 66 C 215 10, 595 10, 595 66" fill="none" stroke="var(--data-2)" stroke-width="2" marker-end="url(#arrow-primary)"></path>
+                    <text x="405" y="18" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--data-2)">DIRECT OBJECT (DOBJ)</text>
+
+                    <!-- iPhone (x=595) -> his (x=335) -->
+                    <path d="M 580 66 C 580 34, 335 34, 335 66" fill="none" stroke="var(--outline)" stroke-width="1.5" marker-end="url(#arrow-muted)"></path>
+                    <text x="458" y="42" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">POSS</text>
+
+                    <!-- iPhone (x=595) -> new (x=465) -->
+                    <path d="M 590 66 C 590 46, 465 46, 465 66" fill="none" stroke="var(--outline)" stroke-width="1.5" marker-end="url(#arrow-muted)"></path>
+                    <text x="528" y="55" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">AMOD</text>
+
+                    <!-- Token Nodes -->
+                    <!-- John -->
+                    <g transform="translate(20, 74)">
+                      <rect width="110" height="74" fill="var(--entity-3-bg)" stroke="var(--data-3)" stroke-width="2"></rect>
+                      <text x="55" y="28" text-anchor="middle" font-family="var(--font-body)" font-size="16" font-weight="600" fill="var(--on-surface)">John</text>
+                      <text x="55" y="48" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">PROPER NOUN</text>
+                      <text x="55" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-3)">SUBJECT</text>
+                    </g>
+
+                    <!-- loves -->
+                    <g transform="translate(150, 74)">
+                      <rect width="110" height="74" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="2"></rect>
+                      <text x="55" y="28" text-anchor="middle" font-family="var(--font-body)" font-size="16" font-weight="600" fill="var(--on-surface)">loves</text>
+                      <text x="55" y="48" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">VERB</text>
+                      <text x="55" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--primary)">ROOT</text>
+                    </g>
+
+                    <!-- his -->
+                    <g transform="translate(280, 74)">
+                      <rect width="110" height="74" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+                      <text x="55" y="28" text-anchor="middle" font-family="var(--font-body)" font-size="16" fill="var(--on-surface)">his</text>
+                      <text x="55" y="48" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">PRONOUN</text>
+                      <text x="55" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">POSSESSIVE</text>
+                    </g>
+
+                    <!-- new -->
+                    <g transform="translate(410, 74)">
+                      <rect width="110" height="74" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+                      <text x="55" y="28" text-anchor="middle" font-family="var(--font-body)" font-size="16" fill="var(--on-surface)">new</text>
+                      <text x="55" y="48" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">ADJECTIVE</text>
+                      <text x="55" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">MODIFIER</text>
+                    </g>
+
+                    <!-- iPhone -->
+                    <g transform="translate(540, 74)">
+                      <rect width="120" height="74" fill="var(--entity-2-bg)" stroke="var(--data-2)" stroke-width="2"></rect>
+                      <text x="60" y="28" text-anchor="middle" font-family="var(--font-body)" font-size="16" font-weight="600" fill="var(--on-surface)">iPhone</text>
+                      <text x="60" y="48" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">PROPER NOUN</text>
+                      <text x="60" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-2)">OBJECT</text>
+                    </g>
+                  </svg>
+                </div>
+                <p class="helper">
+                  Syntax parsing reveals relationships across clauses: <strong>John</strong> (proper noun) is the <em>subject</em> acting through <strong>loves</strong> (verb, sentence <em>root</em>) onto <strong>iPhone</strong> (object).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Token Inspector -->
+          <aside class="layer-white" aria-live="polite" style="display: grid; gap: var(--space-md);">
+            <div style="border-bottom: var(--rule); padding-bottom: var(--space-sm);">
+              <span class="label">Token Inspector</span>
+              <h3 id="inspector-token-word" class="subhead" style="margin-top: var(--space-xs);">John</h3>
+            </div>
+
+            <div class="carbon-list">
+              <div class="carbon-list-item">
+                <span class="label">Part of Speech</span>
+                <span id="inspector-pos" style="font-weight: 600;">Proper Noun</span>
+              </div>
+              <div class="carbon-list-item">
+                <span class="label">Syntactic Role</span>
+                <span id="inspector-role" style="font-weight: 600;">Subject of sentence 1</span>
+              </div>
+              <div class="carbon-list-item">
+                <span class="label">Entity Classification</span>
+                <span id="inspector-entity">Person</span>
+              </div>
+              <div class="carbon-list-item">
+                <span class="label">API Metadata &amp; Notes</span>
+                <p id="inspector-note" class="helper">
+                  Recognized as a named Person entity with salience metadata and marked grammatically as the subject of the root verb "loves".
+                </p>
+              </div>
+            </div>
+
+            <div class="notice">
+              <i data-lucide="info" class="notice-icon" width="18" height="18" aria-hidden="true"></i>
+              <p class="helper">
+                <strong>Best fit:</strong> Use Cloud Natural Language API for summarizing content, extracting named entities, or adding grammatical understanding to text-heavy workflows.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Document AI -->
+    <section id="sec-docai" class="story-section" aria-labelledby="docai-heading">
+      <div class="section-head">
+        <span class="label">02 · Document AI</span>
+        <h2 id="docai-heading" class="headline section-title">
+          Four capabilities for <strong>automating complex business documents</strong>
+        </h2>
+      </div>
+
+      <p class="prose">
+        While the Natural Language API parses running prose, <strong>Document AI</strong> is built for files with visual structure—invoices, contracts, claim forms, and tax documents. It automatically classifies, extracts, and processes documents at scale, and extends to unique company layouts through custom extractors.
+      </p>
+
+      <div class="layer workbench-wrap">
+        <div class="tab-bar" role="tablist" aria-label="Document AI capabilities" style="margin-bottom: var(--space-lg);">
+          <button id="doc-tab-classify" class="tab-btn is-active" role="tab" aria-selected="true" onclick="setDocStage('classify')">
+            01 Classification
+          </button>
+          <button id="doc-tab-extract" class="tab-btn" role="tab" aria-selected="false" onclick="setDocStage('extract')">
+            02 Entity Extraction
+          </button>
+          <button id="doc-tab-batch" class="tab-btn" role="tab" aria-selected="false" onclick="setDocStage('batch')">
+            03 Batch Processing
+          </button>
+          <button id="doc-tab-custom" class="tab-btn" role="tab" aria-selected="false" onclick="setDocStage('custom')">
+            04 Custom Extractor
+          </button>
+        </div>
+
+        <!-- Stage 1: Document Classification -->
+        <div id="doc-stage-classify" style="display: grid; gap: var(--space-md);">
+          <div class="controls-row" style="justify-content: space-between;">
+            <p class="helper" style="max-width: 60ch;">
+              Instead of manual sorting, Document AI automatically inspects incoming files and assigns each document type.
+            </p>
+            <div style="display: flex; gap: var(--space-sm); flex-wrap: wrap;">
+              <button class="btn btn-primary btn-compact" onclick="runClassification()">
+                Run Auto-Classification
+              </button>
+              <button class="btn btn-secondary btn-compact" onclick="resetClassification()">
+                Reset Queue
+              </button>
+            </div>
+          </div>
+
+          <div id="classify-grid" class="classify-grid">
+            <div class="doc-card" data-doc-type="Invoice">
+              <span class="label">File · scan_0419.pdf</span>
+              <strong style="font-size: 1rem;">Vendor Billing Statement</strong>
+              <p class="helper">Header totals, line-item table, remittance address</p>
+              <span class="tag tag-neutral classify-badge">Status: Unsorted</span>
+            </div>
+            <div class="doc-card" data-doc-type="Contract">
+              <span class="label">File · msa_signed_v3.pdf</span>
+              <strong style="font-size: 1rem;">Master Services Agreement</strong>
+              <p class="helper">Counterparty signatures, term dates, liability clauses</p>
+              <span class="tag tag-neutral classify-badge">Status: Unsorted</span>
+            </div>
+            <div class="doc-card" data-doc-type="Claim Form">
+              <span class="label">File · incident_882.pdf</span>
+              <strong style="font-size: 1rem;">Policyholder Reimbursement</strong>
+              <p class="helper">Policy ID checkboxes, loss date, itemized claim</p>
+              <span class="tag tag-neutral classify-badge">Status: Unsorted</span>
+            </div>
+            <div class="doc-card" data-doc-type="Tax Document">
+              <span class="label">File · fiscal_filing_q4.pdf</span>
+              <strong style="font-size: 1rem;">Annual Withholding Return</strong>
+              <p class="helper">Taxpayer ID boxes, reported wages, withheld amounts</p>
+              <span class="tag tag-neutral classify-badge">Status: Unsorted</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage 2: Entity Extraction (Invoice vs Contract) -->
+        <div id="doc-stage-extract" class="is-hidden" style="display: grid; gap: var(--space-md);">
+          <div class="controls-row" style="justify-content: space-between;">
+            <div class="field-group">
+              <label for="doc-specimen-select" class="field-label">Document Type Specimen</label>
+              <select id="doc-specimen-select" class="carbon-select" onchange="setDocSpecimen(this.value)">
+                <option value="invoice">Invoice (Pre-Built Processor)</option>
+                <option value="contract">Contract (Pre-Built Processor)</option>
+              </select>
+            </div>
+            <span class="helper">Click any zone on the document or any row in the output table to trace the extraction.</span>
+          </div>
+
+          <div class="workbench-grid">
+            <div id="doc-visual-canvas" class="doc-canvas"></div>
+            <div class="layer-white" style="display: grid; gap: var(--space-sm);">
+              <span class="label">Extracted Structured Entities</span>
+              <div class="carbon-table-wrap">
+                <table class="carbon-table">
+                  <thead>
+                    <tr>
+                      <th>Field</th>
+                      <th>Extracted Value</th>
+                    </tr>
+                  </thead>
+                  <tbody id="doc-extract-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage 3: Document Processing at Scale -->
+        <div id="doc-stage-batch" class="is-hidden" style="display: grid; gap: var(--space-md);">
+          <div class="workbench-grid">
+            <div class="doc-canvas">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); flex-wrap: wrap;">
+                <div>
+                  <span class="label">High-Volume Batch Pipeline</span>
+                  <h3 class="subhead" style="margin-top: var(--space-xs);">Process folders of mixed documents in parallel</h3>
+                </div>
+                <button id="batch-run-btn" class="btn btn-primary btn-compact" onclick="runBatchSimulation()">
+                  Process Batch Queue
+                </button>
+              </div>
+              <p class="helper">
+                Rather than submitting one document at a time, Document AI points directly at batches of invoices, contracts, forms, and claims and processes them concurrently.
+              </p>
+
+              <div style="display: grid; gap: var(--space-xs);">
+                <div style="display: flex; justify-content: space-between;">
+                  <span class="label">Batch Progress</span>
+                  <span id="batch-status-text" class="label">Ready · 4 queued batches</span>
+                </div>
+                <div class="batch-bar">
+                  <div id="batch-progress-fill" class="batch-bar-fill"></div>
+                </div>
+              </div>
+
+              <div class="carbon-table-wrap">
+                <table class="carbon-table">
+                  <thead>
+                    <tr>
+                      <th>Batch Job</th>
+                      <th>Document Type</th>
+                      <th>Processor</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="batch-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="layer-white" style="display: grid; gap: var(--space-md);">
+              <span class="label">Why Batch Processing Matters</span>
+              <div class="carbon-list">
+                <div class="carbon-list-item">
+                  <strong>Single-document approach</strong>
+                  <p class="helper">Requires sequential human handling or per-file orchestration bottlenecks.</p>
+                </div>
+                <div class="carbon-list-item">
+                  <strong>Document AI batch scale</strong>
+                  <p class="helper">Processes high volumes of invoices, contracts, claim forms, and tax files asynchronously in unified runs.</p>
+                </div>
+              </div>
+              <div id="batch-complete-notice" class="notice notice-positive is-hidden">
+                <i data-lucide="check-circle-2" class="notice-icon" width="18" height="18" aria-hidden="true"></i>
+                <p class="helper">All four document queues parsed into structured records without manual intervention.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage 4: Custom Extractor -->
+        <div id="doc-stage-custom" class="is-hidden" style="display: grid; gap: var(--space-md);">
+          <div class="workbench-grid">
+            <div class="doc-canvas">
+              <div class="doc-header-band">
+                <div>
+                  <span class="label">Bespoke Layout · Company-Specific Form</span>
+                  <h3 class="subhead" style="margin-top: var(--space-xs);">Field Inspection &amp; Warranty Intake</h3>
+                </div>
+                <button id="custom-train-btn" class="btn btn-primary btn-compact" onclick="toggleCustomTraining()">
+                  Label Examples &amp; Train Extractor
+                </button>
+              </div>
+
+              <p class="helper">
+                Pre-built processors work when your documents look like everyone else’s. When a form is unique to your company or industry, you provide labeled examples so a Custom Extractor learns which fields to pull.
+              </p>
+
+              <div class="doc-zone-grid">
+                <div class="doc-zone" id="custom-zone-1" style="cursor: default;">
+                  <span class="label">Region 1 · Top-Right Box</span>
+                  <span>Unit Serial: <strong>XJ-904-22</strong></span>
+                  <span class="tag tag-neutral custom-field-tag">Unlabeled region</span>
+                </div>
+                <div class="doc-zone" id="custom-zone-2" style="cursor: default;">
+                  <span class="label">Region 2 · Mid-Left Grid</span>
+                  <span>Site Code: <strong>NORTH-BAY-04</strong></span>
+                  <span class="tag tag-neutral custom-field-tag">Unlabeled region</span>
+                </div>
+                <div class="doc-zone" id="custom-zone-3" style="cursor: default;">
+                  <span class="label">Region 3 · Bottom Sign-Off</span>
+                  <span>Inspector Badge: <strong>#4418-R</strong></span>
+                  <span class="tag tag-neutral custom-field-tag">Unlabeled region</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="layer-white" style="display: grid; gap: var(--space-md);">
+              <span class="label">Custom Extractor State</span>
+              <div id="custom-state-notice" class="notice notice-warning">
+                <i data-lucide="alert-circle" class="notice-icon" width="18" height="18" aria-hidden="true"></i>
+                <p id="custom-state-msg" class="helper">
+                  <strong>Pre-built processor mismatch:</strong> Standard invoice or contract schemas do not map this proprietary layout.
+                </p>
+              </div>
+
+              <div class="carbon-table-wrap">
+                <table class="carbon-table">
+                  <thead>
+                    <tr>
+                      <th>Learned Schema Field</th>
+                      <th>Extracted Value</th>
+                    </tr>
+                  </thead>
+                  <tbody id="custom-output-tbody">
+                    <tr>
+                      <td colspan="2" class="helper">Click “Label Examples &amp; Train Extractor” to teach Document AI this layout.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: BigQuery Remote Connection Integration -->
+    <section id="sec-bigquery" class="story-section" aria-labelledby="bq-heading">
+      <div class="section-head">
+        <span class="label">03 · BigQuery Integration</span>
+        <h2 id="bq-heading" class="headline section-title">
+          Running Document AI extractors <strong>natively from inside BigQuery SQL</strong>
+        </h2>
+      </div>
+
+      <p class="prose">
+        Document AI integrates directly with BigQuery through <strong>remote connections</strong>. Instead of building and maintaining a separate pipeline that copies files back and forth between storage, an extraction service, and your data warehouse, BigQuery uses the remote connection to invoke your Document AI custom extractor natively using SQL commands.
+      </p>
+
+      <div class="layer workbench-wrap" style="display: grid; gap: var(--space-lg);">
+        <div class="controls-row" style="justify-content: space-between;">
+          <div class="tab-bar" role="tablist" aria-label="Architecture comparison">
+            <button id="arch-tab-bq" class="tab-btn is-active" role="tab" aria-selected="true" onclick="setArchMode('bigquery')">
+              Direct BigQuery Remote Connection
+            </button>
+            <button id="arch-tab-etl" class="tab-btn" role="tab" aria-selected="false" onclick="setArchMode('separate')">
+              Traditional Separate Pipeline
+            </button>
+          </div>
+
+          <div style="display: flex; gap: var(--space-sm); flex-wrap: wrap;">
+            <button class="btn btn-secondary btn-compact" onclick="stepBigQueryFlow(1)">1. SQL Query</button>
+            <button class="btn btn-secondary btn-compact" onclick="stepBigQueryFlow(2)">2. Remote Connection</button>
+            <button class="btn btn-secondary btn-compact" onclick="stepBigQueryFlow(3)">3. Extracted Rows</button>
+          </div>
+        </div>
+
+        <div class="workbench-grid">
+          <div style="display: grid; gap: var(--space-md);">
+            <div class="svg-frame">
+              <svg id="bq-arch-svg" class="svg-diagram" viewBox="0 0 660 210" role="img" aria-label="BigQuery to Document AI Remote Connection Architecture"></svg>
+            </div>
+            <div id="bq-step-notice" class="notice">
+              <i data-lucide="database" class="notice-icon" width="18" height="18" aria-hidden="true"></i>
+              <p id="bq-step-desc" class="helper">
+                <strong>Step 1 — Native SQL Execution:</strong> An analyst or application issues a standard BigQuery SQL query referencing unstructured documents stored in an object table.
+              </p>
+            </div>
+          </div>
+
+          <div style="display: grid; gap: var(--space-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="label">Illustrative SQL Pattern (Conceptual)</span>
+              <button id="copy-sql-btn" class="btn btn-ghost btn-compact" onclick="copySqlPattern()">Copy SQL</button>
+            </div>
+            <pre id="bq-sql-code" class="code-panel"><span class="sql-cmt">-- Execute Document AI custom extractor via BigQuery remote connection</span>
+<span class="sql-kw">SELECT</span>
+  uri,
+  <span class="sql-fn">ML.PROCESS_DOCUMENT</span>(
+    <span class="sql-kw">MODEL</span> <span class="sql-str">`project.dataset.custom_docai_model`</span>,
+    <span class="sql-kw">TABLE</span> <span class="sql-str">`project.dataset.company_forms_object_table`</span>
+  )
+<span class="sql-kw">FROM</span> <span class="sql-str">`project.dataset.company_forms_object_table`</span>;</pre>
+            <p class="helper">
+              The remote connection acts as BigQuery's outbound bridge to the Document AI processor—eliminating custom file-transfer pipelines.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: Synthesis & Workload Decision Guide -->
+    <section id="sec-compare" class="story-section" aria-labelledby="compare-heading">
+      <div class="section-head">
+        <span class="label">04 · Workload Decision Guide</span>
+        <h2 id="compare-heading" class="headline section-title">
+          Choosing the right <strong>pre-trained API for your data</strong>
+        </h2>
+      </div>
+
+      <p class="prose">
+        Use the quick workload selector below to match your input format, layout specificity, and destination pipeline to the right service from the lecture.
+      </p>
+
+      <div class="layer" style="display: grid; gap: var(--space-lg);">
+        <div class="controls-row">
+          <div class="field-group">
+            <label for="dec-input" class="field-label">1. Input Format</label>
+            <select id="dec-input" class="carbon-select" onchange="updateDecisionGuide()">
+              <option value="text">Unstructured prose / sentences</option>
+              <option value="doc">Documents (invoices, contracts, forms)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="dec-layout" class="field-label">2. Layout &amp; Domain</label>
+            <select id="dec-layout" class="carbon-select" onchange="updateDecisionGuide()">
+              <option value="general">General-purpose / standard layout</option>
+              <option value="custom">Unique company or industry layout</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="dec-dest" class="field-label">3. Execution Environment</label>
+            <select id="dec-dest" class="carbon-select" onchange="updateDecisionGuide()">
+              <option value="api">Direct API / Batch processor call</option>
+              <option value="sql">Native SQL query inside BigQuery</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="decision-callout" class="notice notice-positive">
+          <i data-lucide="check-circle-2" class="notice-icon" width="18" height="18" aria-hidden="true"></i>
+          <div>
+            <strong id="decision-title">Recommended: Cloud Natural Language API</strong>
+            <p id="decision-reason" class="helper" style="margin-top: 2px;">
+              Best suited for raw unstructured text when you need sentiment scores, named entities, and syntax parsing without domain-specific model training.
+            </p>
+          </div>
+        </div>
+
+        <div class="carbon-table-wrap">
+          <table class="carbon-table">
+            <thead>
+              <tr>
+                <th>Service / Mode</th>
+                <th>Input Type</th>
+                <th>Core Capabilities</th>
+                <th>Training Required</th>
+                <th>Typical Output</th>
+              </tr>
+            </thead>
+            <tbody id="compare-tbody">
+              <tr id="row-nlp" class="is-row-selected">
+                <td><strong>Cloud Natural Language API</strong></td>
+                <td>Unstructured text &amp; sentences</td>
+                <td>Sentiment analysis, entity extraction (with Wikipedia links), syntax parsing</td>
+                <td>None (out-of-the-box)</td>
+                <td>Sentiment score, entity metadata &amp; salience, POS &amp; syntactic roles</td>
+              </tr>
+              <tr id="row-docai-prebuilt">
+                <td><strong>Document AI (Pre-Built)</strong></td>
+                <td>Standard invoices, contracts, claim forms, tax docs</td>
+                <td>Document classification, entity extraction, high-volume batch processing</td>
+                <td>None (pre-trained on common types)</td>
+                <td>Document class, invoice/contract fields, line items, clauses</td>
+              </tr>
+              <tr id="row-docai-custom">
+                <td><strong>Document AI Custom Extractor + BigQuery</strong></td>
+                <td>Company- or industry-specific document layouts</td>
+                <td>Learns bespoke layout fields; executes natively from BigQuery SQL via remote connections</td>
+                <td>Labeled examples of your own documents</td>
+                <td>Custom extracted fields queried directly inside BigQuery tables</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="doc-footer">
+      <span class="label">Source Attribution</span>
+      <p class="helper">
+        Grounded in lecture material: <em>40. Natural Language API and Document AI</em> (Time Range 2:40:05 – 2:46:04). Specific figures and examples—including the +0.85 sentiment score, entity classifications for "John loves his new iPhone. Sean loves his new iPhone that he bought in New York last week.", syntax role markings, Document AI's four capabilities, and BigQuery remote connection execution—come directly from the source transcript.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    /* Data grounded directly in Lecture 40 */
+    const PASSAGE_TOKENS = [
+      { id: 0, s: 1, word: `John`, pos: `Proper Noun`, role: `Subject (Sentence 1)`, entity: `Person`, entClass: `ent-person`, synClass: `syn-subj`, sentClass: ``, note: `Recognized as a Person entity with salience metadata and marked grammatically as the subject of "loves".` },
+      { id: 1, s: 1, word: `loves`, pos: `Verb`, role: `Root (Sentence 1)`, entity: `None (Action Verb)`, entClass: ``, synClass: `syn-root`, sentClass: `sent-driver`, note: `Marked as the grammatical root verb of the sentence and serves as the primary positive sentiment driver (+0.85 overall score).` },
+      { id: 2, s: 1, word: `his`, pos: `Pronoun (Possessive)`, role: `Possessive Modifier`, entity: `None`, entClass: ``, synClass: ``, sentClass: ``, note: `Links ownership of "iPhone" back to the subject "John".` },
+      { id: 3, s: 1, word: `new`, pos: `Adjective`, role: `Adjectival Modifier`, entity: `None`, entClass: ``, synClass: ``, sentClass: ``, note: `Modifies the consumer good noun "iPhone".` },
+      { id: 4, s: 1, word: `iPhone.`, pos: `Proper Noun`, role: `Direct Object`, entity: `Consumer Good`, entClass: `ent-good`, synClass: `syn-obj`, sentClass: ``, note: `Extracted as a Consumer Good entity with type, salience, and external Wikipedia link capability.` },
+      { id: 5, s: 2, word: `Sean`, pos: `Proper Noun`, role: `Subject (Sentence 2)`, entity: `Person`, entClass: `ent-person`, synClass: `syn-subj`, sentClass: ``, note: `Recognized as a Person entity and subject of the second sentence.` },
+      { id: 6, s: 2, word: `loves`, pos: `Verb`, role: `Root (Sentence 2)`, entity: `None (Action Verb)`, entClass: ``, synClass: `syn-root`, sentClass: `sent-driver`, note: `Reinforces the strongly positive sentiment (+0.85) across the full passage.` },
+      { id: 7, s: 2, word: `his`, pos: `Pronoun (Possessive)`, role: `Possessive Modifier`, entity: `None`, entClass: ``, synClass: ``, sentClass: ``, note: `Links ownership of the second mention of "iPhone" to "Sean".` },
+      { id: 8, s: 2, word: `new`, pos: `Adjective`, role: `Adjectival Modifier`, entity: `None`, entClass: ``, synClass: ``, sentClass: ``, note: `Modifies "iPhone" in sentence 2.` },
+      { id: 9, s: 2, word: `iPhone`, pos: `Proper Noun`, role: `Direct Object`, entity: `Consumer Good`, entClass: `ent-good`, synClass: `syn-obj`, sentClass: ``, note: `Second mention of Consumer Good entity "iPhone", increasing entity salience.` },
+      { id: 10, s: 2, word: `that`, pos: `Relative Pronoun`, role: `Relative Clause Marker`, entity: `None`, entClass: ``, synClass: ``, sentClass: ``, note: `Introduces the modifying clause describing where and when Sean bought the iPhone.` },
+      { id: 11, s: 2, word: `he`, pos: `Pronoun`, role: `Subject (Relative Clause)`, entity: `None (Coreference to Sean)`, entClass: ``, synClass: ``, sentClass: ``, note: `Subject of the verb "bought" inside the relative clause.` },
+      { id: 12, s: 2, word: `bought`, pos: `Verb (Past)`, role: `Clause Verb`, entity: `None`, entClass: ``, synClass: ``, sentClass: ``, note: `Connects the buyer ("he") to the location ("New York") and time ("last week").` },
+      { id: 13, s: 2, word: `in`, pos: `Preposition`, role: `Prepositional Marker`, entity: `None`, entClass: ``, synClass: ``, sentClass: ``, note: `Connects "bought" to the location "New York".` },
+      { id: 14, s: 2, word: `New York`, pos: `Proper Noun`, role: `Object of Preposition`, entity: `Location`, entClass: `ent-location`, synClass: ``, sentClass: ``, note: `Extracted as a Location entity with geographic metadata and external Wikipedia reference support.` },
+      { id: 15, s: 2, word: `last week.`, pos: `Adjective + Noun`, role: `Temporal Modifier`, entity: `Date`, entClass: `ent-date`, synClass: ``, sentClass: ``, note: `Extracted as a Date entity expressing when the purchase occurred.` }
+    ];
+
+    const ENTITIES_DATA = [
+      { id: 0, name: `John`, type: `Person`, salience: `Subject entity (Sentence 1)`, wiki: `Available when relevant`, tagStyle: `background: var(--primary-container);` },
+      { id: 4, name: `iPhone`, type: `Consumer Good`, salience: `Mentioned twice (high salience)`, wiki: `Wikipedia link supported`, tagStyle: `background: var(--entity-2-bg);` },
+      { id: 5, name: `Sean`, type: `Person`, salience: `Subject entity (Sentence 2)`, wiki: `Available when relevant`, tagStyle: `background: var(--primary-container);` },
+      { id: 14, name: `New York`, type: `Location`, salience: `Purchase location`, wiki: `Wikipedia link supported`, tagStyle: `background: var(--entity-3-bg);` },
+      { id: 15, name: `last week`, type: `Date`, salience: `Temporal expression`, wiki: `Structured date metadata`, tagStyle: `background: var(--entity-4-bg);` }
+    ];
+
+    const DOC_SPECIMENS = {
+      invoice: {
+        title: `Standard Vendor Invoice`,
+        subtitle: `Pre-built Invoice Processor`,
+        fields: [
+          { key: `Invoice Number`, val: `INV-2026-0891` },
+          { key: `Invoice Date`, val: `2026-11-14` },
+          { key: `Vendor Name`, val: `Northwind Industrial Supply` },
+          { key: `Line Items`, val: `3 itemized SKUs extracted` },
+          { key: `Total Amount`, val: `$4,820.00` }
+        ]
+      },
+      contract: {
+        title: `Commercial Services Contract`,
+        subtitle: `Pre-built Contract Processor`,
+        fields: [
+          { key: `Parties`, val: `Apex Logistics Corp & CloudGrid LLC` },
+          { key: `Effective Dates`, val: `2026-01-01 to 2027-12-31` },
+          { key: `Key Clauses`, val: `Confidentiality, SLA, Termination` },
+          { key: `Obligations`, val: `99.9% uptime reporting within 24h` }
+        ]
+      }
+    };
+
+    const BATCH_JOBS = [
+      { id: `BATCH-101`, type: `Invoices (High Volume)`, processor: `Invoice Processor`, status: `Queued` },
+      { id: `BATCH-102`, type: `Contracts`, processor: `Contract Processor`, status: `Queued` },
+      { id: `BATCH-103`, type: `Claim Forms`, processor: `Form Parser`, status: `Queued` },
+      { id: `BATCH-104`, type: `Tax Documents`, processor: `Tax Processor`, status: `Queued` }
+    ];
+
+    const nlpState = {
+      lens: `sentiment`,
+      scope: `full`,
+      selectedId: 0,
+      verbSwap: `loves`
+    };
+
+    const docState = {
+      stage: `classify`,
+      specimen: `invoice`,
+      selectedFieldIdx: 0,
+      customTrained: false,
+      batchRunning: false
+    };
+
+    const bqState = {
+      mode: `bigquery`,
+      step: 1
+    };
+
+    /* NLP Workbench Functions */
+    function renderNlpTokens() {
+      const container = document.getElementById(`nlp-sentence-tokens`);
+      if (!container) return;
+
+      const visibleTokens = nlpState.scope === `s1`
+        ? PASSAGE_TOKENS.filter(function(t) { return t.s === 1; })
+        : PASSAGE_TOKENS;
+
+      let html = ``;
+      for (let i = 0; i < visibleTokens.length; i++) {
+        const t = visibleTokens[i];
+        let displayWord = t.word;
+        let extraClass = ``;
+        let subLabel = ``;
+
+        if (t.word === `loves` && nlpState.lens === `sentiment`) {
+          if (nlpState.verbSwap === `uses`) {
+            displayWord = `uses`;
+            extraClass = `sent-driver-neu`;
+          } else if (nlpState.verbSwap === `dislikes`) {
+            displayWord = `dislikes`;
+            extraClass = `sent-driver-neg`;
+          } else {
+            extraClass = `sent-driver`;
+          }
+          subLabel = `Driver`;
+        } else if (nlpState.lens === `entities`) {
+          extraClass = t.entClass;
+          if (t.entClass) subLabel = t.entity;
+        } else if (nlpState.lens === `syntax`) {
+          extraClass = t.synClass;
+          subLabel = t.pos.split(` `)[0];
+        }
+
+        const selectedClass = t.id === nlpState.selectedId ? ` is-selected` : ``;
+        html += `<button type="button" class="token-btn ${extraClass}${selectedClass}" onclick="selectNlpToken(${t.id})">`;
+        html += `<span>${displayWord}</span>`;
+        if (subLabel) {
+          html += `<span class="token-sub">${subLabel}</span>`;
+        }
+        html += `</button>`;
+      }
+      container.innerHTML = html;
+      renderTokenInspector();
+    }
+
+    function renderTokenInspector() {
+      const t = PASSAGE_TOKENS.find(function(item) { return item.id === nlpState.selectedId; }) || PASSAGE_TOKENS[0];
+      const wEl = document.getElementById(`inspector-token-word`);
+      const posEl = document.getElementById(`inspector-pos`);
+      const roleEl = document.getElementById(`inspector-role`);
+      const entEl = document.getElementById(`inspector-entity`);
+      const noteEl = document.getElementById(`inspector-note`);
+
+      if (wEl) wEl.textContent = t.word.replace(`.`, ``);
+      if (posEl) posEl.textContent = t.pos;
+      if (roleEl) roleEl.textContent = t.role;
+      if (entEl) entEl.textContent = t.entity;
+      if (noteEl) noteEl.textContent = t.note;
+    }
+
+    function renderEntityTable() {
+      const tbody = document.getElementById(`entity-table-body`);
+      if (!tbody) return;
+      const visibleMaxId = nlpState.scope === `s1` ? 4 : 15;
+      let html = ``;
+      for (let i = 0; i < ENTITIES_DATA.length; i++) {
+        const e = ENTITIES_DATA[i];
+        if (e.id > visibleMaxId) continue;
+        const rowSel = e.id === nlpState.selectedId ? ` class="is-row-selected"` : ``;
+        html += `<tr${rowSel} onclick="selectNlpToken(${e.id})" style="cursor: pointer;">`;
+        html += `<td><strong>${e.name}</strong></td>`;
+        html += `<td><span class="tag" style="${e.tagStyle}">${e.type}</span></td>`;
+        html += `<td>${e.salience}</td>`;
+        html += `<td>${e.wiki}</td>`;
+        html += `</tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function setNlpLens(lens) {
+      nlpState.lens = lens;
+      const tabs = [`sentiment`, `entities`, `syntax`];
+      for (let i = 0; i < tabs.length; i++) {
+        const key = tabs[i];
+        const tabBtn = document.getElementById(`tab-${key}`);
+        const panel = document.getElementById(`nlp-${key}-panel`);
+        if (tabBtn) {
+          tabBtn.classList.toggle(`is-active`, key === lens);
+          tabBtn.setAttribute(`aria-selected`, key === lens ? `true` : `false`);
+        }
+        if (panel) {
+          panel.classList.toggle(`is-hidden`, key !== lens);
+        }
+      }
+      const tag = document.getElementById(`nlp-lens-tag`);
+      if (tag) {
+        const labels = { sentiment: `Sentiment`, entities: `Entity Extraction`, syntax: `Syntax Parsing` };
+        tag.textContent = `Active lens: ${labels[lens]}`;
+      }
+      renderNlpTokens();
+      if (lens === `entities`) renderEntityTable();
+    }
+
+    function setNlpScope(scope) {
+      nlpState.scope = scope;
+      if (scope === `s1` && nlpState.selectedId > 4) {
+        nlpState.selectedId = 0;
+      }
+      renderNlpTokens();
+      renderEntityTable();
+    }
+
+    function selectNlpToken(id) {
+      nlpState.selectedId = id;
+      renderNlpTokens();
+      renderEntityTable();
+    }
+
+    function setVerbComparison(val) {
+      nlpState.verbSwap = val;
+      const scoreEl = document.getElementById(`sentiment-score-val`);
+      const fillEl = document.getElementById(`sentiment-meter-fill`);
+      const noteEl = document.getElementById(`sentiment-note`);
+      if (!scoreEl || !fillEl || !noteEl) return;
+
+      if (val === `loves`) {
+        scoreEl.textContent = `+0.85`;
+        scoreEl.style.color = `var(--positive)`;
+        fillEl.style.left = `50%`;
+        fillEl.style.width = `42.5%`;
+        fillEl.style.background = `var(--positive)`;
+        noteEl.innerHTML = `A score of <strong>+0.85</strong> signals a strongly positive tone across the sentence. The verb <em>loves</em> carries the strongest positive weight.`;
+      } else if (val === `uses`) {
+        scoreEl.textContent = `~0.00`;
+        scoreEl.style.color = `var(--warning)`;
+        fillEl.style.left = `49%`;
+        fillEl.style.width = `2%`;
+        fillEl.style.background = `var(--warning)`;
+        noteEl.innerHTML = `Conceptual illustration: replacing <em>loves</em> with neutral <em>uses</em> removes emotional polarity, moving the sentence toward neutral.`;
+      } else {
+        scoreEl.textContent = `~ -0.65`;
+        scoreEl.style.color = `var(--error)`;
+        fillEl.style.left = `17.5%`;
+        fillEl.style.width = `32.5%`;
+        fillEl.style.background = `var(--error)`;
+        noteEl.innerHTML = `Conceptual illustration: replacing <em>loves</em> with negative <em>dislikes</em> flips the sentence polarity to the negative range.`;
+      }
+      renderNlpTokens();
+    }
+
+    /* Document AI Workbench Functions */
+    function setDocStage(stage) {
+      docState.stage = stage;
+      const stages = [`classify`, `extract`, `batch`, `custom`];
+      for (let i = 0; i < stages.length; i++) {
+        const s = stages[i];
+        const tab = document.getElementById(`doc-tab-${s}`);
+        const panel = document.getElementById(`doc-stage-${s}`);
+        if (tab) {
+          tab.classList.toggle(`is-active`, s === stage);
+          tab.setAttribute(`aria-selected`, s === stage ? `true` : `false`);
+        }
+        if (panel) {
+          panel.classList.toggle(`is-hidden`, s !== stage);
+        }
+      }
+    }
+
+    function runClassification() {
+      const cards = document.querySelectorAll(`#classify-grid .doc-card`);
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        const docType = card.getAttribute(`data-doc-type`) || `Document`;
+        card.classList.add(`is-classified`);
+        const badge = card.querySelector(`.classify-badge`);
+        if (badge) {
+          badge.classList.remove(`tag-neutral`);
+          badge.textContent = `Classified: ${docType}`;
+        }
+      }
+    }
+
+    function resetClassification() {
+      const cards = document.querySelectorAll(`#classify-grid .doc-card`);
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        card.classList.remove(`is-classified`);
+        const badge = card.querySelector(`.classify-badge`);
+        if (badge) {
+          badge.classList.add(`tag-neutral`);
+          badge.textContent = `Status: Unsorted`;
+        }
+      }
+    }
+
+    function setDocSpecimen(type) {
+      docState.specimen = type;
+      docState.selectedFieldIdx = 0;
+      renderDocExtraction();
+    }
+
+    function selectDocField(idx) {
+      docState.selectedFieldIdx = idx;
+      renderDocExtraction();
+    }
+
+    function renderDocExtraction() {
+      const spec = DOC_SPECIMENS[docState.specimen];
+      const canvas = document.getElementById(`doc-visual-canvas`);
+      const tbody = document.getElementById(`doc-extract-tbody`);
+      if (!canvas || !tbody || !spec) return;
+
+      let canvasHtml = `<div class="doc-header-band">`;
+      canvasHtml += `<div><span class="label">${spec.subtitle}</span><h3 class="subhead" style="margin-top: var(--space-xs);">${spec.title}</h3></div>`;
+      canvasHtml += `<span class="tag">Detected Type: ${docState.specimen === `invoice` ? `Invoice` : `Contract`}</span>`;
+      canvasHtml += `</div>`;
+      canvasHtml += `<div class="doc-zone-grid">`;
+
+      let tableHtml = ``;
+      for (let i = 0; i < spec.fields.length; i++) {
+        const f = spec.fields[i];
+        const activeZone = i === docState.selectedFieldIdx ? ` is-highlighted` : ``;
+        const activeRow = i === docState.selectedFieldIdx ? ` class="is-row-selected"` : ``;
+
+        canvasHtml += `<button type="button" class="doc-zone${activeZone}" onclick="selectDocField(${i})">`;
+        canvasHtml += `<span class="label">${f.key}</span>`;
+        canvasHtml += `<strong>${f.val}</strong>`;
+        canvasHtml += `</button>`;
+
+        tableHtml += `<tr${activeRow} onclick="selectDocField(${i})" style="cursor: pointer;">`;
+        tableHtml += `<td><strong>${f.key}</strong></td>`;
+        tableHtml += `<td>${f.val}</td>`;
+        tableHtml += `</tr>`;
+      }
+      canvasHtml += `</div>`;
+
+      canvas.innerHTML = canvasHtml;
+      tbody.innerHTML = tableHtml;
+    }
+
+    function renderBatchRows(statusOverride) {
+      const tbody = document.getElementById(`batch-tbody`);
+      if (!tbody) return;
+      let html = ``;
+      for (let i = 0; i < BATCH_JOBS.length; i++) {
+        const job = BATCH_JOBS[i];
+        const st = statusOverride || job.status;
+        const tagClass = st === `Extracted` ? `tag` : `tag tag-neutral`;
+        html += `<tr>`;
+        html += `<td><strong>${job.id}</strong></td>`;
+        html += `<td>${job.type}</td>`;
+        html += `<td>${job.processor}</td>`;
+        html += `<td><span class="${tagClass}">${st}</span></td>`;
+        html += `</tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function runBatchSimulation() {
+      if (docState.batchRunning) return;
+      docState.batchRunning = true;
+      const fill = document.getElementById(`batch-progress-fill`);
+      const text = document.getElementById(`batch-status-text`);
+      const notice = document.getElementById(`batch-complete-notice`);
+      const btn = document.getElementById(`batch-run-btn`);
+
+      if (notice) notice.classList.add(`is-hidden`);
+      if (fill) fill.style.width = `35%`;
+      if (text) text.textContent = `Processing 4 concurrent batches…`;
+      if (btn) btn.disabled = true;
+      renderBatchRows(`Processing`);
+
+      setTimeout(function() {
+        if (fill) fill.style.width = `100%`;
+        if (text) text.textContent = `Complete · 4 batches extracted`;
+        if (notice) notice.classList.remove(`is-hidden`);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = `Re-run Batch Queue`;
+        }
+        docState.batchRunning = false;
+        renderBatchRows(`Extracted`);
+      }, 480);
+    }
+
+    function toggleCustomTraining() {
+      docState.customTrained = !docState.customTrained;
+      const btn = document.getElementById(`custom-train-btn`);
+      const notice = document.getElementById(`custom-state-notice`);
+      const msg = document.getElementById(`custom-state-msg`);
+      const tbody = document.getElementById(`custom-output-tbody`);
+      const tags = document.querySelectorAll(`.custom-field-tag`);
+
+      if (docState.customTrained) {
+        if (btn) btn.textContent = `Reset Custom Extractor`;
+        if (notice) {
+          notice.classList.remove(`notice-warning`);
+          notice.classList.add(`notice-positive`);
+        }
+        if (msg) {
+          msg.innerHTML = `<strong>Custom Extractor Ready:</strong> Trained on your labeled layout examples to locate company-specific fields automatically.`;
+        }
+        for (let i = 0; i < tags.length; i++) {
+          tags[i].classList.remove(`tag-neutral`);
+          tags[i].textContent = `Learned custom field`;
+        }
+        const z1 = document.getElementById(`custom-zone-1`);
+        const z2 = document.getElementById(`custom-zone-2`);
+        const z3 = document.getElementById(`custom-zone-3`);
+        if (z1) z1.classList.add(`is-highlighted`);
+        if (z2) z2.classList.add(`is-highlighted`);
+        if (z3) z3.classList.add(`is-highlighted`);
+
+        if (tbody) {
+          tbody.innerHTML = `
+            <tr><td><strong>unit_serial_id</strong></td><td>XJ-904-22</td></tr>
+            <tr><td><strong>site_location_code</strong></td><td>NORTH-BAY-04</td></tr>
+            <tr><td><strong>inspector_badge_num</strong></td><td>#4418-R</td></tr>
+          `;
+        }
+      } else {
+        if (btn) btn.textContent = `Label Examples & Train Extractor`;
+        if (notice) {
+          notice.classList.remove(`notice-positive`);
+          notice.classList.add(`notice-warning`);
+        }
+        if (msg) {
+          msg.innerHTML = `<strong>Pre-built processor mismatch:</strong> Standard invoice or contract schemas do not map this proprietary layout.`;
+        }
+        for (let i = 0; i < tags.length; i++) {
+          tags[i].classList.add(`tag-neutral`);
+          tags[i].textContent = `Unlabeled region`;
+        }
+        const z1 = document.getElementById(`custom-zone-1`);
+        const z2 = document.getElementById(`custom-zone-2`);
+        const z3 = document.getElementById(`custom-zone-3`);
+        if (z1) z1.classList.remove(`is-highlighted`);
+        if (z2) z2.classList.remove(`is-highlighted`);
+        if (z3) z3.classList.remove(`is-highlighted`);
+
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="2" class="helper">Click "Label Examples &amp; Train Extractor" to teach Document AI this layout.</td></tr>`;
+        }
+      }
+    }
+
+    /* BigQuery Architecture Diagram Functions */
+    function renderBigQuerySvg() {
+      const svg = document.getElementById(`bq-arch-svg`);
+      if (!svg) return;
+
+      if (bqState.mode === `separate`) {
+        svg.innerHTML = `
+          <text x="20" y="24" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface-variant)">TRADITIONAL SEPARATE PIPELINE (FILE MOVEMENT OVERHEAD)</text>
+          <rect x="20" y="48" width="130" height="72" fill="var(--surface-container)" stroke="var(--outline)"></rect>
+          <text x="85" y="80" text-anchor="middle" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Raw Documents</text>
+          <text x="85" y="99" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">CLOUD STORAGE</text>
+
+          <line x1="150" y1="84" x2="188" y2="84" stroke="var(--outline)" stroke-width="2"></line>
+          <rect x="190" y="48" width="130" height="72" fill="var(--warning-bg)" stroke="var(--warning)"></rect>
+          <text x="255" y="80" text-anchor="middle" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">External Script</text>
+          <text x="255" y="99" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--warning)">MOVE &amp; STAGE FILES</text>
+
+          <line x1="320" y1="84" x2="358" y2="84" stroke="var(--outline)" stroke-width="2"></line>
+          <rect x="360" y="48" width="130" height="72" fill="var(--surface-container)" stroke="var(--outline)"></rect>
+          <text x="425" y="80" text-anchor="middle" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Document AI</text>
+          <text x="425" y="99" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">JSON RESPONSE</text>
+
+          <line x1="490" y1="84" x2="528" y2="84" stroke="var(--outline)" stroke-width="2"></line>
+          <rect x="530" y="48" width="110" height="72" fill="var(--surface-container)" stroke="var(--outline)"></rect>
+          <text x="585" y="80" text-anchor="middle" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">BigQuery</text>
+          <text x="585" y="99" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">INGEST JOB</text>
+
+          <text x="20" y="160" font-family="var(--font-body)" font-size="13" fill="var(--on-surface-variant)">Requires maintaining intermediate ETL glue code to shuttle files and JSON payloads back and forth.</text>
+        `;
+        return;
+      }
+
+      const s1Active = bqState.step === 1;
+      const s2Active = bqState.step === 2;
+      const s3Active = bqState.step === 3;
+
+      svg.innerHTML = `
+        <text x="20" y="24" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--primary)">BIGQUERY REMOTE CONNECTION (NATIVE SQL INVOCATION)</text>
+
+        <!-- Node 1: BigQuery SQL -->
+        <rect x="20" y="50" width="165" height="84" fill="${s1Active ? `var(--primary-container)` : `var(--surface-container)`}" stroke="${s1Active ? `var(--primary)` : `var(--outline)`}" stroke-width="${s1Active ? `2` : `1`}"></rect>
+        <text x="102" y="82" text-anchor="middle" font-family="var(--font-body)" font-size="14" font-weight="600" fill="var(--on-surface)">1. BigQuery SQL</text>
+        <text x="102" y="102" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">RUNS NATIVE QUERY</text>
+
+        <!-- Arrow 1->2 -->
+        <line x1="185" y1="92" x2="235" y2="92" stroke="${s2Active ? `var(--primary)` : `var(--outline)`}" stroke-width="2"></line>
+
+        <!-- Node 2: Remote Connection -->
+        <rect x="237" y="50" width="185" height="84" fill="${s2Active ? `var(--primary-container)` : `var(--surface-container)`}" stroke="${s2Active ? `var(--primary)` : `var(--outline)`}" stroke-width="${s2Active ? `2` : `1`}"></rect>
+        <text x="329" y="82" text-anchor="middle" font-family="var(--font-body)" font-size="14" font-weight="600" fill="var(--on-surface)">2. Remote Connection</text>
+        <text x="329" y="102" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">CALLS OUT TO PROCESSOR</text>
+
+        <!-- Arrow 2->3 -->
+        <line x1="422" y1="92" x2="472" y2="92" stroke="${s3Active ? `var(--positive)` : `var(--outline)`}" stroke-width="2"></line>
+
+        <!-- Node 3: Document AI Custom Extractor -->
+        <rect x="474" y="50" width="166" height="84" fill="${s3Active ? `var(--positive-bg)` : `var(--surface-container)`}" stroke="${s3Active ? `var(--positive)` : `var(--outline)`}" stroke-width="${s3Active ? `2` : `1`}"></rect>
+        <text x="557" y="82" text-anchor="middle" font-family="var(--font-body)" font-size="14" font-weight="600" fill="var(--on-surface)">3. Custom Extractor</text>
+        <text x="557" y="102" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">RETURNS TABLE ROWS</text>
+
+        <!-- Return arrow -->
+        <path d="M 557 134 L 557 166 L 102 166 L 102 134" fill="none" stroke="${s3Active ? `var(--positive)` : `var(--outline-variant)`}" stroke-width="2" stroke-dasharray="4 3"></path>
+        <text x="330" y="186" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="600" fill="${s3Active ? `var(--positive)` : `var(--on-surface-variant)`}">EXTRACTED FIELDS RETURN DIRECTLY INSIDE SQL RESULTS — ZERO FILE PIPELINE</text>
+      `;
+    }
+
+    function setArchMode(mode) {
+      bqState.mode = mode;
+      const bqTab = document.getElementById(`arch-tab-bq`);
+      const etlTab = document.getElementById(`arch-tab-etl`);
+      if (bqTab) {
+        bqTab.classList.toggle(`is-active`, mode === `bigquery`);
+        bqTab.setAttribute(`aria-selected`, mode === `bigquery` ? `true` : `false`);
+      }
+      if (etlTab) {
+        etlTab.classList.toggle(`is-active`, mode === `separate`);
+        etlTab.setAttribute(`aria-selected`, mode === `separate` ? `true` : `false`);
+      }
+      const desc = document.getElementById(`bq-step-desc`);
+      if (desc && mode === `separate`) {
+        desc.innerHTML = `<strong>Separate Pipeline Overhead:</strong> Without a remote connection, teams must orchestrate separate scripts to export documents, invoke the API, and re-import results into BigQuery.`;
+      } else if (desc) {
+        stepBigQueryFlow(bqState.step);
+      }
+      renderBigQuerySvg();
+    }
+
+    function stepBigQueryFlow(stepNum) {
+      bqState.mode = `bigquery`;
+      bqState.step = stepNum;
+      const bqTab = document.getElementById(`arch-tab-bq`);
+      const etlTab = document.getElementById(`arch-tab-etl`);
+      if (bqTab) {
+        bqTab.classList.add(`is-active`);
+        bqTab.setAttribute(`aria-selected`, `true`);
+      }
+      if (etlTab) {
+        etlTab.classList.remove(`is-active`);
+        etlTab.setAttribute(`aria-selected`, `false`);
+      }
+
+      const desc = document.getElementById(`bq-step-desc`);
+      if (desc) {
+        if (stepNum === 1) {
+          desc.innerHTML = `<strong>Step 1 — Native SQL Execution:</strong> An analyst or application issues a standard BigQuery SQL query referencing unstructured documents.`;
+        } else if (stepNum === 2) {
+          desc.innerHTML = `<strong>Step 2 — Remote Connection Dispatch:</strong> The remote connection gives BigQuery a direct path to call out to your Document AI processor without moving files.`;
+        } else {
+          desc.innerHTML = `<strong>Step 3 — Inline Extraction Results:</strong> Extracted fields from the custom extractor stream straight back into the SQL query result set.`;
+        }
+      }
+      renderBigQuerySvg();
+    }
+
+    function copySqlPattern() {
+      const codeEl = document.getElementById(`bq-sql-code`);
+      const btn = document.getElementById(`copy-sql-btn`);
+      if (!codeEl || !btn) return;
+      const text = codeEl.textContent || ``;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          btn.textContent = `Copied`;
+          setTimeout(function() { btn.textContent = `Copy SQL`; }, 1400);
+        }).catch(function() {
+          btn.textContent = `Selected`;
+        });
+      } else {
+        btn.textContent = `Ready to copy`;
+      }
+    }
+
+    /* Section 4: Decision Guide */
+    function updateDecisionGuide() {
+      const inputEl = document.getElementById(`dec-input`);
+      const layoutEl = document.getElementById(`dec-layout`);
+      const destEl = document.getElementById(`dec-dest`);
+      const titleEl = document.getElementById(`decision-title`);
+      const reasonEl = document.getElementById(`decision-reason`);
+      const rowNlp = document.getElementById(`row-nlp`);
+      const rowPre = document.getElementById(`row-docai-prebuilt`);
+      const rowCus = document.getElementById(`row-docai-custom`);
+
+      if (!inputEl || !layoutEl || !destEl || !titleEl || !reasonEl) return;
+
+      const input = inputEl.value;
+      const layout = layoutEl.value;
+      const dest = destEl.value;
+
+      if (rowNlp) rowNlp.classList.remove(`is-row-selected`);
+      if (rowPre) rowPre.classList.remove(`is-row-selected`);
+      if (rowCus) rowCus.classList.remove(`is-row-selected`);
+
+      if (input === `text` && layout === `general` && dest === `api`) {
+        titleEl.textContent = `Recommended: Cloud Natural Language API`;
+        reasonEl.textContent = `Best suited for raw unstructured text when you need sentiment scores, named entities, and grammatical syntax parsing without domain-specific training.`;
+        if (rowNlp) rowNlp.classList.add(`is-row-selected`);
+      } else if (layout === `custom` || dest === `sql`) {
+        titleEl.textContent = `Recommended: Document AI Custom Extractor + BigQuery Remote Connection`;
+        reasonEl.textContent = `Ideal when documents have unique company layouts or when you want to execute Document AI extraction natively inside BigQuery SQL queries without a separate file-moving pipeline.`;
+        if (rowCus) rowCus.classList.add(`is-row-selected`);
+      } else {
+        titleEl.textContent = `Recommended: Document AI (Pre-Built Processors)`;
+        reasonEl.textContent = `Trained on common document types (invoices, contracts, claim forms, tax documents) for automated classification, entity extraction, and high-volume batch processing.`;
+        if (rowPre) rowPre.classList.add(`is-row-selected`);
+      }
+    }
+
+    /* Initial hydration */
+    document.addEventListener(`DOMContentLoaded`, function() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+      renderNlpTokens();
+      renderEntityTable();
+      renderDocExtraction();
+      renderBatchRows();
+      renderBigQuerySvg();
+      updateDecisionGuide();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>BigQuery ML: Machine Learning Inside SQL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Shared semantic & state tokens */
+      --positive: #198038;
+      --warning: #8e6a00;
+      --focus: var(--primary);
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+      --focus-ring: 0 0 0 2px var(--background), 0 0 0 4px var(--focus);
+
+      /* Semantic strip & code block tokens */
+      --code-bg: #161616;
+      --code-surface: #262626;
+      --code-border: #393939;
+      --code-text: #f4f4f4;
+      --code-muted: #a8a8a8;
+      --code-kw: #78a9ff;
+      --code-fn: #3ddbd9;
+      --code-str: #42be65;
+      --code-highlight-bg: rgb(15 98 254 / 0.22);
+      --code-highlight-error-bg: rgb(218 30 40 / 0.24);
+      --strip-info-bg: var(--surface-container);
+      --strip-error-bg: #fff1f1;
+      --strip-success-bg: #defbe6;
+      --strip-warn-bg: #fcf4d6;
+
+      /* Type scale (Narrative, Carbon calibrated) */
+      --display-size: clamp(2.25rem, 1.5rem + 3vw, 3.625rem);
+      --headline-size: clamp(1.5rem, 1.2rem + 1.25vw, 2.0625rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.0625rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus visibility */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .mono-inline {
+      font-family: var(--font-label);
+      font-size: 0.9em;
+      background: var(--surface-container);
+      padding: 0.1em 0.35em;
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.625rem, 1.35rem + 1vw, 2.125rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hero / Header */
+    .hero {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .hero-eyebrow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      letter-spacing: 0.01em;
+    }
+    .tag-neutral {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+    .hero-title {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--display-size);
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0;
+      max-width: 24ch;
+    }
+    .hero-title strong { font-weight: 600; }
+    .hero-lede {
+      font-size: var(--subhead-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+      max-width: 65ch;
+      line-height: 1.48;
+      font-weight: 400;
+    }
+
+    /* Summary KPI tiles */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .tile {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .tile-helper {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0;
+    }
+
+    /* Pipeline jump bar (anchors the 5-step SQL sequence) */
+    .pipeline-nav {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+    .pipeline-step {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      text-decoration: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-body);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .pipeline-step:hover {
+      background: var(--surface-container-high);
+    }
+    .pipeline-step.is-active {
+      border-bottom: var(--indicator);
+      background: var(--surface-container);
+    }
+    .pipeline-step-cmd {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .pipeline-step.is-active .pipeline-step-cmd {
+      color: var(--primary);
+    }
+    .pipeline-step-role {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Narrative sections */
+    .story-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: var(--rule);
+      scroll-margin-top: var(--space-lg);
+    }
+    .story-section:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--headline-size);
+      line-height: 1.2;
+      margin: 0;
+      max-width: 34ch;
+    }
+    .section-title strong { font-weight: 600; }
+
+    /* Asymmetric split layout: prose + interactive workbench */
+    .section-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .prose-col {
+      display: grid;
+      gap: var(--space-md);
+      max-width: 65ch;
+    }
+    .prose-col p {
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose-col strong { font-weight: 600; }
+
+    /* Carbon notifications / callouts */
+    .callout {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .callout-warn {
+      border-left-color: var(--error);
+    }
+    .callout-success {
+      border-left-color: var(--tertiary);
+    }
+    .callout-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .callout-body {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Flat gray layer workbench */
+    .workbench {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+      container-type: inline-size;
+    }
+    .workbench-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+    .workbench-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .layer-nested {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .layer-white {
+      background: var(--background);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Buttons (Carbon: square, 40-44px+, left-aligned text) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: flex-end;
+    }
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      text-align: left;
+      gap: var(--space-sm);
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container-high);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+    }
+    .btn-toggle {
+      background: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-bottom: 2px solid transparent;
+    }
+    .btn-toggle:hover {
+      background: var(--surface-container-high);
+    }
+    .btn-toggle[aria-pressed="true"] {
+      background: var(--background);
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Tabs (Carbon: plain text over gray 20 baseline, blue indicator bar) */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      color: var(--on-surface-variant);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* SQL Code Inspector */
+    .sql-panel {
+      background: var(--code-bg);
+      color: var(--code-text);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      padding: var(--space-md);
+      overflow-x: auto;
+    }
+    .sql-line {
+      display: grid;
+      grid-template-columns: 2rem minmax(0, 1fr);
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-sm);
+      border-left: 2px solid transparent;
+      cursor: pointer;
+      width: 100%;
+      background: transparent;
+      border-top: 0;
+      border-right: 0;
+      border-bottom: 0;
+      text-align: left;
+      color: var(--code-text);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      min-height: 44px;
+      align-items: center;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .sql-line:hover {
+      background: var(--code-surface);
+    }
+    .sql-line.is-selected {
+      background: var(--code-highlight-bg);
+      border-left-color: var(--code-kw);
+    }
+    .sql-line.is-error-highlight {
+      background: var(--code-highlight-error-bg);
+      border-left-color: var(--error);
+    }
+    .sql-ln {
+      color: var(--code-muted);
+      user-select: none;
+      font-size: 0.75rem;
+    }
+    .sql-static {
+      background: var(--code-bg);
+      color: var(--code-text);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      padding: var(--space-md);
+      margin: 0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .kw { color: var(--code-kw); font-weight: 500; }
+    .fn { color: var(--code-fn); }
+    .str { color: var(--code-str); }
+    .cm { color: var(--code-muted); }
+
+    /* Tables (Carbon: zebra gray 10, gray 20 header, right-aligned mono numbers) */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--background);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      text-align: left;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+    .carbon-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      color: var(--on-surface);
+      vertical-align: top;
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody tr.is-row-selected {
+      background: var(--primary-container);
+    }
+    .carbon-table tbody tr.is-row-muted td {
+      color: var(--on-surface-variant);
+    }
+    .num {
+      font-family: var(--font-label);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    th.num { text-align: right; }
+
+    /* Inputs & Sliders (Carbon: 40px+, gray 10, field-rule underline, label above) */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-size: var(--label-size);
+      font-family: var(--font-label);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-xs);
+    }
+    .field-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 76px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .carbon-input {
+      height: 44px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      padding: 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      width: 100%;
+    }
+    .carbon-input:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+    input[type="range"].carbon-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 44px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+    input[type="range"].carbon-range::-webkit-slider-runnable-track {
+      height: 4px;
+      background: var(--outline-variant);
+    }
+    input[type="range"].carbon-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: var(--primary);
+      border: 0;
+      border-radius: 0;
+      margin-top: -6px;
+    }
+    input[type="range"].carbon-range::-moz-range-track {
+      height: 4px;
+      background: var(--outline-variant);
+    }
+    input[type="range"].carbon-range::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      background: var(--primary);
+      border: 0;
+      border-radius: 0;
+    }
+
+    /* Metric cards inside ML.EVALUATE */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .metric-card {
+      background: var(--background);
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .metric-card.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .metric-val {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.5rem;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-desc {
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Chart containers */
+    .chart-box {
+      background: var(--background);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      min-height: 210px;
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+    }
+    .swatch-churn { background: var(--error); }
+    .swatch-stay { background: var(--tertiary); }
+    .swatch-signal { background: var(--data-1); }
+    .swatch-secondary { background: var(--data-2); }
+    .swatch-noise { background: var(--data-context); }
+
+    svg.carbon-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Comparison list with hairline dividers */
+    .hairline-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .hairline-list > * + * {
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Container queries for workbenches */
+    @container (max-width: 520px) {
+      .workbench-split {
+        grid-template-columns: 1fr;
+      }
+    }
+    @container (min-width: 521px) {
+      .workbench-split {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--space-md);
+      }
+    }
+
+    /* Responsive layout shifts */
+    @media (max-width: 960px) {
+      .section-grid {
+        grid-template-columns: 1fr;
+        gap: var(--space-lg);
+      }
+      .pipeline-nav {
+        grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .field-pair {
+        grid-template-columns: 1fr;
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- OPENING HEADER & PIPELINE ANCHOR -->
+    <header class="hero">
+      <div class="hero-eyebrow">
+        <span class="tag">Low-code SQL ML</span>
+        <span class="tag tag-neutral">Binary classification: customer churn</span>
+      </div>
+      <h1 class="hero-title">BigQuery ML: <strong>training, scoring, and explaining models inside SQL</strong></h1>
+      <p class="hero-lede">
+        BigQuery ML lets engineers build and run machine learning models directly inside BigQuery using SQL statements—no Python pipelines, no data extraction, and no separate infrastructure to manage.
+      </p>
+
+      <div class="kpi-grid" aria-label="Workflow summary figures">
+        <div class="tile key-tile">
+          <span class="label">Core SQL Lifecycle</span>
+          <span class="key-value">5 commands</span>
+          <p class="tile-helper">Train, evaluate, predict, explain locally, explain globally</p>
+        </div>
+        <div class="tile">
+          <span class="label">Model Architecture</span>
+          <span class="key-value">logistic_reg</span>
+          <p class="tile-helper">Binary classification for churn vs. retention</p>
+        </div>
+        <div class="tile">
+          <span class="label">Data Movement</span>
+          <span class="key-value">0 exports</span>
+          <p class="tile-helper">Models train directly on BigQuery tables</p>
+        </div>
+        <div class="tile">
+          <span class="label">Top Global Signal</span>
+          <span class="key-value">0.41</span>
+          <p class="tile-helper">Mean attribution of <span class="mono-inline">num_logins_last_week</span></p>
+        </div>
+      </div>
+
+      <nav class="pipeline-nav" aria-label="Five-stage SQL workflow navigation">
+        <a class="pipeline-step is-active" href="#sec-create" data-nav="sec-create">
+          <span class="label">Step 01</span>
+          <span class="pipeline-step-cmd">CREATE MODEL</span>
+          <span class="pipeline-step-role">Train from table</span>
+        </a>
+        <a class="pipeline-step" href="#sec-evaluate" data-nav="sec-evaluate">
+          <span class="label">Step 02</span>
+          <span class="pipeline-step-cmd">ML.EVALUATE</span>
+          <span class="pipeline-step-role">Score aggregate fit</span>
+        </a>
+        <a class="pipeline-step" href="#sec-predict" data-nav="sec-predict">
+          <span class="label">Step 03</span>
+          <span class="pipeline-step-cmd">ML.PREDICT</span>
+          <span class="pipeline-step-role">Score unseen rows</span>
+        </a>
+        <a class="pipeline-step" href="#sec-explain-predict" data-nav="sec-explain-predict">
+          <span class="label">Step 04</span>
+          <span class="pipeline-step-cmd">ML.EXPLAIN_PREDICT</span>
+          <span class="pipeline-step-role">Per-customer drivers</span>
+        </a>
+        <a class="pipeline-step" href="#sec-global-explain" data-nav="sec-global-explain">
+          <span class="label">Step 05</span>
+          <span class="pipeline-step-cmd">ML.GLOBAL_EXPLAIN</span>
+          <span class="pipeline-step-role">Signal vs. noise</span>
+        </a>
+      </nav>
+    </header>
+
+    <main id="main-content" class="page-grid" style="padding: 0; max-width: none; margin: 0;">
+
+      <!-- SECTION 1: CREATE MODEL -->
+      <section id="sec-create" class="story-section" aria-labelledby="h-create">
+        <div class="section-head">
+          <span class="label">01 / Model Training</span>
+          <h2 id="h-create" class="section-title"><strong>CREATE MODEL</strong> trains a logistic classifier directly on your warehouse table</h2>
+        </div>
+
+        <div class="section-grid">
+          <div class="prose-col">
+            <p>
+              BigQuery ML is a <strong>low-code</strong> workflow rather than a no-code UI: you write SQL statements to train and invoke models right where the historical data already sits. This makes it practical for engineers who know SQL and want to avoid rewriting pipelines in Python or provisioning separate ML servers.
+            </p>
+            <p>
+              The lifecycle starts with <span class="mono-inline">CREATE OR REPLACE MODEL</span>, which saves a trained artifact (here <span class="mono-inline">my_dataset.churn_model</span>) and overwrites any previous version of the same name. Setting <span class="mono-inline">model_type='logistic_reg'</span> selects logistic regression, built for binary outcomes such as whether a customer will churn or stay.
+            </p>
+            <p>
+              In the <span class="mono-inline">SELECT</span> clause, you pass behavioral features—<span class="mono-inline">age</span>, <span class="mono-inline">account_age_days</span>, and <span class="mono-inline">num_logins_last_week</span>—and alias your target outcome column <span class="mono-inline">churn AS label</span>. BigQuery ML scans <span class="mono-inline">my_dataset.customer_churn</span>, studying historical rows of both churned and retained customers to learn feature weights.
+            </p>
+
+            <div class="callout callout-warn" id="create-label-callout">
+              <h3 class="callout-title">Required convention: target column must be named <span class="mono-inline">label</span></h3>
+              <p class="callout-body">
+                BigQuery ML identifies the prediction target strictly by column name. Aliasing <span class="mono-inline">churn AS label</span> is mandatory unless your source column is already named <span class="mono-inline">label</span> (or explicitly configured otherwise).
+              </p>
+            </div>
+          </div>
+
+          <div class="workbench" aria-label="Interactive CREATE MODEL SQL clause inspector">
+            <div class="workbench-header">
+              <div>
+                <span class="label">Interactive SQL Clause Inspector</span>
+                <h3 class="workbench-title">Click any SQL line to inspect how BigQuery ML executes it</h3>
+              </div>
+              <button type="button" class="btn btn-toggle" id="btn-toggle-label-alias" aria-pressed="false" onclick="toggleLabelAliasCheck()">
+                Simulate missing "AS label"
+              </button>
+            </div>
+
+            <div class="sql-panel" id="create-sql-lines" role="listbox" aria-label="CREATE MODEL SQL lines">
+              <!-- Populated by JS -->
+            </div>
+
+            <div class="layer-white" id="create-clause-detail" aria-live="polite">
+              <span class="label" id="clause-tag">Line 01 / Model Artifact Target</span>
+              <h4 class="workbench-title" id="clause-heading">CREATE OR REPLACE MODEL my_dataset.churn_model</h4>
+              <p id="clause-explanation" style="margin: 0; font-size: 0.9375rem; color: var(--on-surface-variant);">
+                Creates the trained model inside the <span class="mono-inline">my_dataset</span> dataset. If <span class="mono-inline">churn_model</span> already exists, BigQuery replaces it atomically with this newly trained version.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: ML.EVALUATE -->
+      <section id="sec-evaluate" class="story-section" aria-labelledby="h-evaluate">
+        <div class="section-head">
+          <span class="label">02 / Model Evaluation</span>
+          <h2 id="h-evaluate" class="section-title"><strong>ML.EVALUATE</strong> returns one aggregate row tailored to your model type</h2>
+        </div>
+
+        <div class="section-grid">
+          <div class="prose-col">
+            <p>
+              Before scoring unseen customers, <span class="mono-inline">ML.EVALUATE</span> measures how well the trained model generalizes. You pass the model and unseen rows whose true <span class="mono-inline">label</span> values are already known; BigQuery runs predictions on those rows and compares them against ground truth.
+            </p>
+            <p>
+              Unlike prediction queries, <span class="mono-inline">ML.EVALUATE</span> returns <strong>a single row</strong> because every metric is aggregated across the entire evaluation set rather than reported per customer. Both the <span class="mono-inline">label</span> column and all training feature columns must match the schema used during training.
+            </p>
+            <p>
+              The metrics returned adapt automatically to the model type: a <strong>logistic regression</strong> classifier outputs classification metrics (<span class="mono-inline">precision</span>, <span class="mono-inline">recall</span>, <span class="mono-inline">accuracy</span>, <span class="mono-inline">f1_score</span>, <span class="mono-inline">log_loss</span>, and <span class="mono-inline">roc_auc</span>), whereas a <strong>linear regression</strong> model returns continuous error metrics (<span class="mono-inline">mean_absolute_error</span> and <span class="mono-inline">mean_squared_error</span>).
+            </p>
+
+            <div class="callout">
+              <h3 class="callout-title">Shortcut: omit the evaluation subquery</h3>
+              <p class="callout-body">
+                If you call <span class="mono-inline">ML.EVALUATE(MODEL my_dataset.churn_model)</span> with no <span class="mono-inline">SELECT</span> query, BigQuery automatically scores the model against the held-out evaluation split it reserved during training.
+              </p>
+            </div>
+          </div>
+
+          <div class="workbench" aria-label="ML.EVALUATE model type and split explorer">
+            <div class="workbench-header">
+              <div>
+                <span class="label">Evaluation Output Explorer</span>
+                <h3 class="workbench-title">Compare returned metric schemas &amp; evaluation modes</h3>
+              </div>
+            </div>
+
+            <div class="btn-row" role="group" aria-label="Model type selector">
+              <button type="button" class="btn btn-toggle" id="eval-mode-logistic" aria-pressed="true" onclick="setEvalModelType('logistic')">
+                Logistic Regression (churn_model)
+              </button>
+              <button type="button" class="btn btn-toggle" id="eval-mode-linear" aria-pressed="false" onclick="setEvalModelType('linear')">
+                Linear Regression (error metrics)
+              </button>
+            </div>
+
+            <div class="tab-bar" role="tablist" aria-label="Evaluation data source">
+              <button type="button" class="tab-btn" id="eval-split-explicit" role="tab" aria-selected="true" onclick="setEvalDataSource('explicit')">
+                Explicit Evaluation Query
+              </button>
+              <button type="button" class="tab-btn" id="eval-split-reserved" role="tab" aria-selected="false" onclick="setEvalDataSource('reserved')">
+                Reserved Training Split (No Subquery)
+              </button>
+            </div>
+
+            <pre class="sql-static" id="eval-sql-preview"></pre>
+
+            <div class="layer-white">
+              <span class="label" id="eval-result-caption">Single-row aggregate output (illustrative metrics for logistic_reg schema)</span>
+              <div class="metric-grid" id="eval-metrics-grid">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: ML.PREDICT -->
+      <section id="sec-predict" class="story-section" aria-labelledby="h-predict">
+        <div class="section-head">
+          <span class="label">03 / Inference</span>
+          <h2 id="h-predict" class="section-title"><strong>ML.PREDICT</strong> scores unseen customers filtered by <span class="mono-inline">WHERE churn IS NULL</span></h2>
+        </div>
+
+        <div class="section-grid">
+          <div class="prose-col">
+            <p>
+              Once evaluation metrics confirm the model performs well, <span class="mono-inline">ML.PREDICT</span> puts the learned weights to work on new customers whose outcomes are still unknown. Starting with <span class="mono-inline">SELECT *</span> preserves every column returned by the prediction engine alongside your input fields.
+            </p>
+            <p>
+              Inside <span class="mono-inline">ML.PREDICT</span>, the inner <span class="mono-inline">SELECT</span> must supply the exact feature columns the model was trained on—<span class="mono-inline">age</span>, <span class="mono-inline">account_age_days</span>, and <span class="mono-inline">num_logins_last_week</span>—so input structure stays consistent.
+            </p>
+            <p>
+              Crucially, the query filters <span class="mono-inline">WHERE churn IS NULL</span>. That isolates rows with no historical label yet—active customers whose churn risk you want to forecast. For each row, BigQuery ML returns both a <strong>predicted class</strong> and a <strong>probability score</strong> indicating model confidence.
+            </p>
+          </div>
+
+          <div class="workbench" aria-label="ML.PREDICT query and unseen row filter explorer">
+            <div class="workbench-header">
+              <div>
+                <span class="label">Prediction Query &amp; Input Filter</span>
+                <h3 class="workbench-title">Toggle table filter to see which rows enter <span class="mono-inline">ML.PREDICT</span></h3>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-toggle" id="predict-filter-null" aria-pressed="true" onclick="setPredictView('unseen')">
+                  WHERE churn IS NULL (Scored)
+                </button>
+                <button type="button" class="btn btn-toggle" id="predict-filter-all" aria-pressed="false" onclick="setPredictView('all')">
+                  Full customer_churn Table
+                </button>
+              </div>
+            </div>
+
+            <pre class="sql-static" id="predict-sql-preview"></pre>
+
+            <div class="table-wrap">
+              <table class="carbon-table" aria-label="Customer churn prediction table">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th class="num">age</th>
+                    <th class="num">account_age_days</th>
+                    <th class="num">num_logins_last_week</th>
+                    <th class="num">churn (true)</th>
+                    <th class="num">predicted_label</th>
+                    <th class="num">prob (churn=1)</th>
+                  </tr>
+                </thead>
+                <tbody id="predict-table-body">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+            <p class="tile-helper" id="predict-table-note" style="margin: 0;">
+              Only rows where <span class="mono-inline">churn IS NULL</span> are passed into <span class="mono-inline">ML.PREDICT</span> for forward-looking retention triage.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: ML.EXPLAIN_PREDICT -->
+      <section id="sec-explain-predict" class="story-section" aria-labelledby="h-explain-predict">
+        <div class="section-head">
+          <span class="label">04 / Local Explainability</span>
+          <h2 id="h-explain-predict" class="section-title"><strong>ML.EXPLAIN_PREDICT</strong> decomposes each prediction into per-feature attribution rows</h2>
+        </div>
+
+        <div class="section-grid">
+          <div class="prose-col">
+            <p>
+              A probability score tells you <em>who</em> is at risk, but retention teams also need to know <em>why</em>. Replacing <span class="mono-inline">ML.PREDICT</span> with <span class="mono-inline">ML.EXPLAIN_PREDICT</span> computes feature attribution scores showing how strongly each variable pushed a specific customer's prediction toward or away from churn.
+            </p>
+            <p>
+              Adding <span class="mono-inline">STRUCT(TRUE AS top_k_features, 3 AS top_k)</span> instructs BigQuery ML to return only the top three driving features per customer, keeping outputs manageable. Notice the shape change: <span class="mono-inline">ML.EXPLAIN_PREDICT</span> emits <strong>multiple rows per prediction</strong>—one row per top feature.
+            </p>
+            <p>
+              In the lecture's output examples, <strong>User 1023</strong> receives a high churn probability of <strong>0.87</strong>: low login activity (<span class="mono-inline">num_logins_last_week</span>) contributes a positive attribution of <strong>+0.52</strong> pushing toward churn, while <span class="mono-inline">account_age_days</span> has a negative attribution of <strong>-0.18</strong> working against churn. By contrast, <strong>User 2047</strong> has a low churn probability of <strong>0.23</strong>, with negative attributions across most features pulling the prediction toward <strong>0</strong>.
+            </p>
+
+            <div class="callout callout-success">
+              <h3 class="callout-title">Reading attribution signs</h3>
+              <p class="callout-body">
+                <strong>Positive attribution (+)</strong> pushes the predicted probability toward churn (class <span class="mono-inline">1</span>). <strong>Negative attribution (-)</strong> acts as a protective signal pushing against churn (toward class <span class="mono-inline">0</span>).
+              </p>
+            </div>
+          </div>
+
+          <div class="workbench" aria-label="Local attribution workbench for ML.EXPLAIN_PREDICT">
+            <div class="workbench-header">
+              <div>
+                <span class="label">Local Attribution Simulator</span>
+                <h3 class="workbench-title">Load source examples or adjust customer behavior</h3>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-toggle" id="preset-1023" aria-pressed="true" onclick="loadExplainPreset('1023')">
+                  User 1023 (0.87)
+                </button>
+                <button type="button" class="btn btn-toggle" id="preset-2047" aria-pressed="false" onclick="loadExplainPreset('2047')">
+                  User 2047 (0.23)
+                </button>
+                <button type="button" class="btn btn-toggle" id="preset-custom" aria-pressed="false" onclick="loadExplainPreset('custom')">
+                  Custom What-If
+                </button>
+              </div>
+            </div>
+
+            <div class="layer-white">
+              <div class="controls-grid">
+                <div class="field-group">
+                  <label class="field-label" for="slider-logins">
+                    <span>num_logins_last_week</span>
+                    <span id="readout-logins">1</span>
+                  </label>
+                  <div class="field-pair">
+                    <input type="range" class="carbon-range" id="slider-logins" min="0" max="14" step="1" value="1" oninput="syncLoginsFromSlider(this.value)">
+                    <input type="number" class="carbon-input" id="input-logins" min="0" max="14" step="1" value="1" aria-label="num_logins_last_week numeric input" oninput="syncLoginsFromNumber(this.value)">
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="slider-tenure">
+                    <span>account_age_days</span>
+                    <span id="readout-tenure">540</span>
+                  </label>
+                  <div class="field-pair">
+                    <input type="range" class="carbon-range" id="slider-tenure" min="10" max="1000" step="10" value="540" oninput="syncTenureFromSlider(this.value)">
+                    <input type="number" class="carbon-input" id="input-tenure" min="10" max="1000" step="10" value="540" aria-label="account_age_days numeric input" oninput="syncTenureFromNumber(this.value)">
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="slider-age">
+                    <span>age</span>
+                    <span id="readout-age">34</span>
+                  </label>
+                  <div class="field-pair">
+                    <input type="range" class="carbon-range" id="slider-age" min="18" max="75" step="1" value="34" oninput="syncAgeFromSlider(this.value)">
+                    <input type="number" class="carbon-input" id="input-age" min="18" max="75" step="1" value="34" aria-label="age numeric input" oninput="syncAgeFromNumber(this.value)">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="workbench-split">
+              <div class="layer-white" style="align-content: start;">
+                <span class="label" id="explain-summary-label">User 1023 / Source Benchmark</span>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: var(--rule); padding-bottom: var(--space-sm);">
+                  <div>
+                    <span class="label">Predicted Churn Prob</span>
+                    <span class="key-value" id="explain-prob-val">0.87</span>
+                  </div>
+                  <div style="text-align: right;">
+                    <span class="label">Predicted Class</span>
+                    <span class="key-value" id="explain-class-val">1</span>
+                  </div>
+                </div>
+                <p id="explain-narrative-note" style="margin: 0; font-size: 0.875rem; color: var(--on-surface-variant);">
+                  Fewer logins last week (<span class="mono-inline">+0.52</span>) strongly push User 1023 toward churn, outweighing the protective pull of account age (<span class="mono-inline">-0.18</span>).
+                </p>
+              </div>
+
+              <div class="chart-box" aria-label="Feature attribution diverging bar chart">
+                <div class="chart-legend">
+                  <span class="legend-item"><span class="swatch swatch-churn"></span>+ Pushes toward churn</span>
+                  <span class="legend-item"><span class="swatch swatch-stay"></span>- Works against churn</span>
+                </div>
+                <svg id="local-attribution-svg" class="carbon-svg" viewBox="0 0 420 165" role="img" aria-label="Feature attribution scores bar chart"></svg>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="carbon-table" aria-label="Multi-row ML.EXPLAIN_PREDICT output">
+                <thead>
+                  <tr>
+                    <th>user_id</th>
+                    <th class="num">predicted_prob</th>
+                    <th>feature</th>
+                    <th class="num">attribution</th>
+                    <th>direction</th>
+                  </tr>
+                </thead>
+                <tbody id="explain-table-body">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <pre class="sql-static" id="explain-sql-preview"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: ML.GLOBAL_EXPLAIN -->
+      <section id="sec-global-explain" class="story-section" aria-labelledby="h-global-explain">
+        <div class="section-head">
+          <span class="label">05 / Global Feature Importance</span>
+          <h2 id="h-global-explain" class="section-title"><strong>ML.GLOBAL_EXPLAIN</strong> averages absolute attributions to separate signal from noise</h2>
+        </div>
+
+        <div class="section-grid">
+          <div class="prose-col">
+            <p>
+              While <span class="mono-inline">ML.EXPLAIN_PREDICT</span> explains one customer at a time, <span class="mono-inline">ML.GLOBAL_EXPLAIN</span> zooms out to ask which features drive the model's behavior overall. Its SQL statement is minimal—requiring <strong>no input query and no feature list</strong>, only the model reference—because it runs on the evaluation data already stored with the model.
+            </p>
+            <p>
+              Under the hood, BigQuery ML takes the per-row attribution each feature received across the evaluation dataset, computes its <strong>absolute value</strong>, and averages those magnitudes into one score per feature.
+            </p>
+            <p>
+              In the lecture's output, <span class="mono-inline">num_logins_last_week</span> leads at <strong>0.41</strong>, establishing login activity as the strongest signal. <span class="mono-inline">account_age_days</span> follows at <strong>0.27</strong>, while <span class="mono-inline">recent_promotion</span> sits at <strong>0.09</strong>—barely moving the needle. This ranking tells engineers which features earn their keep and which ones only add noise.
+            </p>
+          </div>
+
+          <div class="workbench" aria-label="ML.GLOBAL_EXPLAIN importance and feature pruning explorer">
+            <div class="workbench-header">
+              <div>
+                <span class="label">Global Importance &amp; Feature Pruning</span>
+                <h3 class="workbench-title">Mean absolute attribution across all evaluation rows</h3>
+              </div>
+            </div>
+
+            <div class="layer-white">
+              <div class="field-group">
+                <label class="field-label" for="slider-cutoff">
+                  <span>Signal vs. noise retention threshold (mean |attribution|)</span>
+                  <span id="readout-cutoff">0.15</span>
+                </label>
+                <div class="field-pair">
+                  <input type="range" class="carbon-range" id="slider-cutoff" min="0.00" max="0.45" step="0.01" value="0.15" oninput="syncCutoffFromSlider(this.value)">
+                  <input type="number" class="carbon-input" id="input-cutoff" min="0.00" max="0.45" step="0.01" value="0.15" aria-label="Global attribution cutoff numeric input" oninput="syncCutoffFromNumber(this.value)">
+                </div>
+              </div>
+            </div>
+
+            <div class="chart-box" aria-label="Global feature attribution chart">
+              <div class="chart-legend">
+                <span class="legend-item"><span class="swatch swatch-signal"></span>Retained signal (≥ threshold)</span>
+                <span class="legend-item"><span class="swatch swatch-noise"></span>Noise candidate (&lt; threshold)</span>
+              </div>
+              <svg id="global-explain-svg" class="carbon-svg" viewBox="0 0 460 155" role="img" aria-label="Global feature attribution bar chart"></svg>
+            </div>
+
+            <div class="table-wrap">
+              <table class="carbon-table" aria-label="ML.GLOBAL_EXPLAIN output table">
+                <thead>
+                  <tr>
+                    <th>feature</th>
+                    <th class="num">attribution</th>
+                    <th>interpretation</th>
+                    <th>status</th>
+                  </tr>
+                </thead>
+                <tbody id="global-table-body">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="workbench-split">
+              <div class="layer-white" style="padding: var(--space-sm) var(--space-md);">
+                <span class="label">Global Explain Query</span>
+                <pre class="sql-static" style="margin-top: var(--space-xs);"><span class="kw">SELECT</span> *
+<span class="kw">FROM</span> <span class="fn">ML.GLOBAL_EXPLAIN</span>(
+  <span class="kw">MODEL</span> my_dataset.churn_model
+);</pre>
+              </div>
+              <div class="layer-white" style="padding: var(--space-sm) var(--space-md);">
+                <span class="label">Next Iteration: Pruned Training SELECT</span>
+                <pre class="sql-static" id="pruned-sql-preview" style="margin-top: var(--space-xs);"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: REFERENCE COMPARISON MATRIX -->
+      <section id="sec-summary" class="story-section" aria-labelledby="h-summary">
+        <div class="section-head">
+          <span class="label">Reference Summary</span>
+          <h2 id="h-summary" class="section-title">All five BigQuery ML commands <strong>side by side</strong></h2>
+        </div>
+
+        <div class="table-wrap">
+          <table class="carbon-table" aria-label="BigQuery ML SQL command comparison">
+            <thead>
+              <tr>
+                <th>SQL Command</th>
+                <th>Subquery Input</th>
+                <th>Output Granularity</th>
+                <th>What It Answers</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="mono-inline">CREATE OR REPLACE MODEL</span></td>
+                <td>Labeled table (<span class="mono-inline">churn AS label</span> + features)</td>
+                <td>Saved model artifact</td>
+                <td>How do input features relate to historical outcomes?</td>
+              </tr>
+              <tr>
+                <td><span class="mono-inline">ML.EVALUATE</span></td>
+                <td>Optional (uses reserved split if omitted)</td>
+                <td>1 aggregate row</td>
+                <td>How well does the trained model score against known truth?</td>
+              </tr>
+              <tr>
+                <td><span class="mono-inline">ML.PREDICT</span></td>
+                <td>Unlabeled rows (<span class="mono-inline">WHERE churn IS NULL</span>)</td>
+                <td>1 row per customer</td>
+                <td>Which unseen customers are likely to churn, and with what confidence?</td>
+              </tr>
+              <tr>
+                <td><span class="mono-inline">ML.EXPLAIN_PREDICT</span></td>
+                <td>Unlabeled rows + <span class="mono-inline">STRUCT(..., top_k)</span></td>
+                <td>Multiple rows per customer (1 per feature)</td>
+                <td>Which specific features pushed this individual prediction up or down?</td>
+              </tr>
+              <tr>
+                <td><span class="mono-inline">ML.GLOBAL_EXPLAIN</span></td>
+                <td>None (model reference only)</td>
+                <td>1 row per feature</td>
+                <td>Which features drive model behavior overall vs. add noise?</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="doc-footer">
+      <span class="label">Source Attribution</span>
+      <p style="margin: 0;">
+        Built from lecture material: <em>69. BigQuery ML</em> (time range 4:31:14–4:41:46). Note: Interactive evaluation metrics and the custom what-if simulator in Section 04 are illustrative logistic calculations calibrated to the lecture's documented User 1023 (0.87 probability; +0.52 / -0.18 attributions), User 2047 (0.23 probability), and global importance values (0.41 / 0.27 / 0.09).
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+    })();
+
+    /* -------------------------------
+       SECTION 1: CREATE MODEL DATA
+    ------------------------------- */
+    var createClauseData = [
+      {
+        id: 'line1',
+        ln: '01',
+        sqlHtml: `<span class="kw">CREATE OR REPLACE MODEL</span> my_dataset.churn_model`,
+        tag: `Line 01 / Model Artifact Target`,
+        heading: `CREATE OR REPLACE MODEL my_dataset.churn_model`,
+        explanation: `Creates a trained model named churn_model inside the my_dataset dataset. Using OR REPLACE ensures that if churn_model already exists, BigQuery overwrites it cleanly with this newly trained version.`
+      },
+      {
+        id: 'line2',
+        ln: '02',
+        sqlHtml: `<span class="kw">OPTIONS</span>(model_type=<span class="str">'logistic_reg'</span>) <span class="kw">AS</span>`,
+        tag: `Line 02 / Model Type Configuration`,
+        heading: `OPTIONS(model_type='logistic_reg')`,
+        explanation: `Specifies logistic regression, which is built for binary classification problems—here, predicting whether a customer will churn (1) or stay (0).`
+      },
+      {
+        id: 'line3',
+        ln: '03',
+        sqlHtml: `<span class="kw">SELECT</span>`,
+        tag: `Line 03 / Training Query Projection`,
+        heading: `SELECT ...`,
+        explanation: `Defines the exact schema passed into training. Any model you later score with ML.EVALUATE or ML.PREDICT must provide matching feature column names.`
+      },
+      {
+        id: 'line4',
+        ln: '04',
+        sqlHtml: `  age, account_age_days, num_logins_last_week,`,
+        tag: `Line 04 / Input Features`,
+        heading: `age, account_age_days, num_logins_last_week`,
+        explanation: `Input variables the model uses to learn behavioral patterns distinguishing customers who leave from those who remain active.`
+      },
+      {
+        id: 'line5',
+        ln: '05',
+        sqlHtmlNormal: `  churn <span class="kw">AS</span> label`,
+        sqlHtmlBroken: `  churn <span class="cm">-- missing AS label!</span>`,
+        tag: `Line 05 / Mandatory Target Alias`,
+        heading: `churn AS label`,
+        explanationNormal: `Designates churn as the target variable. BigQuery ML requires the target column to be named label—that is how it knows what to predict.`,
+        explanationBroken: `Schema error: without aliasing churn AS label (or specifying input_label_cols), BigQuery ML cannot identify which column is the target outcome to predict.`
+      },
+      {
+        id: 'line6',
+        ln: '06',
+        sqlHtml: `<span class="kw">FROM</span> my_dataset.customer_churn;`,
+        tag: `Line 06 / Training Dataset`,
+        heading: `FROM my_dataset.customer_churn`,
+        explanation: `Points directly to the BigQuery table holding historical customer records—containing both churned customers and customers who stayed.`
+      }
+    ];
+
+    var selectedCreateIdx = 0;
+    var simulateMissingLabel = false;
+
+    function renderCreateInspector() {
+      var container = document.getElementById('create-sql-lines');
+      if (!container) return;
+
+      var html = '';
+      for (var i = 0; i < createClauseData.length; i++) {
+        var item = createClauseData[i];
+        var isSelected = i === selectedCreateIdx;
+        var isBrokenLine5 = simulateMissingLabel && i === 4;
+        var cls = 'sql-line';
+        if (isBrokenLine5) {
+          cls += ' is-error-highlight';
+        } else if (isSelected) {
+          cls += ' is-selected';
+        }
+        var lineHtml = i === 4
+          ? (simulateMissingLabel ? item.sqlHtmlBroken : item.sqlHtmlNormal)
+          : item.sqlHtml;
+        html += `<button type="button" class="${cls}" role="option" aria-selected="${isSelected ? 'true' : 'false'}" onclick="selectCreateClause(${i})">`;
+        html += `<span class="sql-ln">${item.ln}</span>`;
+        html += `<span>${lineHtml}</span>`;
+        html += `</button>`;
+      }
+      container.innerHTML = html;
+
+      var active = createClauseData[selectedCreateIdx];
+      var tagEl = document.getElementById('clause-tag');
+      var headEl = document.getElementById('clause-heading');
+      var expEl = document.getElementById('clause-explanation');
+      var detailBox = document.getElementById('create-clause-detail');
+
+      if (tagEl && headEl && expEl && detailBox) {
+        if (simulateMissingLabel && selectedCreateIdx === 4) {
+          tagEl.textContent = `Line 05 / Missing Label Convention`;
+          headEl.textContent = `churn (missing AS label)`;
+          expEl.textContent = active.explanationBroken;
+          detailBox.style.borderLeft = `3px solid var(--error)`;
+        } else {
+          tagEl.textContent = active.tag;
+          headEl.textContent = active.heading;
+          expEl.textContent = selectedCreateIdx === 4 ? active.explanationNormal : active.explanation;
+          detailBox.style.borderLeft = simulateMissingLabel ? `3px solid var(--error)` : `3px solid var(--primary)`;
+        }
+      }
+    }
+
+    function selectCreateClause(idx) {
+      selectedCreateIdx = idx;
+      renderCreateInspector();
+    }
+
+    function toggleLabelAliasCheck() {
+      simulateMissingLabel = !simulateMissingLabel;
+      var btn = document.getElementById('btn-toggle-label-alias');
+      if (btn) {
+        btn.setAttribute('aria-pressed', simulateMissingLabel ? 'true' : 'false');
+        btn.textContent = simulateMissingLabel ? `Restore "AS label"` : `Simulate missing "AS label"`;
+      }
+      if (simulateMissingLabel) {
+        selectedCreateIdx = 4;
+      }
+      renderCreateInspector();
+    }
+
+    /* -------------------------------
+       SECTION 2: ML.EVALUATE
+    ------------------------------- */
+    var currentEvalModel = 'logistic';
+    var currentEvalSource = 'explicit';
+
+    var evalSchemas = {
+      logistic: {
+        caption: `Single-row aggregate output: logistic_reg classification metrics (illustrative values)`,
+        metrics: [
+          { name: `roc_auc`, val: `0.86`, desc: `Ranking quality across thresholds`, primary: true },
+          { name: `f1_score`, val: `0.78`, desc: `Harmonic mean of precision & recall`, primary: false },
+          { name: `precision`, val: `0.81`, desc: `Share of flagged churners who churned`, primary: false },
+          { name: `recall`, val: `0.75`, desc: `Share of true churners detected`, primary: false },
+          { name: `accuracy`, val: `0.84`, desc: `Overall correct classifications`, primary: false },
+          { name: `log_loss`, val: `0.38`, desc: `Probability calibration penalty`, primary: false }
+        ]
+      },
+      linear: {
+        caption: `Single-row aggregate output: linear_reg continuous error metrics (illustrative values)`,
+        metrics: [
+          { name: `mean_absolute_error`, val: `14.2`, desc: `Average absolute prediction error`, primary: true },
+          { name: `mean_squared_error`, val: `312.6`, desc: `Squared error penalizing large misses`, primary: false }
+        ]
+      }
+    };
+
+    function renderEvaluateWorkbench() {
+      var btnLog = document.getElementById('eval-mode-logistic');
+      var btnLin = document.getElementById('eval-mode-linear');
+      var tabExp = document.getElementById('eval-split-explicit');
+      var tabRes = document.getElementById('eval-split-reserved');
+      var sqlEl = document.getElementById('eval-sql-preview');
+      var capEl = document.getElementById('eval-result-caption');
+      var gridEl = document.getElementById('eval-metrics-grid');
+
+      if (btnLog) btnLog.setAttribute('aria-pressed', currentEvalModel === 'logistic' ? 'true' : 'false');
+      if (btnLin) btnLin.setAttribute('aria-pressed', currentEvalModel === 'linear' ? 'true' : 'false');
+      if (tabExp) tabExp.setAttribute('aria-selected', currentEvalSource === 'explicit' ? 'true' : 'false');
+      if (tabRes) tabRes.setAttribute('aria-selected', currentEvalSource === 'reserved' ? 'true' : 'false');
+
+      var modelName = currentEvalModel === 'logistic' ? `my_dataset.churn_model` : `my_dataset.ltv_linear_model`;
+      var targetExpr = currentEvalModel === 'logistic' ? `churn AS label` : `lifetime_value AS label`;
+
+      if (sqlEl) {
+        if (currentEvalSource === 'explicit') {
+          sqlEl.innerHTML = `<span class="kw">SELECT</span> *\n<span class="kw">FROM</span> <span class="fn">ML.EVALUATE</span>(\n  <span class="kw">MODEL</span> ${modelName},\n  (\n    <span class="kw">SELECT</span>\n      ${targetExpr},\n      age, account_age_days, num_logins_last_week\n    <span class="kw">FROM</span> my_dataset.customer_churn_eval\n  )\n);`;
+        } else {
+          sqlEl.innerHTML = `<span class="cm">-- No subquery: evaluates against BigQuery ML's reserved training split</span>\n<span class="kw">SELECT</span> *\n<span class="kw">FROM</span> <span class="fn">ML.EVALUATE</span>(<span class="kw">MODEL</span> ${modelName});`;
+        }
+      }
+
+      var schema = evalSchemas[currentEvalModel];
+      if (capEl) capEl.textContent = schema.caption;
+      if (gridEl) {
+        var mHtml = '';
+        for (var i = 0; i < schema.metrics.length; i++) {
+          var m = schema.metrics[i];
+          mHtml += `<div class="metric-card${m.primary ? ' is-primary' : ''}">`;
+          mHtml += `<span class="label">${m.name}</span>`;
+          mHtml += `<span class="metric-val">${m.val}</span>`;
+          mHtml += `<p class="metric-desc">${m.desc}</p>`;
+          mHtml += `</div>`;
+        }
+        gridEl.innerHTML = mHtml;
+      }
+    }
+
+    function setEvalModelType(type) {
+      currentEvalModel = type;
+      renderEvaluateWorkbench();
+    }
+
+    function setEvalDataSource(source) {
+      currentEvalSource = source;
+      renderEvaluateWorkbench();
+    }
+
+    /* -------------------------------
+       SECTION 3: ML.PREDICT
+    ------------------------------- */
+    var predictViewMode = 'unseen';
+    var predictSampleRows = [
+      { id: `user_1023`, age: 29, tenure: 540, logins: 1, trueChurn: null, predLabel: 1, prob: 0.87 },
+      { id: `user_2047`, age: 42, tenure: 720, logins: 9, trueChurn: null, predLabel: 0, prob: 0.23 },
+      { id: `user_3108`, age: 31, tenure: 95, logins: 2, trueChurn: null, predLabel: 1, prob: 0.74 },
+      { id: `user_0891`, age: 38, tenure: 410, logins: 6, trueChurn: 0, predLabel: null, prob: null },
+      { id: `user_0412`, age: 24, tenure: 60, logins: 0, trueChurn: 1, predLabel: null, prob: null }
+    ];
+
+    function renderPredictWorkbench() {
+      var btnUnseen = document.getElementById('predict-filter-null');
+      var btnAll = document.getElementById('predict-filter-all');
+      var sqlEl = document.getElementById('predict-sql-preview');
+      var tbody = document.getElementById('predict-table-body');
+      var noteEl = document.getElementById('predict-table-note');
+
+      if (btnUnseen) btnUnseen.setAttribute('aria-pressed', predictViewMode === 'unseen' ? 'true' : 'false');
+      if (btnAll) btnAll.setAttribute('aria-pressed', predictViewMode === 'all' ? 'true' : 'false');
+
+      if (sqlEl) {
+        if (predictViewMode === 'unseen') {
+          sqlEl.innerHTML = `<span class="kw">SELECT</span> *\n<span class="kw">FROM</span> <span class="fn">ML.PREDICT</span>(\n  <span class="kw">MODEL</span> my_dataset.churn_model,\n  (\n    <span class="kw">SELECT</span> age, account_age_days, num_logins_last_week\n    <span class="kw">FROM</span> my_dataset.customer_churn\n    <span class="kw">WHERE</span> churn <span class="kw">IS NULL</span>\n  )\n);`;
+        } else {
+          sqlEl.innerHTML = `<span class="cm">-- Full table includes both historical labeled rows and NULL unseen rows</span>\n<span class="kw">SELECT</span> user_id, age, account_age_days, num_logins_last_week, churn\n<span class="kw">FROM</span> my_dataset.customer_churn;`;
+        }
+      }
+
+      if (tbody) {
+        var rowsHtml = '';
+        for (var i = 0; i < predictSampleRows.length; i++) {
+          var r = predictSampleRows[i];
+          var isUnseen = r.trueChurn === null;
+          if (predictViewMode === 'unseen' && !isUnseen) continue;
+          var rowClass = '';
+          if (predictViewMode === 'all' && !isUnseen) {
+            rowClass = 'is-row-muted';
+          } else if (r.predLabel === 1) {
+            rowClass = 'is-row-selected';
+          }
+          rowsHtml += `<tr class="${rowClass}">`;
+          rowsHtml += `<td><span class="mono-inline">${r.id}</span></td>`;
+          rowsHtml += `<td class="num">${r.age}</td>`;
+          rowsHtml += `<td class="num">${r.tenure}</td>`;
+          rowsHtml += `<td class="num">${r.logins}</td>`;
+          rowsHtml += `<td class="num">${r.trueChurn === null ? 'NULL' : r.trueChurn}</td>`;
+          rowsHtml += `<td class="num">${r.predLabel === null ? '—' : r.predLabel}</td>`;
+          rowsHtml += `<td class="num">${r.prob === null ? '—' : r.prob.toFixed(2)}</td>`;
+          rowsHtml += `</tr>`;
+        }
+        tbody.innerHTML = rowsHtml;
+      }
+
+      if (noteEl) {
+        noteEl.innerHTML = predictViewMode === 'unseen'
+          ? `Only rows where <span class="mono-inline">churn IS NULL</span> enter <span class="mono-inline">ML.PREDICT</span>, yielding predicted class and confidence probability per customer.`
+          : `Rows with historical labels (<span class="mono-inline">0</span> or <span class="mono-inline">1</span>) already belong to training/evaluation; <span class="mono-inline">WHERE churn IS NULL</span> isolates the un-labeled cohort.`;
+      }
+    }
+
+    function setPredictView(mode) {
+      predictViewMode = mode;
+      renderPredictWorkbench();
+    }
+
+    /* -------------------------------
+       SECTION 4: ML.EXPLAIN_PREDICT
+    ------------------------------- */
+    var currentExplainPreset = '1023';
+    var explainState = {
+      userId: 'user_1023',
+      logins: 1,
+      tenure: 540,
+      age: 34
+    };
+
+    function computeLocalExplanation() {
+      if (currentExplainPreset === '1023') {
+        return {
+          userId: `user_1023`,
+          prob: 0.87,
+          predClass: 1,
+          label: `User 1023 / Source Benchmark`,
+          note: `Fewer logins last week (+0.52) strongly push User 1023 toward churn, outweighing the negative attribution from account age (-0.18).`,
+          features: [
+            { name: `num_logins_last_week`, attr: 0.52, value: explainState.logins },
+            { name: `account_age_days`, attr: -0.18, value: explainState.tenure },
+            { name: `age`, attr: 0.06, value: explainState.age }
+          ]
+        };
+      }
+      if (currentExplainPreset === '2047') {
+        return {
+          userId: `user_2047`,
+          prob: 0.23,
+          predClass: 0,
+          label: `User 2047 / Source Benchmark`,
+          note: `High login frequency and established account tenure produce negative attribution scores across features, driving prediction 0 (unlikely to churn).`,
+          features: [
+            { name: `num_logins_last_week`, attr: -0.34, value: explainState.logins },
+            { name: `account_age_days`, attr: -0.25, value: explainState.tenure },
+            { name: `age`, attr: -0.07, value: explainState.age }
+          ]
+        };
+      }
+
+      /* Custom illustrative logistic simulation calibrated to source anchor points */
+      var attrLogins = (4.5 - explainState.logins) * 0.148;
+      var attrTenure = (365 - explainState.tenure) * 0.0009;
+      var attrAge = (32 - explainState.age) * 0.008;
+      var logit = 0.12 + attrLogins * 2.2 + attrTenure * 1.4 + attrAge * 1.1;
+      var prob = 1 / (1 + Math.exp(-logit));
+      prob = Math.max(0.02, Math.min(0.98, prob));
+
+      var features = [
+        { name: `num_logins_last_week`, attr: Number(attrLogins.toFixed(2)), value: explainState.logins },
+        { name: `account_age_days`, attr: Number(attrTenure.toFixed(2)), value: explainState.tenure },
+        { name: `age`, attr: Number(attrAge.toFixed(2)), value: explainState.age }
+      ];
+      features.sort(function (a, b) {
+        return Math.abs(b.attr) - Math.abs(a.attr);
+      });
+
+      var topFeat = features[0];
+      var dirText = topFeat.attr >= 0 ? `toward churn` : `away from churn`;
+      return {
+        userId: `custom_sim`,
+        prob: Number(prob.toFixed(2)),
+        predClass: prob >= 0.5 ? 1 : 0,
+        label: `Custom What-If Simulation (Illustrative)`,
+        note: `Top driver is ${topFeat.name} (${topFeat.attr >= 0 ? '+' : ''}${topFeat.attr.toFixed(2)}), pulling the prediction ${dirText}.`,
+        features: features
+      };
+    }
+
+    function renderExplainWorkbench() {
+      var p1023 = document.getElementById('preset-1023');
+      var p2047 = document.getElementById('preset-2047');
+      var pCustom = document.getElementById('preset-custom');
+      if (p1023) p1023.setAttribute('aria-pressed', currentExplainPreset === '1023' ? 'true' : 'false');
+      if (p2047) p2047.setAttribute('aria-pressed', currentExplainPreset === '2047' ? 'true' : 'false');
+      if (pCustom) pCustom.setAttribute('aria-pressed', currentExplainPreset === 'custom' ? 'true' : 'false');
+
+      var rLog = document.getElementById('readout-logins');
+      var rTen = document.getElementById('readout-tenure');
+      var rAge = document.getElementById('readout-age');
+      if (rLog) rLog.textContent = String(explainState.logins);
+      if (rTen) rTen.textContent = String(explainState.tenure);
+      if (rAge) rAge.textContent = String(explainState.age);
+
+      var data = computeLocalExplanation();
+
+      var lblEl = document.getElementById('explain-summary-label');
+      var probEl = document.getElementById('explain-prob-val');
+      var clsEl = document.getElementById('explain-class-val');
+      var noteEl = document.getElementById('explain-narrative-note');
+      if (lblEl) lblEl.textContent = data.label;
+      if (probEl) probEl.textContent = data.prob.toFixed(2);
+      if (clsEl) clsEl.textContent = String(data.predClass);
+      if (noteEl) noteEl.textContent = data.note;
+
+      /* Render diverging SVG bar chart */
+      var svg = document.getElementById('local-attribution-svg');
+      if (svg) {
+        var zeroX = 240;
+        var maxScale = 0.65;
+        var barAreaHalf = 135;
+        var rowH = 42;
+        var topPad = 18;
+        var svgHtml = '';
+
+        /* Zero baseline & subtle gridlines */
+        var ticks = [-0.5, -0.25, 0, 0.25, 0.5];
+        for (var t = 0; t < ticks.length; t++) {
+          var tx = zeroX + (ticks[t] / maxScale) * barAreaHalf;
+          var isZero = ticks[t] === 0;
+          svgHtml += `<line x1="${tx}" y1="8" x2="${tx}" y2="142" stroke="${isZero ? 'var(--outline)' : 'var(--outline-variant)'}" stroke-width="1" />`;
+          svgHtml += `<text x="${tx}" y="156" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${ticks[t] > 0 ? '+' + ticks[t] : ticks[t]}</text>`;
+        }
+
+        for (var i = 0; i < data.features.length; i++) {
+          var f = data.features[i];
+          var y = topPad + i * rowH;
+          var barW = Math.min(barAreaHalf, (Math.abs(f.attr) / maxScale) * barAreaHalf);
+          var barX = f.attr >= 0 ? zeroX : zeroX - barW;
+          var barColor = f.attr >= 0 ? 'var(--error)' : 'var(--tertiary)';
+          var valLabel = (f.attr >= 0 ? '+' : '') + f.attr.toFixed(2);
+          var valX = f.attr >= 0 ? barX + barW + 6 : barX - 6;
+          var valAnchor = f.attr >= 0 ? 'start' : 'end';
+
+          svgHtml += `<text x="4" y="${y + 16}" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11">${f.name}</text>`;
+          svgHtml += `<rect x="${barX}" y="${y + 2}" width="${Math.max(2, barW)}" height="20" fill="${barColor}" />`;
+          svgHtml += `<text x="${valX}" y="${y + 16}" text-anchor="${valAnchor}" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">${valLabel}</text>`;
+        }
+        svg.innerHTML = svgHtml;
+      }
+
+      /* Render multi-row output table */
+      var tbody = document.getElementById('explain-table-body');
+      if (tbody) {
+        var tHtml = '';
+        for (var j = 0; j < data.features.length; j++) {
+          var feat = data.features[j];
+          var signStr = (feat.attr >= 0 ? '+' : '') + feat.attr.toFixed(2);
+          var dirStr = feat.attr >= 0 ? `Toward churn (1)` : `Against churn (0)`;
+          tHtml += `<tr>`;
+          tHtml += `<td><span class="mono-inline">${data.userId}</span></td>`;
+          tHtml += `<td class="num">${data.prob.toFixed(2)}</td>`;
+          tHtml += `<td><span class="mono-inline">${feat.name}</span></td>`;
+          tHtml += `<td class="num">${signStr}</td>`;
+          tHtml += `<td>${dirStr}</td>`;
+          tHtml += `</tr>`;
+        }
+        tbody.innerHTML = tHtml;
+      }
+
+      /* Render SQL */
+      var sqlEl = document.getElementById('explain-sql-preview');
+      if (sqlEl) {
+        sqlEl.innerHTML = `<span class="kw">SELECT</span> *\n<span class="kw">FROM</span> <span class="fn">ML.EXPLAIN_PREDICT</span>(\n  <span class="kw">MODEL</span> my_dataset.churn_model,\n  (\n    <span class="kw">SELECT</span> age, account_age_days, num_logins_last_week\n    <span class="kw">FROM</span> my_dataset.customer_churn\n    <span class="kw">WHERE</span> churn <span class="kw">IS NULL</span>\n  ),\n  <span class="kw">STRUCT</span>(<span class="kw">TRUE AS</span> top_k_features, 3 <span class="kw">AS</span> top_k)\n);`;
+      }
+    }
+
+    function loadExplainPreset(preset) {
+      currentExplainPreset = preset;
+      if (preset === '1023') {
+        explainState.logins = 1;
+        explainState.tenure = 540;
+        explainState.age = 34;
+      } else if (preset === '2047') {
+        explainState.logins = 9;
+        explainState.tenure = 720;
+        explainState.age = 42;
+      }
+      var slLog = document.getElementById('slider-logins');
+      var inLog = document.getElementById('input-logins');
+      var slTen = document.getElementById('slider-tenure');
+      var inTen = document.getElementById('input-tenure');
+      var slAge = document.getElementById('slider-age');
+      var inAge = document.getElementById('input-age');
+      if (slLog) slLog.value = explainState.logins;
+      if (inLog) inLog.value = explainState.logins;
+      if (slTen) slTen.value = explainState.tenure;
+      if (inTen) inTen.value = explainState.tenure;
+      if (slAge) slAge.value = explainState.age;
+      if (inAge) inAge.value = explainState.age;
+      renderExplainWorkbench();
+    }
+
+    function syncLoginsFromSlider(val) {
+      var n = Math.max(0, Math.min(14, Number(val) || 0));
+      currentExplainPreset = 'custom';
+      explainState.logins = n;
+      var inEl = document.getElementById('input-logins');
+      if (inEl) inEl.value = n;
+      renderExplainWorkbench();
+    }
+    function syncLoginsFromNumber(val) {
+      var n = Math.max(0, Math.min(14, Number(val) || 0));
+      currentExplainPreset = 'custom';
+      explainState.logins = n;
+      var slEl = document.getElementById('slider-logins');
+      if (slEl) slEl.value = n;
+      renderExplainWorkbench();
+    }
+
+    function syncTenureFromSlider(val) {
+      var n = Math.max(10, Math.min(1000, Number(val) || 10));
+      currentExplainPreset = 'custom';
+      explainState.tenure = n;
+      var inEl = document.getElementById('input-tenure');
+      if (inEl) inEl.value = n;
+      renderExplainWorkbench();
+    }
+    function syncTenureFromNumber(val) {
+      var n = Math.max(10, Math.min(1000, Number(val) || 10));
+      currentExplainPreset = 'custom';
+      explainState.tenure = n;
+      var slEl = document.getElementById('slider-tenure');
+      if (slEl) slEl.value = n;
+      renderExplainWorkbench();
+    }
+
+    function syncAgeFromSlider(val) {
+      var n = Math.max(18, Math.min(75, Number(val) || 18));
+      currentExplainPreset = 'custom';
+      explainState.age = n;
+      var inEl = document.getElementById('input-age');
+      if (inEl) inEl.value = n;
+      renderExplainWorkbench();
+    }
+    function syncAgeFromNumber(val) {
+      var n = Math.max(18, Math.min(75, Number(val) || 18));
+      currentExplainPreset = 'custom';
+      explainState.age = n;
+      var slEl = document.getElementById('slider-age');
+      if (slEl) slEl.value = n;
+      renderExplainWorkbench();
+    }
+
+    /* -------------------------------
+       SECTION 5: ML.GLOBAL_EXPLAIN
+    ------------------------------- */
+    var globalFeatures = [
+      { name: `num_logins_last_week`, score: 0.41, interpretation: `Strongest signal the model relies on` },
+      { name: `account_age_days`, score: 0.27, interpretation: `Meaningful signal, secondary to logins` },
+      { name: `recent_promotion`, score: 0.09, interpretation: `Barely moves the needle (noise candidate)` }
+    ];
+    var globalCutoff = 0.15;
+
+    function renderGlobalExplain() {
+      var rCut = document.getElementById('readout-cutoff');
+      if (rCut) rCut.textContent = globalCutoff.toFixed(2);
+
+      var svg = document.getElementById('global-explain-svg');
+      if (svg) {
+        var leftX = 165;
+        var maxScore = 0.50;
+        var plotW = 240;
+        var rowH = 38;
+        var topPad = 14;
+        var svgHtml = '';
+
+        /* Gridlines & baseline */
+        var ticks = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+        for (var t = 0; t < ticks.length; t++) {
+          var tx = leftX + (ticks[t] / maxScore) * plotW;
+          svgHtml += `<line x1="${tx}" y1="6" x2="${tx}" y2="128" stroke="${ticks[t] === 0 ? 'var(--outline)' : 'var(--outline-variant)'}" stroke-width="1" />`;
+          svgHtml += `<text x="${tx}" y="144" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${ticks[t].toFixed(1)}</text>`;
+        }
+
+        /* Threshold marker line */
+        var cutX = leftX + (Math.min(maxScore, globalCutoff) / maxScore) * plotW;
+        svgHtml += `<line x1="${cutX}" y1="4" x2="${cutX}" y2="132" stroke="var(--on-surface)" stroke-width="1.5" stroke-dasharray="3 3" />`;
+
+        for (var i = 0; i < globalFeatures.length; i++) {
+          var f = globalFeatures[i];
+          var y = topPad + i * rowH;
+          var w = (f.score / maxScore) * plotW;
+          var kept = f.score >= globalCutoff;
+          var fill = kept ? (i === 0 ? 'var(--data-1)' : 'var(--data-2)') : 'var(--data-context)';
+
+          svgHtml += `<text x="4" y="${y + 15}" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11">${f.name}</text>`;
+          svgHtml += `<rect x="${leftX}" y="${y + 2}" width="${w}" height="18" fill="${fill}" />`;
+          svgHtml += `<text x="${leftX + w + 8}" y="${y + 15}" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">${f.score.toFixed(2)}</text>`;
+        }
+        svg.innerHTML = svgHtml;
+      }
+
+      var tbody = document.getElementById('global-table-body');
+      var keptNames = [];
+      if (tbody) {
+        var html = '';
+        for (var j = 0; j < globalFeatures.length; j++) {
+          var item = globalFeatures[j];
+          var isKept = item.score >= globalCutoff;
+          if (isKept) keptNames.push(item.name);
+          html += `<tr class="${isKept ? '' : 'is-row-muted'}">`;
+          html += `<td><span class="mono-inline">${item.name}</span></td>`;
+          html += `<td class="num">${item.score.toFixed(2)}</td>`;
+          html += `<td>${item.interpretation}</td>`;
+          html += `<td><span class="tag ${isKept ? '' : 'tag-neutral'}">${isKept ? 'Keep signal' : 'Prune noise'}</span></td>`;
+          html += `</tr>`;
+        }
+        tbody.innerHTML = html;
+      }
+
+      var prunedEl = document.getElementById('pruned-sql-preview');
+      if (prunedEl) {
+        var featureList = keptNames.length > 0
+          ? keptNames.join(',\n  ')
+          : `-- All features fell below threshold`;
+        prunedEl.innerHTML = `<span class="kw">SELECT</span>\n  ${featureList},\n  churn <span class="kw">AS</span> label\n<span class="kw">FROM</span> my_dataset.customer_churn;`;
+      }
+    }
+
+    function syncCutoffFromSlider(val) {
+      globalCutoff = Math.max(0, Math.min(0.45, Number(val) || 0));
+      var inEl = document.getElementById('input-cutoff');
+      if (inEl) inEl.value = globalCutoff.toFixed(2);
+      renderGlobalExplain();
+    }
+
+    function syncCutoffFromNumber(val) {
+      globalCutoff = Math.max(0, Math.min(0.45, Number(val) || 0));
+      var slEl = document.getElementById('slider-cutoff');
+      if (slEl) slEl.value = globalCutoff.toFixed(2);
+      renderGlobalExplain();
+    }
+
+    /* -------------------------------
+       PIPELINE NAVIGATION HIGHLIGHTING
+    ------------------------------- */
+    function initScrollTracking() {
+      var sections = document.querySelectorAll('.story-section[id^="sec-"]');
+      var navLinks = document.querySelectorAll('.pipeline-step[data-nav]');
+      if (!sections.length || !navLinks.length || typeof IntersectionObserver === 'undefined') return;
+
+      var observer = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            var activeId = entries[i].target.id;
+            for (var j = 0; j < navLinks.length; j++) {
+              var link = navLinks[j];
+              if (link.getAttribute('data-nav') === activeId) {
+                link.classList.add('is-active');
+              } else {
+                link.classList.remove('is-active');
+              }
+            }
+          }
+        }
+      }, { threshold: 0.25 });
+
+      for (var k = 0; k < sections.length; k++) {
+        observer.observe(sections[k]);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      renderCreateInspector();
+      renderEvaluateWorkbench();
+      renderPredictWorkbench();
+      renderExplainWorkbench();
+      renderGlobalExplain();
+      initScrollTracking();
+    });
+  </script>
+</body>
+</html>

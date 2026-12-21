@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Experiments, TensorBoard, and Model Registry — ML Lifecycle Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --status-bar-info: 3px solid var(--primary);
+      --status-bar-ok: 3px solid var(--tertiary);
+      --status-bar-err: 3px solid var(--error);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.5rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.375rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .mono {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    .headline-display {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline-display strong {
+      font-weight: 600;
+    }
+    .headline-section {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: 0 0 var(--space-md) 0;
+      color: var(--on-surface);
+    }
+    .headline-section strong {
+      font-weight: 600;
+    }
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+      max-width: 65ch;
+    }
+    .prose {
+      max-width: 65ch;
+      display: grid;
+      gap: var(--space-md);
+    }
+    .prose p {
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .small-heading {
+      font-family: var(--font-headline);
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.35;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .helper-text {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Section framing */
+    .story-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-xl);
+      border-top: var(--rule);
+    }
+    .story-section:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Carbon flat gray layers */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background-color: var(--surface-container-high);
+    }
+
+    /* Masthead & Pipeline strip */
+    .masthead {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+    .pipeline-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .pipeline-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      text-align: left;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      color: inherit;
+      font-family: inherit;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      text-decoration: none;
+    }
+    .pipeline-tile:hover {
+      background-color: var(--surface-container-high);
+    }
+    .pipeline-tile.is-active {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Asymmetric split narrative + visual */
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    /* Controls: inputs, selects, buttons */
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .field {
+      display: grid;
+      gap: var(--space-xs);
+      min-width: 170px;
+    }
+    .field label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .carbon-select, .carbon-input {
+      height: 40px;
+      background-color: var(--surface-container);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded) var(--rounded) 0 0;
+      padding: 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      width: 100%;
+    }
+    .carbon-select {
+      padding-right: var(--space-xl);
+    }
+    .layer .carbon-select,
+    .layer .carbon-input {
+      background-color: var(--background);
+    }
+    .carbon-btn {
+      height: 40px;
+      padding: var(--space-sm) var(--space-2xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .carbon-btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .carbon-btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--primary), var(--on-surface) 22%);
+    }
+    .carbon-btn-secondary {
+      background-color: transparent;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .carbon-btn-secondary:hover:not(:disabled) {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .carbon-btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .carbon-btn-ghost:hover:not(:disabled) {
+      background-color: var(--surface-container-high);
+    }
+
+    /* Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tag-positive {
+      background-color: color-mix(in srgb, var(--tertiary) 14%, var(--background));
+      color: var(--tertiary);
+    }
+
+    /* Notifications */
+    .notice {
+      background-color: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-left: var(--status-bar-info);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .notice-ok {
+      border-left: var(--status-bar-ok);
+    }
+    .notice-err {
+      border-left: var(--status-bar-err);
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-top: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .carbon-table thead th {
+      background-color: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+    .carbon-table thead th.num,
+    .carbon-table tbody td.num {
+      text-align: right;
+    }
+    .carbon-table tbody tr {
+      border-bottom: var(--rule);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container-low);
+    }
+    .carbon-table tbody tr:hover {
+      background-color: var(--surface-container-high);
+    }
+    .carbon-table tbody tr.is-selected {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .carbon-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      vertical-align: middle;
+    }
+
+    /* Comparison drawer / diff grid */
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .compare-card {
+      background-color: var(--background);
+      border-top: var(--indicator);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .compare-card.is-secondary {
+      border-top: 2px solid var(--data-2);
+    }
+    .kv-list {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-xs) 0;
+      border-top: var(--rule);
+      font-size: 0.875rem;
+    }
+    .kv-row:first-child {
+      border-top: 0;
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: 0;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-lg);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      border-bottom: var(--indicator);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* TensorBoard Console */
+    .tb-shell {
+      background-color: var(--surface-container);
+      display: grid;
+      gap: 0;
+    }
+    .tb-header {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .tb-body {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 0;
+    }
+    .tb-sidebar {
+      background-color: var(--surface-container-high);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-lg);
+      align-content: start;
+      border-right: var(--rule);
+    }
+    .tb-main {
+      background-color: var(--background);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+      align-content: start;
+    }
+    .run-check {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-xs) 0;
+      cursor: pointer;
+      font-size: 0.875rem;
+    }
+    .run-check input {
+      margin-top: 3px;
+      accent-color: var(--primary);
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+    .chart-box {
+      width: 100%;
+      min-height: 320px;
+      position: relative;
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .slider-wrap {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .slider-wrap input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Interactive Model Graph & Embeddings */
+    .graph-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: start;
+    }
+    .graph-node {
+      cursor: pointer;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+    .graph-node:hover rect {
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .graph-node.is-selected rect {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+
+    /* Model Registry Grid */
+    .registry-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .model-list {
+      display: grid;
+      gap: 0;
+      border-top: var(--rule);
+    }
+    .model-row {
+      width: 100%;
+      text-align: left;
+      background-color: var(--background);
+      border: 0;
+      border-bottom: var(--rule);
+      border-left: 3px solid transparent;
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      cursor: pointer;
+      color: inherit;
+      font-family: inherit;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .model-row:hover {
+      background-color: var(--surface-container);
+    }
+    .model-row.is-selected {
+      background-color: var(--surface-container);
+      border-left: 3px solid var(--primary);
+    }
+    .model-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+    .model-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* 3-column summary synthesis */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .summary-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+      border-top: var(--indicator);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 900px) {
+      .split-grid,
+      .tb-body,
+      .registry-layout,
+      .graph-grid {
+        grid-template-columns: 1fr;
+      }
+      .tb-sidebar {
+        border-right: 0;
+        border-bottom: var(--rule);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .pipeline-strip {
+        grid-template-columns: 1fr;
+      }
+      .carbon-btn {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <div>
+        <span class="label">Section 54 · ML Platform Workflow Architecture</span>
+        <h1 class="headline-display" style="margin-top: var(--space-sm);">
+          From trial chaos to <strong>production lineage</strong>
+        </h1>
+      </div>
+      <p class="subhead">
+        Building a reliable machine learning model takes dozens of intermediary runs. Experiments, managed TensorBoard, and Model Registry connect every hyperparameter tweak, diagnostic curve, and deployed artifact into a single reproducible chain.
+      </p>
+
+      <nav class="pipeline-strip" aria-label="ML Lifecycle Stages">
+        <a href="#experiments" class="pipeline-tile is-active" onclick="setPipelineStage(0)">
+          <span class="label">01 · Track &amp; Compare</span>
+          <span class="key-value" id="stat-runs-count">05</span>
+          <span class="helper-text">Experiment runs logged with parameters, datasets, and metrics</span>
+        </a>
+        <a href="#tensorboard" class="pipeline-tile" onclick="setPipelineStage(1)">
+          <span class="label">02 · Visualize Dynamics</span>
+          <span class="key-value">5 Views</span>
+          <span class="helper-text">Managed TensorBoard scalars, histograms, graphs, and embeddings</span>
+        </a>
+        <a href="#registry" class="pipeline-tile" onclick="setPipelineStage(2)">
+          <span class="label">03 · Version &amp; Govern</span>
+          <span class="key-value" id="stat-models-count">04</span>
+          <span class="helper-text">Registered AutoML, custom, and imported models with active defaults</span>
+        </a>
+      </nav>
+    </header>
+
+    <!-- ACT I: EXPERIMENTS -->
+    <section id="experiments" class="story-section reveal">
+      <div class="section-head">
+        <span class="label">01 · ML Platform Experiments</span>
+        <h2 class="headline-section">Why notebooks lose the thread—and how <strong>Experiments restores lineage</strong></h2>
+      </div>
+
+      <div class="split-grid">
+        <div class="prose">
+          <p>
+            Model development is iterative by nature. In a first run, you test a baseline architecture on an initial dataset with default hyperparameters, check performance, and jot down notes. In a second run, you adjust the architecture, tweak hyperparameters, and feed in a richer dataset with newly engineered features.
+          </p>
+          <p>
+            Repeat that cycle across dozens of intermediary trials—some improving, others regressing—and two operational questions quickly surface: <strong>how do you keep an organized record of every iteration</strong>, and <strong>if a configuration worked well two weeks ago, how do you trace it back and reproduce it?</strong>
+          </p>
+          <p>
+            <strong>Experiments</strong> solves this with lightweight run tracking. Each time you alter a learning rate, change data splits, or swap an architecture, you log it as a separate run carrying key metadata: parameters, model type, evaluation metrics, and dataset references. You can filter, sort, and compare runs side by side without digging through scattered notebooks or scripts—then promote a winning model straight into the Model Registry.
+          </p>
+          <div class="notice" id="exp-feedback">
+            <i data-lucide="info" aria-hidden="true"></i>
+            <span>Select any two runs in the ledger to inspect their parameter diff, or click <strong>Log New Trial Run</strong> to simulate an additional iteration.</span>
+          </div>
+        </div>
+
+        <div class="layer" style="display: grid; gap: var(--space-md);">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-sm);">
+            <div>
+              <span class="label">Interactive Run Ledger · Illustrative Trials</span>
+              <h3 class="small-heading" style="margin-top: var(--space-xs);">Experiment Run Comparison</h3>
+            </div>
+            <span class="tag">5+ Logged Trials</span>
+          </div>
+
+          <div class="control-row">
+            <div class="field">
+              <label for="exp-filter-type">Model Type</label>
+              <select id="exp-filter-type" class="carbon-select" onchange="renderExperiments()">
+                <option value="all">All Model Types</option>
+                <option value="Tabular">Tabular</option>
+                <option value="Image Classification">Image Classification</option>
+                <option value="Object Detection">Object Detection</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="exp-sort-by">Sort Runs By</label>
+              <select id="exp-sort-by" class="carbon-select" onchange="renderExperiments()">
+                <option value="order">Run Sequence (Newest)</option>
+                <option value="acc">Eval Accuracy (Highest)</option>
+                <option value="loss">Final Loss (Lowest)</option>
+              </select>
+            </div>
+            <button type="button" class="carbon-btn carbon-btn-secondary" onclick="logSimulatedRun()">
+              <i data-lucide="plus" aria-hidden="true"></i>
+              <span>Log New Trial Run</span>
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="carbon-table" aria-label="Experiment runs">
+              <thead>
+                <tr>
+                  <th>Compare</th>
+                  <th>Run ID</th>
+                  <th>Model Type</th>
+                  <th>Dataset</th>
+                  <th class="num">LR</th>
+                  <th class="num">Eval Acc</th>
+                  <th class="num">Val Loss</th>
+                </tr>
+              </thead>
+              <tbody id="exp-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="diff-grid" id="exp-compare-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT II: TENSORBOARD -->
+    <section id="tensorboard" class="story-section reveal">
+      <div class="section-head">
+        <span class="label">02 · Managed TensorBoard</span>
+        <h2 class="headline-section">A table gives the final score; <strong>curves show how the model got there</strong></h2>
+      </div>
+
+      <div class="prose">
+        <p>
+          While Experiments logs tabular metrics, <strong>managed TensorBoard</strong> handles visual diagnostics. Hosted and maintained directly on the platform—with zero server setup required—it attaches a TensorBoard instance directly to each experiment run in the console.
+        </p>
+        <p>
+          A final accuracy row cannot tell you whether a model converged smoothly, plateaued prematurely, or began overfitting after step 60. Because TensorBoard charts update <strong>while a training job is still running</strong>, engineers can overlay multiple runs, apply curve smoothing to cut through noisy batches, and inspect weight histograms, model graphs, and projected embeddings without waiting for a job to finish.
+        </p>
+      </div>
+
+      <div class="tb-shell">
+        <div class="tb-header">
+          <div>
+            <span class="label">Managed TensorBoard Instance · Connected to Active Runs</span>
+            <h3 class="small-heading" style="margin-top: var(--space-xs);">Interactive Training Diagnostics Workbench</h3>
+          </div>
+          <div class="tab-bar" role="tablist" aria-label="TensorBoard diagnostic views">
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tb-tab="scalars" onclick="switchTbTab('scalars')">Scalars</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tb-tab="histograms" onclick="switchTbTab('histograms')">Histograms</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tb-tab="graphs" onclick="switchTbTab('graphs')">Graphs</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tb-tab="embeddings" onclick="switchTbTab('embeddings')">Embeddings</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tb-tab="hparams" onclick="switchTbTab('hparams')">Hyperparameters</button>
+          </div>
+        </div>
+
+        <div class="tb-body">
+          <aside class="tb-sidebar" aria-label="TensorBoard controls">
+            <div class="slider-wrap">
+              <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <label for="tb-smoothing" class="label">Curve Smoothing</label>
+                <span class="mono" id="tb-smoothing-val" style="font-size: 0.875rem;">0.60</span>
+              </div>
+              <input type="range" id="tb-smoothing" min="0" max="0.9" step="0.05" value="0.60" oninput="updateSmoothing(this.value)">
+              <span class="helper-text">Exponential moving average cuts step-level noise out of jagged loss curves.</span>
+            </div>
+
+            <div>
+              <span class="label" style="margin-bottom: var(--space-sm);">Overlay Experiment Runs</span>
+              <div id="tb-run-toggles"></div>
+            </div>
+
+            <div style="display: grid; gap: var(--space-sm);">
+              <span class="label">Live Job Telemetry</span>
+              <button type="button" class="carbon-btn carbon-btn-primary" id="tb-live-btn" onclick="toggleLiveJob()">
+                <i data-lucide="play" aria-hidden="true"></i>
+                <span>Stream Live Steps</span>
+              </button>
+              <span class="helper-text" id="tb-live-status">
+                Run 05 paused at step <span class="mono" id="tb-step-readout">70 / 100</span>. Stream steps to watch live updates mid-job.
+              </span>
+            </div>
+          </aside>
+
+          <main class="tb-main" id="tb-panel-content"></main>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACT III: MODEL REGISTRY -->
+    <section id="registry" class="story-section reveal">
+      <div class="section-head">
+        <span class="label">03 · Model Registry</span>
+        <h2 class="headline-section">One unified repository for <strong>AutoML, custom, and imported models</strong></h2>
+      </div>
+
+      <div class="prose">
+        <p>
+          Once an experiment run proves reliable in TensorBoard, the <strong>Model Registry</strong> becomes the centralized repository for managing model artifacts, versions, and governance metadata across the full lifecycle.
+        </p>
+        <p>
+          Rather than isolating models by how they were built, the registry lists <strong>AutoML models</strong>, <strong>custom-trained models</strong>, and <strong>external imported models</strong> side by side. For every entry, teams get immediate visibility into version counts, which version is marked as the <strong>active default</strong>, current deployment status, model type (tabular, object detection, image classification), and operational labels such as team ownership and application context.
+        </p>
+      </div>
+
+      <div class="layer" style="display: grid; gap: var(--space-md);">
+        <div class="control-row">
+          <div class="field">
+            <label for="reg-filter-origin">Model Origin</label>
+            <select id="reg-filter-origin" class="carbon-select" onchange="renderRegistry()">
+              <option value="all">All Origins</option>
+              <option value="AutoML">AutoML</option>
+              <option value="Custom Trained">Custom Trained</option>
+              <option value="Imported">Imported (External)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="reg-filter-type">Model Type</label>
+            <select id="reg-filter-type" class="carbon-select" onchange="renderRegistry()">
+              <option value="all">All Types</option>
+              <option value="Tabular">Tabular</option>
+              <option value="Image Classification">Image Classification</option>
+              <option value="Object Detection">Object Detection</option>
+            </select>
+          </div>
+          <div style="margin-left: auto;">
+            <span class="label">Promoted Runs Appear Here</span>
+            <span class="helper-text" id="reg-status-summary">4 registered models · 3 deployed endpoints</span>
+          </div>
+        </div>
+
+        <div class="registry-layout">
+          <div class="model-list" id="reg-model-list" role="listbox" aria-label="Registered models"></div>
+          <div class="layer" id="reg-detail-panel" style="background-color: var(--background); display: grid; gap: var(--space-md);"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SYNTHESIS -->
+    <section class="story-section reveal">
+      <div class="section-head">
+        <span class="label">Summary · End-to-End Continuity</span>
+        <h2 class="headline-section">How the three tools divide the <strong>ML lifecycle</strong></h2>
+      </div>
+
+      <div class="card-grid">
+        <article class="summary-tile">
+          <span class="label">01 · Experiments</span>
+          <h3 class="small-heading">Record &amp; Compare Trials</h3>
+          <p class="helper-text">
+            Logs parameters, model types, evaluation metrics, and datasets for every training iteration so teams can filter, sort, reproduce past setups, and promote winners.
+          </p>
+        </article>
+        <article class="summary-tile">
+          <span class="label">02 · Managed TensorBoard</span>
+          <h3 class="small-heading">Diagnose Training Behavior</h3>
+          <p class="helper-text">
+            Zero-setup managed visualization connected to each run. Reveals convergence, plateaus, overfitting, gradient pathologies, network graphs, and embedding clusters in real time.
+          </p>
+        </article>
+        <article class="summary-tile">
+          <span class="label">03 · Model Registry</span>
+          <h3 class="small-heading">Govern Versions &amp; Deployments</h3>
+          <p class="helper-text">
+            Centralized artifact store unifying AutoML, custom-trained, and imported models with active default versions, deployment status, team ownership, and application context.
+          </p>
+        </article>
+      </div>
+
+      <footer style="border-top: var(--rule); padding-top: var(--space-md); display: grid; gap: var(--space-xs);">
+        <span class="label">Source Attribution</span>
+        <p class="helper-text">
+          Grounded in <em>54. Experiments, TensorBoard, and Model Registry</em> (lecture timestamps 03:20:42–03:27:36, covering Google Cloud's AI Platform capabilities; transcribed as "Asian platform" in raw audio captions). Numerical run tables, training curves, histograms, and sample registry entries are illustrative scenarios designed to demonstrate the workflow mechanics described in the source.
+        </p>
+      </footer>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & ILLUSTRATIVE DATA (Backtick template literals throughout)
+    // =========================================================================
+    const state = {
+      selectedRunIds: [`run-04`, `run-05`],
+      tbTab: `scalars`,
+      tbSmoothing: 0.60,
+      tbVisibleRuns: [`run-01`, `run-03`, `run-04`, `run-05`],
+      tbLiveRunning: false,
+      tbLiveStep: 70,
+      tbLiveTimer: null,
+      histMode: `healthy`,
+      selectedGraphNode: `dense_block`,
+      selectedEmbedPoint: 14,
+      selectedRegistryId: `mod-churn-pred`,
+      promotedCounter: 0,
+      runs: [
+        {
+          id: `run-01`,
+          name: `Baseline ResNet-18`,
+          type: `Image Classification`,
+          dataset: `retail_sku_v1 (split 80/20)`,
+          lr: `0.0010`,
+          batchSize: `64`,
+          optimizer: `Adam`,
+          acc: 0.842,
+          loss: 0.418,
+          behavior: `Smooth convergence`,
+          colorVar: `--data-1`,
+          promoted: false,
+          notes: `Initial baseline with default hyperparameters; steady loss decay.`
+        },
+        {
+          id: `run-02`,
+          name: `Tabular GBDT Default`,
+          type: `Tabular`,
+          dataset: `churn_features_v1`,
+          lr: `0.1000`,
+          batchSize: `256`,
+          optimizer: `XGBoost`,
+          acc: 0.815,
+          loss: 0.462,
+          behavior: `Baseline fit`,
+          colorVar: `--data-context`,
+          promoted: false,
+          notes: `First tabular trial prior to adding tenure interaction features.`
+        },
+        {
+          id: `run-03`,
+          name: `High-LR MobileNet`,
+          type: `Image Classification`,
+          dataset: `retail_sku_v1 (split 80/20)`,
+          lr: `0.0150`,
+          batchSize: `64`,
+          optimizer: `SGD`,
+          acc: 0.728,
+          loss: 0.684,
+          behavior: `Early plateau`,
+          colorVar: `--data-3`,
+          promoted: false,
+          notes: `Learning rate too aggressive; validation curve stalls after step 30.`
+        },
+        {
+          id: `run-04`,
+          name: `Unregularized ResNet-50`,
+          type: `Image Classification`,
+          dataset: `retail_sku_v2 (+aug)`,
+          lr: `0.0020`,
+          batchSize: `32`,
+          optimizer: `Adam`,
+          acc: 0.871,
+          loss: 0.495,
+          behavior: `Overfitting after step 60`,
+          colorVar: `--data-4`,
+          promoted: false,
+          notes: `Training loss drops continuously while validation loss rebounds past step 60.`
+        },
+        {
+          id: `run-05`,
+          name: `Tuned ResNet-50 + Dropout`,
+          type: `Image Classification`,
+          dataset: `retail_sku_v2 (+aug)`,
+          lr: `0.0005`,
+          batchSize: `64`,
+          optimizer: `AdamW`,
+          acc: 0.926,
+          loss: 0.214,
+          behavior: `Live job (converging)`,
+          colorVar: `--data-2`,
+          promoted: false,
+          notes: `Added cosine decay and dropout; lowest validation loss so far.`
+        }
+      ],
+      registry: [
+        {
+          id: `mod-churn-pred`,
+          name: `customer-churn-scorer`,
+          origin: `AutoML`,
+          type: `Tabular`,
+          activeVersion: `v3`,
+          status: `Deployed`,
+          team: `Growth Analytics`,
+          context: `CRM Retention Pipeline`,
+          labels: [`tier-1`, `weekly-batch`, `automl`],
+          versions: [
+            { ver: `v3`, sourceRun: `automl-trial-18`, acc: `0.912`, status: `Deployed`, date: `2026-12-14` },
+            { ver: `v2`, sourceRun: `automl-trial-09`, acc: `0.889`, status: `Archived`, date: `2026-11-28` },
+            { ver: `v1`, sourceRun: `run-02`, acc: `0.815`, status: `Archived`, date: `2026-11-10` }
+          ]
+        },
+        {
+          id: `mod-shelf-detect`,
+          name: `shelf-gap-detector`,
+          origin: `Custom Trained`,
+          type: `Object Detection`,
+          activeVersion: `v2`,
+          status: `Deployed`,
+          team: `Store Operations ML`,
+          context: `In-Aisle Camera Stream`,
+          labels: [`edge-v2`, `vision`, `realtime`],
+          versions: [
+            { ver: `v2`, sourceRun: `custom-yolo-14`, acc: `0.904`, status: `Deployed`, date: `2026-12-11` },
+            { ver: `v1`, sourceRun: `custom-yolo-04`, acc: `0.861`, status: `Staged`, date: `2026-11-22` }
+          ]
+        },
+        {
+          id: `mod-sku-classifier`,
+          name: `retail-sku-classifier`,
+          origin: `Custom Trained`,
+          type: `Image Classification`,
+          activeVersion: `v1`,
+          status: `Staged`,
+          team: `Catalog Intelligence`,
+          context: `Warehouse Intake QA`,
+          labels: [`resnet`, `catalog`],
+          versions: [
+            { ver: `v1`, sourceRun: `run-01`, acc: `0.842`, status: `Staged`, date: `2026-12-08` }
+          ]
+        },
+        {
+          id: `mod-fraud-onnx`,
+          name: `legacy-card-anomaly`,
+          origin: `Imported`,
+          type: `Tabular`,
+          activeVersion: `v1`,
+          status: `Deployed`,
+          team: `Risk Engineering`,
+          context: `Checkout Gateway API`,
+          labels: [`imported-onnx`, `pci-scope`],
+          versions: [
+            { ver: `v1`, sourceRun: `external-onnx-import`, acc: `0.934`, status: `Deployed`, date: `2026-12-02` }
+          ]
+        }
+      ]
+    };
+
+    // Precomputed deterministic 100-step validation loss curves for TensorBoard
+    function buildCurve(runId) {
+      const pts = [];
+      for (let step = 0; step <= 100; step += 5) {
+        const t = step / 100;
+        const jitter = Math.sin(step * 0.9 + runId.charCodeAt(4)) * 0.032 + Math.cos(step * 1.7) * 0.018;
+        let base = 0.8;
+        if (runId === `run-01`) {
+          base = 0.36 + 0.68 * Math.exp(-3.1 * t);
+        } else if (runId === `run-03`) {
+          base = 0.66 + 0.42 * Math.exp(-5.5 * t);
+        } else if (runId === `run-04`) {
+          const decay = 0.25 + 0.78 * Math.exp(-3.8 * t);
+          const overfit = step > 60 ? Math.pow((step - 60) / 40, 1.5) * 0.24 : 0;
+          base = decay + overfit;
+        } else if (runId === `run-05`) {
+          base = 0.19 + 0.84 * Math.exp(-3.4 * t);
+        } else {
+          base = 0.45 + 0.55 * Math.exp(-2.8 * t);
+        }
+        pts.push({ step: step, raw: Math.max(0.12, +(base + jitter).toFixed(3)) });
+      }
+      return pts;
+    }
+
+    function applyEma(points, weight) {
+      if (points.length === 0) return [];
+      let last = points[0].raw;
+      return points.map(function (pt, idx) {
+        if (idx === 0) return { step: pt.step, raw: pt.raw, smooth: pt.raw };
+        last = last * weight + (1 - weight) * pt.raw;
+        return { step: pt.step, raw: pt.raw, smooth: +last.toFixed(3) };
+      });
+    }
+
+    const rawCurves = {
+      'run-01': buildCurve(`run-01`),
+      'run-03': buildCurve(`run-03`),
+      'run-04': buildCurve(`run-04`),
+      'run-05': buildCurve(`run-05`)
+    };
+
+    // =========================================================================
+    // MASTHEAD PIPELINE STAGE INDICATOR
+    // =========================================================================
+    function setPipelineStage(idx) {
+      const tiles = document.querySelectorAll(`.pipeline-tile`);
+      tiles.forEach(function (tile, i) {
+        if (i === idx) tile.classList.add(`is-active`);
+        else tile.classList.remove(`is-active`);
+      });
+    }
+
+    // =========================================================================
+    // ACT I: EXPERIMENTS LEDGER
+    // =========================================================================
+    function renderExperiments() {
+      const filterEl = document.getElementById(`exp-filter-type`);
+      const sortEl = document.getElementById(`exp-sort-by`);
+      const tbody = document.getElementById(`exp-table-body`);
+      const countStat = document.getElementById(`stat-runs-count`);
+      if (!filterEl || !sortEl || !tbody) return;
+
+      if (countStat) {
+        countStat.textContent = String(state.runs.length).padStart(2, `0`);
+      }
+
+      const typeFilter = filterEl.value;
+      const sortBy = sortEl.value;
+
+      let list = state.runs.filter(function (r) {
+        return typeFilter === `all` || r.type === typeFilter;
+      });
+
+      if (sortBy === `acc`) {
+        list.sort(function (a, b) { return b.acc - a.acc; });
+      } else if (sortBy === `loss`) {
+        list.sort(function (a, b) { return a.loss - b.loss; });
+      } else {
+        list = list.slice().reverse();
+      }
+
+      tbody.innerHTML = list.map(function (r) {
+        const isSel = state.selectedRunIds.indexOf(r.id) !== -1;
+        return `<tr class="${isSel ? `is-selected` : ``}" onclick="toggleRunSelection('${r.id}')">
+          <td><span class="tag ${isSel ? `` : `tag-neutral`}">${isSel ? `Selected` : `Select`}</span></td>
+          <td class="mono">${r.id}</td>
+          <td>${r.type}</td>
+          <td class="mono" style="font-size: 0.75rem;">${r.dataset}</td>
+          <td class="num mono">${r.lr}</td>
+          <td class="num mono">${(r.acc * 100).toFixed(1)}%</td>
+          <td class="num mono">${r.loss.toFixed(3)}</td>
+        </tr>`;
+      }).join(``);
+
+      renderCompareCards();
+    }
+
+    function toggleRunSelection(runId) {
+      const idx = state.selectedRunIds.indexOf(runId);
+      if (idx !== -1) {
+        if (state.selectedRunIds.length > 1) {
+          state.selectedRunIds.splice(idx, 1);
+        }
+      } else {
+        if (state.selectedRunIds.length >= 2) {
+          state.selectedRunIds.shift();
+        }
+        state.selectedRunIds.push(runId);
+      }
+      renderExperiments();
+    }
+
+    function renderCompareCards() {
+      const grid = document.getElementById(`exp-compare-grid`);
+      if (!grid) return;
+      const selected = state.selectedRunIds.map(function (id) {
+        return state.runs.find(function (r) { return r.id === id; });
+      }).filter(Boolean);
+
+      grid.innerHTML = selected.map(function (run, idx) {
+        const btnLabel = run.promoted ? `Promoted to Registry` : `Promote to Model Registry`;
+        return `<div class="compare-card ${idx === 1 ? `is-secondary` : ``}">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm);">
+            <span class="label">${idx === 0 ? `Comparison A` : `Comparison B`} · <span class="mono">${run.id}</span></span>
+            <span class="tag ${run.promoted ? `tag-positive` : `tag-neutral`}">${run.behavior}</span>
+          </div>
+          <h4 class="small-heading">${run.name}</h4>
+          <div class="kv-list">
+            <div class="kv-row"><span class="helper-text">Model Type</span><span class="mono">${run.type}</span></div>
+            <div class="kv-row"><span class="helper-text">Dataset</span><span class="mono">${run.dataset}</span></div>
+            <div class="kv-row"><span class="helper-text">Learning Rate / Batch</span><span class="mono">${run.lr} · bs ${run.batchSize}</span></div>
+            <div class="kv-row"><span class="helper-text">Optimizer</span><span class="mono">${run.optimizer}</span></div>
+            <div class="kv-row"><span class="helper-text">Eval Accuracy / Loss</span><span class="mono">${(run.acc * 100).toFixed(1)}% · ${run.loss.toFixed(3)}</span></div>
+          </div>
+          <p class="helper-text">${run.notes}</p>
+          <div style="padding-top: var(--space-xs);">
+            <button type="button" class="carbon-btn ${run.promoted ? `carbon-btn-secondary` : `carbon-btn-primary`}" ${run.promoted ? `disabled` : ``} onclick="promoteRunToRegistry('${run.id}')">
+              <span>${btnLabel}</span>
+            </button>
+          </div>
+        </div>`;
+      }).join(``);
+    }
+
+    function logSimulatedRun() {
+      const nextNum = state.runs.length + 1;
+      const newId = `run-` + String(nextNum).padStart(2, `0`);
+      const presets = [
+        {
+          name: `EfficientNet-B2 + MixUp`,
+          type: `Image Classification`,
+          dataset: `retail_sku_v3 (+mixup)`,
+          lr: `0.0004`,
+          batchSize: `64`,
+          optimizer: `AdamW`,
+          acc: 0.938,
+          loss: 0.192,
+          behavior: `New best run`,
+          notes: `Logged from notebook: MixUp augmentation improved generalization.`
+        },
+        {
+          name: `YOLOv8-S Anchor Tuned`,
+          type: `Object Detection`,
+          dataset: `aisle_boxes_v2`,
+          lr: `0.0008`,
+          batchSize: `16`,
+          optimizer: `SGD`,
+          acc: 0.914,
+          loss: 0.241,
+          behavior: `Clean convergence`,
+          notes: `Logged trial: tighter anchor priors improved small-item recall.`
+        },
+        {
+          name: `FT-Transformer Tabular`,
+          type: `Tabular`,
+          dataset: `churn_features_v2`,
+          lr: `0.0003`,
+          batchSize: `128`,
+          optimizer: `AdamW`,
+          acc: 0.919,
+          loss: 0.228,
+          behavior: `Promising candidate`,
+          notes: `Logged trial: engineered 30-day rolling usage ratios.`
+        }
+      ];
+      const pick = presets[(nextNum - 6) % presets.length];
+      state.runs.push({
+        id: newId,
+        name: pick.name,
+        type: pick.type,
+        dataset: pick.dataset,
+        lr: pick.lr,
+        batchSize: pick.batchSize,
+        optimizer: pick.optimizer,
+        acc: pick.acc,
+        loss: pick.loss,
+        behavior: pick.behavior,
+        colorVar: `--data-1`,
+        promoted: false,
+        notes: pick.notes
+      });
+      state.selectedRunIds = [state.selectedRunIds[state.selectedRunIds.length - 1], newId];
+
+      const fb = document.getElementById(`exp-feedback`);
+      if (fb) {
+        fb.className = `notice notice-ok`;
+        fb.innerHTML = `<i data-lucide="check" aria-hidden="true"></i><span>Logged <strong>${newId}</strong> (${pick.name}) with parameters, dataset version, and metrics. Selected for side-by-side comparison.</span>`;
+        if (typeof lucide !== `undefined`) lucide.createIcons();
+      }
+      renderExperiments();
+    }
+
+    function promoteRunToRegistry(runId) {
+      const run = state.runs.find(function (r) { return r.id === runId; });
+      if (!run || run.promoted) return;
+      run.promoted = true;
+      state.promotedCounter += 1;
+
+      let targetModel = state.registry.find(function (m) { return m.type === run.type && m.origin === `Custom Trained`; });
+      if (!targetModel) {
+        targetModel = state.registry.find(function (m) { return m.type === run.type; });
+      }
+      if (targetModel) {
+        const nextVer = `v` + (targetModel.versions.length + 1);
+        targetModel.versions.unshift({
+          ver: nextVer,
+          sourceRun: run.id,
+          acc: run.acc.toFixed(3),
+          status: `Staged`,
+          date: `2026-12-21`
+        });
+        targetModel.activeVersion = nextVer;
+        state.selectedRegistryId = targetModel.id;
+      }
+
+      const fb = document.getElementById(`exp-feedback`);
+      if (fb) {
+        fb.className = `notice notice-ok`;
+        fb.innerHTML = `<i data-lucide="check" aria-hidden="true"></i><span>Promoted <strong>${run.id}</strong> directly to Model Registry (${targetModel ? targetModel.name : `Registry`}). Scroll to Section 03 to inspect its new version and set deployment status.</span>`;
+        if (typeof lucide !== `undefined`) lucide.createIcons();
+      }
+      renderExperiments();
+      renderRegistry();
+    }
+
+    // =========================================================================
+    // ACT II: TENSORBOARD WORKBENCH
+    // =========================================================================
+    function switchTbTab(tabName) {
+      state.tbTab = tabName;
+      const btns = document.querySelectorAll(`[data-tb-tab]`);
+      btns.forEach(function (b) {
+        const active = b.getAttribute(`data-tb-tab`) === tabName;
+        b.classList.toggle(`is-active`, active);
+        b.setAttribute(`aria-selected`, active ? `true` : `false`);
+      });
+      renderTbPanel();
+    }
+
+    function updateSmoothing(val) {
+      state.tbSmoothing = parseFloat(val);
+      const out = document.getElementById(`tb-smoothing-val`);
+      if (out) out.textContent = state.tbSmoothing.toFixed(2);
+      if (state.tbTab === `scalars`) renderTbPanel();
+    }
+
+    function renderTbRunCheckboxes() {
+      const box = document.getElementById(`tb-run-toggles`);
+      if (!box) return;
+      const tbRuns = [`run-01`, `run-03`, `run-04`, `run-05`];
+      box.innerHTML = tbRuns.map(function (id) {
+        const run = state.runs.find(function (r) { return r.id === id; });
+        if (!run) return ``;
+        const checked = state.tbVisibleRuns.indexOf(id) !== -1;
+        return `<label class="run-check">
+          <input type="checkbox" ${checked ? `checked` : ``} onchange="toggleTbRun('${id}')">
+          <span class="swatch" style="background-color: var(${run.colorVar});"></span>
+          <span><strong class="mono">${run.id}</strong><br><span class="helper-text">${run.behavior}</span></span>
+        </label>`;
+      }).join(``);
+    }
+
+    function toggleTbRun(runId) {
+      const idx = state.tbVisibleRuns.indexOf(runId);
+      if (idx !== -1) {
+        state.tbVisibleRuns.splice(idx, 1);
+      } else {
+        state.tbVisibleRuns.push(runId);
+      }
+      renderTbPanel();
+    }
+
+    function toggleLiveJob() {
+      const btn = document.getElementById(`tb-live-btn`);
+      const status = document.getElementById(`tb-live-status`);
+      if (state.tbLiveRunning) {
+        clearInterval(state.tbLiveTimer);
+        state.tbLiveRunning = false;
+        if (btn) btn.innerHTML = `<i data-lucide="play" aria-hidden="true"></i><span>Stream Live Steps</span>`;
+        if (status) status.innerHTML = `Run 05 paused at step <span class="mono">${state.tbLiveStep} / 100</span>.`;
+        if (typeof lucide !== `undefined`) lucide.createIcons();
+        return;
+      }
+
+      if (state.tbLiveStep >= 100) state.tbLiveStep = 35;
+      state.tbLiveRunning = true;
+      if (btn) btn.innerHTML = `<i data-lucide="pause" aria-hidden="true"></i><span>Pause Live Stream</span>`;
+      if (typeof lucide !== `undefined`) lucide.createIcons();
+
+      state.tbLiveTimer = setInterval(function () {
+        state.tbLiveStep += 5;
+        if (state.tbLiveStep >= 100) {
+          state.tbLiveStep = 100;
+          clearInterval(state.tbLiveTimer);
+          state.tbLiveRunning = false;
+          if (btn) btn.innerHTML = `<i data-lucide="rotate-ccw" aria-hidden="true"></i><span>Replay Live Job</span>`;
+          if (typeof lucide !== `undefined`) lucide.createIcons();
+        }
+        const statusEl = document.getElementById(`tb-live-status`);
+        if (statusEl) {
+          statusEl.innerHTML = `Streaming live metrics: <span class="mono">run-05</span> at step <span class="mono">${state.tbLiveStep} / 100</span>.`;
+        }
+        if (state.tbTab === `scalars`) renderTbPanel();
+      }, 450);
+    }
+
+    function renderTbPanel() {
+      const panel = document.getElementById(`tb-panel-content`);
+      if (!panel) return;
+
+      if (state.tbTab === `scalars`) {
+        panel.innerHTML = buildScalarsView();
+      } else if (state.tbTab === `histograms`) {
+        panel.innerHTML = buildHistogramsView();
+      } else if (state.tbTab === `graphs`) {
+        panel.innerHTML = buildGraphsView();
+      } else if (state.tbTab === `embeddings`) {
+        panel.innerHTML = buildEmbeddingsView();
+      } else {
+        panel.innerHTML = buildHparamsView();
+      }
+    }
+
+    function buildScalarsView() {
+      const w = 680;
+      const h = 300;
+      const padL = 48;
+      const padR = 20;
+      const padT = 20;
+      const padB = 34;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      function xPx(step) { return padL + (step / 100) * plotW; }
+      function yPx(val) { return padT + (1 - (val - 0.1) / 1.05) * plotH; }
+
+      let gridLines = ``;
+      [0.2, 0.4, 0.6, 0.8, 1.0].forEach(function (tick) {
+        const y = yPx(tick).toFixed(1);
+        gridLines += `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="var(--outline-variant)" stroke-width="1"></line>`;
+        gridLines += `<text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="11">${tick.toFixed(1)}</text>`;
+      });
+
+      let xTicks = ``;
+      [0, 20, 40, 60, 80, 100].forEach(function (st) {
+        const x = xPx(st).toFixed(1);
+        xTicks += `<text x="${x}" y="${h - 10}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="11">${st}</text>`;
+      });
+
+      let paths = ``;
+      let legend = ``;
+      state.tbVisibleRuns.forEach(function (runId) {
+        const run = state.runs.find(function (r) { return r.id === runId; });
+        if (!run || !rawCurves[runId]) return;
+        const maxStep = runId === `run-05` ? state.tbLiveStep : 100;
+        const pts = applyEma(rawCurves[runId], state.tbSmoothing).filter(function (p) { return p.step <= maxStep; });
+        if (pts.length === 0) return;
+
+        const rawD = pts.map(function (p, i) { return (i === 0 ? `M` : `L`) + xPx(p.step).toFixed(1) + ` ` + yPx(p.raw).toFixed(1); }).join(` `);
+        const smoothD = pts.map(function (p, i) { return (i === 0 ? `M` : `L`) + xPx(p.step).toFixed(1) + ` ` + yPx(p.smooth).toFixed(1); }).join(` `);
+        const last = pts[pts.length - 1];
+
+        paths += `<path d="${rawD}" fill="none" stroke="var(${run.colorVar})" stroke-width="1" opacity="0.22"></path>`;
+        paths += `<path d="${smoothD}" fill="none" stroke="var(${run.colorVar})" stroke-width="2.2"></path>`;
+        paths += `<circle cx="${xPx(last.step).toFixed(1)}" cy="${yPx(last.smooth).toFixed(1)}" r="4" fill="var(${run.colorVar})"></circle>`;
+
+        legend += `<span class="legend-item"><span class="swatch" style="background-color: var(${run.colorVar}); margin-top: 0;"></span><span>${run.id} (${run.behavior})</span></span>`;
+      });
+
+      let annotations = ``;
+      if (state.tbVisibleRuns.indexOf(`run-04`) !== -1) {
+        const ax = xPx(60);
+        const ay = yPx(0.33);
+        annotations += `<line x1="${ax}" y1="${padT}" x2="${ax}" y2="${h - padB}" stroke="var(--data-4)" stroke-width="1" stroke-dasharray="3 3"></line>`;
+        annotations += `<text x="${ax + 6}" y="${ay - 18}" fill="var(--data-4)" font-family="IBM Plex Mono, monospace" font-size="11">Step 60: run-04 overfits</text>`;
+      }
+      if (state.tbVisibleRuns.indexOf(`run-03`) !== -1) {
+        annotations += `<text x="${xPx(72)}" y="${yPx(0.71) - 8}" fill="var(--data-3)" font-family="IBM Plex Mono, monospace" font-size="11">Early plateau</text>`;
+      }
+
+      return `<div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--space-sm);">
+          <div>
+            <h4 class="small-heading">Validation Loss vs. Training Step</h4>
+            <span class="label">Cross-entropy loss · Smoothed (weight ${state.tbSmoothing.toFixed(2)}) over faded raw trace</span>
+          </div>
+          <div class="chart-legend">${legend || `<span>Select at least one run on the left to plot.</span>`}</div>
+        </div>
+        <div class="chart-box" style="min-height: 300px;">
+          <svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" role="img" aria-label="Validation loss curves across training steps">
+            ${gridLines}
+            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="var(--outline)" stroke-width="1"></line>
+            ${xTicks}
+            ${annotations}
+            ${paths}
+          </svg>
+        </div>
+        <div class="notice">
+          <i data-lucide="activity" aria-hidden="true"></i>
+          <span>Toggle <strong>Stream Live Steps</strong> in the sidebar to see how TensorBoard updates <span class="mono">run-05</span> mid-job, or drag <strong>Curve Smoothing</strong> to isolate long-term convergence from batch noise.</span>
+        </div>`;
+    }
+
+    function setHistMode(mode) {
+      state.histMode = mode;
+      renderTbPanel();
+    }
+
+    function buildHistogramsView() {
+      const layers = [
+        { epoch: `Step 20`, healthy: [8, 22, 46, 72, 48, 24, 9], vanishing: [5, 14, 48, 92, 50, 14, 5], exploding: [24, 32, 26, 20, 26, 32, 24] },
+        { epoch: `Step 40`, healthy: [6, 18, 44, 78, 46, 20, 7], vanishing: [2, 6, 32, 128, 34, 6, 2], exploding: [38, 28, 16, 10, 16, 28, 38] },
+        { epoch: `Step 60`, healthy: [5, 16, 42, 82, 44, 18, 6], vanishing: [0, 2, 18, 164, 18, 2, 0], exploding: [56, 22, 10, 4, 10, 22, 56] },
+        { epoch: `Step 80`, healthy: [4, 15, 41, 84, 42, 16, 5], vanishing: [0, 0, 8, 192, 8, 0, 0], exploding: [74, 16, 6, 2, 6, 16, 74] }
+      ];
+      const buckets = [`-1.5`, `-1.0`, `-0.5`, `0.0`, `+0.5`, `+1.0`, `+1.5`];
+      const fillVar = state.histMode === `healthy` ? `--data-1` : (state.histMode === `vanishing` ? `--data-2` : `--error`);
+
+      const rowsHtml = layers.map(function (row) {
+        const vals = row[state.histMode];
+        const maxVal = Math.max.apply(null, vals);
+        const bars = vals.map(function (v, idx) {
+          const pct = Math.round((v / Math.max(maxVal, 1)) * 100);
+          return `<div style="display: grid; gap: var(--space-xs); align-items: end;">
+            <div style="height: 64px; display: flex; align-items: flex-end; background-color: var(--surface-container);">
+              <div style="width: 100%; height: ${pct}%; background-color: var(${fillVar});"></div>
+            </div>
+            <span class="mono" style="font-size: 0.6875rem; text-align: center; color: var(--on-surface-variant);">${buckets[idx]}</span>
+          </div>`;
+        }).join(``);
+        return `<div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: var(--space-md); align-items: center; padding: var(--space-sm) 0; border-bottom: var(--rule);">
+          <span class="mono" style="font-size: 0.75rem; color: var(--on-surface-variant);">${row.epoch}</span>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-xs);">${bars}</div>
+        </div>`;
+      }).join(``);
+
+      const diagnosis = state.histMode === `healthy`
+        ? `Weights stay centered and well-spread across steps—gradients flow cleanly through the layers.`
+        : (state.histMode === `vanishing`
+          ? `Distribution collapses into a narrow spike near 0.0 by Step 80—classic vanishing gradient signature.`
+          : `Density flees to the outer extremes (-1.5 / +1.5)—weights are diverging from exploding gradients.`);
+
+      return `<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-md);">
+          <div>
+            <h4 class="small-heading">Layer Weight Histograms Over Training Steps</h4>
+            <span class="label">Inspect weight distribution shifts to detect gradient pathologies</span>
+          </div>
+          <div style="display: flex; gap: var(--space-xs); flex-wrap: wrap;">
+            <button type="button" class="carbon-btn ${state.histMode === `healthy` ? `carbon-btn-primary` : `carbon-btn-secondary`}" style="padding-right: var(--space-md);" onclick="setHistMode('healthy')">Healthy Spread</button>
+            <button type="button" class="carbon-btn ${state.histMode === `vanishing` ? `carbon-btn-primary` : `carbon-btn-secondary`}" style="padding-right: var(--space-md);" onclick="setHistMode('vanishing')">Vanishing Gradients</button>
+            <button type="button" class="carbon-btn ${state.histMode === `exploding` ? `carbon-btn-primary` : `carbon-btn-secondary`}" style="padding-right: var(--space-md);" onclick="setHistMode('exploding')">Exploding Gradients</button>
+          </div>
+        </div>
+        <div>${rowsHtml}</div>
+        <div class="notice ${state.histMode === `exploding` ? `notice-err` : (state.histMode === `healthy` ? `notice-ok` : ``)}">
+          <span>${diagnosis}</span>
+        </div>`;
+    }
+
+    function selectGraphNode(nodeId) {
+      state.selectedGraphNode = nodeId;
+      renderTbPanel();
+    }
+
+    function buildGraphsView() {
+      const nodes = {
+        input_tensor: { label: `Input Tensor`, shape: `[B, 224, 224, 3]`, ops: `DecodeJPEG → ResizeBilinear`, detail: `Feeds normalized RGB image batches from retail_sku_v2 into the feature backbone.` },
+        conv_stem: { label: `Conv2D + BatchNorm`, shape: `[B, 56, 56, 64]`, ops: `7×7 Stride-2 Conv → ReLU`, detail: `Extracts low-level edges and textures; batch normalization stabilizes early activations.` },
+        dense_block: { label: `Residual Stage ×4`, shape: `[B, 7, 7, 2048]`, ops: `Bottleneck Blocks + Skip Connections`, detail: `Skip connections preserve gradient flow across depth, preventing vanishing gradients.` },
+        dropout_head: { label: `Dropout (0.3) + Linear`, shape: `[B, 128] → [B, 42]`, ops: `GlobalAvgPool → Dropout → Softmax`, detail: `Regularizes penultimate representation to curb the post-step-60 overfitting seen in run-04.` }
+      };
+      const cur = nodes[state.selectedGraphNode] || nodes.dense_block;
+
+      return `<div>
+          <h4 class="small-heading">Model Computational Graph</h4>
+          <span class="label">Click any operation block to inspect tensor dimensions and connected ops</span>
+        </div>
+        <div class="graph-grid">
+          <div class="layer" style="min-height: 260px; display: flex; align-items: center; justify-content: center;">
+            <svg viewBox="0 0 600 180" width="100%" height="180" role="img" aria-label="Neural network computational graph">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--outline)"></path>
+                </marker>
+              </defs>
+              <line x1="130" y1="90" x2="170" y2="90" stroke="var(--outline)" stroke-width="1.5" marker-end="url(#arrow)"></line>
+              <line x1="280" y1="90" x2="320" y2="90" stroke="var(--outline)" stroke-width="1.5" marker-end="url(#arrow)"></line>
+              <line x1="430" y1="90" x2="470" y2="90" stroke="var(--outline)" stroke-width="1.5" marker-end="url(#arrow)"></line>
+
+              <g class="graph-node ${state.selectedGraphNode === `input_tensor` ? `is-selected` : ``}" onclick="selectGraphNode('input_tensor')">
+                <rect x="20" y="54" width="110" height="72" fill="var(--background)" stroke="var(--outline)" stroke-width="1"></rect>
+                <text x="75" y="84" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="var(--on-surface)">Input Tensor</text>
+                <text x="75" y="104" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">224×224×3</text>
+              </g>
+
+              <g class="graph-node ${state.selectedGraphNode === `conv_stem` ? `is-selected` : ``}" onclick="selectGraphNode('conv_stem')">
+                <rect x="170" y="54" width="110" height="72" fill="var(--background)" stroke="var(--outline)" stroke-width="1"></rect>
+                <text x="225" y="84" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="var(--on-surface)">Conv + BN</text>
+                <text x="225" y="104" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">56×56×64</text>
+              </g>
+
+              <g class="graph-node ${state.selectedGraphNode === `dense_block` ? `is-selected` : ``}" onclick="selectGraphNode('dense_block')">
+                <rect x="320" y="54" width="110" height="72" fill="var(--background)" stroke="var(--outline)" stroke-width="1"></rect>
+                <text x="375" y="84" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="var(--on-surface)">Residual ×4</text>
+                <text x="375" y="104" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">7×7×2048</text>
+              </g>
+
+              <g class="graph-node ${state.selectedGraphNode === `dropout_head` ? `is-selected` : ``}" onclick="selectGraphNode('dropout_head')">
+                <rect x="470" y="54" width="110" height="72" fill="var(--background)" stroke="var(--outline)" stroke-width="1"></rect>
+                <text x="525" y="84" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="var(--on-surface)">Dropout Head</text>
+                <text x="525" y="104" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">42 classes</text>
+              </g>
+            </svg>
+          </div>
+          <div class="layer" style="display: grid; gap: var(--space-sm);">
+            <span class="label">Selected Operation</span>
+            <h5 class="small-heading">${cur.label}</h5>
+            <div class="kv-list">
+              <div class="kv-row"><span class="helper-text">Tensor Shape</span><span class="mono">${cur.shape}</span></div>
+              <div class="kv-row"><span class="helper-text">Ops</span><span class="mono">${cur.ops}</span></div>
+            </div>
+            <p class="helper-text">${cur.detail}</p>
+          </div>
+        </div>`;
+    }
+
+    function selectEmbedPoint(idx) {
+      state.selectedEmbedPoint = idx;
+      renderTbPanel();
+    }
+
+    function buildEmbeddingsView() {
+      const points = [
+        { x: 110, y: 80, cluster: `Beverage Cans`, note: `Clean aluminum cylinder cluster`, color: `--data-1`, outlier: false },
+        { x: 128, y: 94, cluster: `Beverage Cans`, note: `Clean aluminum cylinder cluster`, color: `--data-1`, outlier: false },
+        { x: 96, y: 98, cluster: `Beverage Cans`, note: `Clean aluminum cylinder cluster`, color: `--data-1`, outlier: false },
+        { x: 118, y: 66, cluster: `Beverage Cans`, note: `Clean aluminum cylinder cluster`, color: `--data-1`, outlier: false },
+        { x: 142, y: 82, cluster: `Beverage Cans`, note: `Clean aluminum cylinder cluster`, color: `--data-1`, outlier: false },
+        { x: 340, y: 74, cluster: `Dry Cereal Boxes`, note: `Rectangular carton cluster`, color: `--data-3`, outlier: false },
+        { x: 362, y: 88, cluster: `Dry Cereal Boxes`, note: `Rectangular carton cluster`, color: `--data-3`, outlier: false },
+        { x: 350, y: 60, cluster: `Dry Cereal Boxes`, note: `Rectangular carton cluster`, color: `--data-3`, outlier: false },
+        { x: 326, y: 92, cluster: `Dry Cereal Boxes`, note: `Rectangular carton cluster`, color: `--data-3`, outlier: false },
+        { x: 240, y: 196, cluster: `Produce Bags`, note: `Translucent film packaging cluster`, color: `--data-2`, outlier: false },
+        { x: 258, y: 212, cluster: `Produce Bags`, note: `Translucent film packaging cluster`, color: `--data-2`, outlier: false },
+        { x: 224, y: 210, cluster: `Produce Bags`, note: `Translucent film packaging cluster`, color: `--data-2`, outlier: false },
+        { x: 248, y: 180, cluster: `Produce Bags`, note: `Translucent film packaging cluster`, color: `--data-2`, outlier: false },
+        { x: 468, y: 192, cluster: `Outlier · Mis-cropped SKU`, note: `Motion-blurred warehouse photo isolated far from all clusters`, color: `--error`, outlier: true },
+        { x: 214, y: 118, cluster: `Outlier · Label Collision`, note: `Multipack box embedded midway between Cans and Cartons—candidate for relabeling`, color: `--error`, outlier: true }
+      ];
+      const sel = points[state.selectedEmbedPoint] || points[14];
+
+      const dots = points.map(function (pt, idx) {
+        const active = idx === state.selectedEmbedPoint;
+        return `<g style="cursor: pointer;" onclick="selectEmbedPoint(${idx})">
+          ${active ? `<circle cx="${pt.x}" cy="${pt.y}" r="11" fill="none" stroke="var(--primary)" stroke-width="2"></circle>` : ``}
+          <circle cx="${pt.x}" cy="${pt.y}" r="${pt.outlier ? 6.5 : 5}" fill="var(${pt.color})"></circle>
+        </g>`;
+      }).join(``);
+
+      return `<div>
+          <h4 class="small-heading">Navigable Embedding Projection (2D UMAP Slice)</h4>
+          <span class="label">Click any point to inspect semantic clusters and isolated outliers</span>
+        </div>
+        <div class="graph-grid">
+          <div class="layer" style="min-height: 260px;">
+            <svg viewBox="0 0 540 250" width="100%" height="250" role="img" aria-label="Projected embedding space showing clusters and outliers">
+              <text x="118" y="48" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)">Cluster A: Cans</text>
+              <text x="348" y="44" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)">Cluster B: Cartons</text>
+              <text x="242" y="236" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)">Cluster C: Produce</text>
+              ${dots}
+            </svg>
+          </div>
+          <div class="layer" style="display: grid; gap: var(--space-sm);">
+            <span class="label">Selected Sample</span>
+            <h5 class="small-heading">${sel.cluster}</h5>
+            <span class="tag ${sel.outlier ? `` : `tag-positive`}">${sel.outlier ? `Outlier Detected` : `In-Cluster`}</span>
+            <p class="helper-text">${sel.note}</p>
+            <span class="mono" style="font-size: 0.75rem; color: var(--on-surface-variant);">Projection coords: (${sel.x}, ${sel.y})</span>
+          </div>
+        </div>`;
+    }
+
+    function buildHparamsView() {
+      const rows = state.runs.map(function (r) {
+        return `<tr>
+          <td class="mono">${r.id}</td>
+          <td>${r.optimizer}</td>
+          <td class="num mono">${r.lr}</td>
+          <td class="num mono">${r.batchSize}</td>
+          <td class="num mono">${(r.acc * 100).toFixed(1)}%</td>
+          <td class="num mono">${r.loss.toFixed(3)}</td>
+        </tr>`;
+      }).join(``);
+      return `<div>
+          <h4 class="small-heading">Hyperparameters Matrix</h4>
+          <span class="label">Correlating optimizer, learning rate, and batch size with final evaluation metrics</span>
+        </div>
+        <div class="table-wrap">
+          <table class="carbon-table" aria-label="Hyperparameters summary">
+            <thead>
+              <tr>
+                <th>Run ID</th>
+                <th>Optimizer</th>
+                <th class="num">Learning Rate</th>
+                <th class="num">Batch Size</th>
+                <th class="num">Eval Acc</th>
+                <th class="num">Val Loss</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }
+
+    // =========================================================================
+    // ACT III: MODEL REGISTRY
+    // =========================================================================
+    function renderRegistry() {
+      const originEl = document.getElementById(`reg-filter-origin`);
+      const typeEl = document.getElementById(`reg-filter-type`);
+      const listEl = document.getElementById(`reg-model-list`);
+      const countStat = document.getElementById(`stat-models-count`);
+      const summaryEl = document.getElementById(`reg-status-summary`);
+      if (!originEl || !typeEl || !listEl) return;
+
+      if (countStat) countStat.textContent = String(state.registry.length).padStart(2, `0`);
+      const deployedCount = state.registry.filter(function (m) { return m.status === `Deployed`; }).length;
+      if (summaryEl) {
+        summaryEl.textContent = `${state.registry.length} registered models · ${deployedCount} deployed endpoints`;
+      }
+
+      const oFilter = originEl.value;
+      const tFilter = typeEl.value;
+
+      const filtered = state.registry.filter(function (m) {
+        return (oFilter === `all` || m.origin === oFilter) && (tFilter === `all` || m.type === tFilter);
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="layer"><p class="helper-text">No registered models match both filters. Reset origin or type filters to view all entries.</p></div>`;
+        renderRegistryDetail(null);
+        return;
+      }
+
+      let activeModel = filtered.find(function (m) { return m.id === state.selectedRegistryId; });
+      if (!activeModel) {
+        activeModel = filtered[0];
+        state.selectedRegistryId = activeModel.id;
+      }
+
+      listEl.innerHTML = filtered.map(function (m) {
+        const isSel = m.id === state.selectedRegistryId;
+        return `<button type="button" class="model-row ${isSel ? `is-selected` : ``}" role="option" aria-selected="${isSel ? `true` : `false`}" onclick="selectRegistryModel('${m.id}')">
+          <div class="model-row-top">
+            <div>
+              <span class="small-heading">${m.name}</span>
+              <div class="model-meta-bar" style="margin-top: var(--space-xs);">
+                <span>${m.origin}</span>
+                <span>·</span>
+                <span>${m.type}</span>
+                <span>·</span>
+                <span>${m.versions.length} version${m.versions.length > 1 ? `s` : ``}</span>
+              </div>
+            </div>
+            <div style="display: flex; gap: var(--space-xs); align-items: center;">
+              <span class="tag">${m.activeVersion} · Default</span>
+              <span class="tag ${m.status === `Deployed` ? `tag-positive` : `tag-neutral`}">${m.status}</span>
+            </div>
+          </div>
+        </button>`;
+      }).join(``);
+
+      renderRegistryDetail(activeModel);
+    }
+
+    function selectRegistryModel(id) {
+      state.selectedRegistryId = id;
+      renderRegistry();
+    }
+
+    function setDefaultVersion(modelId, ver) {
+      const m = state.registry.find(function (item) { return item.id === modelId; });
+      if (!m) return;
+      m.activeVersion = ver;
+      renderRegistry();
+    }
+
+    function toggleDeployStatus(modelId) {
+      const m = state.registry.find(function (item) { return item.id === modelId; });
+      if (!m) return;
+      m.status = m.status === `Deployed` ? `Staged` : `Deployed`;
+      renderRegistry();
+    }
+
+    function renderRegistryDetail(model) {
+      const panel = document.getElementById(`reg-detail-panel`);
+      if (!panel) return;
+      if (!model) {
+        panel.innerHTML = `<span class="label">Model Details</span><p class="helper-text">Select a model from the registry list to inspect versions and metadata.</p>`;
+        return;
+      }
+
+      const tagsHtml = model.labels.map(function (lb) {
+        return `<span class="tag tag-neutral mono">${lb}</span>`;
+      }).join(``);
+
+      const versionsHtml = model.versions.map(function (v) {
+        const isDef = v.ver === model.activeVersion;
+        return `<tr>
+          <td class="mono"><strong>${v.ver}</strong></td>
+          <td class="mono">${v.sourceRun}</td>
+          <td class="num mono">${v.acc}</td>
+          <td class="mono">${v.date}</td>
+          <td class="num">
+            ${isDef
+              ? `<span class="tag">Active Default</span>`
+              : `<button type="button" class="carbon-btn carbon-btn-ghost" style="height: 32px; padding: 0 var(--space-sm);" onclick="setDefaultVersion('${model.id}', '${v.ver}')">Set Default</button>`}
+          </td>
+        </tr>`;
+      }).join(``);
+
+      panel.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-sm); flex-wrap: wrap;">
+          <div>
+            <span class="label">${model.origin} · ${model.type}</span>
+            <h4 class="small-heading" style="margin-top: var(--space-xs);">${model.name}</h4>
+          </div>
+          <button type="button" class="carbon-btn ${model.status === `Deployed` ? `carbon-btn-secondary` : `carbon-btn-primary`}" style="padding-right: var(--space-md);" onclick="toggleDeployStatus('${model.id}')">
+            <span>${model.status === `Deployed` ? `Unstage Endpoint` : `Deploy Default (${model.activeVersion})`}</span>
+          </button>
+        </div>
+
+        <div class="kv-list">
+          <div class="kv-row"><span class="helper-text">Team Ownership</span><span>${model.team}</span></div>
+          <div class="kv-row"><span class="helper-text">Application Context</span><span>${model.context}</span></div>
+          <div class="kv-row"><span class="helper-text">Active Default</span><span class="mono">${model.activeVersion}</span></div>
+          <div class="kv-row"><span class="helper-text">Deployment Status</span><span class="mono">${model.status}</span></div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center;">
+          <span class="label" style="margin-right: var(--space-xs);">Labels</span>
+          ${tagsHtml}
+        </div>
+
+        <div class="table-wrap">
+          <table class="carbon-table" aria-label="Model version history">
+            <thead>
+              <tr>
+                <th>Ver</th>
+                <th>Source Run</th>
+                <th class="num">Metric</th>
+                <th>Created</th>
+                <th class="num">Default</th>
+              </tr>
+            </thead>
+            <tbody>${versionsHtml}</tbody>
+          </table>
+        </div>`;
+    }
+
+    // =========================================================================
+    // INIT & SCROLL REVEAL
+    // =========================================================================
+    document.addEventListener(`DOMContentLoaded`, function () {
+      renderExperiments();
+      renderTbRunCheckboxes();
+      renderTbPanel();
+      renderRegistry();
+
+      if (typeof lucide !== `undefined`) {
+        lucide.createIcons();
+      }
+
+      const reveals = document.querySelectorAll(`.reveal`);
+      if (`IntersectionObserver` in window) {
+        const io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add(`is-visible`);
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+        reveals.forEach(function (el) { io.observe(el); });
+      } else {
+        reveals.forEach(function (el) { el.classList.add(`is-visible`); });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>AutoML — No-Code Model Development From Data to REST API</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/scrollama@3.2.0/build/scrollama.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Semantic & Focus */
+      --positive: #198038;
+      --warning: #8e6a00;
+      --focus: #0f62fe;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.35rem, 1.4rem + 3.4vw, 4rem);
+      --headline-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.35rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+
+    /* Accessibility */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* ══ PIN CORE — scrollytelling mechanism ═════════════════════════════════ */
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 var(--space-lg);
+      overflow-x: clip;
+    }
+    .wrap * { min-width: 0; }
+    .scrolly {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .scrolly-graphic {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: grid;
+      align-content: center;
+      margin: 0;
+    }
+    .steps { padding: 30vh 0 36vh; }
+    .step {
+      min-height: 72vh;
+      display: grid;
+      align-content: center;
+    }
+    @media (max-width: 860px) {
+      .scrolly { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+      .scrolly-graphic {
+        height: auto;
+        min-height: 52vh;
+        padding-top: var(--space-sm);
+        background: var(--background);
+        z-index: 2;
+      }
+      .steps { padding: 6vh 0 12vh; }
+      .step { min-height: 56vh; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    /* ══ end PIN CORE ════════════════════════════════════════════════════════ */
+
+    /* Typography helpers */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.18;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .headline strong { font-weight: 600; }
+
+    h2.headline { font-size: var(--headline-size); }
+    h3 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      margin: 0 0 var(--space-sm);
+    }
+    p { margin: 0 0 var(--space-md); max-width: 65ch; }
+    p:last-child { margin-bottom: 0; }
+
+    /* Carbon structural layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer { background: var(--surface-container-high); }
+
+    .section-block {
+      padding: var(--space-2xl) 0;
+      border-top: var(--rule);
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-xl);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .section-lede {
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      max-width: 65ch;
+      margin: 0;
+    }
+
+    /* Hero */
+    .hero {
+      padding: var(--space-2xl) 0 var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .hero-top {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .hero h1 { font-size: var(--display-size); max-width: 24ch; }
+    .hero-lede {
+      font-size: var(--subhead-size);
+      line-height: 1.48;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0;
+    }
+    .hero-tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+    }
+    .metric-tile {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .metric-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+    .metric-caption {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+      margin: 0;
+    }
+    .scroll-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--primary);
+      padding-top: var(--space-xs);
+    }
+
+    /* Scrollytelling Graphic Panel */
+    .graphic-panel {
+      background: var(--surface-container);
+      border-top: var(--indicator);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      width: 100%;
+    }
+    .graphic-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .stage-pager {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      align-items: center;
+    }
+    .stage-dot-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      min-width: 36px;
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      border: var(--rule);
+      background: var(--background);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .stage-dot-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .stage-dot-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .stage-dot-btn.is-done {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .svg-frame {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm);
+      min-height: 250px;
+      display: grid;
+      align-items: center;
+    }
+    .pipeline-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .pipe-node-rect {
+      fill: var(--background);
+      stroke: var(--outline-variant);
+      stroke-width: 1.5;
+      transition: fill var(--dur-short) var(--ease-out), stroke var(--dur-short) var(--ease-out);
+    }
+    .pipe-node-group { cursor: pointer; }
+    .pipe-node-group.is-done .pipe-node-rect {
+      fill: var(--surface-container);
+      stroke: var(--on-surface);
+    }
+    .pipe-node-group.is-active .pipe-node-rect {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .pipe-node-idx {
+      font-family: var(--font-label);
+      font-size: 10px;
+      fill: var(--on-surface-variant);
+      letter-spacing: 0.08em;
+    }
+    .pipe-node-group.is-active .pipe-node-idx {
+      fill: var(--primary);
+      font-weight: 600;
+    }
+    .pipe-node-title {
+      font-family: var(--font-headline);
+      font-size: 12px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .pipe-node-sub {
+      font-family: var(--font-body);
+      font-size: 10px;
+      fill: var(--on-surface-variant);
+    }
+    .pipe-edge {
+      fill: none;
+      stroke: var(--outline-variant);
+      stroke-width: 2;
+      transition: stroke var(--dur-short) var(--ease-out);
+    }
+    .pipe-edge.is-lit {
+      stroke: var(--primary);
+    }
+
+    /* Telemetry Strip inside Graphic */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .telemetry-cell {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 2px solid var(--outline-variant);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .telemetry-cell.is-highlighted {
+      border-left: var(--indicator);
+    }
+    .telemetry-val {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      line-height: 1.35;
+    }
+
+    /* Step Cards */
+    .step-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      border-left: 2px solid var(--outline-variant);
+      opacity: 0.45;
+      transform: translateY(6px);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .step.is-active .step-card {
+      opacity: 1;
+      transform: none;
+      border-left: var(--indicator);
+    }
+    .step-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 0.75rem;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag.tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .step-card h3 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .step-card p {
+      color: var(--on-surface);
+      font-size: 0.96875rem;
+      line-height: 1.55;
+      margin: 0;
+    }
+    .step-detail-list {
+      margin: var(--space-xs) 0 0;
+      padding: var(--space-sm) 0 0;
+      border-top: var(--rule);
+      list-style: none;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .step-detail-list li {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      display: flex;
+      gap: var(--space-sm);
+      align-items: baseline;
+    }
+    .step-detail-list li::before {
+      content: "—";
+      color: var(--primary);
+      font-family: var(--font-label);
+      flex-shrink: 0;
+    }
+
+    /* Section 2: Interactive Modality & Payload Inspector */
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .control-stack {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .segmented-col {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .carbon-choice-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 0;
+      border-left: 2px solid var(--outline-variant);
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-choice-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .carbon-choice-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-left: var(--indicator);
+      font-weight: 600;
+    }
+    .carbon-choice-btn .choice-meta {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .carbon-choice-btn.is-active .choice-meta {
+      color: var(--on-primary-container);
+    }
+
+    .carbon-select {
+      height: 44px;
+      width: 100%;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded) var(--rounded) 0 0;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+
+    .inspector-output {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+      border-top: var(--indicator);
+    }
+    .output-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .output-columns {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .output-card {
+      background: var(--background);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .output-card p {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.5;
+    }
+    .code-strip {
+      background: var(--background);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .code-pre {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      margin: 0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .notice-strip {
+      background: var(--background);
+      border-left: 3px solid var(--warning);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .notice-strip strong { color: var(--on-surface); }
+
+    /* Section 3: Control Boundary & Trade-off Explorer */
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      margin-bottom: var(--space-lg);
+      gap: var(--space-lg);
+    }
+    .mode-tab {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) 0;
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      margin-bottom: -1px;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .mode-tab:hover { color: var(--on-surface); }
+    .mode-tab.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .boundary-table-wrap {
+      overflow-x: auto;
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    table.carbon-table thead tr {
+      background: var(--surface-container-high);
+    }
+    table.carbon-table th {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    table.carbon-table td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container-low);
+    }
+    table.carbon-table tbody tr.is-focus-row {
+      background: var(--primary-container);
+    }
+    .owner-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+    .owner-auto {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .owner-user {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Section 4: Pretrained APIs vs AutoML vs Custom Training */
+    .scenario-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+    .scenario-btn {
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-md);
+      min-height: 48px;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .scenario-btn:hover { background: var(--surface-container-high); }
+    .scenario-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-bottom: var(--indicator);
+    }
+    .scenario-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+    .scenario-desc {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+    }
+    .scenario-btn.is-active .scenario-desc {
+      color: var(--on-primary-container);
+    }
+
+    .spectrum-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .spectrum-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+      border-top: 2px solid var(--outline-variant);
+      transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    }
+    .spectrum-card.is-recommended {
+      border-top: var(--indicator);
+      background: var(--surface-container);
+    }
+    .spectrum-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .spectrum-rows {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .spectrum-row {
+      display: grid;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .spectrum-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+    .spectrum-row-val {
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      line-height: 1.45;
+    }
+    .spectrum-verdict {
+      background: var(--background);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      margin-top: var(--space-md);
+      font-size: 0.9375rem;
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding: var(--space-xl) 0 var(--space-2xl);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 860px) {
+      .inspector-grid { grid-template-columns: minmax(0, 1fr); }
+      .telemetry-strip { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 0 var(--space-md); }
+      .hero { padding: var(--space-xl) 0 var(--space-lg); }
+      .graphic-panel { padding: var(--space-md); }
+      .step-card { padding: var(--space-md); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Hero -->
+    <header class="hero">
+      <div class="hero-top">
+        <span class="label">Machine Learning Development · Managed Workflow</span>
+        <h1 class="headline">AutoML: <strong>No-code model development</strong> from raw data to live endpoint</h1>
+        <p class="hero-lede">
+          In contrast with custom training—where teams write training scripts, configure containers, set up VMs, and define execution strategies—AutoML handles the entire pipeline through the interface. You provide the dataset and prediction target; the platform automates feature engineering, model search, hyperparameter tuning, and one-click REST deployment.
+        </p>
+      </div>
+
+      <div class="hero-tiles">
+        <div class="metric-tile key-tile">
+          <span class="label">Training Code Required</span>
+          <div class="key-value">0 scripts</div>
+          <p class="metric-caption">No containers to configure, VMs to set up, or distributed execution strategies to define.</p>
+        </div>
+        <div class="metric-tile">
+          <span class="label">Supported Modalities</span>
+          <div class="key-value">3 types</div>
+          <p class="metric-caption">Accepts tabular, image-based, or text datasets from Cloud Storage, BigQuery, or managed sets.</p>
+        </div>
+        <div class="metric-tile">
+          <span class="label">Production Handoff</span>
+          <div class="key-value">1-click</div>
+          <p class="metric-caption">Winning validation model is versioned in the Model Registry and served via a REST API endpoint.</p>
+        </div>
+      </div>
+
+      <div class="scroll-cue">
+        <span>Scroll to trace the 7-stage pipeline</span>
+        <span aria-hidden="true">↓</span>
+      </div>
+    </header>
+
+    <!-- Section 1: Sticky Scrollytelling Pipeline -->
+    <section class="section-block" aria-labelledby="pipeline-heading">
+      <div class="section-head">
+        <span class="label">01 · End-to-End Architecture</span>
+        <h2 class="headline" id="pipeline-heading">Seven automated stages turn <strong>formatted input data</strong> into a versioned REST API</h2>
+        <p class="section-lede">
+          Scroll through each stage—or select any stage directly in the diagram—to inspect what AutoML executes behind the scenes and which infrastructure tasks disappear.
+        </p>
+      </div>
+
+      <div class="scrolly">
+        <figure class="scrolly-graphic">
+          <div class="graphic-panel">
+            <div class="graphic-topbar">
+              <div>
+                <span class="label" id="gfx-stage-label">Stage 01 / 07 · User Input</span>
+                <strong id="gfx-stage-title">Input Data Ingestion</strong>
+              </div>
+              <div class="stage-pager" role="group" aria-label="Jump to pipeline stage">
+                <button type="button" class="stage-dot-btn is-active" data-stage-btn="0" onclick="jumpToStage(0)">01</button>
+                <button type="button" class="stage-dot-btn" data-stage-btn="1" onclick="jumpToStage(1)">02</button>
+                <button type="button" class="stage-dot-btn" data-stage-btn="2" onclick="jumpToStage(2)">03</button>
+                <button type="button" class="stage-dot-btn" data-stage-btn="3" onclick="jumpToStage(3)">04</button>
+                <button type="button" class="stage-dot-btn" data-stage-btn="4" onclick="jumpToStage(4)">05</button>
+                <button type="button" class="stage-dot-btn" data-stage-btn="5" onclick="jumpToStage(5)">06</button>
+                <button type="button" class="stage-dot-btn" data-stage-btn="6" onclick="jumpToStage(6)">07</button>
+              </div>
+            </div>
+
+            <div class="svg-frame">
+              <svg class="pipeline-svg" viewBox="0 0 640 270" role="img" aria-label="Interactive 7-stage AutoML pipeline schematic">
+                <!-- Connector edges -->
+                <path id="edge-0" class="pipe-edge" d="M 148 56 L 166 56" />
+                <path id="edge-1" class="pipe-edge" d="M 304 56 L 322 56" />
+                <path id="edge-2" class="pipe-edge" d="M 460 56 L 478 56" />
+                <path id="edge-3" class="pipe-edge" d="M 548 96 L 548 128 L 84 128 L 84 156" />
+                <path id="edge-4" class="pipe-edge" d="M 156 196 L 234 196" />
+                <path id="edge-5" class="pipe-edge" d="M 386 196 L 464 196" />
+
+                <!-- Stage 1 -->
+                <g id="node-0" class="pipe-node-group is-active" onclick="jumpToStage(0)" tabindex="0" role="button" aria-label="Stage 1: Input Data">
+                  <rect class="pipe-node-rect" x="12" y="16" width="136" height="80" />
+                  <text class="pipe-node-idx" x="22" y="34">01 · USER</text>
+                  <text class="pipe-node-title" x="22" y="54">Input Data</text>
+                  <text class="pipe-node-sub" x="22" y="72">Storage / BigQuery</text>
+                  <text class="pipe-node-sub" x="22" y="85">Tabular · Image · Text</text>
+                </g>
+
+                <!-- Stage 2 -->
+                <g id="node-1" class="pipe-node-group" onclick="jumpToStage(1)" tabindex="0" role="button" aria-label="Stage 2: Feature Engineering">
+                  <rect class="pipe-node-rect" x="166" y="16" width="138" height="80" />
+                  <text class="pipe-node-idx" x="176" y="34">02 · AUTO</text>
+                  <text class="pipe-node-title" x="176" y="54">Feature Eng.</text>
+                  <text class="pipe-node-sub" x="176" y="72">Normalization</text>
+                  <text class="pipe-node-sub" x="176" y="85">Encoding</text>
+                </g>
+
+                <!-- Stage 3 -->
+                <g id="node-2" class="pipe-node-group" onclick="jumpToStage(2)" tabindex="0" role="button" aria-label="Stage 3: Model Search">
+                  <rect class="pipe-node-rect" x="322" y="16" width="138" height="80" />
+                  <text class="pipe-node-idx" x="332" y="34">03 · AUTO</text>
+                  <text class="pipe-node-title" x="332" y="54">Model Search</text>
+                  <text class="pipe-node-sub" x="332" y="72">Tests multiple</text>
+                  <text class="pipe-node-sub" x="332" y="85">algorithms</text>
+                </g>
+
+                <!-- Stage 4 -->
+                <g id="node-3" class="pipe-node-group" onclick="jumpToStage(3)" tabindex="0" role="button" aria-label="Stage 4: Hyperparameter Tuning">
+                  <rect class="pipe-node-rect" x="478" y="16" width="150" height="80" />
+                  <text class="pipe-node-idx" x="488" y="34">04 · AUTO</text>
+                  <text class="pipe-node-title" x="488" y="54">Hyperparams</text>
+                  <text class="pipe-node-sub" x="488" y="72">Learning rate</text>
+                  <text class="pipe-node-sub" x="488" y="85">Max depth</text>
+                </g>
+
+                <!-- Stage 5 -->
+                <g id="node-4" class="pipe-node-group" onclick="jumpToStage(4)" tabindex="0" role="button" aria-label="Stage 5: Managed Training">
+                  <rect class="pipe-node-rect" x="12" y="156" width="144" height="80" />
+                  <text class="pipe-node-idx" x="22" y="174">05 · AUTO</text>
+                  <text class="pipe-node-title" x="22" y="194">Managed Train</text>
+                  <text class="pipe-node-sub" x="22" y="212">Managed resources</text>
+                  <text class="pipe-node-sub" x="22" y="225">No VMs / containers</text>
+                </g>
+
+                <!-- Stage 6 -->
+                <g id="node-5" class="pipe-node-group" onclick="jumpToStage(5)" tabindex="0" role="button" aria-label="Stage 6: Evaluation and Selection">
+                  <rect class="pipe-node-rect" x="234" y="156" width="152" height="80" />
+                  <text class="pipe-node-idx" x="244" y="174">06 · AUTO</text>
+                  <text class="pipe-node-title" x="244" y="194">Evaluate &amp; Pick</text>
+                  <text class="pipe-node-sub" x="244" y="212">Best score on</text>
+                  <text class="pipe-node-sub" x="244" y="225">validation set</text>
+                </g>
+
+                <!-- Stage 7 -->
+                <g id="node-6" class="pipe-node-group" onclick="jumpToStage(6)" tabindex="0" role="button" aria-label="Stage 7: Registry and REST Endpoint">
+                  <rect class="pipe-node-rect" x="464" y="156" width="164" height="80" />
+                  <text class="pipe-node-idx" x="474" y="174">07 · 1-CLICK</text>
+                  <text class="pipe-node-title" x="474" y="194">Registry &amp; API</text>
+                  <text class="pipe-node-sub" x="474" y="212">Metadata &amp; versions</text>
+                  <text class="pipe-node-sub" x="474" y="225">REST API endpoint</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="telemetry-strip">
+              <div class="telemetry-cell is-highlighted">
+                <span class="label">Handled By</span>
+                <div class="telemetry-val" id="tel-owner">User via Interface</div>
+              </div>
+              <div class="telemetry-cell">
+                <span class="label">Pipeline Action</span>
+                <div class="telemetry-val" id="tel-action">Upload dataset &amp; set target</div>
+              </div>
+              <div class="telemetry-cell">
+                <span class="label">Eliminated Overhead</span>
+                <div class="telemetry-val" id="tel-saved">Custom ingestion scripts</div>
+              </div>
+            </div>
+          </div>
+        </figure>
+
+        <div class="steps" id="steps"></div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Modality & Output Inspector -->
+    <section class="section-block" aria-labelledby="inspector-heading">
+      <div class="section-head">
+        <span class="label">02 · Pipeline Configuration Simulator</span>
+        <h2 class="headline" id="inspector-heading">Explore how <strong>dataset type and storage source</strong> shape the automated run</h2>
+        <p class="section-lede">
+          Input data must follow specific formatting rules before entering the pipeline. Select a data modality and source below to inspect how AutoML handles preprocessing, model search, registry tracking, and REST serving.
+        </p>
+      </div>
+
+      <div class="inspector-grid">
+        <div class="control-stack">
+          <div class="control-group">
+            <span class="label">1. Select Input Data Type</span>
+            <div class="segmented-col" role="group" aria-label="Input data modality">
+              <button type="button" class="carbon-choice-btn is-active" data-modality="tabular" onclick="setModality('tabular')">
+                <span>Tabular Data</span>
+                <span class="choice-meta">Rows &amp; columns</span>
+              </button>
+              <button type="button" class="carbon-choice-btn" data-modality="image" onclick="setModality('image')">
+                <span>Image-Based Data</span>
+                <span class="choice-meta">Labeled visuals</span>
+              </button>
+              <button type="button" class="carbon-choice-btn" data-modality="text" onclick="setModality('text')">
+                <span>Text Data</span>
+                <span class="choice-meta">Labeled documents</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="label" for="source-select">2. Select Data Source</label>
+            <select id="source-select" class="carbon-select" onchange="setSource(this.value)">
+              <option value="gcs">Cloud Storage</option>
+              <option value="bq">BigQuery</option>
+              <option value="managed">Managed Dataset (Platform)</option>
+            </select>
+          </div>
+
+          <div class="notice-strip">
+            <strong>Formatting constraint:</strong> Unlike custom training scripts that can parse arbitrary raw files on the fly, AutoML requires your input data to follow specific formatting rules before the pipeline begins.
+          </div>
+        </div>
+
+        <div class="inspector-output" aria-live="polite">
+          <div class="output-header">
+            <div>
+              <span class="label" id="ins-kicker">Tabular · From Cloud Storage</span>
+              <h3 id="ins-title">Automated Tabular Pipeline</h3>
+            </div>
+            <span class="tag" id="ins-tag">No training script</span>
+          </div>
+
+          <div class="output-columns">
+            <div class="output-card">
+              <span class="label">Input &amp; Formatting</span>
+              <p id="ins-input"></p>
+            </div>
+            <div class="output-card">
+              <span class="label">Feature Engineering</span>
+              <p id="ins-features"></p>
+            </div>
+            <div class="output-card">
+              <span class="label">Search &amp; Tuning</span>
+              <p id="ins-tuning"></p>
+            </div>
+            <div class="output-card">
+              <span class="label">Registry &amp; Serving</span>
+              <p id="ins-serving"></p>
+            </div>
+          </div>
+
+          <div class="code-strip">
+            <span class="label">Deployed Endpoint · Illustrative REST API Request Pattern</span>
+            <pre class="code-pre" id="ins-code"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Control Boundary (AutoML vs Custom Training) -->
+    <section class="section-block" aria-labelledby="boundary-heading">
+      <div class="section-head">
+        <span class="label">03 · The Control Trade-Off</span>
+        <h2 class="headline" id="boundary-heading">Convenience comes from <strong>choices made for you</strong></h2>
+        <p class="section-lede">
+          AutoML and custom training start from similar input sources, then diverge sharply in who controls infrastructure, features, and hyperparameters. Switch views to compare ownership at every stage.
+        </p>
+      </div>
+
+      <div class="mode-tabs" role="tablist" aria-label="Training paradigm comparison">
+        <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" data-mode="automl" onclick="setOwnershipMode('automl')">AutoML (No-Code Interface)</button>
+        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-mode="custom" onclick="setOwnershipMode('custom')">Custom Training (Code-Driven)</button>
+      </div>
+
+      <div class="boundary-table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Pipeline Stage</th>
+              <th scope="col">Owner in Selected Mode</th>
+              <th scope="col">What Happens in Practice</th>
+              <th scope="col">Key Implication</th>
+            </tr>
+          </thead>
+          <tbody id="boundary-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Decision Framework (Pretrained APIs vs AutoML vs Custom Training) -->
+    <section class="section-block" aria-labelledby="decision-heading">
+      <div class="section-head">
+        <span class="label">04 · Choosing Your Approach</span>
+        <h2 class="headline" id="decision-heading">How to choose between <strong>Pretrained APIs, AutoML, and Custom Training</strong></h2>
+        <p class="section-lede">
+          AutoML sits between ready-made Pretrained APIs and full-control Custom Training. Select a project requirement below to see which path fits the workflow constraints.
+        </p>
+      </div>
+
+      <div class="scenario-bar" role="group" aria-label="Select project scenario">
+        <button type="button" class="scenario-btn is-active" data-scenario="custom-data-nocode" onclick="setScenario('custom-data-nocode')">
+          <span class="scenario-title">Custom dataset, no training code</span>
+          <span class="scenario-desc">You have labeled tabular, image, or text data and want automated tuning and 1-click deployment.</span>
+        </button>
+        <button type="button" class="scenario-btn" data-scenario="full-control" onclick="setScenario('full-control')">
+          <span class="scenario-title">Full model &amp; feature control</span>
+          <span class="scenario-desc">You need custom feature logic, specific container setups, or direct control over architectures.</span>
+        </button>
+        <button type="button" class="scenario-btn" data-scenario="generic-task" onclick="setScenario('generic-task')">
+          <span class="scenario-title">Standard task, zero training</span>
+          <span class="scenario-desc">You want predictions immediately from general-purpose models without supplying training data.</span>
+        </button>
+      </div>
+
+      <div class="spectrum-grid" id="spectrum-grid"></div>
+      <div class="spectrum-verdict" id="spectrum-verdict" aria-live="polite"></div>
+    </section>
+
+    <footer class="doc-footer">
+      <span>Source: Course Lecture 52 — "AutoML" (Time Range: 3:15:51 – 3:18:57)</span>
+      <span class="label">Workflow · Pipeline · Trade-Offs</span>
+    </footer>
+  </div>
+
+  <script>
+    const STEPS = [
+      {
+        badge: `User Action`,
+        title: `Input Data Ingestion`,
+        body: `Similar to the first step of custom training, the workflow starts with your dataset. You upload data—or point to existing assets in Cloud Storage, BigQuery, or a managed dataset already set up in the platform—and specify the prediction target.`,
+        bullets: [
+          `Supported modalities: tabular, image-based, or text depending on the use case`,
+          `Sources: Cloud Storage, BigQuery, or a platform managed dataset`,
+          `Constraint: input data must follow specific formatting rules`
+        ],
+        owner: `User via Interface`,
+        action: `Specify target & formatted dataset`,
+        saved: `Custom data-loader scripts`
+      },
+      {
+        badge: `Behind the Scenes`,
+        title: `Automated Feature Engineering`,
+        body: `Once your formatted dataset enters the AutoML pipeline, feature engineering runs automatically. Behind the scenes, the system derives features and applies standard transformations without requiring manual preprocessing scripts.`,
+        bullets: [
+          `Applies transformations such as normalization and encoding automatically`,
+          `Removes the need to author and maintain separate feature pipelines`,
+          `Trade-off: you cede fine-grained control over custom feature definitions`
+        ],
+        owner: `AutoML Pipeline`,
+        action: `Normalization & encoding`,
+        saved: `Manual preprocessing code`
+      },
+      {
+        badge: `Behind the Scenes`,
+        title: `Model Search`,
+        body: `Rather than committing upfront to a single algorithm in code, AutoML runs a systematic model search across multiple model types to discover strong candidates suited to your data and target.`,
+        bullets: [
+          `Tests multiple algorithms automatically`,
+          `Identifies strong candidate architectures for the task`,
+          `Eliminates trial-and-error script edits between model families`
+        ],
+        owner: `AutoML Pipeline`,
+        action: `Test multiple candidate algorithms`,
+        saved: `Writing multi-model benchmarks`
+      },
+      {
+        badge: `Behind the Scenes`,
+        title: `Hyperparameter Tuning`,
+        body: `After identifying candidate models, AutoML runs hyperparameter tuning to optimize each candidate's performance—adjusting settings automatically instead of relying on manual grid sweeps.`,
+        bullets: [
+          `Tunes parameters such as learning rate and max depth`,
+          `Optimizes each candidate model individually`,
+          `Trade-off: tuning ranges are managed for you rather than hand-coded`
+        ],
+        owner: `AutoML Pipeline`,
+        action: `Adjust learning rate, max depth, etc.`,
+        saved: `Manual hyperparameter sweep jobs`
+      },
+      {
+        badge: `Infrastructure`,
+        title: `Managed Training Execution`,
+        body: `AutoML trains all candidate configurations using managed resources under the hood. You never have to package code into containers, provision virtual machines, or orchestrate execution strategies.`,
+        bullets: [
+          `Runs entirely on managed compute resources`,
+          `Zero container configuration or VM setup required`,
+          `No need to define distributed execution strategies`
+        ],
+        owner: `Managed Platform`,
+        action: `Train candidates on managed compute`,
+        saved: `Containers, VMs & execution configs`
+      },
+      {
+        badge: `Selection`,
+        title: `Validation & Best Model Selection`,
+        body: `Once training finishes, AutoML evaluates the trained candidate models against the validation set and automatically selects the single model that performs best.`,
+        bullets: [
+          `Evaluates all trained candidates consistently`,
+          `Selects the top performer on the validation set`,
+          `Readies the winning artifact for registry and deployment`
+        ],
+        owner: `AutoML Pipeline`,
+        action: `Score & pick best validation model`,
+        saved: `Ad-hoc evaluation comparison scripts`
+      },
+      {
+        badge: `1-Click Serving`,
+        title: `Model Registry & REST API Endpoint`,
+        body: `With the winning model chosen, you can deploy it with one click. It is pushed to the platform's Model Registry—which tracks metadata and versioning—and deployed to an endpoint serving predictions through a REST API.`,
+        bullets: [
+          `Pushed into the Model Registry with full metadata and versioning`,
+          `Deployed to a managed Endpoint with a single click`,
+          `Serves live predictions over a standard REST API`
+        ],
+        owner: `1-Click User Trigger`,
+        action: `Register version & deploy REST endpoint`,
+        saved: `Serving containers & API boilerplate`
+      }
+    ];
+
+    const MODALITY_DATA = {
+      tabular: {
+        title: `Automated Tabular Pipeline`,
+        tag: `Structured rows & columns`,
+        input: `Structured records with a defined target column, formatted according to platform schema rules.`,
+        features: `Automatically applies transformations such as normalization for numeric fields and encoding for categorical variables.`,
+        tuning: `Tests multiple tabular algorithms and tunes hyperparameters including learning rate and max depth.`,
+        serving: `Winning validation model is versioned with metadata in the Model Registry and exposed at a 1-click REST endpoint.`,
+        payload: `POST /v1/projects/{project}/endpoints/{endpoint}:predict\n{\n  "instances": [\n    { "feature_a": 42.5, "category_b": "enterprise" }\n  ]\n}`
+      },
+      image: {
+        title: `Automated Image Pipeline`,
+        tag: `Labeled visual datasets`,
+        input: `Image assets paired with target labels in a manifest or managed dataset following required formatting rules.`,
+        features: `Automatically extracts visual features and normalizes image inputs behind the scenes without manual transforms.`,
+        tuning: `Searches across candidate vision model types and optimizes hyperparameters such as learning rate.`,
+        serving: `Best validation-set model is tracked in the Model Registry (metadata + version) and deployed to a REST API endpoint.`,
+        payload: `POST /v1/projects/{project}/endpoints/{endpoint}:predict\n{\n  "instances": [\n    { "content": "<base64_encoded_image_bytes>" }\n  ]\n}`
+      },
+      text: {
+        title: `Automated Text Pipeline`,
+        tag: `Labeled text datasets`,
+        input: `Text documents with prediction targets structured to meet AutoML dataset formatting requirements.`,
+        features: `Handles text encoding and feature creation automatically before passing representations into candidate models.`,
+        tuning: `Evaluates multiple candidate architectures and adjusts hyperparameters such as learning rate for peak validation score.`,
+        serving: `Selected model is registered with version tracking and served via a 1-click REST API endpoint.`,
+        payload: `POST /v1/projects/{project}/endpoints/{endpoint}:predict\n{\n  "instances": [\n    { "content": "Sample text input for classification" }\n  ]\n}`
+      }
+    };
+
+    const SOURCE_LABELS = {
+      gcs: `Cloud Storage`,
+      bq: `BigQuery`,
+      managed: `Managed Dataset`
+    };
+
+    const BOUNDARY_ROWS = {
+      automl: [
+        {
+          stage: `Input Data & Formatting`,
+          owner: `User + Rules`,
+          ownerType: `user`,
+          practice: `Upload or connect data from Cloud Storage, BigQuery, or a managed dataset and pick a target.`,
+          implication: `Input must follow strict platform formatting rules.`
+        },
+        {
+          stage: `Feature Engineering`,
+          owner: `AutoML`,
+          ownerType: `auto`,
+          practice: `Automatically performs normalization, encoding, and feature creation.`,
+          implication: `Fast setup, but less control over custom feature logic.`
+        },
+        {
+          stage: `Model Search`,
+          owner: `AutoML`,
+          ownerType: `auto`,
+          practice: `Tests multiple algorithms to identify strong candidate model types.`,
+          implication: `No need to write or maintain separate training scripts per model.`
+        },
+        {
+          stage: `Hyperparameter Tuning`,
+          owner: `AutoML`,
+          ownerType: `auto`,
+          practice: `Optimizes settings like learning rate and max depth automatically.`,
+          implication: `Choices are made for you; limits manual hyperparameter overrides.`
+        },
+        {
+          stage: `Compute & Containers`,
+          owner: `Managed Platform`,
+          ownerType: `auto`,
+          practice: `Trains models on managed resources under the hood.`,
+          implication: `Zero container configuration, VM setup, or execution strategies needed.`
+        },
+        {
+          stage: `Registry & Deployment`,
+          owner: `1-Click Action`,
+          ownerType: `auto`,
+          practice: `Pushes best validation model to Model Registry (metadata & versioning) and deploys REST API.`,
+          implication: `End-to-end interface workflow from dataset to live predictions.`
+        }
+      ],
+      custom: [
+        {
+          stage: `Input Data & Formatting`,
+          owner: `User Code`,
+          ownerType: `user`,
+          practice: `Read data from Cloud Storage, BigQuery, or managed datasets using custom ingestion code.`,
+          implication: `Supports arbitrary formats and bespoke data pipelines.`
+        },
+        {
+          stage: `Feature Engineering`,
+          owner: `User Code`,
+          ownerType: `user`,
+          practice: `Explicitly author normalization, encoding, and domain-specific feature transforms in scripts.`,
+          implication: `Full control over every feature configuration.`
+        },
+        {
+          stage: `Model Search`,
+          owner: `User Code`,
+          ownerType: `user`,
+          practice: `Select, implement, and compare specific model architectures directly in training scripts.`,
+          implication: `Complete architectural freedom at the cost of manual scripting.`
+        },
+        {
+          stage: `Hyperparameter Tuning`,
+          owner: `User Configured`,
+          ownerType: `user`,
+          practice: `Define exact search spaces and tuning logic for learning rate, max depth, and custom parameters.`,
+          implication: `Fine-grained tuning control, requiring explicit configuration.`
+        },
+        {
+          stage: `Compute & Containers`,
+          owner: `User Configured`,
+          ownerType: `user`,
+          practice: `Configure containers, set up VMs, and define distributed execution strategies.`,
+          implication: `Maximum infrastructure flexibility, higher operational overhead.`
+        },
+        {
+          stage: `Registry & Deployment`,
+          owner: `User Triggered`,
+          ownerType: `user`,
+          practice: `Register trained artifacts and configure serving endpoints for your custom model.`,
+          implication: `More manual steps compared to AutoML's 1-click deployment.`
+        }
+      ]
+    };
+
+    const SCENARIOS = {
+      'custom-data-nocode': {
+        recommended: `automl`,
+        verdict: `Best fit: AutoML. You have your own tabular, image, or text dataset and want to go from formatted input to a versioned REST API endpoint without writing training scripts or configuring VMs and containers.`
+      },
+      'full-control': {
+        recommended: `custom`,
+        verdict: `Best fit: Custom Training. Because AutoML makes model and feature choices for you and enforces formatting rules, teams that require full control over feature engineering, architectures, containers, or execution strategies should choose custom training.`
+      },
+      'generic-task': {
+        recommended: `pretrained`,
+        verdict: `Best fit: Pretrained APIs. When standard capabilities suffice and you do not need to train a model on your own labeled dataset, pretrained APIs avoid the dataset preparation and training pipeline altogether.`
+      }
+    };
+
+    const SPECTRUM_CARDS = [
+      {
+        id: `pretrained`,
+        name: `Pretrained APIs`,
+        badge: `Ready-Made`,
+        coding: `No training scripts; API integration only.`,
+        data: `No custom training dataset required.`,
+        control: `Minimal—uses pre-built model behavior.`,
+        infra: `Fully managed behind the API.`
+      },
+      {
+        id: `automl`,
+        name: `AutoML`,
+        badge: `No-Code Custom`,
+        coding: `Zero training scripts; handled via interface.`,
+        data: `Your tabular, image, or text data (must follow formatting rules).`,
+        control: `Automated feature engineering, model search, and tuning (choices made for you).`,
+        infra: `Managed resources; no VMs, containers, or execution strategies; 1-click REST API.`
+      },
+      {
+        id: `custom`,
+        name: `Custom Training`,
+        badge: `Full Control`,
+        coding: `Write full training and feature scripts.`,
+        data: `Any data format handled by your code.`,
+        control: `Complete control over model architectures, features, and hyperparameters.`,
+        infra: `Configure containers, set up VMs, and define execution strategies.`
+      }
+    ];
+
+    let currentModality = `tabular`;
+    let currentSource = `gcs`;
+    let currentOwnershipMode = `automl`;
+    let currentScenario = `custom-data-nocode`;
+    let currentStage = 0;
+
+    function buildSteps() {
+      const stepsEl = document.getElementById(`steps`);
+      if (!stepsEl) return;
+      stepsEl.innerHTML = ``;
+      STEPS.forEach((s, i) => {
+        const bulletsHtml = s.bullets.map((b) => `<li><span>${b}</span></li>`).join(``);
+        const tagClass = i === 0 || i === 6 ? `tag` : `tag tag-neutral`;
+        stepsEl.insertAdjacentHTML(
+          `beforeend`,
+          `<div class="step" data-step="${i}">` +
+            `<article class="step-card">` +
+              `<div class="step-meta">` +
+                `<span class="label">Stage 0${i + 1} / 07</span>` +
+                `<span class="${tagClass}">${s.badge}</span>` +
+              `</div>` +
+              `<h3>${s.title}</h3>` +
+              `<p>${s.body}</p>` +
+              `<ul class="step-detail-list">${bulletsHtml}</ul>` +
+            `</article>` +
+          `</div>`
+        );
+      });
+    }
+
+    function renderGraphic(index) {
+      currentStage = index;
+      const step = STEPS[index];
+      if (!step) return;
+
+      const labelEl = document.getElementById(`gfx-stage-label`);
+      const titleEl = document.getElementById(`gfx-stage-title`);
+      const ownerEl = document.getElementById(`tel-owner`);
+      const actionEl = document.getElementById(`tel-action`);
+      const savedEl = document.getElementById(`tel-saved`);
+
+      if (labelEl) labelEl.textContent = `Stage 0${index + 1} / 07 · ${step.badge}`;
+      if (titleEl) titleEl.textContent = step.title;
+      if (ownerEl) ownerEl.textContent = step.owner;
+      if (actionEl) actionEl.textContent = step.action;
+      if (savedEl) savedEl.textContent = step.saved;
+
+      for (let idx = 0; idx < STEPS.length; idx++) {
+        const node = document.getElementById(`node-${idx}`);
+        if (node) {
+          node.classList.remove(`is-active`, `is-done`);
+          if (idx === index) node.classList.add(`is-active`);
+          else if (idx < index) node.classList.add(`is-done`);
+        }
+
+        const btn = document.querySelector(`[data-stage-btn="${idx}"]`);
+        if (btn) {
+          btn.classList.remove(`is-active`, `is-done`);
+          if (idx === index) btn.classList.add(`is-active`);
+          else if (idx < index) btn.classList.add(`is-done`);
+        }
+
+        if (idx < STEPS.length - 1) {
+          const edge = document.getElementById(`edge-${idx}`);
+          if (edge) {
+            if (idx < index) edge.classList.add(`is-lit`);
+            else edge.classList.remove(`is-lit`);
+          }
+        }
+      }
+    }
+
+    function activate(i) {
+      const nodes = document.querySelectorAll(`.scrolly .step`);
+      nodes.forEach((n) => n.classList.remove(`is-active`));
+      if (nodes[i]) nodes[i].classList.add(`is-active`);
+      renderGraphic(i);
+    }
+
+    function jumpToStage(i) {
+      activate(i);
+      const targetStep = document.querySelector(`.scrolly .step[data-step="${i}"]`);
+      if (targetStep) {
+        targetStep.scrollIntoView({ behavior: `smooth`, block: `center` });
+      }
+    }
+
+    function setModality(modality) {
+      currentModality = modality;
+      document.querySelectorAll(`[data-modality]`).forEach((btn) => {
+        btn.classList.toggle(`is-active`, btn.dataset.modality === modality);
+      });
+      renderInspector();
+    }
+
+    function setSource(source) {
+      currentSource = source;
+      renderInspector();
+    }
+
+    function renderInspector() {
+      const data = MODALITY_DATA[currentModality];
+      const sourceLabel = SOURCE_LABELS[currentSource] || `Cloud Storage`;
+      if (!data) return;
+
+      const kickerEl = document.getElementById(`ins-kicker`);
+      const titleEl = document.getElementById(`ins-title`);
+      const tagEl = document.getElementById(`ins-tag`);
+      const inputEl = document.getElementById(`ins-input`);
+      const featuresEl = document.getElementById(`ins-features`);
+      const tuningEl = document.getElementById(`ins-tuning`);
+      const servingEl = document.getElementById(`ins-serving`);
+      const codeEl = document.getElementById(`ins-code`);
+
+      if (kickerEl) kickerEl.textContent = `${currentModality.toUpperCase()} · Source: ${sourceLabel}`;
+      if (titleEl) titleEl.textContent = data.title;
+      if (tagEl) tagEl.textContent = data.tag;
+      if (inputEl) inputEl.textContent = `Loaded from ${sourceLabel}. ${data.input}`;
+      if (featuresEl) featuresEl.textContent = data.features;
+      if (tuningEl) tuningEl.textContent = data.tuning;
+      if (servingEl) servingEl.textContent = data.serving;
+      if (codeEl) codeEl.textContent = data.payload;
+    }
+
+    function setOwnershipMode(mode) {
+      currentOwnershipMode = mode;
+      document.querySelectorAll(`.mode-tab`).forEach((tab) => {
+        const active = tab.dataset.mode === mode;
+        tab.classList.toggle(`is-active`, active);
+        tab.setAttribute(`aria-selected`, active ? `true` : `false`);
+      });
+      renderBoundaryTable();
+    }
+
+    function renderBoundaryTable() {
+      const tbody = document.getElementById(`boundary-tbody`);
+      if (!tbody) return;
+      const rows = BOUNDARY_ROWS[currentOwnershipMode] || [];
+      tbody.innerHTML = rows
+        .map((r) => {
+          const badgeClass = r.ownerType === `auto` ? `owner-badge owner-auto` : `owner-badge owner-user`;
+          return (
+            `<tr>` +
+              `<td><strong>${r.stage}</strong></td>` +
+              `<td><span class="${badgeClass}">${r.owner}</span></td>` +
+              `<td>${r.practice}</td>` +
+              `<td>${r.implication}</td>` +
+            `</tr>`
+          );
+        })
+        .join(``);
+    }
+
+    function setScenario(scenario) {
+      currentScenario = scenario;
+      document.querySelectorAll(`.scenario-btn`).forEach((btn) => {
+        btn.classList.toggle(`is-active`, btn.dataset.scenario === scenario);
+      });
+      renderSpectrum();
+    }
+
+    function renderSpectrum() {
+      const gridEl = document.getElementById(`spectrum-grid`);
+      const verdictEl = document.getElementById(`spectrum-verdict`);
+      const activeScenario = SCENARIOS[currentScenario];
+      if (!gridEl || !verdictEl || !activeScenario) return;
+
+      gridEl.innerHTML = SPECTRUM_CARDS.map((card) => {
+        const isRec = card.id === activeScenario.recommended;
+        return (
+          `<article class="spectrum-card ${isRec ? `is-recommended` : ``}">` +
+            `<div class="spectrum-head">` +
+              `<h3>${card.name}</h3>` +
+              `<span class="tag ${isRec ? `` : `tag-neutral`}">${isRec ? `Best Match` : card.badge}</span>` +
+            `</div>` +
+            `<div class="spectrum-rows">` +
+              `<div class="spectrum-row">` +
+                `<span class="label">Coding Required</span>` +
+                `<div class="spectrum-row-val">${card.coding}</div>` +
+              `</div>` +
+              `<div class="spectrum-row">` +
+                `<span class="label">Input Data</span>` +
+                `<div class="spectrum-row-val">${card.data}</div>` +
+              `</div>` +
+              `<div class="spectrum-row">` +
+                `<span class="label">Configuration Control</span>` +
+                `<div class="spectrum-row-val">${card.control}</div>` +
+              `</div>` +
+              `<div class="spectrum-row">` +
+                `<span class="label">Infrastructure &amp; Serving</span>` +
+                `<div class="spectrum-row-val">${card.infra}</div>` +
+              `</div>` +
+            `</div>` +
+          `</article>`
+        );
+      }).join(``);
+
+      verdictEl.innerHTML = `<strong>Recommendation:</strong> ${activeScenario.verdict}`;
+    }
+
+    function initKeyboardNodes() {
+      for (let i = 0; i < STEPS.length; i++) {
+        const node = document.getElementById(`node-${i}`);
+        if (!node) continue;
+        node.addEventListener(`keydown`, (e) => {
+          if (e.key === `Enter` || e.key === ` `) {
+            e.preventDefault();
+            jumpToStage(i);
+          }
+        });
+      }
+    }
+
+    function initPage() {
+      buildSteps();
+      renderGraphic(0);
+      activate(0);
+      renderInspector();
+      renderBoundaryTable();
+      renderSpectrum();
+      initKeyboardNodes();
+
+      const nodes = document.querySelectorAll(`.scrolly .step`);
+      if (window.scrollama) {
+        const sc = scrollama();
+        sc.setup({ step: `.scrolly .step`, offset: 0.55 }).onStepEnter(({ index }) => activate(index));
+        window.addEventListener(`resize`, sc.resize);
+      } else {
+        const io = new IntersectionObserver(
+          (es) => {
+            es.forEach((e) => {
+              if (e.isIntersecting) activate(Number(e.target.dataset.step));
+            });
+          },
+          { rootMargin: `-45% 0px -45% 0px`, threshold: 0 }
+        );
+        nodes.forEach((n) => io.observe(n));
+      }
+    }
+
+    initPage();
+  </script>
+</body>
+</html>

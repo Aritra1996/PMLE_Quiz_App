@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>MaaS and Model Garden — GCP Serving &amp; Deployment Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-success: 3px solid var(--tertiary);
+      --state-bar-error: 3px solid var(--error);
+      --state-bar-info: 3px solid var(--primary);
+      --focus-ring: 2px solid var(--focus);
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+
+      /* Shared semantic tokens */
+      --positive: #198038;
+      --warning: #8a5d00;
+      --focus: var(--primary);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.375rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1160px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .display-headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface);
+      max-width: 24ch;
+    }
+    .display-headline strong {
+      font-weight: 600;
+    }
+
+    .section-headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface);
+      max-width: 34ch;
+    }
+    .section-headline strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+    .helper {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Section framing */
+    .masthead {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+    }
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      align-items: center;
+      margin-bottom: var(--space-md);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+    .section-block:last-of-type {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    /* Flat gray layers (Carbon treatment #1) */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    /* Key figures row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .kpi-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2.25rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+
+    /* Tabs (Carbon treatment #4) */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      border-bottom: var(--indicator);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Carbon Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .btn {
+      appearance: none;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid transparent;
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Section 1: Stack Spectrum & Architecture Schematic */
+    .spectrum-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .schematic-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .schematic-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      min-height: 210px;
+    }
+    .stack-list {
+      display: grid;
+      gap: 0;
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+    .stack-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-sm) var(--space-md);
+      padding: var(--space-sm) 0;
+      border-top: var(--rule);
+      align-items: center;
+    }
+    .stack-row:first-of-type {
+      border-top: 0;
+    }
+    .stack-layer-name {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    .stack-layer-detail {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      grid-column: 1 / -1;
+    }
+    .owner-pill {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      white-space: nowrap;
+    }
+    .owner-none {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .owner-gcp {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .owner-you {
+      background: var(--on-surface);
+      color: var(--background);
+    }
+
+    /* Section 2: Model Garden Catalog Explorer */
+    .catalog-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .card-wrapper {
+      container-type: inline-size;
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: space-between;
+    }
+    .card-wrapper.is-highlighted {
+      border-left: var(--indicator);
+    }
+    .model-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .model-name {
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .model-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+
+    .interface-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .interface-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-top: var(--rule);
+    }
+
+    /* Section 3: MaaS Per-Model Enablement & GenAI SDK Simulator */
+    .maas-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .switchboard-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .switch-item {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      border-left: 2px solid transparent;
+    }
+    .switch-item.is-selected {
+      border-left: var(--indicator);
+      background: var(--background);
+      outline: 1px solid var(--outline-variant);
+    }
+    .switch-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .switch-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .mini-btn {
+      appearance: none;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: 0;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+    }
+    .mini-btn:hover {
+      background: var(--surface-container);
+    }
+    .mini-btn.is-enabled {
+      background: var(--tertiary);
+      border-color: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .mini-btn.is-target {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .code-panel {
+      background: var(--on-surface);
+      color: var(--background);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      margin: 0;
+    }
+    .code-comment {
+      color: var(--outline);
+    }
+    .code-highlight {
+      color: var(--primary-container);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .notification-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .notification-strip.is-info {
+      border-left: var(--state-bar-info);
+    }
+    .notification-strip.is-success {
+      border-left: var(--state-bar-success);
+    }
+    .notification-strip.is-error {
+      border-left: var(--state-bar-error);
+    }
+    .notification-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+    .status-text-success { color: var(--tertiary); }
+    .status-text-error { color: var(--error); }
+    .status-text-info { color: var(--primary); }
+
+    /* Section 4: Decision Guide & Comparison Table */
+    .scenario-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .scenario-btn {
+      appearance: none;
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .scenario-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .scenario-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: bottom;
+    }
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table th.col-focus,
+    .carbon-table td.col-focus {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .carbon-table thead th.col-focus {
+      border-bottom: var(--indicator);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Container & Media queries */
+    @container (max-width: 320px) {
+      .model-header {
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .spectrum-layout,
+      .maas-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .layer {
+        padding: var(--space-md);
+      }
+      .btn {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- Opening Masthead -->
+    <header class="masthead">
+      <div class="masthead-meta">
+        <span class="label">GCP AI Architecture · Section 65 (04:12:03–04:16:06)</span>
+        <span class="tag">Interactive Reference Narrative</span>
+      </div>
+      <h1 class="display-headline">MaaS is a <strong>serving mode</strong>, Model Garden is the <strong>catalog layer</strong></h1>
+      <p class="prose">
+        When developers look for Model as a Service (MaaS) in the Google Cloud console, they often search for a standalone product tile—and find none. MaaS is not a resource you deploy or manage. It is a serverless consumption pattern surfaced inside <strong>Model Garden</strong>, the unified AI/ML model library where you also launch fully managed endpoints or self-managed GKE clusters.
+      </p>
+
+      <div class="kpi-grid" aria-label="Core architectural facts">
+        <div class="kpi-tile is-indicated">
+          <span class="label">MaaS Infrastructure Steps</span>
+          <span class="key-value">0</span>
+          <p class="helper">No endpoint to create, no machine type or accelerator to pick, no autoscaling to configure.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Model Garden Ecosystems</span>
+          <span class="key-value">3</span>
+          <p class="helper">First-party Google, open-weight community, and commercial partner models in one catalog.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Catalog Access Interfaces</span>
+          <span class="key-value">4</span>
+          <p class="helper">Browse visually in the Console or wire directly via Model Garden SDK, API, and CLI.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Service Stack Spectrum -->
+    <section class="section-block reveal" aria-labelledby="sec1-title">
+      <div class="section-head">
+        <span class="label">01 / Serving &amp; Hosting Paths</span>
+        <h2 class="section-headline" id="sec1-title">Infrastructure ownership drops from <strong>GKE clusters</strong> to zero-setup <strong>MaaS calls</strong></h2>
+      </div>
+      <p class="prose">
+        Every workflow begins in Model Garden, but how much of the serving stack you own depends on the path you pick. MaaS abstracts the entire runtime behind a serverless API. For open models you host yourself, Model Garden splits into two deployment paths: one-click managed AI platform endpoints (Model A) or customer-managed Google Kubernetes Engine clusters (Model B).
+      </p>
+
+      <div class="tab-bar" role="tablist" aria-label="Serving paths">
+        <button type="button" role="tab" class="tab-btn is-active" id="tab-maas" aria-selected="true" onclick="selectServingPath('maas')">
+          <span>MaaS (Serverless API)</span>
+        </button>
+        <button type="button" role="tab" class="tab-btn" id="tab-endpoint" aria-selected="false" onclick="selectServingPath('endpoint')">
+          <span>Model A · Managed Endpoint</span>
+        </button>
+        <button type="button" role="tab" class="tab-btn" id="tab-gke" aria-selected="false" onclick="selectServingPath('gke')">
+          <span>Model B · GKE Cluster</span>
+        </button>
+      </div>
+
+      <div class="spectrum-layout">
+        <div class="schematic-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm); flex-wrap:wrap;">
+            <span class="label" id="schematic-kicker">Active Path · Serverless API Consumption</span>
+            <span class="tag" id="schematic-badge">Zero infrastructure owned</span>
+          </div>
+
+          <!-- Architectural SVG Schematic -->
+          <svg class="schematic-svg" viewBox="0 0 640 220" role="img" aria-labelledby="svg-title-arch">
+            <title id="svg-title-arch">Request and deployment flow from Model Garden through MaaS, Managed Endpoint, or GKE</title>
+            <!-- Column 1: Model Garden -->
+            <rect x="8" y="28" width="160" height="164" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+            <text x="20" y="52" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">CATALOG LAYER</text>
+            <text x="20" y="76" font-family="var(--font-headline)" font-size="15" font-weight="600" fill="var(--on-surface)">Model Garden</text>
+            <text x="20" y="102" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)">1. Discover model</text>
+            <text x="20" y="122" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)" id="svg-mg-step2">2. Enable model API</text>
+            <text x="20" y="142" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)" id="svg-mg-step3">3. Copy Model ID</text>
+
+            <!-- Arrow 1 to 2 -->
+            <line x1="168" y1="110" x2="212" y2="110" stroke="var(--primary)" stroke-width="2"></line>
+            <polygon points="212,105 222,110 212,115" fill="var(--primary)"></polygon>
+
+            <!-- Column 2: Serving Layer -->
+            <rect x="224" y="28" width="196" height="164" fill="var(--background)" stroke="var(--primary)" stroke-width="2" id="svg-mid-box"></rect>
+            <text x="238" y="52" font-family="var(--font-label)" font-size="10" fill="var(--primary)" id="svg-mid-kicker">GCP HOSTED · SERVERLESS</text>
+            <text x="238" y="76" font-family="var(--font-headline)" font-size="15" font-weight="600" fill="var(--on-surface)" id="svg-mid-title">MaaS Serverless API</text>
+            <text x="238" y="104" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)" id="svg-mid-line1">GCP manages hosts &amp; scaling</text>
+            <text x="238" y="126" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)" id="svg-mid-line2">No endpoint created</text>
+            <text x="238" y="148" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)" id="svg-mid-line3">No machine / GPU choice</text>
+
+            <!-- Arrow 2 to 3 -->
+            <line x1="420" y1="110" x2="464" y2="110" stroke="var(--primary)" stroke-width="2"></line>
+            <polygon points="464,105 474,110 464,115" fill="var(--primary)"></polygon>
+
+            <!-- Column 3: Consumer / Application -->
+            <rect x="476" y="28" width="156" height="164" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+            <text x="488" y="52" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">CLIENT CALL</text>
+            <text x="488" y="76" font-family="var(--font-headline)" font-size="15" font-weight="600" fill="var(--on-surface)" id="svg-right-title">GenAI SDK</text>
+            <text x="488" y="104" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)" id="svg-right-line1">Python call stays fixed</text>
+            <text x="488" y="126" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)" id="svg-right-line2">Model ID routes request</text>
+            <text x="488" y="148" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)" id="svg-right-line3">Instant API response</text>
+          </svg>
+
+          <p class="prose" id="path-summary-text" style="font-size:0.9375rem;">
+            GCP hosts the selected model behind a serverless endpoint. You do not provision clusters, pick accelerators, or configure autoscaling—you enable that model's API in Model Garden and send requests directly.
+          </p>
+        </div>
+
+        <div class="stack-list" aria-live="polite">
+          <span class="label" style="margin-bottom:var(--space-sm);">Stack Responsibility Breakdown</span>
+          <div id="stack-rows-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Model Garden Catalog Explorer -->
+    <section class="section-block reveal" aria-labelledby="sec2-title">
+      <div class="section-head">
+        <span class="label">02 / The Catalog Layer</span>
+        <h2 class="section-headline" id="sec2-title">Model Garden unifies <strong>first-party</strong>, <strong>open-weight</strong>, and <strong>partner</strong> models</h2>
+      </div>
+      <p class="prose">
+        Model Garden is the single entry point before you test, customize, enable, or deploy any model. Its catalog spans three distinct ecosystems—including open models such as Gemma that bridge Google's first-party releases and open-weight distribution.
+      </p>
+
+      <div class="catalog-controls">
+        <div class="tab-bar" role="tablist" aria-label="Filter models by ecosystem" style="border-bottom:0;">
+          <button type="button" role="tab" class="tab-btn is-active" id="filter-all" aria-selected="true" onclick="filterCatalog('all')">All Models (12)</button>
+          <button type="button" role="tab" class="tab-btn" id="filter-first-party" aria-selected="false" onclick="filterCatalog('first-party')">First-Party Google</button>
+          <button type="button" role="tab" class="tab-btn" id="filter-open-weight" aria-selected="false" onclick="filterCatalog('open-weight')">Open-Weight</button>
+          <button type="button" role="tab" class="tab-btn" id="filter-partner" aria-selected="false" onclick="filterCatalog('partner')">Partner</button>
+        </div>
+        <span class="label" id="catalog-count-label" style="padding-bottom:var(--space-sm);">Showing 12 catalog models</span>
+      </div>
+
+      <div class="card-grid" id="catalog-grid"></div>
+
+      <div>
+        <span class="label" style="margin-bottom:var(--space-sm);">Four Ways to Access Model Garden</span>
+        <div class="interface-grid">
+          <div class="interface-tile">
+            <h3 class="subhead" style="font-size:1rem;">Cloud Console</h3>
+            <p class="helper">Browse the catalog visually, inspect model cards, flip per-model MaaS APIs on, or trigger one-click deployments.</p>
+          </div>
+          <div class="interface-tile">
+            <h3 class="subhead" style="font-size:1rem;">Model Garden SDK</h3>
+            <p class="helper">Wire model discovery, customization, and endpoint or GKE deployment workflows directly into Python pipelines.</p>
+          </div>
+          <div class="interface-tile">
+            <h3 class="subhead" style="font-size:1rem;">REST / Service API</h3>
+            <p class="helper">Automate catalog queries, programmatic API enablement, and deployment orchestration across environments.</p>
+          </div>
+          <div class="interface-tile">
+            <h3 class="subhead" style="font-size:1rem;">CLI</h3>
+            <p class="helper">Script catalog lookups and deployment commands straight from terminal workflows and CI/CD pipelines.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: MaaS Enablement & GenAI SDK Simulator -->
+    <section class="section-block reveal" aria-labelledby="sec3-title">
+      <div class="section-head">
+        <span class="label">03 / How MaaS Works in Practice</span>
+        <h2 class="section-headline" id="sec3-title">Enable <strong>one model API at a time</strong>, then swap backends by <strong>model ID</strong></h2>
+      </div>
+      <p class="prose">
+        Using MaaS requires two strict mechanics. First, each MaaS model has its own API in Model Garden—access is granted <strong>per model</strong> rather than all at once. Second, once enabled, your Python code uses the <strong>Google GenAI SDK</strong> and never changes structure; only the model ID string changes which hosted model answers.
+      </p>
+
+      <div class="maas-grid">
+        <div class="layer">
+          <span class="label" style="margin-bottom:var(--space-xs);">Step 1 · Model Garden API Switchboard</span>
+          <p class="helper" style="margin-bottom:var(--space-md);">Toggle each model's API independently, then select a target model ID for the GenAI SDK call.</p>
+          <div class="switchboard-list" id="maas-switchboard"></div>
+        </div>
+
+        <div class="layer" style="display:grid; gap:var(--space-md);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+            <span class="label">Step 2 · Google GenAI SDK for Python</span>
+            <span class="tag tag-neutral" id="sdk-code-status">Code structure stays identical</span>
+          </div>
+
+          <pre class="code-panel" id="sdk-code-block" aria-live="polite"></pre>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-send-maas" onclick="runMaasRequest()">
+              <i data-lucide="play" style="width:16px;height:16px;" aria-hidden="true"></i>
+              <span>Send GenAI SDK Request</span>
+            </button>
+            <button type="button" class="btn btn-ghost" onclick="resetMaasSimulator()">
+              <span>Reset API states</span>
+            </button>
+          </div>
+
+          <div class="notification-strip is-info" id="maas-response-strip" aria-live="polite">
+            <div class="notification-head status-text-info">
+              <i data-lucide="info" style="width:18px;height:18px;" aria-hidden="true"></i>
+              <span>Ready to test MaaS routing</span>
+            </div>
+            <p class="helper">Select a model on the left and click <strong>Send GenAI SDK Request</strong> to verify whether its individual Model Garden API is enabled.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Model A vs Model B Decision Guide -->
+    <section class="section-block reveal" aria-labelledby="sec4-title">
+      <div class="section-head">
+        <span class="label">04 / Deployment Trade-offs</span>
+        <h2 class="section-headline" id="sec4-title">Choosing between <strong>one-click endpoints</strong> (Model A) and <strong>GKE clusters</strong> (Model B)</h2>
+      </div>
+      <p class="prose">
+        When deploying open or customizable models instead of calling a serverless MaaS API, the architectural choice comes down to how much of the service stack you are willing to own. Select a priority below to highlight the matching deployment path.
+      </p>
+
+      <div class="scenario-bar" role="group" aria-label="Highlight deployment path by requirement">
+        <button type="button" class="scenario-btn is-active" id="scen-maas" onclick="selectDecisionScenario('maas')">
+          Zero infrastructure &amp; instant API calls
+        </button>
+        <button type="button" class="scenario-btn" id="scen-endpoint" onclick="selectDecisionScenario('endpoint')">
+          Fastest deployment &amp; built-in MLOps (Model A)
+        </button>
+        <button type="button" class="scenario-btn" id="scen-gke" onclick="selectDecisionScenario('gke')">
+          Strict compliance &amp; full node/accelerator control (Model B)
+        </button>
+      </div>
+
+      <div class="notification-strip is-info" id="scenario-callout" aria-live="polite">
+        <div class="notification-head status-text-info" id="scenario-callout-title">Recommended Path: MaaS (Serverless API)</div>
+        <p class="helper" id="scenario-callout-body">Use MaaS when a supported model meets your needs out of the box and you want zero endpoint creation, accelerator selection, or autoscaling setup.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table" id="comparison-table">
+          <thead>
+            <tr>
+              <th scope="col">Architectural Dimension</th>
+              <th scope="col" class="col-focus" data-col="maas">MaaS (Serverless API)</th>
+              <th scope="col" data-col="endpoint">Model A · Managed Endpoint</th>
+              <th scope="col" data-col="gke">Model B · GKE Cluster</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Deployment Action</strong></td>
+              <td class="col-focus" data-col="maas">None—enable the model's API in Model Garden and call directly.</td>
+              <td data-col="endpoint">One-click deployment from Model Garden onto an AI platform endpoint.</td>
+              <td data-col="gke">Deploy onto a customer-managed Google Kubernetes Engine cluster.</td>
+            </tr>
+            <tr>
+              <td><strong>Infrastructure Ownership</strong></td>
+              <td class="col-focus" data-col="maas">None. GCP hosts and manages the entire serving stack.</td>
+              <td data-col="endpoint">Minimal. Configure deployment options; Model Garden handles the rest.</td>
+              <td data-col="gke">Full ownership of cluster, nodes, accelerators, and scaling policies.</td>
+            </tr>
+            <tr>
+              <td><strong>Setup Speed</strong></td>
+              <td class="col-focus" data-col="maas">Immediate once the per-model API is toggled on.</td>
+              <td data-col="endpoint">Fast—streamlined by one-click endpoint provisioning.</td>
+              <td data-col="gke">Higher setup effort to configure cluster infrastructure.</td>
+            </tr>
+            <tr>
+              <td><strong>MLOps &amp; Platform Features</strong></td>
+              <td class="col-focus" data-col="maas">Consumed through standard Google GenAI SDK calls by model ID.</td>
+              <td data-col="endpoint">Includes MLOps capabilities built into AI platform serving.</td>
+              <td data-col="gke">Custom Kubernetes tooling and infrastructure-level control.</td>
+            </tr>
+            <tr>
+              <td><strong>When to Choose</strong></td>
+              <td class="col-focus" data-col="maas">Standard inference on curated MaaS models with zero ops overhead.</td>
+              <td data-col="endpoint">Hosting open models quickly without managing Kubernetes nodes.</td>
+              <td data-col="gke">Strict infrastructure or compliance rules a managed endpoint cannot meet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer / Grounded Source Attribution -->
+    <footer class="source-footer">
+      <span class="label">Source &amp; Grounding Note</span>
+      <p class="helper">
+        All concepts, model catalogs, and architectural trade-offs in this experience are synthesized from <strong>"65. MaaS and Model Garden"</strong> (Timestamp 04:12:03–04:16:06, YouTube lecture recording). Illustrative Python model IDs in Section 3 demonstrate the GenAI SDK pattern described in the lecture.
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    // Data grounded strictly in 65_maas_and_model_garden.md
+    const SERVING_PATHS = {
+      maas: {
+        kicker: `Active Path · Serverless API Consumption`,
+        badge: `Zero infrastructure owned`,
+        mgStep2: `2. Enable model API`,
+        mgStep3: `3. Reference model ID`,
+        midKicker: `GCP HOSTED · SERVERLESS`,
+        midTitle: `MaaS Serverless API`,
+        midLine1: `GCP manages hosts & scaling`,
+        midLine2: `No endpoint to create`,
+        midLine3: `No machine / GPU choice`,
+        rightTitle: `GenAI SDK`,
+        rightLine1: `Python code stays fixed`,
+        rightLine2: `Model ID routes request`,
+        rightLine3: `Direct serverless response`,
+        summary: `GCP hosts the selected model behind a serverless API. You do not create an endpoint, pick machine types or accelerators, or configure autoscaling—simply enable that model's API in Model Garden and call it via the Google GenAI SDK.`,
+        layers: [
+          { name: `Model Discovery & Enablement`, owner: `you`, ownerLabel: `Model Garden`, detail: `Turn on the specific model's API individually in Model Garden.` },
+          { name: `Client Invocation`, owner: `you`, ownerLabel: `GenAI SDK`, detail: `Pass the model ID into identical Python GenAI SDK code.` },
+          { name: `API Endpoint`, owner: `none`, ownerLabel: `Not Required`, detail: `No endpoint object to create or manage.` },
+          { name: `Machine Type & Accelerators`, owner: `none`, ownerLabel: `Not Required`, detail: `Hardware selection is completely abstracted by GCP.` },
+          { name: `Autoscaling Policy`, owner: `none`, ownerLabel: `Not Required`, detail: `Scaling is handled automatically behind the serverless API.` },
+          { name: `Cluster & Node Operations`, owner: `gcp`, ownerLabel: `GCP Hosted`, detail: `GCP owns 100% of the underlying serving infrastructure.` }
+        ]
+      },
+      endpoint: {
+        kicker: `Active Path · Model A (Managed AI Platform)`,
+        badge: `One-click endpoint deployment`,
+        mgStep2: `2. Select open model`,
+        mgStep3: `3. One-click deploy`,
+        midKicker: `MANAGED SERVING · MODEL A`,
+        midTitle: `AI Platform Endpoint`,
+        midLine1: `Fully managed endpoint`,
+        midLine2: `Built-in MLOps features`,
+        midLine3: `Model Garden handles rest`,
+        rightTitle: `Endpoint Client`,
+        rightLine1: `Faster time to deploy`,
+        rightLine2: `Managed serving stack`,
+        rightLine3: `Low operational overhead`,
+        summary: `Model A uses Model Garden's one-click deployment to stand up a fully managed endpoint on the AI platform. You select the model and configure deployment options, while Model Garden provisions the endpoint and includes built-in MLOps features.`,
+        layers: [
+          { name: `Model Discovery & Selection`, owner: `you`, ownerLabel: `Model Garden`, detail: `Choose an open or partner model supporting one-click endpoint hosting.` },
+          { name: `Deployment Configuration`, owner: `you`, ownerLabel: `You Configure`, detail: `Select deployment parameters via Console, SDK, API, or CLI.` },
+          { name: `Endpoint Provisioning`, owner: `gcp`, ownerLabel: `Model Garden`, detail: `Model Garden stands up and manages the serving endpoint.` },
+          { name: `Built-in MLOps Tooling`, owner: `gcp`, ownerLabel: `AI Platform`, detail: `Gain integrated MLOps features out of the box.` },
+          { name: `Underlying Cluster Ops`, owner: `gcp`, ownerLabel: `GCP Managed`, detail: `No manual Kubernetes cluster administration required.` }
+        ]
+      },
+      gke: {
+        kicker: `Active Path · Model B (Customer-Managed GKE)`,
+        badge: `Full infrastructure control`,
+        mgStep2: `2. Select open model`,
+        mgStep3: `3. Target GKE cluster`,
+        midKicker: `SELF-MANAGED · MODEL B`,
+        midTitle: `GKE Cluster`,
+        midLine1: `Cluster you manage`,
+        midLine2: `Custom nodes & accelerators`,
+        midLine3: `Custom scaling rules`,
+        rightTitle: `Cluster Traffic`,
+        rightLine1: `Strict compliance fit`,
+        rightLine2: `Full stack ownership`,
+        rightLine3: `More setup effort`,
+        summary: `Model B deploys the model onto a Google Kubernetes Engine (GKE) cluster that you manage. You take on more setup work—configuring nodes, accelerators, and scaling yourself—in exchange for full infrastructure control when compliance or topology demands it.`,
+        layers: [
+          { name: `Model Discovery & Export`, owner: `you`, ownerLabel: `Model Garden`, detail: `Select an open model from the Model Garden catalog to deploy to GKE.` },
+          { name: `Kubernetes Cluster`, owner: `you`, ownerLabel: `You Manage`, detail: `Run the model inside a GKE cluster under your full control.` },
+          { name: `Nodes & Topology`, owner: `you`, ownerLabel: `You Configure`, detail: `Define node pools and meet strict infrastructure boundaries.` },
+          { name: `Accelerators (GPUs / TPUs)`, owner: `you`, ownerLabel: `You Configure`, detail: `Pick and attach exact accelerator hardware for your workload.` },
+          { name: `Scaling Behavior`, owner: `you`, ownerLabel: `You Configure`, detail: `Own horizontal and vertical scaling rules directly.` },
+          { name: `Compliance & Isolation`, owner: `you`, ownerLabel: `Full Control`, detail: `Satisfies strict compliance requirements a managed endpoint cannot.` }
+        ]
+      }
+    };
+
+    const CATALOG_MODELS = [
+      { name: `Gemini`, ecosystems: [`first-party`], ecoLabels: [`First-party Google`], pathNote: `MaaS serverless API via Model Garden`, highlight: true },
+      { name: `Gemma`, ecosystems: [`first-party`, `open-weight`], ecoLabels: [`First-party Google`, `Open-weight`], pathNote: `Available as open-weight (Endpoint / GKE) & Google release`, highlight: true },
+      { name: `Bio`, ecosystems: [`first-party`], ecoLabels: [`First-party Google`], pathNote: `First-party Google catalog model`, highlight: false },
+      { name: `Chirp`, ecosystems: [`first-party`], ecoLabels: [`First-party Google`], pathNote: `First-party Google catalog model`, highlight: false },
+      { name: `Llama`, ecosystems: [`open-weight`], ecoLabels: [`Open-weight`], pathNote: `MaaS API or self-hosted via Endpoint / GKE`, highlight: false },
+      { name: `DeepSeek`, ecosystems: [`open-weight`], ecoLabels: [`Open-weight`], pathNote: `Open-weight model in catalog (MaaS / Endpoint / GKE)`, highlight: false },
+      { name: `Whisper`, ecosystems: [`open-weight`], ecoLabels: [`Open-weight`], pathNote: `Open-weight model deployable to Endpoint or GKE`, highlight: false },
+      { name: `Stable Diffusion`, ecosystems: [`open-weight`], ecoLabels: [`Open-weight`], pathNote: `Open-weight model deployable to Endpoint or GKE`, highlight: false },
+      { name: `ControlNet`, ecosystems: [`open-weight`], ecoLabels: [`Open-weight`], pathNote: `Open-weight model deployable to Endpoint or GKE`, highlight: false },
+      { name: `Claude`, ecosystems: [`partner`], ecoLabels: [`Partner`], pathNote: `Partner model accessible via Model Garden MaaS API`, highlight: true },
+      { name: `Mistral`, ecosystems: [`partner`], ecoLabels: [`Partner`], pathNote: `Partner model accessible via Model Garden`, highlight: false },
+      { name: `Jamba`, ecosystems: [`partner`], ecoLabels: [`Partner`], pathNote: `Partner model accessible via Model Garden`, highlight: false }
+    ];
+
+    const MAAS_MODELS = [
+      { id: `gemini-model-id`, display: `Gemini`, provider: `First-party Google`, enabled: true },
+      { id: `claude-model-id`, display: `Claude`, provider: `Partner`, enabled: false },
+      { id: `llama-model-id`, display: `Llama`, provider: `Open-weight`, enabled: false },
+      { id: `mistral-model-id`, display: `Mistral`, provider: `Partner`, enabled: true }
+    ];
+
+    let selectedMaasIndex = 0;
+
+    function selectServingPath(pathKey) {
+      const data = SERVING_PATHS[pathKey];
+      if (!data) return;
+
+      const tabs = [`maas`, `endpoint`, `gke`];
+      tabs.forEach(function (key) {
+        const btn = document.getElementById(`tab-${key}`);
+        if (!btn) return;
+        const active = key === pathKey;
+        btn.classList.toggle(`is-active`, active);
+        btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+      });
+
+      const setText = function (id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+
+      setText(`schematic-kicker`, data.kicker);
+      setText(`schematic-badge`, data.badge);
+      setText(`svg-mg-step2`, data.mgStep2);
+      setText(`svg-mg-step3`, data.mgStep3);
+      setText(`svg-mid-kicker`, data.midKicker);
+      setText(`svg-mid-title`, data.midTitle);
+      setText(`svg-mid-line1`, data.midLine1);
+      setText(`svg-mid-line2`, data.midLine2);
+      setText(`svg-mid-line3`, data.midLine3);
+      setText(`svg-right-title`, data.rightTitle);
+      setText(`svg-right-line1`, data.rightLine1);
+      setText(`svg-right-line2`, data.rightLine2);
+      setText(`svg-right-line3`, data.rightLine3);
+      setText(`path-summary-text`, data.summary);
+
+      const container = document.getElementById(`stack-rows-container`);
+      if (container) {
+        container.innerHTML = data.layers.map(function (layer) {
+          const ownerClass = layer.owner === `none` ? `owner-none` : (layer.owner === `gcp` ? `owner-gcp` : `owner-you`);
+          return `
+            <div class="stack-row">
+              <span class="stack-layer-name">${layer.name}</span>
+              <span class="owner-pill ${ownerClass}">${layer.ownerLabel}</span>
+              <span class="stack-layer-detail">${layer.detail}</span>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    function filterCatalog(filterKey) {
+      const filters = [`all`, `first-party`, `open-weight`, `partner`];
+      filters.forEach(function (key) {
+        const btn = document.getElementById(`filter-${key}`);
+        if (!btn) return;
+        const active = key === filterKey;
+        btn.classList.toggle(`is-active`, active);
+        btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+      });
+
+      const filtered = CATALOG_MODELS.filter(function (item) {
+        return filterKey === `all` || item.ecosystems.indexOf(filterKey) !== -1;
+      });
+
+      const countLabel = document.getElementById(`catalog-count-label`);
+      if (countLabel) {
+        countLabel.textContent = `Showing ${filtered.length} catalog ${filtered.length === 1 ? `model` : `models`}`;
+      }
+
+      const grid = document.getElementById(`catalog-grid`);
+      if (!grid) return;
+
+      grid.innerHTML = filtered.map(function (item) {
+        const tagsHtml = item.ecoLabels.map(function (lbl, idx) {
+          const cls = idx === 0 ? `tag` : `tag tag-neutral`;
+          return `<span class="${cls}">${lbl}</span>`;
+        }).join(``);
+
+        return `
+          <article class="card-wrapper ${item.highlight ? `is-highlighted` : ``}">
+            <div>
+              <div class="model-header">
+                <h3 class="model-name">${item.name}</h3>
+              </div>
+              <div class="model-meta-row">${tagsHtml}</div>
+            </div>
+            <p class="helper">${item.pathNote}</p>
+          </article>
+        `;
+      }).join(``);
+    }
+
+    function renderMaasSimulator() {
+      const board = document.getElementById(`maas-switchboard`);
+      if (board) {
+        board.innerHTML = MAAS_MODELS.map(function (m, idx) {
+          const isSelected = idx === selectedMaasIndex;
+          const enableLabel = m.enabled ? `API Enabled` : `API Disabled`;
+          const targetLabel = isSelected ? `Selected` : `Use Model ID`;
+          return `
+            <div class="switch-item ${isSelected ? `is-selected` : ``}">
+              <div class="switch-top">
+                <div>
+                  <strong style="font-size:1rem;">${m.display}</strong>
+                  <span class="label" style="margin-top:2px;">${m.provider} · ${m.id}</span>
+                </div>
+              </div>
+              <div class="switch-actions">
+                <button type="button" class="mini-btn ${m.enabled ? `is-enabled` : ``}" onclick="toggleMaasApi(${idx})" aria-pressed="${m.enabled ? `true` : `false`}">
+                  <span>${enableLabel}</span>
+                </button>
+                <button type="button" class="mini-btn ${isSelected ? `is-target` : ``}" onclick="selectMaasTarget(${idx})" aria-pressed="${isSelected ? `true` : `false`}">
+                  <span>${targetLabel}</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join(``);
+      }
+
+      const activeModel = MAAS_MODELS[selectedMaasIndex];
+      const codeEl = document.getElementById(`sdk-code-block`);
+      if (codeEl && activeModel) {
+        codeEl.innerHTML = `<span class="code-comment"># Google GenAI SDK for Python — code never changes</span>
+from google import genai
+
+client = genai.Client()
+response = client.models.generate_content(
+    model="<span class="code-highlight">${activeModel.id}</span>",  <span class="code-comment"># &lt;-- selects ${activeModel.display}</span>
+    contents="Explain serverless model serving."
+)
+print(response.text)`;
+      }
+    }
+
+    function toggleMaasApi(idx) {
+      if (!MAAS_MODELS[idx]) return;
+      MAAS_MODELS[idx].enabled = !MAAS_MODELS[idx].enabled;
+      renderMaasSimulator();
+      if (idx === selectedMaasIndex) {
+        runMaasRequest();
+      }
+    }
+
+    function selectMaasTarget(idx) {
+      if (!MAAS_MODELS[idx]) return;
+      selectedMaasIndex = idx;
+      renderMaasSimulator();
+      runMaasRequest();
+    }
+
+    function runMaasRequest() {
+      const m = MAAS_MODELS[selectedMaasIndex];
+      const strip = document.getElementById(`maas-response-strip`);
+      if (!m || !strip) return;
+
+      if (!m.enabled) {
+        strip.className = `notification-strip is-error`;
+        strip.innerHTML = `
+          <div class="notification-head status-text-error">
+            <span>Blocked · ${m.display} API is not enabled in Model Garden</span>
+          </div>
+          <p class="helper">
+            MaaS access is granted <strong>per model</strong>, not all at once. Turn on the API for <strong>${m.display}</strong> (<code>${m.id}</code>) in Model Garden before calling it through the GenAI SDK.
+          </p>
+          <div style="margin-top:var(--space-xs);">
+            <button type="button" class="mini-btn is-target" onclick="enableAndRetry(${selectedMaasIndex})">Enable ${m.display} API &amp; Retry</button>
+          </div>
+        `;
+      } else {
+        strip.className = `notification-strip is-success`;
+        strip.innerHTML = `
+          <div class="notification-head status-text-success">
+            <span>200 OK · Answered by ${m.display} via MaaS Serverless API</span>
+          </div>
+          <p class="helper">
+            The Google GenAI SDK routed your request to GCP's hosted <strong>${m.display}</strong> instance using model ID <code>${m.id}</code>—with zero endpoint setup, machine selection, or autoscaling configured.
+          </p>
+        `;
+      }
+    }
+
+    function enableAndRetry(idx) {
+      if (!MAAS_MODELS[idx]) return;
+      MAAS_MODELS[idx].enabled = true;
+      selectedMaasIndex = idx;
+      renderMaasSimulator();
+      runMaasRequest();
+    }
+
+    function resetMaasSimulator() {
+      MAAS_MODELS[0].enabled = true;
+      MAAS_MODELS[1].enabled = false;
+      MAAS_MODELS[2].enabled = false;
+      MAAS_MODELS[3].enabled = true;
+      selectedMaasIndex = 0;
+      renderMaasSimulator();
+      const strip = document.getElementById(`maas-response-strip`);
+      if (strip) {
+        strip.className = `notification-strip is-info`;
+        strip.innerHTML = `
+          <div class="notification-head status-text-info">
+            <span>Simulator reset to initial per-model states</span>
+          </div>
+          <p class="helper">Gemini and Mistral APIs are enabled; Claude and Llama APIs are disabled. Toggle any model or send a request.</p>
+        `;
+      }
+    }
+
+    const SCENARIOS = {
+      maas: {
+        title: `Recommended Path: MaaS (Serverless API)`,
+        body: `Choose MaaS when you want to consume selected models via API with zero infrastructure—no endpoints, no accelerators to pick, and no autoscaling to configure.`
+      },
+      endpoint: {
+        title: `Recommended Path: Model A — One-Click Managed Endpoint`,
+        body: `Choose a managed AI platform endpoint when deploying an open model and you want faster provisioning plus built-in MLOps features without administering Kubernetes nodes.`
+      },
+      gke: {
+        title: `Recommended Path: Model B — GKE Cluster Deployment`,
+        body: `Choose GKE when strict infrastructure or compliance requirements cannot be met by a managed endpoint, and your team is ready to configure nodes, accelerators, and scaling directly.`
+      }
+    };
+
+    function selectDecisionScenario(key) {
+      const keys = [`maas`, `endpoint`, `gke`];
+      keys.forEach(function (k) {
+        const btn = document.getElementById(`scen-${k}`);
+        if (btn) btn.classList.toggle(`is-active`, k === key);
+      });
+
+      const info = SCENARIOS[key];
+      const titleEl = document.getElementById(`scenario-callout-title`);
+      const bodyEl = document.getElementById(`scenario-callout-body`);
+      if (info && titleEl && bodyEl) {
+        titleEl.textContent = info.title;
+        bodyEl.textContent = info.body;
+      }
+
+      const table = document.getElementById(`comparison-table`);
+      if (table) {
+        const cells = table.querySelectorAll(`[data-col]`);
+        cells.forEach(function (cell) {
+          cell.classList.toggle(`col-focus`, cell.getAttribute(`data-col`) === key);
+        });
+      }
+    }
+
+    function initScrollReveal() {
+      const sections = document.querySelectorAll(`.reveal`);
+      if (!(`IntersectionObserver` in window)) {
+        sections.forEach(function (s) { s.classList.add(`is-visible`); });
+        return;
+      }
+      const observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add(`is-visible`);
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      sections.forEach(function (s) { observer.observe(s); });
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function () {
+      selectServingPath(`maas`);
+      filterCatalog(`all`);
+      renderMaasSimulator();
+      selectDecisionScenario(`maas`);
+      initScrollReveal();
+      if (typeof lucide !== `undefined` && typeof lucide.createIcons === `function`) {
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

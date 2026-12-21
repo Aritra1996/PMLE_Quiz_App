@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="bauhaus">
+  <title>AI, Machine Learning, Deep Learning, Generative AI &amp; Agents</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #f5f0e8;
+      --surface-container-low: #f2ede5;
+      --surface-container: #eee9e0;
+      --surface-container-high: #e8e3da;
+
+      /* Ink */
+      --on-surface: #1a1a1a;
+      --on-surface-variant: #4a4a4a;
+
+      /* Lines */
+      --outline: #1a1a1a;
+      --outline-variant: #d0cbc3;
+
+      /* Accents */
+      --primary: #1a1a1a;
+      --on-primary: #ffffff;
+      --primary-container: #ffcc00;
+      --on-primary-container: #1a1a1a;
+      --secondary: #e63b2e;
+      --tertiary: #0055ff;
+      --on-tertiary: #ffffff;
+      --error: #cc0000;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e63b2e;
+      --data-2: #0055ff;
+      --data-3: #1a1a1a;
+      --data-4: #9a7300;
+      --data-context: #b5afa5;
+
+      /* Fonts */
+      --font-headline: 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Grotesk', sans-serif;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --border-thick: 3px solid var(--outline);
+      --border-medium: 2px solid var(--outline);
+      --offset-shadow: 5px 5px 0 var(--outline);
+      --offset-shadow-sm: 3px 3px 0 var(--outline);
+      --rule-heavy: 6px solid var(--outline);
+
+      /* Shared semantic & focus tokens */
+      --positive: #156d32;
+      --on-positive: #ffffff;
+      --warning: #9a7300;
+      --focus: #0055ff;
+
+      /* Type scale (Narrative, pushed for Bauhaus headline authority) */
+      --display-size: clamp(2.65rem, 1.5rem + 4.4vw, 5.25rem);
+      --headline-size: clamp(1.85rem, 1.25rem + 2.1vw, 2.75rem);
+      --subhead-size: clamp(1.2rem, 1.05rem + 0.55vw, 1.45rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    p {
+      margin: 0;
+      max-width: 65ch;
+    }
+    strong { font-weight: 600; }
+
+    .kicker {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .kicker.yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: var(--border-medium);
+    }
+
+    .kicker.blue {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+
+    /* Hero / Masthead */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule-heavy);
+    }
+
+    .hero-top-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      justify-content: space-between;
+    }
+
+    .hero-index-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .tag-solid {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+    }
+
+    .tag-solid.blue {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+
+    .tag-solid.yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--display-size);
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      max-width: 18ch;
+    }
+
+    .title mark {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding-inline: var(--space-xs);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .hero-lede {
+      font-size: var(--subhead-size);
+      line-height: 1.45;
+      color: var(--on-surface);
+      max-width: 52ch;
+    }
+
+    .hero-anchor-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+
+    .hero-summary-block {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .hero-summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: 2px solid var(--outline-variant);
+    }
+    .hero-summary-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .summary-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .summary-val {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.15rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    /* Section Openings */
+    .section-block {
+      display: grid;
+      gap: var(--space-xl);
+    }
+
+    .section-open {
+      --accent: var(--tertiary);
+      border-top: var(--space-sm) solid var(--accent);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .section-open.accent-blue { --accent: var(--tertiary); }
+    .section-open.accent-red { --accent: var(--secondary); }
+    .section-open.accent-yellow { --accent: var(--primary-container); }
+
+    .section-header-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: end;
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+    }
+
+    .section-intro {
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+
+    /* Bauhaus Objects & Buttons */
+    .block {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow-sm);
+      cursor: pointer;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      text-decoration: none;
+      transition: transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-blue {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--on-primary);
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--outline);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 0 0 0 var(--outline);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .anchor-link {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+      padding: var(--space-xs) var(--space-xs);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .anchor-link:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Section 1: Nested Hierarchy Explorer (Blue accent section) */
+    .hierarchy-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: stretch;
+    }
+
+    .nested-stage {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: var(--border-thick);
+      padding-bottom: var(--space-sm);
+    }
+
+    .stage-caption {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    /* Concentric interactive nested boxes */
+    .nest-box {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      background: var(--background);
+      transition: background-color var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .nest-box[data-depth="1"] { background: var(--surface-container-high); }
+    .nest-box[data-depth="2"] { background: var(--surface-container); }
+    .nest-box[data-depth="3"] { background: var(--surface-container-low); }
+    .nest-box[data-depth="4"] { background: var(--background); }
+
+    .nest-box.is-selected {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+      box-shadow: var(--offset-shadow-sm);
+    }
+
+    .nest-header-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: transparent;
+      border: 0;
+      color: inherit;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--font-headline);
+      border-radius: var(--rounded);
+    }
+
+    .nest-header-btn:hover {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .nest-box.is-selected > .nest-header-btn:hover {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .nest-title-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .nest-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--border-medium);
+      background: var(--background);
+      color: var(--on-surface);
+    }
+
+    .nest-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .nest-scope {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.9;
+    }
+
+    /* Detail panel */
+    .layer-detail-panel {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-lg);
+    }
+
+    .detail-header {
+      display: grid;
+      gap: var(--space-sm);
+      border-bottom: var(--border-thick);
+      padding-bottom: var(--space-md);
+    }
+
+    .detail-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+
+    .detail-title {
+      font-size: 1.75rem;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .detail-specs {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .spec-row {
+      display: grid;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .spec-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .spec-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+    }
+
+    .detail-nav-row {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-top: var(--space-md);
+      border-top: var(--border-thick);
+    }
+
+    /* Interactive Paradigm Sorter */
+    .sorter-panel {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .sorter-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .sorter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .chip-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .chip-btn:hover {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .chip-btn.is-active {
+      background: var(--tertiary);
+      color: var(--on-tertiary);
+    }
+
+    .sorter-result {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+      gap: var(--space-lg);
+      padding: var(--space-md);
+      background: var(--background);
+      border: var(--border-medium);
+      align-items: center;
+    }
+
+    /* Section 2: Comparison Table & Red Visual Bars */
+    .data-table-wrap {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      overflow-x: auto;
+    }
+
+    table.bauhaus-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      min-width: 640px;
+    }
+
+    .bauhaus-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-md);
+      border-bottom: var(--border-thick);
+      color: var(--on-surface);
+    }
+
+    .bauhaus-table tbody td {
+      padding: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+      font-size: 0.95rem;
+    }
+
+    .bauhaus-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .bauhaus-table tbody tr.row-highlight {
+      background: var(--surface-container);
+    }
+
+    .table-layer-name {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.05rem;
+      display: block;
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Section 2 visual chart: Bauhaus flat red/black capability bars */
+    .capability-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: stretch;
+    }
+
+    .chart-frame {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .chart-header {
+      border-bottom: var(--border-thick);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+
+    .bar-list {
+      display: grid;
+      gap: var(--space-md);
+      padding-top: var(--space-xs);
+    }
+
+    .bar-item {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .bar-track {
+      height: 24px;
+      background: var(--surface-container-high);
+      border: var(--border-medium);
+      display: flex;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--secondary);
+      border-right: var(--border-medium);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+
+    .bar-fill.ink {
+      background: var(--primary);
+    }
+
+    .callout-block {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--background);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+      border-left: var(--space-sm) solid var(--secondary);
+    }
+
+    /* Section 3: AI Agents & Orchestrator Loop Simulator (Yellow accent section) */
+    .agent-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .simulator-card {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .sim-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--border-thick);
+    }
+
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .bauhaus-select {
+      min-height: 44px;
+      padding: var(--space-sm) 2.25rem var(--space-sm) var(--space-sm);
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      background-color: var(--background);
+      border: 0;
+      border-bottom: var(--border-thick);
+      border-radius: 0;
+      cursor: pointer;
+    }
+    .bauhaus-select:focus-visible {
+      border-bottom-color: var(--focus);
+    }
+
+    .sim-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Diagram grid of the 4 Agent Nodes */
+    .loop-diagram {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding: var(--space-md);
+      background: var(--background);
+      border: var(--border-medium);
+      position: relative;
+    }
+
+    .agent-node {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      background: var(--surface-container-low);
+      display: grid;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out);
+    }
+
+    .agent-node.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: var(--offset-shadow-sm);
+      transform: translate(-2px, -2px);
+    }
+
+    .agent-node.is-center {
+      border-width: 4px;
+    }
+
+    .node-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .node-role {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .agent-node.is-active .node-role {
+      color: var(--on-primary-container);
+    }
+
+    .node-title {
+      font-family: var(--font-headline);
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .node-state-pill {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--border-medium);
+      background: var(--background);
+      color: var(--on-surface);
+    }
+
+    .agent-node.is-active .node-state-pill {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Flow SVG bar between nodes */
+    .loop-svg-wrap {
+      grid-column: 1 / -1;
+      border-top: var(--border-medium);
+      border-bottom: var(--border-medium);
+      padding: var(--space-sm) 0;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loop-svg-wrap svg {
+      width: 100%;
+      height: 68px;
+      display: block;
+    }
+
+    /* Trace panel */
+    .trace-panel {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .trace-status-banner {
+      padding: var(--space-md);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: var(--border-thick);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .trace-step-counter {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .trace-step-headline {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .trace-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .trace-item {
+      padding: var(--space-sm) var(--space-md);
+      border: var(--border-medium);
+      background: var(--background);
+      display: grid;
+      gap: 2px;
+      opacity: 0.55;
+      transition: opacity var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+
+    .trace-item.is-done {
+      opacity: 0.88;
+    }
+
+    .trace-item.is-current {
+      opacity: 1;
+      background: var(--surface-container-high);
+      border-left: 8px solid var(--primary);
+    }
+
+    .trace-item-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    /* Section 4: Diagnostic Check */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .quiz-card {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .quiz-q {
+      font-family: var(--font-headline);
+      font-size: 1.15rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .quiz-opt-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      font-weight: 500;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-opt-btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .quiz-opt-btn.is-correct {
+      background: var(--positive);
+      color: var(--on-positive);
+    }
+
+    .quiz-opt-btn.is-wrong {
+      background: var(--error);
+      color: var(--on-error);
+    }
+
+    .quiz-feedback {
+      font-size: 0.9rem;
+      padding: var(--space-sm) var(--space-md);
+      border-left: 4px solid var(--outline);
+      background: var(--surface-container);
+      display: none;
+    }
+    .quiz-feedback.is-visible {
+      display: block;
+    }
+    .quiz-feedback.is-pass { border-left-color: var(--positive); }
+    .quiz-feedback.is-fail { border-left-color: var(--error); }
+
+    .quiz-score-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding: var(--space-md) var(--space-lg);
+      border: var(--border-thick);
+      background: var(--surface-container-low);
+      box-shadow: var(--offset-shadow-sm);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule-heavy);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.9rem;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateX(-12px);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .hero-grid,
+      .section-header-split,
+      .hierarchy-workspace,
+      .capability-grid,
+      .agent-layout,
+      .sorter-result {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .loop-diagram {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .block,
+      .nested-stage,
+      .layer-detail-panel,
+      .simulator-card,
+      .trace-panel,
+      .quiz-card {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+
+    <!-- HERO -->
+    <header class="hero">
+      <div class="hero-top-meta">
+        <div class="hero-index-strip">
+          <span class="kicker yellow">Mental Model Primer</span>
+          <span class="tag-solid">1:28 &ndash; 6:07 Walkthrough</span>
+        </div>
+        <span class="summary-label">5 Architectural Concepts</span>
+      </div>
+
+      <h1 class="title">Four nested layers — and the <mark>agent loop</mark> built on top</h1>
+
+      <div class="hero-grid">
+        <div>
+          <p class="hero-lede">
+            AI, machine learning, deep learning, and generative AI are frequently used interchangeably, yet they form a strict subset hierarchy. On top of generative models sit AI agents: systems that replace a single prompt-and-reply with a multi-step orchestrator loop.
+          </p>
+          <div class="hero-anchor-bar">
+            <a class="btn btn-primary" href="#hierarchy-section">Explore the 4 Layers</a>
+            <a class="anchor-link" href="#agent-section">Step Through the Agent Loop</a>
+            <a class="anchor-link" href="#check-section">Test Your Mental Model</a>
+          </div>
+        </div>
+
+        <aside class="hero-summary-block" aria-label="Concept hierarchy overview">
+          <div class="hero-summary-row">
+            <span class="summary-label">Broadest Field</span>
+            <span class="summary-val">01 &middot; Artificial Intelligence</span>
+          </div>
+          <div class="hero-summary-row">
+            <span class="summary-label">Pattern Subset</span>
+            <span class="summary-val">02 &middot; Machine Learning</span>
+          </div>
+          <div class="hero-summary-row">
+            <span class="summary-label">Neural Subset</span>
+            <span class="summary-val">03 &middot; Deep Learning</span>
+          </div>
+          <div class="hero-summary-row">
+            <span class="summary-label">Creation Subset</span>
+            <span class="summary-val">04 &middot; Generative AI</span>
+          </div>
+          <div class="hero-summary-row">
+            <span class="summary-label">System Built Above</span>
+            <span class="summary-val">05 &middot; AI Agents</span>
+          </div>
+        </aside>
+      </div>
+    </header>
+
+    <!-- SECTION 1: THE NESTED HIERARCHY (BLUE ACCENT) -->
+    <section id="hierarchy-section" class="section-block reveal">
+      <div class="section-open accent-blue">
+        <div><span class="kicker">01 &middot; The Containment Hierarchy</span></div>
+        <div class="section-header-split">
+          <h2 class="section-title">Each discipline sits inside the previous one</h2>
+          <p class="section-intro">
+            Generative AI is a type of deep learning, which is a type of machine learning, which in turn is a subset of the broader AI field. Select any ring below to inspect how its learning mechanism, data, and outputs narrow.
+          </p>
+        </div>
+      </div>
+
+      <div class="hierarchy-workspace">
+        <!-- Concentric Interactive Diagram -->
+        <div class="nested-stage" role="region" aria-label="Interactive nested AI hierarchy">
+          <div class="stage-toolbar">
+            <span class="stage-caption">Click any nested boundary to inspect</span>
+            <span class="tag-solid blue" id="active-layer-badge">Layer 4 Selected</span>
+          </div>
+
+          <div class="nest-box" data-depth="1" id="nest-ai">
+            <button type="button" class="nest-header-btn" onclick="selectLayer('ai')">
+              <span class="nest-title-group">
+                <span class="nest-num">01</span>
+                <span class="nest-name">Artificial Intelligence (AI)</span>
+              </span>
+              <span class="nest-scope">Broadest Field</span>
+            </button>
+
+            <div class="nest-box" data-depth="2" id="nest-ml">
+              <button type="button" class="nest-header-btn" onclick="selectLayer('ml')">
+                <span class="nest-title-group">
+                  <span class="nest-num">02</span>
+                  <span class="nest-name">Machine Learning (ML)</span>
+                </span>
+                <span class="nest-scope">Subset of AI</span>
+              </button>
+
+              <div class="nest-box" data-depth="3" id="nest-dl">
+                <button type="button" class="nest-header-btn" onclick="selectLayer('dl')">
+                  <span class="nest-title-group">
+                    <span class="nest-num">03</span>
+                    <span class="nest-name">Deep Learning</span>
+                  </span>
+                  <span class="nest-scope">Technique in ML</span>
+                </button>
+
+                <div class="nest-box is-selected" data-depth="4" id="nest-genai">
+                  <button type="button" class="nest-header-btn" onclick="selectLayer('genai')">
+                    <span class="nest-title-group">
+                      <span class="nest-num">04</span>
+                      <span class="nest-name">Generative AI</span>
+                    </span>
+                    <span class="nest-scope">Subcategory of DL</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Adjacent Detail Panel -->
+        <div class="layer-detail-panel" id="layer-detail-panel" aria-live="polite">
+          <div>
+            <div class="detail-header">
+              <div class="detail-meta-row">
+                <span class="tag-solid blue" id="detail-badge">Layer 04 &middot; Subcategory of Deep Learning</span>
+                <span class="stage-caption" id="detail-timestamp">Timestamp 03:19</span>
+              </div>
+              <h3 class="detail-title" id="detail-title">Generative AI</h3>
+            </div>
+
+            <div class="detail-specs" style="margin-top: var(--space-md);">
+              <div class="spec-row">
+                <span class="spec-label">Core Definition</span>
+                <p id="detail-definition">Models trained not just to classify or predict, but to create new content based on what they have learned.</p>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">What Makes It Distinct</span>
+                <p id="detail-mechanism">The output generated was not seen in the training data—it is synthesized anew from learned representations.</p>
+              </div>
+              <div class="spec-row">
+                <span class="spec-label">Source Examples</span>
+                <p id="detail-examples">New text, source code, images, and even music.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="detail-nav-row">
+            <button type="button" class="btn" id="btn-prev-layer" onclick="stepLayer(-1)">&larr; Broader Layer</button>
+            <button type="button" class="btn btn-blue" id="btn-next-layer" onclick="stepLayer(1)">Narrower Layer &rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Task-to-Layer Classifier -->
+      <div class="sorter-panel">
+        <div class="sorter-header">
+          <div>
+            <span class="stage-caption">Concrete Mapping</span>
+            <h3 style="font-size: 1.25rem; margin-top: var(--space-xs);">Pick a real task to see which layer handles it</h3>
+          </div>
+          <div class="sorter-chips" role="group" aria-label="Task examples">
+            <button type="button" class="chip-btn is-active" onclick="selectTask('cat')" id="task-btn-cat">Recognize Cats</button>
+            <button type="button" class="chip-btn" onclick="selectTask('translate')" id="task-btn-translate">Translate Languages</button>
+            <button type="button" class="chip-btn" onclick="selectTask('music')" id="task-btn-music">Compose Original Music</button>
+            <button type="button" class="chip-btn" onclick="selectTask('drive')" id="task-btn-drive">Autonomous Driving</button>
+            <button type="button" class="chip-btn" onclick="selectTask('reason')" id="task-btn-reason">Autonomous Reasoning</button>
+          </div>
+        </div>
+
+        <div class="sorter-result" id="task-result" aria-live="polite">
+          <div>
+            <span class="summary-label">Assigned Layer</span>
+            <div style="font-family: var(--font-headline); font-size: 1.5rem; font-weight: 700; margin-top: var(--space-xs);" id="task-layer-name">Machine Learning (ML)</div>
+          </div>
+          <p id="task-explanation">
+            Instead of manually coding what a cat looks like, you give the model many labeled images and it figures out the relevant visual features on its own.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: PARADIGM COMPARISON (RED ACCENT) -->
+    <section id="comparison-section" class="section-block reveal">
+      <div class="section-open accent-red">
+        <div><span class="kicker">02 &middot; How the Layers Contrast</span></div>
+        <div class="section-header-split">
+          <h2 class="section-title">From manual definitions to multi-layer synthesis</h2>
+          <p class="section-intro">
+            Each inward step changes how a system acquires competence—shifting from explicit human rules to statistical examples, deep neural hierarchies, and finally novel content creation.
+          </p>
+        </div>
+      </div>
+
+      <div class="data-table-wrap">
+        <table class="bauhaus-table">
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Position in Hierarchy</th>
+              <th>How It Operates</th>
+              <th>Data &amp; Modality Strength</th>
+              <th>Concrete Examples</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="table-layer-name">Artificial Intelligence</span></td>
+              <td>Broadest umbrella field</td>
+              <td>General effort to build systems exhibiting intelligence and acting autonomously in an environment</td>
+              <td>Reasoning, problem solving, decision making</td>
+              <td>Autonomous decision-making systems</td>
+            </tr>
+            <tr>
+              <td><span class="table-layer-name">Machine Learning</span></td>
+              <td>Subset of AI</td>
+              <td>Learns patterns from examples rather than explicitly programmed rules</td>
+              <td>Labeled examples; discovers relevant features automatically</td>
+              <td>Recognizing cats from labeled image collections</td>
+            </tr>
+            <tr>
+              <td><span class="table-layer-name">Deep Learning</span></td>
+              <td>Technique within ML</td>
+              <td>Artificial neural networks composed of many layers of interconnected nodes</td>
+              <td>Unstructured data: images, audio, and text</td>
+              <td>Language translation, autonomous driving</td>
+            </tr>
+            <tr class="row-highlight">
+              <td><span class="table-layer-name">Generative AI</span></td>
+              <td>Subcategory of Deep Learning</td>
+              <td>Creates new output not seen in the training data, based on what it learned</td>
+              <td>Generates rather than merely classifying or predicting</td>
+              <td>Creating new text, code, images, and music</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="capability-grid">
+        <!-- Bauhaus flat-bar visualization (red blocks, never red text) -->
+        <div class="chart-frame">
+          <div class="chart-header">
+            <h3 style="font-size: 1.3rem;">Scope Breadth vs. Structural Specificity</h3>
+            <span class="stage-caption">Conceptual Funnel</span>
+          </div>
+          <p style="font-size: 0.92rem; color: var(--on-surface-variant);">
+            Notice the inverse relationship: as you move down the hierarchy, the technical specialization increases while the field scope narrows.
+          </p>
+          <div class="bar-list">
+            <div class="bar-item">
+              <div class="bar-meta">
+                <strong>01 &middot; Artificial Intelligence</strong>
+                <span class="stage-caption">Broadest Scope</span>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar-fill ink" style="width: 100%;"></div>
+              </div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-meta">
+                <strong>02 &middot; Machine Learning</strong>
+                <span class="stage-caption">Example-Driven Subset</span>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar-fill" style="width: 74%;"></div>
+              </div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-meta">
+                <strong>03 &middot; Deep Learning</strong>
+                <span class="stage-caption">Multi-Layer Neural Nets</span>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar-fill" style="width: 48%;"></div>
+              </div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-meta">
+                <strong>04 &middot; Generative AI</strong>
+                <span class="stage-caption">Unseen Content Synthesis</span>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar-fill" style="width: 26%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="callout-block">
+          <span class="kicker">Key Distinction</span>
+          <h3 style="font-size: 1.35rem; line-height: 1.15;">Why "not seen in training data" matters</h3>
+          <p>
+            Traditional machine learning and deep learning models typically <strong>classify</strong> an input (is this a cat?) or <strong>predict</strong> a label. Generative AI crosses a functional boundary: it uses deep learning representations to produce new text, code, images, or music that did not exist in the training set.
+          </p>
+          <p style="color: var(--on-surface-variant); font-size: 0.95rem;">
+            That generative capability—specifically large language models (LLMs)—is the foundation that makes AI agents possible.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECTION 3: AI AGENTS & THE ORCHESTRATOR LOOP (YELLOW ACCENT) -->
+    <section id="agent-section" class="section-block reveal">
+      <div class="section-open accent-yellow">
+        <div><span class="kicker yellow">03 &middot; Built on Top of Generative Models</span></div>
+        <div class="section-header-split">
+          <h2 class="section-title">How an AI agent loops through orchestrator, LLM, and tools</h2>
+          <p class="section-intro">
+            Instead of answering a single prompt and stopping, an AI agent works through multiple steps on its own to achieve goals on behalf of users. Step through the loop below to watch the handoffs.
+          </p>
+        </div>
+      </div>
+
+      <div class="agent-layout">
+        <!-- Interactive Loop Diagram -->
+        <div class="simulator-card">
+          <div class="sim-controls-bar">
+            <div class="control-group">
+              <label for="scenario-select" class="control-label">Execution Mode</label>
+              <select id="scenario-select" class="bauhaus-select" onchange="changeScenario(this.value)">
+                <option value="agent_multi">Multi-Step Agent (Tool Loop &times; 2)</option>
+                <option value="agent_single">Agent with Single Tool Call</option>
+                <option value="direct_prompt">Direct Prompt (No Tool Needed)</option>
+              </select>
+            </div>
+
+            <div class="sim-btn-row">
+              <button type="button" class="btn" id="sim-prev-btn" onclick="prevSimStep()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                Back
+              </button>
+              <button type="button" class="btn btn-primary" id="sim-next-btn" onclick="nextSimStep()">
+                Next Step
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+              <button type="button" class="btn" id="sim-play-btn" onclick="toggleSimPlay()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                Play
+              </button>
+              <button type="button" class="btn" id="sim-reset-btn" onclick="resetSim()">Reset</button>
+            </div>
+          </div>
+
+          <!-- 4 Architectural Nodes -->
+          <div class="loop-diagram" role="region" aria-label="Agent architecture schematic">
+            <div class="agent-node is-active" id="node-user">
+              <div class="node-head">
+                <span class="node-role">Top Layer</span>
+                <span class="node-state-pill" id="pill-user">Active</span>
+              </div>
+              <div class="node-title">User</div>
+              <p style="font-size: 0.9rem;">Sends the goal or request and receives the final answer once complete.</p>
+            </div>
+
+            <div class="agent-node is-center" id="node-orchestrator">
+              <div class="node-head">
+                <span class="node-role">System Center</span>
+                <span class="node-state-pill" id="pill-orchestrator">Idle</span>
+              </div>
+              <div class="node-title">Orchestrator</div>
+              <p style="font-size: 0.9rem;">Runs the loop, passing prompts, tool calls, and tool outputs back and forth.</p>
+            </div>
+
+            <!-- Live SVG Signal Bus -->
+            <div class="loop-svg-wrap" aria-hidden="true">
+              <svg viewBox="0 0 600 68" preserveAspectRatio="xMidYMid meet">
+                <line x1="40" y1="34" x2="560" y2="34" stroke="var(--outline)" stroke-width="3"/>
+                <rect x="30" y="22" width="110" height="24" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="2"/>
+                <text x="85" y="38" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700" fill="var(--on-surface)">USER</text>
+
+                <rect x="180" y="18" width="120" height="32" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="3"/>
+                <text x="240" y="38" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700" fill="var(--on-primary-container)">ORCHESTRATOR</text>
+
+                <rect x="335" y="22" width="100" height="24" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="2"/>
+                <text x="385" y="38" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700" fill="var(--on-surface)">LLM</text>
+
+                <rect x="470" y="22" width="100" height="24" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="2"/>
+                <text x="520" y="38" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700" fill="var(--on-surface)">TOOLS</text>
+
+                <!-- Active packet indicator -->
+                <rect id="svg-packet" x="145" y="8" width="16" height="16" fill="var(--tertiary)" stroke="var(--outline)" stroke-width="2"/>
+              </svg>
+            </div>
+
+            <div class="agent-node" id="node-llm">
+              <div class="node-head">
+                <span class="node-role">Reasoning Core</span>
+                <span class="node-state-pill" id="pill-llm">Idle</span>
+              </div>
+              <div class="node-title">LLM (Generative Model)</div>
+              <p style="font-size: 0.9rem;">Decides whether to answer directly or return a tool call to act outside itself.</p>
+            </div>
+
+            <div class="agent-node" id="node-tools">
+              <div class="node-head">
+                <span class="node-role">External Action</span>
+                <span class="node-state-pill" id="pill-tools">Idle</span>
+              </div>
+              <div class="node-title">Tools</div>
+              <p style="font-size: 0.9rem;">Execute external actions forwarded by the orchestrator and return raw output.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Adjacent Execution Trace -->
+        <div class="trace-panel" aria-live="polite">
+          <div class="trace-status-banner">
+            <span class="trace-step-counter" id="sim-step-counter">Step 1 of 7 &middot; Loop Cycle 0</span>
+            <h3 class="trace-step-headline" id="sim-step-headline">User sends a multi-step request</h3>
+            <p id="sim-step-detail" style="font-size: 0.95rem;">
+              The user submits a goal into the orchestrator. Unlike a single-turn chat, the system prepares to iterate until the LLM has enough context to finish.
+            </p>
+          </div>
+
+          <div>
+            <span class="stage-caption" style="display: block; margin-bottom: var(--space-sm);">Execution Trace</span>
+            <ol class="trace-list" id="sim-trace-list"></ol>
+          </div>
+
+          <p style="font-size: 0.88rem; color: var(--on-surface-variant); border-top: 2px solid var(--outline-variant); padding-top: var(--space-sm);">
+            Cloud platforms such as GCP offer dedicated services for building and running these agent orchestration loops in production.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: MENTAL MODEL CHECK (BLUE ACCENT) -->
+    <section id="check-section" class="section-block reveal">
+      <div class="section-open accent-blue">
+        <div><span class="kicker blue">04 &middot; Check Your Mental Model</span></div>
+        <div class="section-header-split">
+          <h2 class="section-title">Four quick checks on boundaries and orchestration</h2>
+          <p class="section-intro">
+            Verify that you can separate the four nested disciplines and trace the exact role of each component in an agent loop.
+          </p>
+        </div>
+      </div>
+
+      <div class="quiz-score-bar">
+        <div>
+          <span class="summary-label">Diagnostic Progress</span>
+          <div style="font-family: var(--font-headline); font-size: 1.3rem; font-weight: 700;" id="quiz-score-text">0 of 4 answered</div>
+        </div>
+        <button type="button" class="btn" id="quiz-reset-btn" onclick="resetQuiz(this)">Reset Answers</button>
+      </div>
+
+      <div class="quiz-grid" id="quiz-grid"></div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="source-footer">
+      <div>
+        <strong>Source Grounding:</strong> Excerpts from 02_ai_ml_deep_learning_and_generative_ai.md (1:28 &ndash; 6:07 walkthrough).
+      </div>
+      <div>
+        Built as a self-contained interactive conceptual explainer.
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. DATA: NESTED HIERARCHY LAYERS
+    // =========================================================
+    const LAYER_ORDER = [`ai`, `ml`, `dl`, `genai`];
+
+    const LAYERS = {
+      ai: {
+        badge: `Layer 01 &middot; Broadest Field`,
+        shortBadge: `Layer 1 Selected`,
+        timestamp: `Timestamp 01:28`,
+        title: `Artificial Intelligence (AI)`,
+        definition: `The general effort to build systems that exhibit behavior we associate with intelligence—reasoning, problem solving, or decision making.`,
+        mechanism: `A broad branch of computer science focused on building systems capable of acting autonomously within a given environment.`,
+        examples: `Autonomous decision-making and problem-solving systems across environments.`
+      },
+      ml: {
+        badge: `Layer 02 &middot; Subset of AI`,
+        shortBadge: `Layer 2 Selected`,
+        timestamp: `Timestamp 02:07`,
+        title: `Machine Learning (ML)`,
+        definition: `A subset of AI that trains systems to recognize patterns in data rather than manually defining every rule.`,
+        mechanism: `Models learn directly from labeled examples and figure out the relevant features on their own.`,
+        examples: `Giving a model many labeled cat images so it learns to recognize cats without hand-coded descriptions.`
+      },
+      dl: {
+        badge: `Layer 03 &middot; Technique within ML`,
+        shortBadge: `Layer 3 Selected`,
+        timestamp: `Timestamp 02:42`,
+        title: `Deep Learning`,
+        definition: `A widely used machine learning technique that relies on artificial neural networks composed of many layers of interconnected nodes.`,
+        mechanism: `Layered neural representations excel at extracting structure from unstructured inputs without manual feature engineering.`,
+        examples: `Learning from unstructured images, audio, and text—powering language translation and autonomous driving.`
+      },
+      genai: {
+        badge: `Layer 04 &middot; Subcategory of Deep Learning`,
+        shortBadge: `Layer 4 Selected`,
+        timestamp: `Timestamp 03:19`,
+        title: `Generative AI`,
+        definition: `A subcategory of deep learning trained not merely to classify or predict, but to create brand-new content.`,
+        mechanism: `Generates outputs that were not present in the training data, synthesized from what the model learned.`,
+        examples: `Generating new text, source code, images, and even music.`
+      }
+    };
+
+    let currentLayer = `genai`;
+
+    function selectLayer(layerKey) {
+      if (!LAYERS[layerKey]) return;
+      currentLayer = layerKey;
+      const data = LAYERS[layerKey];
+
+      LAYER_ORDER.forEach(function (key) {
+        const box = document.getElementById(`nest-` + key);
+        if (box) {
+          if (key === layerKey) {
+            box.classList.add(`is-selected`);
+          } else {
+            box.classList.remove(`is-selected`);
+          }
+        }
+      });
+
+      const badgeEl = document.getElementById(`detail-badge`);
+      const shortBadgeEl = document.getElementById(`active-layer-badge`);
+      const timeEl = document.getElementById(`detail-timestamp`);
+      const titleEl = document.getElementById(`detail-title`);
+      const defEl = document.getElementById(`detail-definition`);
+      const mechEl = document.getElementById(`detail-mechanism`);
+      const exEl = document.getElementById(`detail-examples`);
+
+      if (badgeEl) badgeEl.innerHTML = data.badge;
+      if (shortBadgeEl) shortBadgeEl.textContent = data.shortBadge;
+      if (timeEl) timeEl.textContent = data.timestamp;
+      if (titleEl) titleEl.textContent = data.title;
+      if (defEl) defEl.textContent = data.definition;
+      if (mechEl) mechEl.textContent = data.mechanism;
+      if (exEl) exEl.textContent = data.examples;
+
+      const idx = LAYER_ORDER.indexOf(layerKey);
+      const prevBtn = document.getElementById(`btn-prev-layer`);
+      const nextBtn = document.getElementById(`btn-next-layer`);
+      if (prevBtn) prevBtn.disabled = (idx <= 0);
+      if (nextBtn) nextBtn.disabled = (idx >= LAYER_ORDER.length - 1);
+    }
+
+    function stepLayer(delta) {
+      const idx = LAYER_ORDER.indexOf(currentLayer);
+      const nextIdx = idx + delta;
+      if (nextIdx >= 0 && nextIdx < LAYER_ORDER.length) {
+        selectLayer(LAYER_ORDER[nextIdx]);
+      }
+    }
+
+    // =========================================================
+    // 2. DATA: CONCRETE TASK SORTER
+    // =========================================================
+    const TASKS = {
+      cat: {
+        layer: `Machine Learning (ML)`,
+        explanation: `Instead of manually coding what a cat looks like, you give the model many labeled images and it figures out the relevant visual features on its own.`
+      },
+      translate: {
+        layer: `Deep Learning`,
+        explanation: `Language translation operates on unstructured text using artificial neural networks made of many interconnected layers.`
+      },
+      music: {
+        layer: `Generative AI`,
+        explanation: `Composing original music produces novel content that was not seen in the training data, based on what the deep learning model learned.`
+      },
+      drive: {
+        layer: `Deep Learning`,
+        explanation: `Autonomous driving relies on deep neural networks processing unstructured visual and sensor data across many interconnected layers.`
+      },
+      reason: {
+        layer: `Artificial Intelligence (AI)`,
+        explanation: `At the broadest level, AI encompasses building systems capable of reasoning, problem solving, decision making, and acting autonomously.`
+      }
+    };
+
+    function selectTask(taskKey) {
+      const task = TASKS[taskKey];
+      if (!task) return;
+
+      Object.keys(TASKS).forEach(function (key) {
+        const btn = document.getElementById(`task-btn-` + key);
+        if (btn) {
+          if (key === taskKey) {
+            btn.classList.add(`is-active`);
+          } else {
+            btn.classList.remove(`is-active`);
+          }
+        }
+      });
+
+      const nameEl = document.getElementById(`task-layer-name`);
+      const expEl = document.getElementById(`task-explanation`);
+      if (nameEl) nameEl.textContent = task.layer;
+      if (expEl) expEl.textContent = task.explanation;
+    }
+
+    // =========================================================
+    // 3. DATA & LOGIC: AI AGENT ORCHESTRATOR LOOP SIMULATOR
+    // =========================================================
+    const SCENARIOS = {
+      agent_multi: [
+        {
+          node: `user`,
+          cycle: `Cycle 0`,
+          packetX: 85,
+          headline: `User sends a request to the orchestrator`,
+          detail: `The user submits a multi-step goal into the orchestrator rather than expecting a one-shot reply.`
+        },
+        {
+          node: `orchestrator`,
+          cycle: `Cycle 1`,
+          packetX: 240,
+          headline: `Orchestrator passes request to the LLM`,
+          detail: `Sitting at the center, the orchestrator forwards the user's request to the generative model.`
+        },
+        {
+          node: `llm`,
+          cycle: `Cycle 1`,
+          packetX: 385,
+          headline: `LLM decides it needs an external action`,
+          detail: `Instead of a final answer, the LLM returns a tool call to the orchestrator because it needs outside information first.`
+        },
+        {
+          node: `tools`,
+          cycle: `Cycle 1`,
+          packetX: 520,
+          headline: `Orchestrator forwards tool call to Tools`,
+          detail: `The tool executes the external action and sends its output back to the orchestrator.`
+        },
+        {
+          node: `orchestrator`,
+          cycle: `Cycle 2`,
+          packetX: 240,
+          headline: `Orchestrator feeds tool output + original request to LLM`,
+          detail: `The orchestrator combines the first tool output with the original request and sends it back to the LLM.`
+        },
+        {
+          node: `llm`,
+          cycle: `Cycle 2`,
+          packetX: 385,
+          headline: `LLM requests a second tool action`,
+          detail: `Still needing one more step to complete the multi-step goal, the LLM emits another tool call.`
+        },
+        {
+          node: `tools`,
+          cycle: `Cycle 2`,
+          packetX: 520,
+          headline: `Tools execute Step 2 and return output`,
+          detail: `The second tool executes and sends its fresh result back to the central orchestrator.`
+        },
+        {
+          node: `llm`,
+          cycle: `Cycle 3`,
+          packetX: 385,
+          headline: `LLM now has enough information to answer`,
+          detail: `After reviewing the accumulated tool outputs alongside the original request, the LLM generates a direct response.`
+        },
+        {
+          node: `user`,
+          cycle: `Complete`,
+          packetX: 85,
+          headline: `Orchestrator returns final response to User`,
+          detail: `The loop terminates cleanly and the user receives the completed multi-step answer.`
+        }
+      ],
+      agent_single: [
+        {
+          node: `user`,
+          cycle: `Cycle 0`,
+          packetX: 85,
+          headline: `User sends request into the orchestrator`,
+          detail: `The user asks for an outcome that requires one external lookup or action.`
+        },
+        {
+          node: `orchestrator`,
+          cycle: `Cycle 1`,
+          packetX: 240,
+          headline: `Orchestrator forwards request to LLM`,
+          detail: `The orchestrator passes the prompt along to the LLM for evaluation.`
+        },
+        {
+          node: `llm`,
+          cycle: `Cycle 1`,
+          packetX: 385,
+          headline: `LLM returns a tool call instead of an answer`,
+          detail: `The LLM determines it cannot answer directly without taking an action outside itself first.`
+        },
+        {
+          node: `tools`,
+          cycle: `Cycle 1`,
+          packetX: 520,
+          headline: `Tools execute action and return output`,
+          detail: `The orchestrator forwards the call to tools, which execute and send output back.`
+        },
+        {
+          node: `orchestrator`,
+          cycle: `Cycle 2`,
+          packetX: 240,
+          headline: `Orchestrator feeds tool output + original request back`,
+          detail: `Both the tool result and the original request are passed back into the LLM.`
+        },
+        {
+          node: `user`,
+          cycle: `Complete`,
+          packetX: 85,
+          headline: `LLM answers directly and User receives response`,
+          detail: `Having sufficient information, the LLM returns the final answer through the orchestrator to the user.`
+        }
+      ],
+      direct_prompt: [
+        {
+          node: `user`,
+          cycle: `Single Turn`,
+          packetX: 85,
+          headline: `User sends a self-contained prompt`,
+          detail: `The user asks a question that requires no external action or outside tool.`
+        },
+        {
+          node: `orchestrator`,
+          cycle: `Single Turn`,
+          packetX: 240,
+          headline: `Orchestrator passes request to LLM`,
+          detail: `The request enters the LLM for a direct decision.`
+        },
+        {
+          node: `llm`,
+          cycle: `Single Turn`,
+          packetX: 385,
+          headline: `LLM decides it can answer directly`,
+          detail: `No tool call is needed; the generative model produces a final answer immediately.`
+        },
+        {
+          node: `user`,
+          cycle: `Complete`,
+          packetX: 85,
+          headline: `User receives response after one turn`,
+          detail: `The interaction ends after a single response without entering a multi-step tool loop.`
+        }
+      ]
+    };
+
+    let currentScenario = `agent_multi`;
+    let simStepIndex = 0;
+    let simTimer = null;
+
+    function renderSim() {
+      const steps = SCENARIOS[currentScenario];
+      if (!steps || !steps.length) return;
+      if (simStepIndex < 0) simStepIndex = 0;
+      if (simStepIndex >= steps.length) simStepIndex = steps.length - 1;
+
+      const step = steps[simStepIndex];
+
+      // Update node highlight states
+      const nodeKeys = [`user`, `orchestrator`, `llm`, `tools`];
+      nodeKeys.forEach(function (key) {
+        const nodeEl = document.getElementById(`node-` + key);
+        const pillEl = document.getElementById(`pill-` + key);
+        if (nodeEl && pillEl) {
+          if (key === step.node) {
+            nodeEl.classList.add(`is-active`);
+            pillEl.textContent = `Active`;
+          } else {
+            nodeEl.classList.remove(`is-active`);
+            pillEl.textContent = `Standby`;
+          }
+        }
+      });
+
+      // Update SVG packet position
+      const packetEl = document.getElementById(`svg-packet`);
+      if (packetEl) {
+        packetEl.setAttribute(`x`, String(step.packetX - 8));
+      }
+
+      // Update status banner
+      const counterEl = document.getElementById(`sim-step-counter`);
+      const headEl = document.getElementById(`sim-step-headline`);
+      const detEl = document.getElementById(`sim-step-detail`);
+      if (counterEl) {
+        counterEl.textContent = `Step ` + (simStepIndex + 1) + ` of ` + steps.length + ` \u00b7 ` + step.cycle;
+      }
+      if (headEl) headEl.textContent = step.headline;
+      if (detEl) detEl.textContent = step.detail;
+
+      // Render trace list
+      const listEl = document.getElementById(`sim-trace-list`);
+      if (listEl) {
+        listEl.innerHTML = steps.map(function (item, idx) {
+          let cls = `trace-item`;
+          if (idx < simStepIndex) cls += ` is-done`;
+          if (idx === simStepIndex) cls += ` is-current`;
+          return `<li class="` + cls + `">` +
+            `<span class="trace-item-meta">Step ` + (idx + 1) + ` &middot; ` + item.node.toUpperCase() + `</span>` +
+            `<strong>` + item.headline + `</strong>` +
+            `</li>`;
+        }).join(``);
+      }
+
+      // Button states
+      const prevBtn = document.getElementById(`sim-prev-btn`);
+      const nextBtn = document.getElementById(`sim-next-btn`);
+      if (prevBtn) prevBtn.disabled = (simStepIndex === 0);
+      if (nextBtn) nextBtn.disabled = (simStepIndex === steps.length - 1);
+    }
+
+    function stopSimPlay() {
+      if (simTimer !== null) {
+        clearInterval(simTimer);
+        simTimer = null;
+      }
+      const playBtn = document.getElementById(`sim-play-btn`);
+      if (playBtn) {
+        playBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg> Play`;
+      }
+    }
+
+    function changeScenario(val) {
+      if (!SCENARIOS[val]) return;
+      stopSimPlay();
+      currentScenario = val;
+      simStepIndex = 0;
+      renderSim();
+    }
+
+    function nextSimStep() {
+      const steps = SCENARIOS[currentScenario];
+      if (simStepIndex < steps.length - 1) {
+        simStepIndex += 1;
+        renderSim();
+      } else {
+        stopSimPlay();
+      }
+    }
+
+    function prevSimStep() {
+      stopSimPlay();
+      if (simStepIndex > 0) {
+        simStepIndex -= 1;
+        renderSim();
+      }
+    }
+
+    function resetSim() {
+      stopSimPlay();
+      simStepIndex = 0;
+      renderSim();
+    }
+
+    function toggleSimPlay() {
+      if (simTimer !== null) {
+        stopSimPlay();
+        return;
+      }
+      const steps = SCENARIOS[currentScenario];
+      if (simStepIndex >= steps.length - 1) {
+        simStepIndex = 0;
+        renderSim();
+      }
+      const playBtn = document.getElementById(`sim-play-btn`);
+      if (playBtn) {
+        playBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Pause`;
+      }
+      simTimer = setInterval(function () {
+        if (simStepIndex < steps.length - 1) {
+          simStepIndex += 1;
+          renderSim();
+        } else {
+          stopSimPlay();
+        }
+      }, 1500);
+    }
+
+    // =========================================================
+    // 4. DATA & LOGIC: MENTAL MODEL CHECK
+    // =========================================================
+    const QUESTIONS = [
+      {
+        id: `q1`,
+        prompt: `Which statement accurately describes the hierarchy of these four fields?`,
+        options: [
+          `Machine learning is the broadest field, containing AI and deep learning.`,
+          `Generative AI is a type of deep learning, which is a type of machine learning, inside AI.`,
+          `Deep learning and generative AI are separate fields outside machine learning.`
+        ],
+        answerIndex: 1,
+        explanation: `Generative AI sits inside deep learning, which sits inside machine learning, which is a subset of the broader AI field.`
+      },
+      {
+        id: `q2`,
+        prompt: `Why is deep learning especially suited to images, audio, and text?`,
+        options: [
+          `It uses artificial neural networks with many layers of interconnected nodes to learn from unstructured data.`,
+          `It relies on engineers manually programming every visual and grammar rule.`,
+          `It only accepts pre-formatted spreadsheet tables.`
+        ],
+        answerIndex: 0,
+        explanation: `Deep learning relies on multi-layer artificial neural networks that excel at learning directly from unstructured data like images, audio, and text.`
+      },
+      {
+        id: `q3`,
+        prompt: `In an AI agent architecture, what component sits at the center managing the loop?`,
+        options: [
+          `The external tool`,
+          `The training dataset`,
+          `The orchestrator`
+        ],
+        answerIndex: 2,
+        explanation: `The orchestrator sits at the center, passing information back and forth between user, LLM, and tools until the LLM returns a final answer.`
+      },
+      {
+        id: `q4`,
+        prompt: `After a tool finishes executing an action, what does the orchestrator feed back to the LLM?`,
+        options: [
+          `Only a generic reset signal`,
+          `The tool output along with the original request`,
+          `Raw labeled cat images`
+        ],
+        answerIndex: 1,
+        explanation: `The orchestrator feeds the tool output together with the original request back to the LLM so the model can decide the next step or answer the user.`
+      }
+    ];
+
+    const quizAnswers = {};
+
+    function renderQuiz() {
+      const grid = document.getElementById(`quiz-grid`);
+      if (!grid) return;
+
+      grid.innerHTML = QUESTIONS.map(function (q, qIdx) {
+        const chosen = quizAnswers[q.id];
+        const hasChosen = typeof chosen === `number`;
+        const isPass = hasChosen && chosen === q.answerIndex;
+
+        const optsHtml = q.options.map(function (opt, oIdx) {
+          let cls = `quiz-opt-btn`;
+          if (hasChosen) {
+            if (oIdx === q.answerIndex) {
+              cls += ` is-correct`;
+            } else if (oIdx === chosen) {
+              cls += ` is-wrong`;
+            }
+          }
+          return `<button type="button" class="` + cls + `" ` +
+            (hasChosen ? `disabled ` : ``) +
+            `onclick="answerQuestion('` + q.id + `', ` + oIdx + `)">` +
+            opt +
+            `</button>`;
+        }).join(``);
+
+        const fbClass = hasChosen
+          ? (`quiz-feedback is-visible ` + (isPass ? `is-pass` : `is-fail`))
+          : `quiz-feedback`;
+
+        const fbText = hasChosen
+          ? ((isPass ? `Correct. ` : `Not quite. `) + q.explanation)
+          : ``;
+
+        return `<article class="quiz-card">` +
+          `<span class="stage-caption">Check 0` + (qIdx + 1) + `</span>` +
+          `<h3 class="quiz-q">` + q.prompt + `</h3>` +
+          `<div class="quiz-options">` + optsHtml + `</div>` +
+          `<div class="` + fbClass + `" aria-live="polite">` + fbText + `</div>` +
+          `</article>`;
+      }).join(``);
+
+      updateQuizScore();
+    }
+
+    function answerQuestion(qId, optIdx) {
+      quizAnswers[qId] = optIdx;
+      renderQuiz();
+    }
+
+    function updateQuizScore() {
+      const scoreEl = document.getElementById(`quiz-score-text`);
+      if (!scoreEl) return;
+      const answeredCount = Object.keys(quizAnswers).length;
+      let correctCount = 0;
+      QUESTIONS.forEach(function (q) {
+        if (quizAnswers[q.id] === q.answerIndex) {
+          correctCount += 1;
+        }
+      });
+      if (answeredCount === 0) {
+        scoreEl.textContent = `0 of ` + QUESTIONS.length + ` answered`;
+      } else {
+        scoreEl.textContent = correctCount + ` correct out of ` + answeredCount + ` answered (` + QUESTIONS.length + ` total)`;
+      }
+      const resetBtn = document.getElementById(`quiz-reset-btn`);
+      if (resetBtn) {
+        resetBtn.disabled = (answeredCount === 0);
+        if (answeredCount === 0) {
+          resetBtn.dataset.armed = `false`;
+          resetBtn.textContent = `Reset Answers`;
+        }
+      }
+    }
+
+    function resetQuiz(btn) {
+      if (Object.keys(quizAnswers).length === 0) return;
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Click again to confirm reset`;
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Reset Answers`;
+      }
+      Object.keys(quizAnswers).forEach(function (k) {
+        delete quizAnswers[k];
+      });
+      renderQuiz();
+    }
+
+    // =========================================================
+    // 5. SCROLL REVEAL & INIT
+    // =========================================================
+    function initReveals() {
+      const items = document.querySelectorAll(`.reveal`);
+      if (!(`IntersectionObserver` in window)) {
+        items.forEach(function (el) { el.classList.add(`is-visible`); });
+        return;
+      }
+      const observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add(`is-visible`);
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      items.forEach(function (el) {
+        observer.observe(el);
+      });
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function () {
+      selectLayer(`genai`);
+      selectTask(`cat`);
+      renderSim();
+      renderQuiz();
+      initReveals();
+    });
+  </script>
+</body>
+</html>

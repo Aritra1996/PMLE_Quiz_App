@@ -1,0 +1,2222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>Vizier Suggests. You Run the Trial.</title>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #1b8a6b;
+      --warning: #b43c0b;
+      --focus: #1f5fa8;
+
+      /* Data series, in order of use */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --ink-rule-heavy: 2px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.5rem, 1.4rem + 4vw, 4.35rem);
+      --headline-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+      --subhead-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.45rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Page layout: flush-left, article-first */
+    .article-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+    }
+
+    .prose-col {
+      max-width: 65ch;
+    }
+
+    .figure-breakout {
+      width: 100%;
+      margin-top: var(--space-xl);
+      margin-bottom: var(--space-xl);
+    }
+
+    /* Typography */
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    h1 {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md) 0;
+      max-width: 18ch;
+    }
+
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4rem);
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-lg) 0;
+      max-width: 56ch;
+    }
+
+    .byline-rule {
+      border-top: var(--ink-rule-heavy);
+      border-bottom: var(--hairline);
+      padding: var(--space-sm) 0;
+      margin-bottom: var(--space-xl);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    section {
+      margin-top: var(--space-2xl);
+      padding-top: var(--space-xl);
+      border-top: var(--hairline);
+    }
+
+    h2 {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md) 0;
+      max-width: 28ch;
+    }
+
+    h3 {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    p {
+      margin: 0 0 var(--space-md) 0;
+    }
+
+    /* Color-keyed text highlights */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding-inline: 2px;
+    }
+
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding-inline: 2px;
+    }
+
+    /* Buttons & tabs (Figure: barely softened squares, no pills) */
+    button, input, select {
+      font-family: inherit;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-family: var(--font-headline);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--primary) 82%, var(--background));
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--on-surface);
+      background-color: var(--surface-container-low);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Segmented tabs (squarish tabs, not pills) */
+    .tab-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background-color: var(--surface-container);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .tab-btn:hover {
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+
+    .tab-btn[aria-pressed="true"] {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Chart furniture */
+    .chart-header {
+      margin-bottom: var(--space-sm);
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs) 0;
+    }
+
+    .chart-sub, .source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .source {
+      margin-top: var(--space-sm);
+    }
+
+    /* Boundary Explorer (Section 1) */
+    .boundary-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+      border-top: var(--ink-rule);
+      border-bottom: var(--hairline);
+      padding: var(--space-lg) 0;
+    }
+
+    .diagram-frame {
+      width: 100%;
+      min-height: 290px;
+      background-color: var(--background);
+    }
+
+    .diagram-frame svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .spec-aside {
+      border-left: var(--hairline);
+      padding-left: var(--space-lg);
+    }
+
+    .spec-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .spec-list li {
+      padding: var(--space-sm) 0;
+      border-bottom: var(--hairline);
+    }
+
+    .spec-list li:last-child {
+      border-bottom: 0;
+    }
+
+    .spec-key {
+      display: block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    .spec-val {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .spec-note {
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      color: var(--on-surface-variant);
+      margin-top: var(--space-md);
+      margin-bottom: 0;
+    }
+
+    /* Four-step Loop Inspector (Section 2) */
+    .loop-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--space-xl);
+      align-items: start;
+      margin-top: var(--space-lg);
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .step-trigger {
+      display: grid;
+      grid-template-columns: 3.2rem minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: start;
+      text-align: left;
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-md);
+      background-color: var(--background);
+      border: 0;
+      border-top: var(--hairline);
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .step-trigger:last-child {
+      border-bottom: var(--hairline);
+    }
+
+    .step-trigger:hover {
+      background-color: var(--surface-container-low);
+    }
+
+    .step-trigger[aria-pressed="true"] {
+      background-color: var(--surface-container-low);
+      border-left-color: var(--data-1);
+    }
+
+    .step-num {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+      padding-top: 2px;
+    }
+
+    .step-trigger[aria-pressed="true"] .step-num {
+      color: var(--tertiary);
+    }
+
+    .step-title {
+      display: block;
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.0625rem;
+      color: var(--on-surface);
+      margin-bottom: var(--space-xs);
+    }
+
+    .step-brief {
+      display: block;
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+    }
+
+    .loop-detail-panel {
+      background-color: var(--surface-container-low);
+      border-top: var(--ink-rule);
+      padding: var(--space-lg);
+    }
+
+    .loop-detail-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+    }
+
+    .actor-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      padding: 2px var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .actor-tag.is-vizier {
+      background-color: color-mix(in srgb, var(--data-1) 14%, var(--background));
+      color: var(--tertiary);
+    }
+
+    .actor-tag.is-user {
+      background-color: color-mix(in srgb, var(--data-2) 14%, var(--background));
+      color: var(--secondary);
+    }
+
+    .code-snippet {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      background-color: var(--background);
+      border: var(--hairline);
+      padding: var(--space-md);
+      overflow-x: auto;
+      margin: var(--space-md) 0;
+      white-space: pre-wrap;
+    }
+
+    /* Interactive Simulator (Section 3) */
+    .sim-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+      margin-top: var(--space-lg);
+    }
+
+    .sim-controls {
+      background-color: var(--surface-container-low);
+      border-top: var(--ink-rule);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    label, .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .control-readout {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    select.field-input, input[type="number"].field-input {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background-color: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      width: 100%;
+    }
+
+    select.field-input {
+      padding-right: var(--space-xl);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--data-1);
+      min-height: 32px;
+      cursor: pointer;
+    }
+
+    .dual-range {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .btn-row .btn {
+      flex: 1 1 auto;
+    }
+
+    /* Manual report prompt box */
+    .manual-report-box {
+      background-color: var(--background);
+      border: 1px solid var(--on-surface);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .manual-report-box.is-hidden {
+      display: none;
+    }
+
+    .sim-status-banner {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: var(--space-sm);
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border-left: 3px solid var(--data-1);
+    }
+
+    .sim-status-banner.is-stopped {
+      border-left-color: var(--on-surface);
+    }
+
+    /* Charts Grid */
+    .charts-area {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+    }
+
+    .charts-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .chart-box {
+      container-type: inline-size;
+    }
+
+    .chart-svg-wrap {
+      width: 100%;
+      min-height: 310px;
+      position: relative;
+    }
+
+    .chart-svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* SVG chart classes matching Figure */
+    .series-context {
+      stroke: var(--data-context);
+      stroke-width: var(--context-stroke);
+      fill: none;
+    }
+    .series-compare {
+      stroke: var(--data-2);
+      stroke-width: var(--compare-stroke);
+      fill: none;
+      stroke-linejoin: round;
+    }
+    .series-story {
+      stroke: var(--data-1);
+      stroke-width: var(--story-stroke);
+      fill: none;
+      stroke-linejoin: round;
+    }
+    .series-story-end {
+      fill: var(--data-1);
+    }
+    .label-story {
+      fill: var(--tertiary);
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: 11px;
+    }
+    .label-compare {
+      fill: var(--secondary);
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: 11px;
+    }
+    .gridline {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      stroke-dasharray: var(--grid-dash);
+    }
+    .baseline {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+    }
+    .axis-tick {
+      fill: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Ink-ruled stat blocks */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+    }
+
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      display: block;
+      margin-bottom: var(--space-xs);
+    }
+
+    .figure-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.75rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+      display: block;
+      line-height: 1.15;
+    }
+
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      margin-top: var(--space-xs);
+      display: block;
+    }
+
+    .stat-delta.is-compare {
+      color: var(--secondary);
+    }
+
+    .stat-delta.is-muted {
+      color: var(--on-surface-variant);
+    }
+
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-sm);
+    }
+
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    /* Figure-style table */
+    .trial-log-wrap {
+      overflow-x: auto;
+      border-top: var(--ink-rule);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.data-table th {
+      text-align: left;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--ink-rule);
+    }
+
+    table.data-table th.num, table.data-table td.num {
+      text-align: right;
+    }
+
+    table.data-table td {
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--hairline);
+      color: var(--on-surface);
+    }
+
+    table.data-table tr.is-best td {
+      background-color: color-mix(in srgb, var(--data-1) 8%, var(--background));
+    }
+
+    table.data-table tr.is-selected td {
+      outline: 1px solid var(--on-surface);
+    }
+
+    /* Section 4: Comparison Mode Switcher */
+    .mode-compare-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      margin-top: var(--space-lg);
+    }
+
+    .mode-card {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    .mode-card.is-highlighted {
+      border-top: 3px solid var(--data-1);
+    }
+
+    .mode-card.is-secondary-hl {
+      border-top: 3px solid var(--data-2);
+    }
+
+    .mode-card.is-dimmed {
+      opacity: 0.62;
+    }
+
+    .pipeline-steps {
+      list-style: none;
+      padding: 0;
+      margin: var(--space-md) 0 0 0;
+    }
+
+    .pipeline-steps li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+      padding: var(--space-sm) 0;
+      border-bottom: var(--hairline);
+      font-size: 0.96rem;
+    }
+
+    .owner-badge {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      padding: 2px var(--space-sm);
+      border-radius: var(--rounded-full);
+      white-space: nowrap;
+    }
+
+    .owner-vizier {
+      background-color: color-mix(in srgb, var(--data-1) 14%, var(--background));
+      color: var(--tertiary);
+    }
+
+    .owner-user {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .owner-serverless {
+      background-color: color-mix(in srgb, var(--data-2) 14%, var(--background));
+      color: var(--secondary);
+    }
+
+    /* Footer source note */
+    footer.article-footer {
+      margin-top: var(--space-3xl);
+      padding-top: var(--space-lg);
+      border-top: var(--ink-rule);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Responsive adjustments */
+    @container (max-width: 420px) {
+      .chart-title { font-size: 1.0625rem; }
+    }
+
+    @media (max-width: 900px) {
+      .boundary-grid,
+      .loop-layout,
+      .sim-shell,
+      .charts-pair,
+      .mode-compare-grid {
+        grid-template-columns: 1fr;
+      }
+      .spec-aside {
+        border-left: 0;
+        border-top: var(--hairline);
+        padding-left: 0;
+        padding-top: var(--space-lg);
+      }
+      .stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .article-shell {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+      }
+      .stat-grid {
+        grid-template-columns: 1fr;
+      }
+      .dual-range {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="article-shell">
+    <header class="prose-col">
+      <p class="kicker">Optimization Architecture</p>
+      <h1>Vizier Suggests. You Run the Trial.</h1>
+      <p class="deck">How separating parameter search from workload execution turns a hyperparameter tuner into a general-purpose optimization service across ML, non-ML, and multi-cloud environments.</p>
+      <div class="byline-rule">
+        <span>Interactive Explainer &middot; Black-Box Optimization Loop</span>
+        <span>Grounded in Lecture Excerpt 51: Vizier</span>
+      </div>
+    </header>
+
+    <div class="prose-col">
+      <p>Tuning a machine learning model by hand usually means guessing a learning rate, picking a batch size, launching training, waiting for a score, and repeating the guesswork all over again. Vizier replaces that trial-and-error grind by searching the parameter space systematically on your behalf.</p>
+      <p>What makes Vizier unusual is what it deliberately <em>does not</em> do. Vizier is a <strong>suggestion service</strong>: it recommends specific parameter combinations based on your stated goal and search bounds, but it never runs the workload itself. You execute each trial wherever your system lives and report the measured outcome back.</p>
+    </div>
+
+    <!-- SECTION 1: BOUNDARY EXPLORER -->
+    <section aria-labelledby="sec-boundary-heading">
+      <div class="prose-col">
+        <p class="kicker">01 &middot; Decoupled Architecture</p>
+        <h2 id="sec-boundary-heading">Why never running the workload gives Vizier multi-cloud reach</h2>
+        <p>Because Vizier only exchanges parameter values and scalar metrics, it is indifferent to what runs on your side of the boundary. As long as your workload can receive a trial configuration and send back a metric, Vizier can optimize ML training on Google Cloud, non-ML services, or workloads running outside GCP entirely.</p>
+      </div>
+
+      <div class="figure-breakout">
+        <div class="tab-strip" role="group" aria-label="Select workload environment">
+          <button type="button" class="tab-btn" id="env-btn-ml" aria-pressed="true" onclick="selectEnvironment('ml')">ML Training (GCP)</button>
+          <button type="button" class="tab-btn" id="env-btn-nonml" aria-pressed="false" onclick="selectEnvironment('nonml')">Non-ML Service (Multi-Cloud)</button>
+          <button type="button" class="tab-btn" id="env-btn-external" aria-pressed="false" onclick="selectEnvironment('external')">External Compute (Off-GCP)</button>
+        </div>
+
+        <div class="boundary-grid">
+          <div class="diagram-frame">
+            <svg viewBox="0 0 640 300" role="img" aria-labelledby="boundary-svg-title">
+              <title id="boundary-svg-title">Architectural boundary between Vizier suggestion service and user execution environment</title>
+              <defs>
+                <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-1)"/>
+                </marker>
+                <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-2)"/>
+                </marker>
+              </defs>
+
+              <!-- Left box: Vizier -->
+              <rect x="12" y="28" width="236" height="236" fill="var(--surface-container-low)" stroke="var(--on-surface)" stroke-width="1.5"/>
+              <text x="28" y="56" font-family="var(--font-label)" font-size="11" fill="var(--tertiary)" font-weight="500">VIZIER SUGGESTION SERVICE</text>
+              <text x="28" y="80" font-family="var(--font-headline)" font-size="17" fill="var(--on-surface)" font-weight="700">Search Engine Only</text>
+              <line x1="28" y1="94" x2="232" y2="94" stroke="var(--outline-variant)" stroke-width="1"/>
+              <text x="28" y="118" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">1. Stores goal &amp; bounds</text>
+              <text x="28" y="142" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">2. Suggests next trial values</text>
+              <text x="28" y="166" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">3. Evaluates returned metric</text>
+              <text x="28" y="190" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">4. Refines next guess</text>
+              <rect x="28" y="212" width="204" height="34" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"/>
+              <text x="38" y="233" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">Never executes trials itself</text>
+
+              <!-- Center boundary -->
+              <line x1="320" y1="16" x2="320" y2="278" stroke="var(--outline)" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <text x="320" y="294" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">API BOUNDARY (VALUES IN / METRIC OUT)</text>
+
+              <!-- Top arrow: Vizier -> Workload -->
+              <path d="M 248 92 L 386 92" stroke="var(--data-1)" stroke-width="2.5" marker-end="url(#arrow-orange)"/>
+              <rect x="262" y="64" width="116" height="20" fill="var(--background)"/>
+              <text x="320" y="78" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--tertiary)" font-weight="500">Trial suggestion</text>
+
+              <!-- Bottom arrow: Workload -> Vizier -->
+              <path d="M 392 198 L 254 198" stroke="var(--data-2)" stroke-width="2.5" marker-end="url(#arrow-blue)"/>
+              <rect x="262" y="206" width="116" height="20" fill="var(--background)"/>
+              <text x="320" y="220" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--secondary)" font-weight="500">Measured metric</text>
+
+              <!-- Right box: User Workload -->
+              <rect x="392" y="28" width="236" height="236" fill="var(--background)" stroke="var(--on-surface)" stroke-width="1.5"/>
+              <text id="svg-env-kicker" x="408" y="56" font-family="var(--font-label)" font-size="11" fill="var(--secondary)" font-weight="500">YOUR WORKLOAD (GCP)</text>
+              <text id="svg-env-title" x="408" y="80" font-family="var(--font-headline)" font-size="17" fill="var(--on-surface)" font-weight="700">Model Training Run</text>
+              <line x1="408" y1="94" x2="612" y2="94" stroke="var(--outline-variant)" stroke-width="1"/>
+              <text x="408" y="118" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">Receives trial parameters:</text>
+              <text id="svg-env-param1" x="408" y="140" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">learning_rate = 0.0085</text>
+              <text id="svg-env-param2" x="408" y="160" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">batch_size = 64</text>
+              <text x="408" y="190" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">Measures &amp; reports back:</text>
+              <rect x="408" y="206" width="204" height="40" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1"/>
+              <text id="svg-env-metric" x="418" y="230" font-family="var(--font-label)" font-size="11" fill="var(--secondary)" font-weight="500">val_accuracy = 0.934 (MAX)</text>
+            </svg>
+          </div>
+
+          <aside class="spec-aside" aria-live="polite">
+            <ul class="spec-list">
+              <li>
+                <span class="spec-key">Optimization Goal</span>
+                <span class="spec-val" id="env-goal">Maximize validation accuracy</span>
+              </li>
+              <li>
+                <span class="spec-key">Parameter Search Space</span>
+                <span class="spec-val" id="env-space">learning_rate [0.0001–0.1], batch_size [16–256]</span>
+              </li>
+              <li>
+                <span class="spec-key">Execution Location</span>
+                <span class="spec-val" id="env-location">Training cluster on Google Cloud</span>
+              </li>
+              <li>
+                <span class="spec-key">What Vizier Actually Sees</span>
+                <span class="spec-val" id="env-visibility">Only parameter tuples and reported scores</span>
+              </li>
+            </ul>
+            <p class="spec-note" id="env-note">Instead of guessing learning rates and batch sizes manually, your training script pulls one suggested pair from Vizier, runs the epoch, and reports accuracy back.</p>
+          </aside>
+        </div>
+        <p class="source">Schematic grounded in Vizier's suggestion-service model: optimization state stays in Vizier while trial execution stays in your environment.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 2: THE 4-STEP LOOP -->
+    <section aria-labelledby="sec-loop-heading">
+      <div class="prose-col">
+        <p class="kicker">02 &middot; The Optimization Cycle</p>
+        <h2 id="sec-loop-heading">Four steps repeat until the trial budget runs out or you stop</h2>
+        <p>Every Vizier study follows the same closed feedback loop. Each completed trial gives the engine more information to work with, so every round of suggested values is a better-informed guess than the round before.</p>
+      </div>
+
+      <div class="figure-breakout loop-layout">
+        <div class="step-list" role="group" aria-label="Four steps of the Vizier feedback loop">
+          <button type="button" class="step-trigger" id="loop-step-1" aria-pressed="true" onclick="selectLoopStep(1)">
+            <span class="step-num">01</span>
+            <span>
+              <span class="step-title">Define goal and search space</span>
+              <span class="step-brief">Specify the metric to maximize or minimize and the bounds each parameter can move within.</span>
+            </span>
+          </button>
+          <button type="button" class="step-trigger" id="loop-step-2" aria-pressed="false" onclick="selectLoopStep(2)">
+            <span class="step-num">02</span>
+            <span>
+              <span class="step-title">Vizier suggests trial values</span>
+              <span class="step-brief">Vizier hands back one specific combination of parameters for you to test next.</span>
+            </span>
+          </button>
+          <button type="button" class="step-trigger" id="loop-step-3" aria-pressed="false" onclick="selectLoopStep(3)">
+            <span class="step-num">03</span>
+            <span>
+              <span class="step-title">Run workload and measure outcome</span>
+              <span class="step-brief">Execute your ML or non-ML task using those exact parameter values and record the metric.</span>
+            </span>
+          </button>
+          <button type="button" class="step-trigger" id="loop-step-4" aria-pressed="false" onclick="selectLoopStep(4)">
+            <span class="step-num">04</span>
+            <span>
+              <span class="step-title">Report back and inform the next round</span>
+              <span class="step-brief">Vizier evaluates the result to sharpen its next suggestion until the trial limit or manual stop.</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="loop-detail-panel" aria-live="polite">
+          <div class="loop-detail-meta">
+            <h3 id="loop-detail-title">01. Define goal and search space</h3>
+            <span class="actor-tag is-user" id="loop-detail-actor">You configure</span>
+          </div>
+          <p id="loop-detail-desc">The loop starts with you. You name the target metric you want to maximize (such as accuracy or throughput) or minimize (such as loss or latency), and constrain each parameter to valid ranges.</p>
+          <pre class="code-snippet" id="loop-detail-payload">goal: MAXIMIZE val_accuracy
+parameters:
+  learning_rate: [0.0005, 0.0500]
+  batch_size:    [16, 256]
+stopping_rule: trial_limit = 15 (or manual stop)</pre>
+          <p class="source" id="loop-detail-footer">Next in cycle: Vizier uses this search space to generate Trial #1.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: LIVE INTERACTIVE SIMULATOR -->
+    <section aria-labelledby="sec-sim-heading">
+      <div class="prose-col">
+        <p class="kicker">03 &middot; Interactive Search Lab</p>
+        <h2 id="sec-sim-heading">Watch each reported trial sharpen Vizier's next suggestion</h2>
+        <p>Test the loop yourself below. Set your search bounds and trial limit, then step through trials one by one—or switch to <em>Manual metric report</em> to play the execution runner yourself. Compared against <span class="hl-2">unguided manual guessing</span>, <span class="hl-1">Vizier's adaptive search</span> uses every returned score to narrow in on the highest-performing region.</p>
+      </div>
+
+      <div class="figure-breakout sim-shell">
+        <!-- Control Sidebar -->
+        <aside class="sim-controls" aria-label="Study configuration and execution controls">
+          <div class="control-group">
+            <label for="sim-workload">Workload &amp; Goal</label>
+            <select id="sim-workload" class="field-input" onchange="changeSimWorkload(this.value)">
+              <option value="ml">ML: Learning Rate &times; Batch Size (Maximize Accuracy)</option>
+              <option value="nonml">Non-ML: Cache TTL &times; Concurrency (Minimize Latency)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <span class="control-label" id="lbl-param-a">Parameter A: Learning Rate</span>
+              <span class="control-readout" id="readout-param-a">0.001 – 0.050</span>
+            </div>
+            <div class="dual-range">
+              <div>
+                <label for="range-a-min">Min</label>
+                <input type="range" id="range-a-min" min="0" max="60" value="10" oninput="updateSearchBounds()">
+              </div>
+              <div>
+                <label for="range-a-max">Max</label>
+                <input type="range" id="range-a-max" min="40" max="100" value="90" oninput="updateSearchBounds()">
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <span class="control-label" id="lbl-param-b">Parameter B: Batch Size</span>
+              <span class="control-readout" id="readout-param-b">32 – 224</span>
+            </div>
+            <div class="dual-range">
+              <div>
+                <label for="range-b-min">Min</label>
+                <input type="range" id="range-b-min" min="0" max="60" value="10" oninput="updateSearchBounds()">
+              </div>
+              <div>
+                <label for="range-b-max">Max</label>
+                <input type="range" id="range-b-max" min="40" max="100" value="90" oninput="updateSearchBounds()">
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label-row">
+              <label for="range-trial-limit">Trial Limit</label>
+              <span class="control-readout" id="readout-trial-limit">12 trials</span>
+            </div>
+            <input type="range" id="range-trial-limit" min="6" max="20" value="12" oninput="updateTrialLimit(this.value)">
+          </div>
+
+          <div class="control-group">
+            <label for="sim-exec-mode">How Trials Execute</label>
+            <select id="sim-exec-mode" class="field-input" onchange="changeExecMode(this.value)">
+              <option value="auto">Auto-run &amp; report metric back</option>
+              <option value="manual">Manual: I run trial &amp; enter metric</option>
+            </select>
+          </div>
+
+          <div id="manual-report-box" class="manual-report-box is-hidden">
+            <span class="kicker" style="margin:0;">Pending Suggestion from Vizier</span>
+            <div class="spec-val" id="pending-suggestion-text">Trial #1: LR = 0.025, Batch = 128</div>
+            <div class="control-group">
+              <label for="manual-metric-input" id="manual-metric-label">Measured Accuracy (%)</label>
+              <input type="number" step="0.1" id="manual-metric-input" class="field-input" value="88.4">
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-report-manual" onclick="submitManualResult()">Report Result to Vizier</button>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-step-trial" onclick="stepSingleTrial()">Suggest Next Trial</button>
+            <button type="button" class="btn btn-secondary" id="btn-run-all" onclick="runToLimit()">Run to Limit</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="btn-stop-study" onclick="stopStudyManually()">Stop Study</button>
+            <button type="button" class="btn btn-secondary" id="btn-reset-study" onclick="resetSimulation()">Reset</button>
+          </div>
+
+          <div class="sim-status-banner" id="sim-status" aria-live="polite">
+            Ready: click "Suggest Next Trial" to begin the loop.
+          </div>
+        </aside>
+
+        <!-- Charts & Stat Area -->
+        <div class="charts-area">
+          <div class="charts-pair">
+            <!-- Chart 1: 2D Parameter Search Space -->
+            <div class="chart-box">
+              <div class="chart-header">
+                <h3 class="chart-title" id="space-chart-title">Parameter search space &amp; trial path</h3>
+                <p class="chart-sub" id="space-chart-sub">Orange dots: Vizier sequence &middot; Gray dots: unguided guesses</p>
+              </div>
+              <div class="chart-svg-wrap" id="space-chart-wrap" style="min-height: 310px;">
+                <svg id="space-svg" viewBox="0 0 420 320" role="img" aria-label="Two-dimensional parameter search space showing Vizier trial suggestions versus manual guesses"></svg>
+              </div>
+              <p class="source">Dashed frame marks your active search bounds; contour rings indicate true workload performance.</p>
+            </div>
+
+            <!-- Chart 2: Convergence Over Trials -->
+            <div class="chart-box">
+              <div class="chart-header">
+                <h3 class="chart-title" id="conv-chart-title">Best metric found after each trial</h3>
+                <p class="chart-sub" id="conv-chart-sub">Cumulative best validation accuracy (%), Trials 1–12</p>
+              </div>
+              <div class="chart-svg-wrap" id="conv-chart-wrap" style="min-height: 310px;">
+                <svg id="conv-svg" viewBox="0 0 420 320" role="img" aria-label="Line chart comparing best metric found across trials by Vizier versus manual guessing"></svg>
+              </div>
+              <p class="source">Simulated response surface; each trial updates Vizier's surrogate model for the next guess.</p>
+            </div>
+          </div>
+
+          <!-- Ink-Ruled Stat Strip -->
+          <div class="stat-grid" aria-live="polite">
+            <div class="stat">
+              <span class="stat-label">Trials Completed</span>
+              <span class="figure-value" id="stat-trials">0 / 12</span>
+              <span class="stat-delta is-muted" id="stat-trials-note">Active loop</span>
+              <div class="stat-bar" aria-hidden="true"><span id="stat-trials-bar" style="width: 0%;"></span></div>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Vizier Best</span>
+              <span class="figure-value" id="stat-vizier-best">&mdash;</span>
+              <span class="stat-delta" id="stat-vizier-delta">Awaiting Trial 1</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Manual Guessing Best</span>
+              <span class="figure-value" id="stat-manual-best">&mdash;</span>
+              <span class="stat-delta is-compare" id="stat-manual-delta">Comparison baseline</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Best Suggested Pair</span>
+              <span class="figure-value" id="stat-best-pair" style="font-size: 1.15rem;">&mdash;</span>
+              <span class="stat-delta is-muted" id="stat-best-trial-id">No trials reported</span>
+            </div>
+          </div>
+
+          <!-- Trial History Table -->
+          <div class="trial-log-wrap">
+            <table class="data-table" aria-label="Completed Vizier trials log">
+              <thead>
+                <tr>
+                  <th>Trial</th>
+                  <th class="num" id="th-param-a">Learning Rate</th>
+                  <th class="num" id="th-param-b">Batch Size</th>
+                  <th class="num" id="th-metric">Accuracy (%)</th>
+                  <th class="num">Best So Far</th>
+                </tr>
+              </thead>
+              <tbody id="trial-table-body">
+                <tr>
+                  <td colspan="5" style="color: var(--on-surface-variant);">No trials run yet. Start the loop to inspect Vizier's suggestions round by round.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: STANDALONE VIZIER VS HYPERPARAMETER TUNING JOBS -->
+    <section aria-labelledby="sec-modes-heading">
+      <div class="prose-col">
+        <p class="kicker">04 &middot; Two Ways to Operate</p>
+        <h2 id="sec-modes-heading">Keep execution in your hands, or hand the whole loop to serverless training</h2>
+        <p>If you would rather not orchestrate trial execution and metric reporting yourself, Vizier powers <strong>hyperparameter tuning jobs</strong>. These pair the exact same optimization engine underneath with serverless training, running each trial automatically and adjusting parameters from one job to the next.</p>
+      </div>
+
+      <div class="figure-breakout">
+        <div class="tab-strip" role="group" aria-label="Compare operating modes">
+          <button type="button" class="tab-btn" id="mode-btn-both" aria-pressed="true" onclick="selectOperatingMode('both')">Compare Both Side by Side</button>
+          <button type="button" class="tab-btn" id="mode-btn-standalone" aria-pressed="false" onclick="selectOperatingMode('standalone')">Focus: Standalone Vizier</button>
+          <button type="button" class="tab-btn" id="mode-btn-managed" aria-pressed="false" onclick="selectOperatingMode('managed')">Focus: Hyperparameter Tuning Jobs</button>
+        </div>
+
+        <div class="mode-compare-grid">
+          <div class="mode-card is-highlighted" id="card-standalone">
+            <p class="kicker" style="margin-bottom: var(--space-xs);">Bring Your Own Compute</p>
+            <h3>Standalone Vizier (Suggestion Service)</h3>
+            <p style="color: var(--on-surface-variant); margin-bottom: 0;">Best when your workload runs outside serverless training—non-ML systems, custom pipelines, or multi-cloud environments.</p>
+            <ul class="pipeline-steps">
+              <li><span>Define goal &amp; parameter space</span><span class="owner-badge owner-user">You</span></li>
+              <li><span>Compute next trial suggestion</span><span class="owner-badge owner-vizier">Vizier Engine</span></li>
+              <li><span>Execute workload (ML or non-ML, any cloud)</span><span class="owner-badge owner-user">Your Infra</span></li>
+              <li><span>Measure &amp; report metric back</span><span class="owner-badge owner-user">Your Code</span></li>
+              <li><span>Evaluate &amp; refine next suggestion</span><span class="owner-badge owner-vizier">Vizier Engine</span></li>
+            </ul>
+          </div>
+
+          <div class="mode-card is-secondary-hl" id="card-managed">
+            <p class="kicker" style="color: var(--secondary); margin-bottom: var(--space-xs);">Managed End-to-End Loop</p>
+            <h3>Hyperparameter Tuning Jobs</h3>
+            <p style="color: var(--on-surface-variant); margin-bottom: 0;">Pairs the same Vizier optimization engine underneath with serverless training so execution and feedback run automatically.</p>
+            <ul class="pipeline-steps">
+              <li><span>Define goal &amp; parameter space</span><span class="owner-badge owner-user">You</span></li>
+              <li><span>Compute next trial suggestion</span><span class="owner-badge owner-vizier">Vizier Engine</span></li>
+              <li><span>Launch &amp; run each trial</span><span class="owner-badge owner-serverless">Serverless Training</span></li>
+              <li><span>Collect &amp; feed back trial metric</span><span class="owner-badge owner-serverless">Managed Loop</span></li>
+              <li><span>Evaluate &amp; refine next suggestion</span><span class="owner-badge owner-vizier">Vizier Engine</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="article-footer prose-col">
+      <span>Source: Lecture excerpt &ldquo;51. Vizier&rdquo; (3:13:14 &ndash; 3:15:51).</span>
+      <span>Note: All conceptual claims trace directly to the source excerpt; the interactive parameter landscape in Section 3 is a synthetic demonstration of sequential surrogate-guided optimization.</span>
+    </footer>
+  </main>
+
+  <script>
+    // --- SECTION 1: ARCHITECTURAL BOUNDARY DATA ---
+    const ENV_SCENARIOS = {
+      ml: {
+        kicker: `YOUR WORKLOAD (GCP)`,
+        title: `Model Training Run`,
+        param1: `learning_rate = 0.0085`,
+        param2: `batch_size = 64`,
+        metric: `val_accuracy = 0.934 (MAX)`,
+        goal: `Maximize validation accuracy`,
+        space: `learning_rate [0.0001–0.1], batch_size [16–256]`,
+        location: `Training cluster on Google Cloud`,
+        visibility: `Only parameter tuples and reported scores`,
+        note: `Instead of guessing learning rates and batch sizes manually, your training script pulls one suggested pair from Vizier, runs the epoch, and reports accuracy back.`
+      },
+      nonml: {
+        kicker: `YOUR WORKLOAD (MULTI-CLOUD)`,
+        title: `API Cache & Pool Tuning`,
+        param1: `cache_ttl_sec = 180`,
+        param2: `worker_concurrency = 24`,
+        metric: `p95_latency_ms = 39.2 (MIN)`,
+        goal: `Minimize P95 response latency`,
+        space: `cache_ttl_sec [10–600], worker_concurrency [4–64]`,
+        location: `Non-ML service across multi-cloud nodes`,
+        visibility: `Only parameter tuples and latency metric`,
+        note: `Because Vizier never runs the workload itself, it optimizes non-ML systems just as easily as ML models—any measurable target works.`
+      },
+      external: {
+        kicker: `YOUR WORKLOAD (OFF-GCP)`,
+        title: `External Cloud Pipeline`,
+        param1: `retry_backoff_ms = 420`,
+        param2: `chunk_size_kb = 512`,
+        metric: `throughput_per_dollar = 1.84 (MAX)`,
+        goal: `Maximize throughput efficiency`,
+        space: `retry_backoff_ms [100–2000], chunk_size_kb [64–1024]`,
+        location: `External cloud or on-premises runner`,
+        visibility: `Only parameter tuples and efficiency score`,
+        note: `Even if your compute lives outside GCP, Vizier still handles the search: as long as your runner reports a metric back, the loop works identically.`
+      }
+    };
+
+    function selectEnvironment(key) {
+      const data = ENV_SCENARIOS[key];
+      if (!data) return;
+
+      const keys = ['ml', 'nonml', 'external'];
+      for (let i = 0; i < keys.length; i++) {
+        const btn = document.getElementById('env-btn-' + keys[i]);
+        if (btn) btn.setAttribute('aria-pressed', keys[i] === key ? 'true' : 'false');
+      }
+
+      const mapText = [
+        ['svg-env-kicker', data.kicker],
+        ['svg-env-title', data.title],
+        ['svg-env-param1', data.param1],
+        ['svg-env-param2', data.param2],
+        ['svg-env-metric', data.metric],
+        ['env-goal', data.goal],
+        ['env-space', data.space],
+        ['env-location', data.location],
+        ['env-visibility', data.visibility],
+        ['env-note', data.note]
+      ];
+      for (let i = 0; i < mapText.length; i++) {
+        const el = document.getElementById(mapText[i][0]);
+        if (el) el.textContent = mapText[i][1];
+      }
+    }
+
+    // --- SECTION 2: 4-STEP LOOP DATA ---
+    const LOOP_STEPS = {
+      1: {
+        title: `01. Define goal and search space`,
+        actor: `You configure`,
+        actorClass: `is-user`,
+        desc: `The loop starts with you. You name the target metric you want to maximize (such as accuracy or throughput) or minimize (such as loss or latency), and constrain each parameter to valid ranges.`,
+        payload: `goal: MAXIMIZE val_accuracy\nparameters:\n  learning_rate: [0.0005, 0.0500]\n  batch_size:    [16, 256]\nstopping_rule: trial_limit = 12 (or manual stop)`,
+        footer: `Next in cycle: Vizier uses this search space to generate Trial #1.`
+      },
+      2: {
+        title: `02. Vizier suggests trial values`,
+        actor: `Vizier responds`,
+        actorClass: `is-vizier`,
+        desc: `Vizier searches your defined parameter space and returns one concrete combination of parameter values to test. It never executes the training or workload itself.`,
+        payload: `suggestion_id: trial_04\nassigned_parameters:\n  learning_rate: 0.0114\n  batch_size:    64\nstatus: PENDING_USER_EXECUTION`,
+        footer: `Next in cycle: Your environment runs the workload with these exact values.`
+      },
+      3: {
+        title: `03. Run workload and measure outcome`,
+        actor: `Your runner executes`,
+        actorClass: `is-user`,
+        desc: `You execute the ML training job—or any non-ML workload on GCP or another cloud—using the suggested values, then measure the resulting metric.`,
+        payload: `executing_on: external_cluster\ninputs: { learning_rate: 0.0114, batch_size: 64 }\nobserved_outcome:\n  val_accuracy: 92.6%`,
+        footer: `Next in cycle: Report this measured score back to Vizier.`
+      },
+      4: {
+        title: `04. Report back and inform the next round`,
+        actor: `Vizier evaluates`,
+        actorClass: `is-vizier`,
+        desc: `Vizier ingests the reported metric and updates its understanding of the space. Every trial adds information, so each round is a better guess than the last until the trial limit or your manual stop.`,
+        payload: `recorded_trial: trial_04 -> 92.6%\nbest_trial_so_far: trial_04\nnext_action: sample_refined_region (4 / 12 trials used)`,
+        footer: `Cycle repeats back to Step 02 until trial_limit is reached or you stop.`
+      }
+    };
+
+    function selectLoopStep(stepNum) {
+      const data = LOOP_STEPS[stepNum];
+      if (!data) return;
+
+      for (let i = 1; i <= 4; i++) {
+        const btn = document.getElementById('loop-step-' + i);
+        if (btn) btn.setAttribute('aria-pressed', i === stepNum ? 'true' : 'false');
+      }
+
+      const titleEl = document.getElementById('loop-detail-title');
+      const actorEl = document.getElementById('loop-detail-actor');
+      const descEl = document.getElementById('loop-detail-desc');
+      const payloadEl = document.getElementById('loop-detail-payload');
+      const footerEl = document.getElementById('loop-detail-footer');
+
+      if (titleEl) titleEl.textContent = data.title;
+      if (actorEl) {
+        actorEl.textContent = data.actor;
+        actorEl.className = 'actor-tag ' + data.actorClass;
+      }
+      if (descEl) descEl.textContent = data.desc;
+      if (payloadEl) payloadEl.textContent = data.payload;
+      if (footerEl) footerEl.textContent = data.footer;
+    }
+
+    // --- SECTION 3: LIVE OPTIMIZATION SIMULATOR ---
+    const WORKLOAD_CONFIGS = {
+      ml: {
+        name: `ML: Learning Rate × Batch Size`,
+        objective: `max`,
+        metricName: `Accuracy`,
+        unit: `%`,
+        paramAName: `Learning Rate`,
+        paramBName: `Batch Size`,
+        aMinVal: 0.0005,
+        aMaxVal: 0.0500,
+        aDecimals: 4,
+        bMinVal: 16,
+        bMaxVal: 256,
+        bDecimals: 0,
+        convSub: `Cumulative best validation accuracy (%), Trials 1–`,
+        manualLabel: `Measured Accuracy (%)`,
+        // Synthetic true landscape on [0,1]x[0,1] -> accuracy in ~[72, 95.8]%
+        evalFn: function(u, v) {
+          const peak1 = 21.8 * Math.exp(-((u - 0.34) * (u - 0.34) / 0.032 + (v - 0.38) * (v - 0.38) / 0.045));
+          const peak2 = 13.5 * Math.exp(-((u - 0.76) * (u - 0.76) / 0.04 + (v - 0.72) * (v - 0.72) / 0.05));
+          const ridge = 3.2 * Math.exp(-((u - 0.45) * (u - 0.45) / 0.16)) * (1 - 0.4 * v);
+          return Math.min(97.5, Math.max(68.0, 71.5 + peak1 + peak2 + ridge));
+        }
+      },
+      nonml: {
+        name: `Non-ML: Cache TTL × Concurrency`,
+        objective: `min`,
+        metricName: `Latency`,
+        unit: ` ms`,
+        paramAName: `Cache TTL (s)`,
+        paramBName: `Concurrency`,
+        aMinVal: 10,
+        aMaxVal: 600,
+        aDecimals: 0,
+        bMinVal: 4,
+        bMaxVal: 64,
+        bDecimals: 0,
+        convSub: `Cumulative lowest P95 latency (ms), Trials 1–`,
+        manualLabel: `Measured P95 Latency (ms)`,
+        // Synthetic true landscape on [0,1]x[0,1] -> latency in ~[34, 128] ms
+        evalFn: function(u, v) {
+          const valley1 = 68.0 * Math.exp(-((u - 0.68) * (u - 0.68) / 0.036 + (v - 0.46) * (v - 0.46) / 0.042));
+          const valley2 = 34.0 * Math.exp(-((u - 0.28) * (u - 0.28) / 0.045 + (v - 0.74) * (v - 0.74) / 0.05));
+          return Math.min(135, Math.max(28, 108.5 - valley1 - valley2 + 8.0 * u * (1 - v)));
+        }
+      }
+    };
+
+    // Deterministic pseudo-random sequence for repeatable manual guessing baseline
+    const MANUAL_GUESS_PATTERN = [
+      [0.82, 0.85], [0.18, 0.22], [0.55, 0.88], [0.88, 0.15],
+      [0.14, 0.68], [0.52, 0.12], [0.74, 0.56], [0.22, 0.48],
+      [0.91, 0.42], [0.40, 0.78], [0.64, 0.24], [0.10, 0.90],
+      [0.78, 0.78], [0.46, 0.56], [0.30, 0.18], [0.68, 0.68],
+      [0.85, 0.62], [0.26, 0.86], [0.58, 0.34], [0.16, 0.36]
+    ];
+
+    const simState = {
+      workload: `ml`,
+      aMinNorm: 0.10,
+      aMaxNorm: 0.90,
+      bMinNorm: 0.10,
+      bMaxNorm: 0.90,
+      trialLimit: 12,
+      execMode: `auto`,
+      stopped: false,
+      vizierTrials: [], // { trial, u, v, val, bestSoFar }
+      manualTrials: [], // { trial, u, v, val, bestSoFar }
+      pendingSuggestion: null, // { u, v }
+      selectedTrialIndex: null
+    };
+
+    function mapNormToReal(norm, minVal, maxVal, decimals) {
+      const val = minVal + norm * (maxVal - minVal);
+      return Number(val.toFixed(decimals));
+    }
+
+    function formatMetric(val, cfg) {
+      return val.toFixed(1) + cfg.unit;
+    }
+
+    function isBetter(a, b, objective) {
+      return objective === 'max' ? a > b : a < b;
+    }
+
+    function deterministicNoise(trialIdx, u, v) {
+      const s = Math.sin(trialIdx * 12.9898 + u * 78.233 + v * 37.719) * 43758.5453;
+      const frac = s - Math.floor(s);
+      return (frac - 0.5) * 1.4;
+    }
+
+    function evaluateTrueWorkload(u, v, trialIdx, cfg) {
+      const clean = cfg.evalFn(u, v);
+      return Number((clean + deterministicNoise(trialIdx, u, v)).toFixed(1));
+    }
+
+    // Surrogate-guided suggestion engine inside active bounds
+    function computeNextVizierSuggestion() {
+      const cfg = WORKLOAD_CONFIGS[simState.workload];
+      const u0 = simState.aMinNorm;
+      const u1 = simState.aMaxNorm;
+      const v0 = simState.bMinNorm;
+      const v1 = simState.bMaxNorm;
+      const n = simState.vizierTrials.length;
+
+      // Initial space-filling probes within active bounds
+      const probes = [
+        [0.50, 0.50],
+        [0.24, 0.72],
+        [0.74, 0.30]
+      ];
+      if (n < probes.length) {
+        return {
+          u: u0 + probes[n][0] * (u1 - u0),
+          v: v0 + probes[n][1] * (v1 - v0)
+        };
+      }
+
+      // RBF kernel surrogate + Upper Confidence Bound (UCB) acquisition
+      const lengthScale = 0.22;
+      const kappa = Math.max(0.45, 2.6 - n * 0.16);
+      let bestScore = -Infinity;
+      let bestPoint = { u: (u0 + u1) / 2, v: (v0 + v1) / 2 };
+
+      const gridSteps = 22;
+      for (let i = 0; i <= gridSteps; i++) {
+        const cu = u0 + (i / gridSteps) * (u1 - u0);
+        for (let j = 0; j <= gridSteps; j++) {
+          const cv = v0 + (j / gridSteps) * (v1 - v0);
+
+          let weightSum = 0;
+          let weightedVal = 0;
+          let minDistSq = Infinity;
+
+          for (let k = 0; k < n; k++) {
+            const tr = simState.vizierTrials[k];
+            const du = cu - tr.u;
+            const dv = cv - tr.v;
+            const distSq = du * du + dv * dv;
+            if (distSq < minDistSq) minDistSq = distSq;
+            const w = Math.exp(-distSq / (2 * lengthScale * lengthScale));
+            weightSum += w;
+            weightedVal += w * tr.val;
+          }
+
+          // Prevent picking virtually identical point
+          if (minDistSq < 0.0025) continue;
+
+          const mu = weightSum > 1e-6 ? (weightedVal / weightSum) : simState.vizierTrials[0].val;
+          const sigma = Math.sqrt(minDistSq);
+          // Normalize mu scale across ML (~0-100) and non-ML (~30-130)
+          const directedMu = cfg.objective === 'max' ? mu : -mu;
+          const acq = directedMu + kappa * 16.0 * sigma;
+
+          if (acq > bestScore) {
+            bestScore = acq;
+            bestPoint = { u: cu, v: cv };
+          }
+        }
+      }
+      return bestPoint;
+    }
+
+    function computeNextManualGuess(idx) {
+      const u0 = simState.aMinNorm;
+      const u1 = simState.aMaxNorm;
+      const v0 = simState.bMinNorm;
+      const v1 = simState.bMaxNorm;
+      const pair = MANUAL_GUESS_PATTERN[idx % MANUAL_GUESS_PATTERN.length];
+      return {
+        u: u0 + pair[0] * (u1 - u0),
+        v: v0 + pair[1] * (v1 - v0)
+      };
+    }
+
+    function updateControlReadouts() {
+      const cfg = WORKLOAD_CONFIGS[simState.workload];
+      const lblA = document.getElementById('lbl-param-a');
+      const lblB = document.getElementById('lbl-param-b');
+      const readA = document.getElementById('readout-param-a');
+      const readB = document.getElementById('readout-param-b');
+      const readLim = document.getElementById('readout-trial-limit');
+      const thA = document.getElementById('th-param-a');
+      const thB = document.getElementById('th-param-b');
+      const thM = document.getElementById('th-metric');
+      const manLbl = document.getElementById('manual-metric-label');
+
+      const aLo = mapNormToReal(simState.aMinNorm, cfg.aMinVal, cfg.aMaxVal, cfg.aDecimals);
+      const aHi = mapNormToReal(simState.aMaxNorm, cfg.aMinVal, cfg.aMaxVal, cfg.aDecimals);
+      const bLo = mapNormToReal(simState.bMinNorm, cfg.bMinVal, cfg.bMaxVal, cfg.bDecimals);
+      const bHi = mapNormToReal(simState.bMaxNorm, cfg.bMinVal, cfg.bMaxVal, cfg.bDecimals);
+
+      if (lblA) lblA.textContent = 'Param A: ' + cfg.paramAName;
+      if (lblB) lblB.textContent = 'Param B: ' + cfg.paramBName;
+      if (readA) readA.textContent = aLo + ' – ' + aHi;
+      if (readB) readB.textContent = bLo + ' – ' + bHi;
+      if (readLim) readLim.textContent = simState.trialLimit + ' trials';
+      if (thA) thA.textContent = cfg.paramAName;
+      if (thB) thB.textContent = cfg.paramBName;
+      if (thM) thM.textContent = cfg.metricName + (cfg.unit === '%' ? ' (%)' : ' (ms)');
+      if (manLbl) manLbl.textContent = cfg.manualLabel;
+
+      const convSub = document.getElementById('conv-chart-sub');
+      if (convSub) convSub.textContent = cfg.convSub + simState.trialLimit;
+    }
+
+    function updateSearchBounds() {
+      const aMinEl = document.getElementById('range-a-min');
+      const aMaxEl = document.getElementById('range-a-max');
+      const bMinEl = document.getElementById('range-b-min');
+      const bMaxEl = document.getElementById('range-b-max');
+      if (!aMinEl || !aMaxEl || !bMinEl || !bMaxEl) return;
+
+      let aMin = Number(aMinEl.value);
+      let aMax = Number(aMaxEl.value);
+      if (aMin >= aMax - 10) {
+        aMin = Math.max(0, aMax - 15);
+        aMinEl.value = aMin;
+      }
+
+      let bMin = Number(bMinEl.value);
+      let bMax = Number(bMaxEl.value);
+      if (bMin >= bMax - 10) {
+        bMin = Math.max(0, bMax - 15);
+        bMinEl.value = bMin;
+      }
+
+      simState.aMinNorm = aMin / 100;
+      simState.aMaxNorm = aMax / 100;
+      simState.bMinNorm = bMin / 100;
+      simState.bMaxNorm = bMax / 100;
+
+      updateControlReadouts();
+      renderSimulatorVisuals();
+    }
+
+    function updateTrialLimit(val) {
+      simState.trialLimit = Number(val);
+      if (simState.vizierTrials.length < simState.trialLimit && simState.stopped) {
+        // Keep manual stop state unless reset, or allow if user increases limit
+      }
+      updateControlReadouts();
+      renderSimulatorVisuals();
+    }
+
+    function changeSimWorkload(val) {
+      simState.workload = val;
+      resetSimulation();
+    }
+
+    function changeExecMode(val) {
+      simState.execMode = val;
+      simState.pendingSuggestion = null;
+      const box = document.getElementById('manual-report-box');
+      if (box) box.classList.add('is-hidden');
+      renderSimulatorVisuals();
+      updateStatusBanner();
+    }
+
+    function recordCompletedTrial(u, v, reportedVal) {
+      const cfg = WORKLOAD_CONFIGS[simState.workload];
+      const trialNum = simState.vizierTrials.length + 1;
+      const prevBest = simState.vizierTrials.length > 0
+        ? simState.vizierTrials[simState.vizierTrials.length - 1].bestSoFar
+        : reportedVal;
+      const newBest = simState.vizierTrials.length === 0
+        ? reportedVal
+        : (isBetter(reportedVal, prevBest, cfg.objective) ? reportedVal : prevBest);
+
+      simState.vizierTrials.push({
+        trial: trialNum,
+        u: u,
+        v: v,
+        val: reportedVal,
+        bestSoFar: newBest
+      });
+
+      // Also advance comparison manual guessing trial
+      const guessPt = computeNextManualGuess(trialNum - 1);
+      const guessVal = evaluateTrueWorkload(guessPt.u, guessPt.v, trialNum + 100, cfg);
+      const prevManualBest = simState.manualTrials.length > 0
+        ? simState.manualTrials[simState.manualTrials.length - 1].bestSoFar
+        : guessVal;
+      const newManualBest = simState.manualTrials.length === 0
+        ? guessVal
+        : (isBetter(guessVal, prevManualBest, cfg.objective) ? guessVal : prevManualBest);
+
+      simState.manualTrials.push({
+        trial: trialNum,
+        u: guessPt.u,
+        v: guessPt.v,
+        val: guessVal,
+        bestSoFar: newManualBest
+      });
+
+      simState.selectedTrialIndex = trialNum - 1;
+    }
+
+    function stepSingleTrial() {
+      if (simState.stopped || simState.vizierTrials.length >= simState.trialLimit) {
+        updateStatusBanner();
+        return;
+      }
+
+      const cfg = WORKLOAD_CONFIGS[simState.workload];
+      const nextPt = computeNextVizierSuggestion();
+
+      if (simState.execMode === 'manual') {
+        simState.pendingSuggestion = nextPt;
+        const aVal = mapNormToReal(nextPt.u, cfg.aMinVal, cfg.aMaxVal, cfg.aDecimals);
+        const bVal = mapNormToReal(nextPt.v, cfg.bMinVal, cfg.bMaxVal, cfg.bDecimals);
+        const simulatedVal = evaluateTrueWorkload(nextPt.u, nextPt.v, simState.vizierTrials.length + 1, cfg);
+
+        const pendEl = document.getElementById('pending-suggestion-text');
+        const inputEl = document.getElementById('manual-metric-input');
+        const boxEl = document.getElementById('manual-report-box');
+        if (pendEl) {
+          pendEl.textContent = 'Trial #' + (simState.vizierTrials.length + 1) + ': ' + cfg.paramAName + ' = ' + aVal + ', ' + cfg.paramBName + ' = ' + bVal;
+        }
+        if (inputEl) inputEl.value = simulatedVal.toFixed(1);
+        if (boxEl) boxEl.classList.remove('is-hidden');
+
+        renderSimulatorVisuals();
+        updateStatusBanner();
+        return;
+      }
+
+      const trialIdx = simState.vizierTrials.length + 1;
+      const measured = evaluateTrueWorkload(nextPt.u, nextPt.v, trialIdx, cfg);
+      recordCompletedTrial(nextPt.u, nextPt.v, measured);
+      renderSimulatorVisuals();
+      updateStatusBanner();
+    }
+
+    function submitManualResult() {
+      if (!simState.pendingSuggestion) return;
+      const inputEl = document.getElementById('manual-metric-input');
+      const boxEl = document.getElementById('manual-report-box');
+      if (!inputEl) return;
+
+      const parsed = parseFloat(inputEl.value);
+      if (isNaN(parsed)) {
+        const statusEl = document.getElementById('sim-status');
+        if (statusEl) statusEl.textContent = 'Enter a numeric metric value before reporting back to Vizier.';
+        return;
+      }
+
+      recordCompletedTrial(simState.pendingSuggestion.u, simState.pendingSuggestion.v, Number(parsed.toFixed(1)));
+      simState.pendingSuggestion = null;
+      if (boxEl) boxEl.classList.add('is-hidden');
+
+      renderSimulatorVisuals();
+      updateStatusBanner();
+    }
+
+    function runToLimit() {
+      if (simState.stopped) return;
+      simState.pendingSuggestion = null;
+      const boxEl = document.getElementById('manual-report-box');
+      if (boxEl) boxEl.classList.add('is-hidden');
+
+      const cfg = WORKLOAD_CONFIGS[simState.workload];
+      while (simState.vizierTrials.length < simState.trialLimit) {
+        const nextPt = computeNextVizierSuggestion();
+        const trialIdx = simState.vizierTrials.length + 1;
+        const measured = evaluateTrueWorkload(nextPt.u, nextPt.v, trialIdx, cfg);
+        recordCompletedTrial(nextPt.u, nextPt.v, measured);
+      }
+      renderSimulatorVisuals();
+      updateStatusBanner();
+    }
+
+    function stopStudyManually() {
+      simState.stopped = true;
+      simState.pendingSuggestion = null;
+      const boxEl = document.getElementById('manual-report-box');
+      if (boxEl) boxEl.classList.add('is-hidden');
+      renderSimulatorVisuals();
+      updateStatusBanner();
+    }
+
+    function resetSimulation() {
+      simState.stopped = false;
+      simState.vizierTrials = [];
+      simState.manualTrials = [];
+      simState.pendingSuggestion = null;
+      simState.selectedTrialIndex = null;
+      const boxEl = document.getElementById('manual-report-box');
+      if (boxEl) boxEl.classList.add('is-hidden');
+      updateControlReadouts();
+      renderSimulatorVisuals();
+      updateStatusBanner();
+    }
+
+    function selectTableTrial(idx) {
+      simState.selectedTrialIndex = idx;
+      renderSimulatorVisuals();
+    }
+
+    function updateStatusBanner() {
+      const statusEl = document.getElementById('sim-status');
+      const stepBtn = document.getElementById('btn-step-trial');
+      const runBtn = document.getElementById('btn-run-all');
+      const stopBtn = document.getElementById('btn-stop-study');
+
+      const count = simState.vizierTrials.length;
+      const reachedLimit = count >= simState.trialLimit;
+      const isPending = simState.pendingSuggestion !== null;
+
+      if (stepBtn) stepBtn.disabled = simState.stopped || reachedLimit || isPending;
+      if (runBtn) runBtn.disabled = simState.stopped || reachedLimit;
+      if (stopBtn) stopBtn.disabled = simState.stopped || reachedLimit;
+
+      if (!statusEl) return;
+      statusEl.classList.toggle('is-stopped', simState.stopped || reachedLimit);
+
+      if (simState.stopped) {
+        statusEl.textContent = 'Study stopped manually after ' + count + ' trial' + (count === 1 ? '' : 's') + '. Reset to run again.';
+      } else if (reachedLimit) {
+        statusEl.textContent = 'Trial limit reached (' + count + '/' + simState.trialLimit + '). Loop complete.';
+      } else if (isPending) {
+        statusEl.textContent = 'Vizier suggested Trial #' + (count + 1) + '. Run workload and report the metric back.';
+      } else if (count === 0) {
+        statusEl.textContent = 'Ready: click "Suggest Next Trial" to start the optimization loop.';
+      } else {
+        statusEl.textContent = 'Trial #' + count + ' evaluated. Vizier updated its search model for Trial #' + (count + 1) + '.';
+      }
+    }
+
+    // --- SVG RENDERING FOR CHARTS ---
+    function renderSpaceChart() {
+      const svg = document.getElementById('space-svg');
+      if (!svg) return;
+      const cfg = WORKLOAD_CONFIGS[simState.workload];
+
+      const W = 420;
+      const H = 320;
+      const padL = 52;
+      const padR = 22;
+      const padT = 22;
+      const padB = 42;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      function xPx(u) { return padL + u * plotW; }
+      function yPx(v) { return padT + (1 - v) * plotH; }
+
+      let parts = [];
+
+      // Gridlines & axes
+      for (let g = 0; g <= 4; g++) {
+        const frac = g / 4;
+        const gx = xPx(frac);
+        const gy = yPx(frac);
+        parts.push('<line x1="' + gx + '" y1="' + padT + '" x2="' + gx + '" y2="' + (padT + plotH) + '" class="gridline"/>');
+        parts.push('<line x1="' + padL + '" y1="' + gy + '" x2="' + (padL + plotW) + '" y2="' + gy + '" class="gridline"/>');
+
+        const aTick = mapNormToReal(frac, cfg.aMinVal, cfg.aMaxVal, cfg.aDecimals);
+        const bTick = mapNormToReal(frac, cfg.bMinVal, cfg.bMaxVal, cfg.bDecimals);
+        parts.push('<text x="' + gx + '" y="' + (H - 22) + '" text-anchor="middle" class="axis-tick">' + aTick + '</text>');
+        parts.push('<text x="' + (padL - 8) + '" y="' + (gy + 4) + '" text-anchor="end" class="axis-tick">' + bTick + '</text>');
+      }
+
+      // Axis titles
+      parts.push('<text x="' + (padL + plotW / 2) + '" y="' + (H - 4) + '" text-anchor="middle" class="axis-tick">' + cfg.paramAName + '</text>');
+      parts.push('<text x="14" y="' + (padT + plotH / 2) + '" text-anchor="middle" transform="rotate(-90 14 ' + (padT + plotH / 2) + ')" class="axis-tick">' + cfg.paramBName + '</text>');
+
+      // Contour rings hinting at true optimal peaks
+      const optCenter = simState.workload === 'ml' ? [0.34, 0.38] : [0.68, 0.46];
+      const secCenter = simState.workload === 'ml' ? [0.76, 0.72] : [0.28, 0.74];
+      const radii = [22, 44, 68];
+      for (let r = 0; r < radii.length; r++) {
+        parts.push('<circle cx="' + xPx(optCenter[0]) + '" cy="' + yPx(optCenter[1]) + '" r="' + radii[r] + '" fill="none" stroke="var(--outline-variant)" stroke-width="1"/>');
+      }
+      parts.push('<circle cx="' + xPx(secCenter[0]) + '" cy="' + yPx(secCenter[1]) + '" r="30" fill="none" stroke="var(--outline-variant)" stroke-width="1"/>');
+      parts.push('<text x="' + xPx(optCenter[0]) + '" y="' + (yPx(optCenter[1]) - 6) + '" text-anchor="middle" class="axis-tick" style="font-size:10px;">Optimal region</text>');
+
+      // Active Search Space Bounds Box
+      const bx = xPx(simState.aMinNorm);
+      const bw = xPx(simState.aMaxNorm) - bx;
+      const by = yPx(simState.bMaxNorm);
+      const bh = yPx(simState.bMinNorm) - by;
+      parts.push('<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" fill="none" stroke="var(--on-surface)" stroke-width="1.2" stroke-dasharray="4 3"/>');
+
+      // Manual guessing dots (context gray)
+      for (let m = 0; m < simState.manualTrials.length; m++) {
+        const mt = simState.manualTrials[m];
+        parts.push('<circle cx="' + xPx(mt.u) + '" cy="' + yPx(mt.v) + '" r="4" fill="var(--data-context)" stroke="var(--background)" stroke-width="1"/>');
+      }
+
+      // Vizier trajectory path
+      if (simState.vizierTrials.length > 1) {
+        let pathD = '';
+        for (let k = 0; k < simState.vizierTrials.length; k++) {
+          const vt = simState.vizierTrials[k];
+          pathD += (k === 0 ? 'M ' : ' L ') + xPx(vt.u).toFixed(1) + ' ' + yPx(vt.v).toFixed(1);
+        }
+        parts.push('<path d="' + pathD + '" fill="none" stroke="var(--data-1)" stroke-width="1.5" stroke-opacity="0.55"/>');
+      }
+
+      // Vizier points
+      for (let k = 0; k < simState.vizierTrials.length; k++) {
+        const vt = simState.vizierTrials[k];
+        const cx = xPx(vt.u);
+        const cy = yPx(vt.v);
+        const isSel = simState.selectedTrialIndex === k;
+        if (isSel) {
+          parts.push('<circle cx="' + cx + '" cy="' + cy + '" r="9" fill="none" stroke="var(--on-surface)" stroke-width="1.5"/>');
+        }
+        parts.push('<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="var(--data-1)" stroke="var(--background)" stroke-width="1.2"/>');
+        parts.push('<text x="' + (cx + 7) + '" y="' + (cy - 5) + '" class="label-story" style="font-size:10px;">' + vt.trial + '</text>');
+      }
+
+      // Pending suggestion marker
+      if (simState.pendingSuggestion) {
+        const px = xPx(simState.pendingSuggestion.u);
+        const py = yPx(simState.pendingSuggestion.v);
+        parts.push('<circle cx="' + px + '" cy="' + py + '" r="7" fill="var(--background)" stroke="var(--data-1)" stroke-width="2.5" stroke-dasharray="2 2"/>');
+        parts.push('<text x="' + (px + 9) + '" y="' + (py + 4) + '" class="label-story">Next?</text>');
+      }
+
+      // Baseline
+      parts.push('<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" class="baseline"/>');
+
+      svg.innerHTML = parts.join('');
+    }
+
+    function renderConvergenceChart() {
+      const svg = document.getElementById('conv-svg');
+      if (!svg) return;
+      const cfg = WORKLOAD_CONFIGS[simState.workload];
+
+      const W = 420;
+      const H = 320;
+      const padL = 48;
+      const padR = 68;
+      const padT = 22;
+      const padB = 42;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const yMin = simState.workload === 'ml' ? 70 : 30;
+      const yMax = simState.workload === 'ml' ? 100 : 120;
+      const maxX = Math.max(simState.trialLimit, 2);
+
+      function xPx(t) { return padL + ((t - 1) / (maxX - 1)) * plotW; }
+      function yPx(val) {
+        const clamped = Math.min(yMax, Math.max(yMin, val));
+        return padT + (1 - (clamped - yMin) / (yMax - yMin)) * plotH;
+      }
+
+      let parts = [];
+
+      // Horizontal dashed gridlines
+      const ticks = 4;
+      for (let i = 0; i <= ticks; i++) {
+        const val = yMin + (i / ticks) * (yMax - yMin);
+        const gy = yPx(val);
+        if (i > 0) {
+          parts.push('<line x1="' + padL + '" y1="' + gy + '" x2="' + (padL + plotW) + '" y2="' + gy + '" class="gridline"/>');
+        }
+        parts.push('<text x="' + (padL - 8) + '" y="' + (gy + 4) + '" text-anchor="end" class="axis-tick">' + Math.round(val) + '</text>');
+      }
+
+      // X ticks
+      const xStep = maxX > 12 ? 4 : 2;
+      for (let t = 1; t <= maxX; t += xStep) {
+        const gx = xPx(t);
+        parts.push('<text x="' + gx + '" y="' + (H - 22) + '" text-anchor="middle" class="axis-tick">' + t + '</text>');
+      }
+      parts.push('<text x="' + (padL + plotW / 2) + '" y="' + (H - 4) + '" text-anchor="middle" class="axis-tick">Trial Number</text>');
+
+      // Solid ink baseline
+      parts.push('<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" class="baseline"/>');
+
+      // Raw Vizier trial values as faint gray context dots
+      for (let k = 0; k < simState.vizierTrials.length; k++) {
+        const vt = simState.vizierTrials[k];
+        parts.push('<circle cx="' + xPx(vt.trial) + '" cy="' + yPx(vt.val) + '" r="2.8" fill="var(--data-context)"/>');
+      }
+
+      // Comparison line: manual guessing best-so-far
+      if (simState.manualTrials.length > 0) {
+        let mPath = '';
+        for (let m = 0; m < simState.manualTrials.length; m++) {
+          const mt = simState.manualTrials[m];
+          mPath += (m === 0 ? 'M ' : ' L ') + xPx(mt.trial).toFixed(1) + ' ' + yPx(mt.bestSoFar).toFixed(1);
+        }
+        parts.push('<path d="' + mPath + '" class="series-compare"/>');
+        const lastM = simState.manualTrials[simState.manualTrials.length - 1];
+        const mx = xPx(lastM.trial);
+        const my = yPx(lastM.bestSoFar);
+        parts.push('<circle cx="' + mx + '" cy="' + my + '" r="3.5" fill="var(--data-2)"/>');
+        parts.push('<text x="' + (mx + 6) + '" y="' + (my + 4) + '" class="label-compare">Manual ' + formatMetric(lastM.bestSoFar, cfg) + '</text>');
+      }
+
+      // Story line: Vizier best-so-far
+      if (simState.vizierTrials.length > 0) {
+        let vPath = '';
+        for (let k = 0; k < simState.vizierTrials.length; k++) {
+          const vt = simState.vizierTrials[k];
+          vPath += (k === 0 ? 'M ' : ' L ') + xPx(vt.trial).toFixed(1) + ' ' + yPx(vt.bestSoFar).toFixed(1);
+        }
+        parts.push('<path d="' + vPath + '" class="series-story"/>');
+        const lastV = simState.vizierTrials[simState.vizierTrials.length - 1];
+        const vx = xPx(lastV.trial);
+        const vy = yPx(lastV.bestSoFar);
+        parts.push('<circle cx="' + vx + '" cy="' + vy + '" r="4.5" class="series-story-end"/>');
+
+        // Nudge label vertically if too close to manual label
+        let labelY = vy + 4;
+        if (simState.manualTrials.length > 0) {
+          const lastM = simState.manualTrials[simState.manualTrials.length - 1];
+          const my = yPx(lastM.bestSoFar);
+          if (Math.abs(my - vy) < 14) {
+            labelY = vy <= my ? vy - 8 : vy + 12;
+          }
+        }
+        parts.push('<text x="' + (vx + 6) + '" y="' + labelY + '" class="label-story">Vizier ' + formatMetric(lastV.bestSoFar, cfg) + '</text>');
+      } else {
+        parts.push('<text x="' + (padL + plotW / 2) + '" y="' + (padT + plotH / 2) + '" text-anchor="middle" class="axis-tick">Run Trial 1 to plot convergence</text>');
+      }
+
+      svg.innerHTML = parts.join('');
+    }
+
+    function renderStatsAndTable() {
+      const cfg = WORKLOAD_CONFIGS[simState.workload];
+      const count = simState.vizierTrials.length;
+
+      const elTrials = document.getElementById('stat-trials');
+      const elTrialsNote = document.getElementById('stat-trials-note');
+      const elTrialsBar = document.getElementById('stat-trials-bar');
+      const elVBest = document.getElementById('stat-vizier-best');
+      const elVDelta = document.getElementById('stat-vizier-delta');
+      const elMBest = document.getElementById('stat-manual-best');
+      const elMDelta = document.getElementById('stat-manual-delta');
+      const elPair = document.getElementById('stat-best-pair');
+      const elPairId = document.getElementById('stat-best-trial-id');
+      const tbody = document.getElementById('trial-table-body');
+
+      if (elTrials) elTrials.textContent = count + ' / ' + simState.trialLimit;
+      if (elTrialsBar) elTrialsBar.style.width = Math.min(100, Math.round((count / simState.trialLimit) * 100)) + '%';
+      if (elTrialsNote) {
+        if (simState.stopped) elTrialsNote.textContent = 'Stopped early';
+        else if (count >= simState.trialLimit) elTrialsNote.textContent = 'Limit reached';
+        else elTrialsNote.textContent = (simState.trialLimit - count) + ' remaining';
+      }
+
+      if (count === 0) {
+        if (elVBest) elVBest.textContent = '\u2014';
+        if (elVDelta) elVDelta.textContent = 'Awaiting Trial 1';
+        if (elMBest) elMBest.textContent = '\u2014';
+        if (elMDelta) elMDelta.textContent = 'Comparison baseline';
+        if (elPair) elPair.textContent = '\u2014';
+        if (elPairId) elPairId.textContent = 'No trials reported';
+        if (tbody) {
+          tbody.innerHTML = '<tr><td colspan="5" style="color: var(--on-surface-variant);">No trials run yet. Start the loop to inspect Vizier\'s suggestions round by round.</td></tr>';
+        }
+        return;
+      }
+
+      // Find best Vizier trial
+      let bestTrial = simState.vizierTrials[0];
+      for (let i = 1; i < count; i++) {
+        if (isBetter(simState.vizierTrials[i].val, bestTrial.val, cfg.objective)) {
+          bestTrial = simState.vizierTrials[i];
+        }
+      }
+      const firstVal = simState.vizierTrials[0].val;
+      const diffFromFirst = bestTrial.val - firstVal;
+      const diffSign = diffFromFirst >= 0 ? '+' : '';
+
+      if (elVBest) elVBest.textContent = formatMetric(bestTrial.val, cfg);
+      if (elVDelta) {
+        elVDelta.textContent = diffSign + diffFromFirst.toFixed(1) + cfg.unit + ' vs. Trial 1';
+      }
+
+      const lastManual = simState.manualTrials[simState.manualTrials.length - 1];
+      if (elMBest && lastManual) elMBest.textContent = formatMetric(lastManual.bestSoFar, cfg);
+      if (elMDelta && lastManual) {
+        const edge = cfg.objective === 'max'
+          ? (bestTrial.val - lastManual.bestSoFar)
+          : (lastManual.bestSoFar - bestTrial.val);
+        elMDelta.textContent = edge >= 0
+          ? 'Vizier ahead by ' + edge.toFixed(1) + cfg.unit
+          : 'Manual ahead by ' + Math.abs(edge).toFixed(1) + cfg.unit;
+      }
+
+      const bestA = mapNormToReal(bestTrial.u, cfg.aMinVal, cfg.aMaxVal, cfg.aDecimals);
+      const bestB = mapNormToReal(bestTrial.v, cfg.bMinVal, cfg.bMaxVal, cfg.bDecimals);
+      if (elPair) elPair.textContent = bestA + ' / ' + bestB;
+      if (elPairId) elPairId.textContent = 'Found on Trial #' + bestTrial.trial;
+
+      if (tbody) {
+        const rows = [];
+        for (let i = count - 1; i >= 0; i--) {
+          const t = simState.vizierTrials[i];
+          const aReal = mapNormToReal(t.u, cfg.aMinVal, cfg.aMaxVal, cfg.aDecimals);
+          const bReal = mapNormToReal(t.v, cfg.bMinVal, cfg.bMaxVal, cfg.bDecimals);
+          const cls = [];
+          if (t.trial === bestTrial.trial) cls.push('is-best');
+          if (simState.selectedTrialIndex === i) cls.push('is-selected');
+
+          rows.push(
+            '<tr class="' + cls.join(' ') + '" onclick="selectTableTrial(' + i + ')" style="cursor:pointer;">' +
+              '<td>#' + t.trial + (t.trial === bestTrial.trial ? ' (Best)' : '') + '</td>' +
+              '<td class="num">' + aReal + '</td>' +
+              '<td class="num">' + bReal + '</td>' +
+              '<td class="num">' + formatMetric(t.val, cfg) + '</td>' +
+              '<td class="num">' + formatMetric(t.bestSoFar, cfg) + '</td>' +
+            '</tr>'
+          );
+        }
+        tbody.innerHTML = rows.join('');
+      }
+    }
+
+    function renderSimulatorVisuals() {
+      renderSpaceChart();
+      renderConvergenceChart();
+      renderStatsAndTable();
+    }
+
+    // --- SECTION 4: OPERATING MODE COMPARISON ---
+    function selectOperatingMode(mode) {
+      const modes = ['both', 'standalone', 'managed'];
+      for (let i = 0; i < modes.length; i++) {
+        const btn = document.getElementById('mode-btn-' + modes[i]);
+        if (btn) btn.setAttribute('aria-pressed', modes[i] === mode ? 'true' : 'false');
+      }
+
+      const cardStandalone = document.getElementById('card-standalone');
+      const cardManaged = document.getElementById('card-managed');
+      if (!cardStandalone || !cardManaged) return;
+
+      cardStandalone.classList.toggle('is-dimmed', mode === 'managed');
+      cardManaged.classList.toggle('is-dimmed', mode === 'standalone');
+    }
+
+    function seedInitialTrials(count) {
+      const cfg = WORKLOAD_CONFIGS[simState.workload];
+      for (let i = 0; i < count; i++) {
+        const nextPt = computeNextVizierSuggestion();
+        const trialIdx = simState.vizierTrials.length + 1;
+        const measured = evaluateTrueWorkload(nextPt.u, nextPt.v, trialIdx, cfg);
+        recordCompletedTrial(nextPt.u, nextPt.v, measured);
+      }
+    }
+
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', function() {
+      updateControlReadouts();
+      seedInitialTrials(5);
+      renderSimulatorVisuals();
+      updateStatusBanner();
+    });
+  </script>
+</body>
+</html>

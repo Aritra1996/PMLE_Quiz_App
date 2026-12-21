@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Scaling Distributed Training Across Accelerators</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --error-bar: 3px solid var(--error);
+      --success-bar: 3px solid var(--tertiary);
+      --info-bar: 3px solid var(--primary);
+      --focus-ring: 2px solid var(--focus);
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+      --tertiary-tint: color-mix(in srgb, var(--tertiary) 12%, var(--surface-container));
+      --error-tint: color-mix(in srgb, var(--error) 10%, var(--surface-container));
+      --purple-tint: color-mix(in srgb, var(--data-2) 12%, var(--background));
+      --teal-tint: color-mix(in srgb, var(--data-3) 12%, var(--background));
+
+      /* Shared tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.5rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.375rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Typography roles */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .headline-display {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline-display strong { font-weight: 600; }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-title strong { font-weight: 600; }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    .lede {
+      max-width: 62ch;
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: var(--space-md) 0 0;
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    code {
+      font-family: var(--font-label);
+      font-size: 0.9em;
+      background: var(--surface-container);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: 0;
+    }
+
+    /* Header & section rules */
+    .hero-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-md);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+    }
+
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+    }
+
+    /* Carbon flat gray layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    /* Asymmetric split layout for narrative + visual */
+    .narrative-split {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    /* Key-figure tiles */
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .metric-tile {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    .metric-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    /* Interactive toolboxes & container queries */
+    .sim-panel {
+      container-type: inline-size;
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--space-sm);
+    }
+
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Buttons (Carbon square corners, left-aligned label, 40px when paired with inputs) */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Carbon tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xs);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Select & Range Inputs */
+    .carbon-select {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      height: 44px;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+
+    .range-wrap {
+      display: grid;
+      gap: var(--space-xs);
+      min-width: 180px;
+    }
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .range-val {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      min-height: 28px;
+    }
+
+    /* Stepper pills */
+    .step-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .step-btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      text-align: left;
+      background: var(--background);
+      color: var(--on-surface-variant);
+      border: 0;
+      border-bottom: 2px solid var(--outline-variant);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .step-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .step-btn.is-active {
+      background: var(--background);
+      color: var(--on-surface);
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+    .step-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--primary);
+      letter-spacing: 0.08em;
+    }
+
+    /* Notification / Status strips */
+    .status-strip {
+      background: var(--background);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      border-left: var(--info-bar);
+    }
+    .status-strip.is-success {
+      background: var(--tertiary-tint);
+      border-left: var(--success-bar);
+    }
+    .status-strip.is-error {
+      background: var(--error-tint);
+      border-left: var(--error-bar);
+    }
+
+    /* Diagram stage */
+    .diagram-stage {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .svg-diagram {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* DDP vs DP comparison cards */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .arch-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+    .arch-card.is-recommended {
+      border-bottom: var(--indicator);
+    }
+
+    /* Memory rack grid */
+    .rack-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .gpu-rack {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .gpu-rack.is-error {
+      border-color: var(--error);
+    }
+    .gpu-rack.is-ok {
+      border-bottom: var(--success-bar);
+    }
+
+    .layer-slot {
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .layer-slot.is-overflow {
+      background: var(--error-tint);
+      color: var(--error);
+      border-left: var(--error-bar);
+    }
+    .layer-slot.is-empty {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      border: 1px dashed var(--outline);
+    }
+
+    /* Timeline matrix for Pipeline vs Tensor */
+    .timeline-grid {
+      display: grid;
+      gap: var(--space-md);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .timeline-card {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+    .matrix-table th,
+    .matrix-table td {
+      padding: var(--space-xs) var(--space-sm);
+      text-align: center;
+      border-bottom: var(--rule);
+    }
+    .matrix-table th {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .matrix-table th:first-child,
+    .matrix-table td:first-child {
+      text-align: left;
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    .cell-idle {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+    .cell-active-a {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+    .cell-active-b {
+      background: var(--data-2);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+    .cell-active-c {
+      background: var(--data-3);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+    .cell-active-d {
+      background: var(--data-4);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+    .cell-current-col {
+      outline: 2px solid var(--on-surface);
+      outline-offset: -2px;
+    }
+
+    /* Carbon data table */
+    .data-table-wrap {
+      overflow-x: auto;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .data-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .data-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .data-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .data-table td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+    }
+    .mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Diagnostic finder */
+    .decision-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .question-box {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .toggle-pair {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Scroll reveal */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out),
+                  transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-section.is-pending {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    /* Container queries */
+    @container (max-width: 720px) {
+      .step-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .timeline-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @container (max-width: 480px) {
+      .step-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .narrative-split,
+      .compare-grid,
+      .decision-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .sim-panel {
+        padding: var(--space-md);
+      }
+      .diagram-stage {
+        padding: var(--space-sm);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO HEADER -->
+    <header class="hero-header">
+      <div class="meta-strip">
+        <p class="label">Distributed Training Architecture</p>
+        <span class="tag">Module 15 · 1:10:54 – 1:15:50</span>
+      </div>
+
+      <h1 class="headline-display">Scaling <strong>distributed training</strong> across multiple accelerators</h1>
+
+      <p class="lede">
+        When one accelerator is no longer enough, scaling comes down to a single architectural fork: split the training dataset across identical model copies when throughput is the bottleneck, or split the model itself when its parameters exceed a single device's memory.
+      </p>
+
+      <div class="tile-grid">
+        <div class="metric-tile key-tile">
+          <p class="label">Core Decision Rule</p>
+          <p class="key-value">Data vs. Model</p>
+          <p class="helper-text">Fits on one GPU → split data shards. Exceeds single-GPU memory → partition the model.</p>
+        </div>
+        <div class="metric-tile">
+          <p class="label">Data Parallelism</p>
+          <p class="key-value">N × Shards</p>
+          <p class="helper-text">Each GPU holds a full model copy; a reduction server aggregates updates across workers.</p>
+        </div>
+        <div class="metric-tile">
+          <p class="label">Model Parallelism</p>
+          <p class="key-value">2 Execution Modes</p>
+          <p class="helper-text">Pipeline parallelism stages sequential layers; tensor parallelism splits a single layer across GPUs.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: DATA PARALLELISM & REDUCTION SERVER -->
+    <section class="section-block reveal-section" id="sec-data-parallel">
+      <div class="section-head">
+        <p class="label">01 · Data Parallelism</p>
+        <h2 class="section-title">When a model fits on one GPU, <strong>data parallelism</strong> scales throughput by sharding the dataset</h2>
+      </div>
+
+      <div class="narrative-split">
+        <div>
+          <p class="prose">
+            If a model is small enough to live comfortably in memory on a single accelerator, the bottleneck is not model capacity—it is how much training data you can push through it. Data parallelism solves this throughput limit by dividing the training dataset into distinct shards and assigning one shard to each GPU worker.
+          </p>
+          <p class="prose">
+            Every accelerator holds a complete, identical copy of the model architecture and weights, but each worker sees a different slice of the data and computes its results independently. Once workers finish computing their slice, those gradients must be combined into a single synchronized update.
+          </p>
+          <p class="prose">
+            Routing that aggregation through a dedicated <strong>reduction server</strong>—separate virtual or bare-metal machines tuned for high network throughput—keeps GPU workers focused on matrix computation rather than getting tied up in inter-worker communication overhead.
+          </p>
+        </div>
+
+        <!-- INTERACTIVE ANCHOR 1: DATA PARALLELISM STEPPER -->
+        <div class="sim-panel" aria-label="Interactive Data Parallelism Simulator">
+          <div class="sim-header">
+            <div>
+              <p class="label">Interactive Execution Trace</p>
+              <h3 class="subhead">Data Shard Flow &amp; Reduction Server</h3>
+            </div>
+
+            <div class="controls-row">
+              <div class="control-group">
+                <label class="label" for="dp-workers-select">GPU Workers</label>
+                <select id="dp-workers-select" class="carbon-select" onchange="setDpWorkers(this.value)">
+                  <option value="2">2 GPU Workers</option>
+                  <option value="3" selected>3 GPU Workers</option>
+                  <option value="4">4 GPU Workers</option>
+                </select>
+              </div>
+              <div class="control-group">
+                <label class="label" for="dp-agg-select">Aggregation Path</label>
+                <select id="dp-agg-select" class="carbon-select" onchange="setDpMode(this.value)">
+                  <option value="reduction" selected>Dedicated Reduction Server</option>
+                  <option value="direct">GPU-to-GPU Overhead</option>
+                </select>
+              </div>
+              <button type="button" id="dp-play-btn" class="btn btn-primary" onclick="toggleDpPlay()">Play cycle</button>
+            </div>
+          </div>
+
+          <div class="step-strip" role="tablist" aria-label="Data parallelism execution steps">
+            <button type="button" class="step-btn is-active" data-dp-step="1" onclick="setDpStep(1)">
+              <span class="step-num">STEP 01</span>
+              <span>Shard Dataset</span>
+            </button>
+            <button type="button" class="step-btn" data-dp-step="2" onclick="setDpStep(2)">
+              <span class="step-num">STEP 02</span>
+              <span>Compute Independently</span>
+            </button>
+            <button type="button" class="step-btn" data-dp-step="3" onclick="setDpStep(3)">
+              <span class="step-num">STEP 03</span>
+              <span>Aggregate Updates</span>
+            </button>
+            <button type="button" class="step-btn" data-dp-step="4" onclick="setDpStep(4)">
+              <span class="step-num">STEP 04</span>
+              <span>Sync Identical Weights</span>
+            </button>
+          </div>
+
+          <div class="diagram-stage">
+            <svg id="dp-svg" class="svg-diagram" viewBox="0 0 720 340" role="img" aria-label="Diagram of training dataset shards flowing to GPU workers and down to a reduction server"></svg>
+          </div>
+
+          <div id="dp-status" class="status-strip">
+            <p class="label" id="dp-status-title">Step 01 · Dataset Sharding</p>
+            <p class="helper-text" id="dp-status-desc"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: PYTORCH DDP VS DP -->
+    <section class="section-block reveal-section" id="sec-ddp">
+      <div class="section-head">
+        <p class="label">02 · PyTorch Scaling Architecture</p>
+        <h2 class="section-title">PyTorch <strong>DistributedDataParallel</strong> removes the single-process bottleneck across nodes</h2>
+      </div>
+
+      <div class="narrative-split">
+        <div>
+          <p class="prose">
+            How data parallelism is orchestrated in software determines whether it scales beyond a single machine. The older PyTorch <code>DataParallel</code> approach relies on a single managing process to coordinate all GPUs. As you add accelerators, that central process becomes a coordination bottleneck and restricts scaling across multiple nodes.
+          </p>
+          <p class="prose">
+            <code>DistributedDataParallel</code> (DDP) eliminates that choke point by spawning a separate, dedicated process for each GPU. Because every accelerator owns its own process, communication distributes evenly and scales cleanly across multi-node clusters.
+          </p>
+        </div>
+
+        <div class="sim-panel" aria-label="PyTorch DataParallel versus DistributedDataParallel Explorer">
+          <div class="sim-header">
+            <div>
+              <p class="label">Cluster Topology Comparison</p>
+              <h3 class="subhead">Single-Process DP vs. Per-GPU DDP</h3>
+            </div>
+            <div class="tab-bar" role="tablist" aria-label="Cluster size selector">
+              <button type="button" id="topo-btn-1" class="tab-btn is-active" onclick="setTopology('single')">1 Node · 4 GPUs</button>
+              <button type="button" id="topo-btn-2" class="tab-btn" onclick="setTopology('multi')">2 Nodes · 8 GPUs</button>
+            </div>
+          </div>
+
+          <div class="compare-grid">
+            <div class="arch-card" id="card-dp-old">
+              <div>
+                <p class="label">Legacy Approach</p>
+                <h4 class="subhead">DataParallel (DP)</h4>
+              </div>
+              <svg id="svg-dp-old" class="svg-diagram" viewBox="0 0 320 190" aria-hidden="true"></svg>
+              <p class="helper-text" id="desc-dp-old"></p>
+            </div>
+
+            <div class="arch-card is-recommended" id="card-ddp-new">
+              <div>
+                <p class="label">Recommended Scaling</p>
+                <h4 class="subhead">DistributedDataParallel (DDP)</h4>
+              </div>
+              <svg id="svg-ddp-new" class="svg-diagram" viewBox="0 0 320 190" aria-hidden="true"></svg>
+              <p class="helper-text" id="desc-ddp-new"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: MODEL PARALLELISM & THE 6-LAYER MEMORY CEILING -->
+    <section class="section-block reveal-section" id="sec-model-parallel">
+      <div class="section-head">
+        <p class="label">03 · Model Parallelism</p>
+        <h2 class="section-title">When billions of parameters overflow one device, <strong>model parallelism</strong> divides the network itself</h2>
+      </div>
+
+      <div class="narrative-split">
+        <div>
+          <p class="prose">
+            Where data parallelism splits the dataset, model parallelism takes the opposite approach: it splits the model itself across multiple accelerators. If a model contains billions of parameters and exceeds the memory capacity of a single GPU, no amount of batch size tuning will make it fit—training simply cannot proceed on one device.
+          </p>
+          <p class="prose">
+            Consider a 6-layer model running on an accelerator that only has enough memory to hold 3 layers. Under single-GPU or pure data-parallel setups, every device must hold all 6 layers, so execution fails immediately. Under model parallelism, layers 1–3 are placed on Accelerator 1 and layers 4–6 on Accelerator 2, with activations flowing from the first device to the second as data moves through the network.
+          </p>
+        </div>
+
+        <!-- INTERACTIVE ANCHOR 3: 6-LAYER MEMORY CEILING EXPLORER -->
+        <div class="sim-panel" aria-label="Model Parallelism Memory Capacity Explorer">
+          <div class="sim-header">
+            <div>
+              <p class="label">Interactive Memory Constraint Lab</p>
+              <h3 class="subhead">Layer Allocation vs. Device Memory Ceiling</h3>
+            </div>
+            <div class="tab-bar" role="tablist" aria-label="Parallelism strategy selector">
+              <button type="button" id="mem-tab-single" class="tab-btn" onclick="setMemStrategy('single')">Single GPU</button>
+              <button type="button" id="mem-tab-data" class="tab-btn" onclick="setMemStrategy('data')">Data Parallelism</button>
+              <button type="button" id="mem-tab-model" class="tab-btn is-active" onclick="setMemStrategy('model')">Model Parallelism</button>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="range-wrap">
+              <div class="range-header">
+                <label class="label" for="slider-layers">Model Depth (Layers)</label>
+                <span class="range-val" id="val-layers">6 layers</span>
+              </div>
+              <input type="range" id="slider-layers" min="3" max="12" value="6" oninput="updateModelLayers(this.value)">
+            </div>
+
+            <div class="range-wrap">
+              <div class="range-header">
+                <label class="label" for="slider-cap">GPU Memory Ceiling</label>
+                <span class="range-val" id="val-cap">3 layers / GPU</span>
+              </div>
+              <input type="range" id="slider-cap" min="2" max="6" value="3" oninput="updateGpuCap(this.value)">
+            </div>
+
+            <button type="button" class="btn btn-ghost" onclick="resetMemoryExample()">Reset 6-layer example</button>
+          </div>
+
+          <div id="mem-status" class="status-strip is-success">
+            <p class="label" id="mem-status-title"></p>
+            <p class="helper-text" id="mem-status-desc"></p>
+          </div>
+
+          <div id="mem-rack" class="rack-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: PIPELINE VS TENSOR PARALLELISM -->
+    <section class="section-block reveal-section" id="sec-pipeline-tensor">
+      <div class="section-head">
+        <p class="label">04 · Pipeline vs. Tensor Parallelism</p>
+        <h2 class="section-title">Splitting a model across <strong>sequential stages</strong> or inside <strong>each individual layer</strong></h2>
+      </div>
+
+      <p class="prose">
+        Once you commit to dividing a model across devices, two primary execution patterns govern how accelerators collaborate: organizing layers into sequential stages fed with small batches (<strong>pipeline parallelism</strong>), or slicing a single layer's operations so multiple GPUs compute it simultaneously (<strong>tensor parallelism</strong>).
+      </p>
+
+      <!-- INTERACTIVE ANCHOR 4: EXECUTION TIMELINE STEPPER -->
+      <div class="sim-panel" aria-label="Pipeline vs Tensor Parallelism Timeline">
+        <div class="sim-header">
+          <div>
+            <p class="label">Execution Schedule Stepper</p>
+            <h3 class="subhead">Stage-by-Stage vs. Simultaneous Intra-Layer Compute</h3>
+          </div>
+
+          <div class="controls-row">
+            <div class="control-group">
+              <label class="label" for="pipe-batch-select">Pipeline Batching</label>
+              <select id="pipe-batch-select" class="carbon-select" onchange="setPipeBatchMode(this.value)">
+                <option value="small" selected>Small Batches (Overlapped Stages)</option>
+                <option value="single">Single Large Batch (Sequential Idle)</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-secondary" onclick="stepTimeline(-1)">Prev tick</button>
+            <button type="button" class="btn btn-secondary" onclick="stepTimeline(1)">Next tick</button>
+            <button type="button" id="tl-play-btn" class="btn btn-primary" onclick="toggleTimelinePlay()">Play timeline</button>
+          </div>
+        </div>
+
+        <div id="tl-status" class="status-strip">
+          <p class="label" id="tl-status-title">Tick t = 1 of 6</p>
+          <p class="helper-text" id="tl-status-desc"></p>
+        </div>
+
+        <div class="timeline-grid">
+          <!-- Pipeline Card -->
+          <div class="timeline-card">
+            <div>
+              <p class="label">Mode A · Sequential Stages</p>
+              <h4 class="subhead">Pipeline Parallelism</h4>
+              <p class="helper-text" id="pipe-subtitle">Layers 1–3 on GPU 1, Layers 4–6 on GPU 2. Small batches keep both stages busy.</p>
+            </div>
+            <div class="data-table-wrap">
+              <table class="matrix-table" id="pipe-table" aria-label="Pipeline parallelism schedule across time ticks"></table>
+            </div>
+            <div class="layer">
+              <p class="label">Accelerator Idle Time</p>
+              <p class="key-value" id="pipe-util-val">33%</p>
+              <p class="helper-text" id="pipe-util-note">GPU 1 starts Batch B while GPU 2 finishes Batch A, cutting idle gaps.</p>
+            </div>
+          </div>
+
+          <!-- Tensor Card -->
+          <div class="timeline-card">
+            <div>
+              <p class="label">Mode B · Intra-Layer Split</p>
+              <h4 class="subhead">Tensor Parallelism</h4>
+              <p class="helper-text">Every single layer's operations are split across GPU 1 and GPU 2 so both compute each layer together.</p>
+            </div>
+            <div class="data-table-wrap">
+              <table class="matrix-table" id="tensor-table" aria-label="Tensor parallelism schedule across time ticks"></table>
+            </div>
+            <div class="layer">
+              <p class="label">Accelerator Idle Time</p>
+              <p class="key-value">0%</p>
+              <p class="helper-text">No sequential stage wait: both GPUs share Layer 1 through Layer 6 simultaneously.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: STRATEGY DIAGNOSTIC & COMPARISON TABLE -->
+    <section class="section-block reveal-section" id="sec-decision">
+      <div class="section-head">
+        <p class="label">05 · Strategy Selection &amp; Reference</p>
+        <h2 class="section-title">Matching your <strong>bottleneck</strong> to the right parallelism architecture</h2>
+      </div>
+
+      <div class="decision-grid">
+        <div class="question-box" aria-label="Interactive Parallelism Selector">
+          <div>
+            <p class="label">Interactive Diagnostic</p>
+            <h3 class="subhead">Which architecture fits your workload?</h3>
+          </div>
+
+          <div class="control-group">
+            <p class="label">1. Does the entire model fit in one GPU's memory?</p>
+            <div class="toggle-pair">
+              <button type="button" id="diag-fit-yes" class="btn btn-primary" onclick="setDiagFit(true)">Yes, fits on 1 GPU</button>
+              <button type="button" id="diag-fit-no" class="btn btn-secondary" onclick="setDiagFit(false)">No, exceeds 1 GPU</button>
+            </div>
+          </div>
+
+          <div class="control-group" id="diag-sub-group">
+            <p class="label" id="diag-sub-label">2. What is your cluster scale?</p>
+            <div class="toggle-pair">
+              <button type="button" id="diag-opt-a" class="btn btn-primary" onclick="setDiagSub('a')">Multi-GPU / Multi-node throughput</button>
+              <button type="button" id="diag-opt-b" class="btn btn-secondary" onclick="setDiagSub('b')">Legacy single-process host</button>
+            </div>
+          </div>
+
+          <div id="diag-result" class="status-strip is-success">
+            <p class="label" id="diag-result-title">Recommended: Data Parallelism + PyTorch DDP + Reduction Server</p>
+            <p class="helper-text" id="diag-result-desc"></p>
+          </div>
+        </div>
+
+        <div class="data-table-wrap">
+          <table class="data-table" id="summary-table" aria-label="Comparison of distributed training techniques">
+            <thead>
+              <tr>
+                <th>Technique</th>
+                <th>What Gets Split</th>
+                <th>Primary Bottleneck Solved</th>
+                <th>Key Mechanism</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-row="dp">
+                <td><strong>Data Parallelism (DDP)</strong></td>
+                <td>Training dataset (shards)</td>
+                <td>Data throughput on models that fit in 1 GPU</td>
+                <td class="mono-cell">1 process / GPU + Reduction server</td>
+              </tr>
+              <tr data-row="pipeline">
+                <td><strong>Pipeline Parallelism</strong></td>
+                <td>Model layers (sequential stages)</td>
+                <td>Single-GPU memory ceiling (billions of params)</td>
+                <td class="mono-cell">Small batches reduce stage idle time</td>
+              </tr>
+              <tr data-row="tensor">
+                <td><strong>Tensor Parallelism</strong></td>
+                <td>Single layer's operations</td>
+                <td>Single-GPU memory ceiling &amp; per-layer wait</td>
+                <td class="mono-cell">Parallel compute within each layer</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <p class="label">Source: 15_distributed_training.md · Distributed Training (1:10:54 – 1:15:50)</p>
+      <p class="helper-text">Interactive conceptual architecture grounded in source training lecture excerpts.</p>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------- STATE ---------------- */
+      var dpState = {
+        step: 1,
+        workers: 3,
+        mode: 'reduction',
+        timer: null
+      };
+
+      var topoState = {
+        cluster: 'single'
+      };
+
+      var memState = {
+        strategy: 'model',
+        layers: 6,
+        cap: 3
+      };
+
+      var tlState = {
+        tick: 1,
+        maxTicks: 6,
+        batchMode: 'small',
+        timer: null
+      };
+
+      var diagState = {
+        fitsOneGpu: true,
+        sub: 'a'
+      };
+
+      var dpDescriptions = {
+        '1': `The full training dataset is divided into equal shards. Each GPU worker receives a unique shard alongside an identical full copy of the model weights.`,
+        '2': `Each GPU worker processes its assigned data shard independently through the same model architecture, computing local gradient results without waiting on other workers.`,
+        '3_reduction': `Computed results flow down to a dedicated reduction server (separate VMs/BMs tuned for high network throughput), aggregating updates so GPU workers stay focused on compute.`,
+        '3_direct': `Without a reduction server, GPU workers exchange gradients directly across devices, consuming accelerator cycles and creating communication overhead as worker count grows.`,
+        '4': `The single combined update is broadcast back to every worker. All GPU workers now hold identical updated weights and are ready for the next dataset shard cycle.`
+      };
+
+      /* ---------------- HELPERS ---------------- */
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function svgEl(tag, attrs, text) {
+        var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        if (attrs) {
+          var keys = Object.keys(attrs);
+          for (var i = 0; i < keys.length; i++) {
+            el.setAttribute(keys[i], attrs[keys[i]]);
+          }
+        }
+        if (text !== undefined && text !== null) {
+          el.textContent = text;
+        }
+        return el;
+      }
+
+      /* ---------------- SECTION 1: DATA PARALLELISM SIM ---------------- */
+      function renderDpSvg() {
+        var svg = byId('dp-svg');
+        if (!svg) return;
+        svg.innerHTML = '';
+
+        var n = dpState.workers;
+        var step = dpState.step;
+        var isReduction = dpState.mode === 'reduction';
+
+        /* Dataset Banner */
+        var dsColor = step === 1 ? 'var(--primary)' : 'var(--outline-variant)';
+        var dsFill = step === 1 ? 'var(--primary-container)' : 'var(--surface-container)';
+        svg.appendChild(svgEl('rect', {
+          x: 20, y: 14, width: 680, height: 42,
+          fill: dsFill, stroke: dsColor, 'stroke-width': step === 1 ? '2' : '1'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: 34, y: 39,
+          fill: 'var(--on-surface)',
+          'font-family': 'var(--font-label)',
+          'font-size': '12',
+          'font-weight': '600'
+        }, `TRAINING DATASET — SPLIT INTO ${n} SHARDS`));
+
+        /* Worker layout */
+        var totalW = 680;
+        var gap = 16;
+        var cardW = Math.floor((totalW - gap * (n - 1)) / n);
+        var startX = 20;
+
+        for (var i = 0; i < n; i++) {
+          var wx = startX + i * (cardW + gap);
+          var cx = wx + Math.floor(cardW / 2);
+
+          /* Arrow from Dataset -> Worker */
+          var arrowActive1 = step === 1;
+          svg.appendChild(svgEl('line', {
+            x1: cx, y1: 56, x2: cx, y2: 96,
+            stroke: arrowActive1 ? 'var(--primary)' : 'var(--outline-variant)',
+            'stroke-width': arrowActive1 ? '2.5' : '1.5'
+          }));
+          svg.appendChild(svgEl('polygon', {
+            points: `${cx - 5},90 ${cx + 5},90 ${cx},98`,
+            fill: arrowActive1 ? 'var(--primary)' : 'var(--outline-variant)'
+          }));
+
+          /* Shard chip on line */
+          svg.appendChild(svgEl('rect', {
+            x: cx - 34, y: 66, width: 68, height: 18,
+            fill: arrowActive1 ? 'var(--primary)' : 'var(--surface-container-high)'
+          }));
+          svg.appendChild(svgEl('text', {
+            x: cx, y: 78,
+            'text-anchor': 'middle',
+            fill: arrowActive1 ? 'var(--on-primary)' : 'var(--on-surface-variant)',
+            'font-family': 'var(--font-label)',
+            'font-size': '10'
+          }, `SHARD ${i + 1}`));
+
+          /* GPU Worker Box */
+          var workerActive = step === 2 || step === 4;
+          var workerStroke = step === 2 ? 'var(--primary)' : (step === 4 ? 'var(--tertiary)' : 'var(--outline-variant)');
+          svg.appendChild(svgEl('rect', {
+            x: wx, y: 100, width: cardW, height: 112,
+            fill: 'var(--surface-container)',
+            stroke: workerStroke,
+            'stroke-width': workerActive ? '2' : '1'
+          }));
+
+          svg.appendChild(svgEl('text', {
+            x: wx + 12, y: 122,
+            fill: 'var(--on-surface)',
+            'font-family': 'var(--font-headline)',
+            'font-size': '13',
+            'font-weight': '600'
+          }, `GPU Worker ${i + 1}`));
+
+          svg.appendChild(svgEl('text', {
+            x: wx + 12, y: 140,
+            fill: 'var(--on-surface-variant)',
+            'font-family': 'var(--font-label)',
+            'font-size': '10'
+          }, `INPUT: SHARD ${i + 1}`));
+
+          /* Full model copy inside GPU */
+          var modelFill = step === 2 ? 'var(--primary-container)' : (step === 4 ? 'var(--tertiary-tint)' : 'var(--background)');
+          var modelStroke = step === 2 ? 'var(--primary)' : (step === 4 ? 'var(--tertiary)' : 'var(--outline)');
+          svg.appendChild(svgEl('rect', {
+            x: wx + 12, y: 150, width: cardW - 24, height: 48,
+            fill: modelFill, stroke: modelStroke, 'stroke-width': '1'
+          }));
+          svg.appendChild(svgEl('text', {
+            x: cx, y: 171,
+            'text-anchor': 'middle',
+            fill: 'var(--on-surface)',
+            'font-family': 'var(--font-label)',
+            'font-size': '10',
+            'font-weight': '600'
+          }, `FULL MODEL COPY`));
+          svg.appendChild(svgEl('text', {
+            x: cx, y: 187,
+            'text-anchor': 'middle',
+            fill: 'var(--on-surface-variant)',
+            'font-family': 'var(--font-label)',
+            'font-size': '10'
+          }, step === 4 ? `WEIGHTS W (SYNCED)` : `IDENTICAL WEIGHTS W`));
+
+          /* Downward flow to Reduction Server or lateral */
+          if (isReduction) {
+            var downActive = step === 3;
+            svg.appendChild(svgEl('line', {
+              x1: cx - 10, y1: 212, x2: cx - 10, y2: 262,
+              stroke: downActive ? 'var(--primary)' : 'var(--outline-variant)',
+              'stroke-width': downActive ? '2.5' : '1.5'
+            }));
+            svg.appendChild(svgEl('polygon', {
+              points: `${cx - 15},256 ${cx - 5},256 ${cx - 10},264`,
+              fill: downActive ? 'var(--primary)' : 'var(--outline-variant)'
+            }));
+
+            /* Return sync arrow */
+            var upActive = step === 4;
+            svg.appendChild(svgEl('line', {
+              x1: cx + 10, y1: 264, x2: cx + 10, y2: 214,
+              stroke: upActive ? 'var(--tertiary)' : 'var(--outline-variant)',
+              'stroke-width': upActive ? '2.5' : '1.5',
+              'stroke-dasharray': upActive ? 'none' : '3 3'
+            }));
+            svg.appendChild(svgEl('polygon', {
+              points: `${cx + 5},220 ${cx + 15},220 ${cx + 10},212`,
+              fill: upActive ? 'var(--tertiary)' : 'var(--outline-variant)'
+            }));
+          }
+        }
+
+        /* Bottom layer: Reduction Server vs GPU-to-GPU Overhead */
+        if (isReduction) {
+          var rsStroke = step === 3 ? 'var(--primary)' : (step === 4 ? 'var(--tertiary)' : 'var(--outline)');
+          var rsFill = step === 3 ? 'var(--primary-container)' : (step === 4 ? 'var(--tertiary-tint)' : 'var(--surface-container)');
+          svg.appendChild(svgEl('rect', {
+            x: 20, y: 266, width: 680, height: 58,
+            fill: rsFill, stroke: rsStroke, 'stroke-width': (step === 3 || step === 4) ? '2' : '1'
+          }));
+          svg.appendChild(svgEl('text', {
+            x: 34, y: 291,
+            fill: 'var(--on-surface)',
+            'font-family': 'var(--font-headline)',
+            'font-size': '14',
+            'font-weight': '600'
+          }, `Reduction Server (Dedicated High-Throughput VMs / BMs)`));
+          svg.appendChild(svgEl('text', {
+            x: 34, y: 311,
+            fill: 'var(--on-surface-variant)',
+            'font-family': 'var(--font-label)',
+            'font-size': '11'
+          }, step === 3 ? `AGGREGATING ${n} WORKER RESULTS INTO ONE UPDATE` : (step === 4 ? `BROADCASTING SINGLE UPDATE ΔW BACK TO ALL GPUs` : `OFFLOADS COMMUNICATION SO GPUs STAY FOCUSED ON COMPUTE`)));
+        } else {
+          /* Direct GPU-to-GPU mesh warning */
+          for (var j = 0; j < n - 1; j++) {
+            var xA = startX + j * (cardW + gap) + cardW;
+            var xB = xA + gap;
+            svg.appendChild(svgEl('line', {
+              x1: xA, y1: 156, x2: xB, y2: 156,
+              stroke: step === 3 ? 'var(--error)' : 'var(--outline)',
+              'stroke-width': step === 3 ? '3' : '1.5'
+            }));
+          }
+          svg.appendChild(svgEl('rect', {
+            x: 20, y: 266, width: 680, height: 58,
+            fill: 'var(--error-tint)', stroke: 'var(--error)', 'stroke-width': '1.5'
+          }));
+          svg.appendChild(svgEl('text', {
+            x: 34, y: 291,
+            fill: 'var(--error)',
+            'font-family': 'var(--font-headline)',
+            'font-size': '14',
+            'font-weight': '600'
+          }, `No Reduction Server — Workers Tied Up in Communication Overhead`));
+          svg.appendChild(svgEl('text', {
+            x: 34, y: 311,
+            fill: 'var(--on-surface)',
+            'font-family': 'var(--font-label)',
+            'font-size': '11'
+          }, `GPUs STALL COMPUTE WHILE AGGREGATING UPDATES DIRECTLY`));
+        }
+
+        /* Update status box */
+        var titleEl = byId('dp-status-title');
+        var descEl = byId('dp-status-desc');
+        var statusBox = byId('dp-status');
+        if (titleEl && descEl && statusBox) {
+          var titles = {
+            1: `Step 01 · Dataset Sharding (${n} Workers)`,
+            2: `Step 02 · Independent Worker Computation`,
+            3: isReduction ? `Step 03 · Reduction Server Aggregation` : `Step 03 · Direct Communication Bottleneck`,
+            4: `Step 04 · Synchronized Weight Update`
+          };
+          titleEl.textContent = titles[step];
+          var descKey = step === 3 ? (isReduction ? '3_reduction' : '3_direct') : String(step);
+          descEl.textContent = dpDescriptions[descKey];
+
+          statusBox.classList.remove('is-success', 'is-error');
+          if (step === 3 && !isReduction) {
+            statusBox.classList.add('is-error');
+          } else if (step === 4) {
+            statusBox.classList.add('is-success');
+          }
+        }
+      }
+
+      window.setDpStep = function (step) {
+        dpState.step = Number(step);
+        var btns = document.querySelectorAll('[data-dp-step]');
+        for (var i = 0; i < btns.length; i++) {
+          var isMatch = Number(btns[i].getAttribute('data-dp-step')) === dpState.step;
+          btns[i].classList.toggle('is-active', isMatch);
+        }
+        renderDpSvg();
+      };
+
+      window.setDpWorkers = function (val) {
+        dpState.workers = Number(val);
+        renderDpSvg();
+      };
+
+      window.setDpMode = function (val) {
+        dpState.mode = val;
+        renderDpSvg();
+      };
+
+      window.toggleDpPlay = function () {
+        var btn = byId('dp-play-btn');
+        if (dpState.timer) {
+          clearInterval(dpState.timer);
+          dpState.timer = null;
+          if (btn) btn.textContent = 'Play cycle';
+          return;
+        }
+        if (btn) btn.textContent = 'Pause cycle';
+        dpState.timer = setInterval(function () {
+          var next = dpState.step >= 4 ? 1 : dpState.step + 1;
+          window.setDpStep(next);
+        }, 1600);
+      };
+
+      /* ---------------- SECTION 2: DP VS DDP TOPOLOGY ---------------- */
+      function renderTopology() {
+        var isMulti = topoState.cluster === 'multi';
+        var svgOld = byId('svg-dp-old');
+        var svgNew = byId('svg-ddp-new');
+        var descOld = byId('desc-dp-old');
+        var descNew = byId('desc-ddp-new');
+        if (!svgOld || !svgNew) return;
+
+        svgOld.innerHTML = '';
+        svgNew.innerHTML = '';
+
+        /* Legacy DP: 1 single process managing GPUs */
+        svgOld.appendChild(svgEl('rect', {
+          x: 70, y: 12, width: 180, height: 34,
+          fill: isMulti ? 'var(--error-tint)' : 'var(--surface-container-high)',
+          stroke: isMulti ? 'var(--error)' : 'var(--outline)',
+          'stroke-width': '1.5'
+        }));
+        svgOld.appendChild(svgEl('text', {
+          x: 160, y: 33, 'text-anchor': 'middle',
+          fill: isMulti ? 'var(--error)' : 'var(--on-surface)',
+          'font-family': 'var(--font-label)', 'font-size': '11', 'font-weight': '600'
+        }, `1 CENTRAL PROCESS (BOTTLENECK)`));
+
+        var gpuCountOld = isMulti ? 4 : 4;
+        for (var i = 0; i < gpuCountOld; i++) {
+          var gx = 16 + i * 74;
+          svgOld.appendChild(svgEl('line', {
+            x1: 160, y1: 46, x2: gx + 32, y2: 92,
+            stroke: isMulti ? 'var(--error)' : 'var(--outline)', 'stroke-width': '1.5'
+          }));
+          svgOld.appendChild(svgEl('rect', {
+            x: gx, y: 92, width: 64, height: 42,
+            fill: 'var(--background)', stroke: 'var(--outline)', 'stroke-width': '1'
+          }));
+          svgOld.appendChild(svgEl('text', {
+            x: gx + 32, y: 117, 'text-anchor': 'middle',
+            fill: 'var(--on-surface)', 'font-family': 'var(--font-label)', 'font-size': '10'
+          }, `GPU ${i + 1}`));
+        }
+
+        if (isMulti) {
+          svgOld.appendChild(svgEl('rect', {
+            x: 16, y: 146, width: 288, height: 34,
+            fill: 'var(--error-tint)', stroke: 'var(--error)', 'stroke-width': '1'
+          }));
+          svgOld.appendChild(svgEl('text', {
+            x: 160, y: 167, 'text-anchor': 'middle',
+            fill: 'var(--error)', 'font-family': 'var(--font-label)', 'font-size': '10', 'font-weight': '600'
+          }, `NODE 2 GPUs UNREACHABLE / POOR MULTI-NODE SCALING`));
+        } else {
+          svgOld.appendChild(svgEl('text', {
+            x: 160, y: 166, 'text-anchor': 'middle',
+            fill: 'var(--on-surface-variant)', 'font-family': 'var(--font-label)', 'font-size': '10'
+          }, `SINGLE PROCESS MANAGES ALL 4 GPUs`));
+        }
+
+        /* DDP: 1 separate process per GPU across nodes */
+        var nodes = isMulti ? 2 : 1;
+        for (var nIdx = 0; nIdx < nodes; nIdx++) {
+          var boxX = isMulti ? (8 + nIdx * 156) : 16;
+          var boxW = isMulti ? 148 : 288;
+          svgNew.appendChild(svgEl('rect', {
+            x: boxX, y: 10, width: boxW, height: 144,
+            fill: 'var(--background)', stroke: 'var(--primary)', 'stroke-width': '1'
+          }));
+          svgNew.appendChild(svgEl('text', {
+            x: boxX + 8, y: 26,
+            fill: 'var(--primary)', 'font-family': 'var(--font-label)', 'font-size': '10', 'font-weight': '600'
+          }, `NODE ${nIdx + 1}`));
+
+          var perNode = 4;
+          var slotW = isMulti ? 30 : 62;
+          var slotGap = isMulti ? 5 : 8;
+          for (var g = 0; g < perNode; g++) {
+            var sx = boxX + 8 + g * (slotW + slotGap);
+            svgNew.appendChild(svgEl('rect', {
+              x: sx, y: 38, width: slotW, height: 34,
+              fill: 'var(--primary-container)', stroke: 'var(--primary)', 'stroke-width': '1'
+            }));
+            svgNew.appendChild(svgEl('text', {
+              x: sx + slotW / 2, y: 59, 'text-anchor': 'middle',
+              fill: 'var(--on-primary-container)', 'font-family': 'var(--font-label)', 'font-size': '9'
+            }, isMulti ? `P${nIdx * 4 + g + 1}` : `PROC ${g + 1}`));
+
+            svgNew.appendChild(svgEl('line', {
+              x1: sx + slotW / 2, y1: 72, x2: sx + slotW / 2, y2: 96,
+              stroke: 'var(--primary)', 'stroke-width': '1.5'
+            }));
+
+            svgNew.appendChild(svgEl('rect', {
+              x: sx, y: 96, width: slotW, height: 42,
+              fill: 'var(--surface-container)', stroke: 'var(--outline)', 'stroke-width': '1'
+            }));
+            svgNew.appendChild(svgEl('text', {
+              x: sx + slotW / 2, y: 121, 'text-anchor': 'middle',
+              fill: 'var(--on-surface)', 'font-family': 'var(--font-label)', 'font-size': '9'
+            }, isMulti ? `G${nIdx * 4 + g + 1}` : `GPU ${g + 1}`));
+          }
+        }
+        svgNew.appendChild(svgEl('text', {
+          x: 160, y: 174, 'text-anchor': 'middle',
+          fill: 'var(--tertiary)', 'font-family': 'var(--font-label)', 'font-size': '10', 'font-weight': '600'
+        }, isMulti ? `8 INDEPENDENT PROCESSES SCALE CLEANLY ACROSS 2 NODES` : `4 INDEPENDENT PROCESSES — NO CENTRAL BOTTLENECK`));
+
+        if (descOld && descNew) {
+          if (isMulti) {
+            descOld.textContent = `A single host process cannot coordinate GPUs cleanly across separate machines—overhead explodes as accelerators increase.`;
+            descNew.textContent = `Each of the 8 GPUs runs in its own process across Node 1 and Node 2, scaling data parallelism across multi-node clusters.`;
+          } else {
+            descOld.textContent = `One Python process coordinates all 4 GPUs sequentially, creating a single-process bottleneck even on one machine.`;
+            descNew.textContent = `Spawns 4 separate processes (one per GPU) so each accelerator executes independently without single-process contention.`;
+          }
+        }
+      }
+
+      window.setTopology = function (cluster) {
+        topoState.cluster = cluster;
+        var b1 = byId('topo-btn-1');
+        var b2 = byId('topo-btn-2');
+        if (b1) b1.classList.toggle('is-active', cluster === 'single');
+        if (b2) b2.classList.toggle('is-active', cluster === 'multi');
+        renderTopology();
+      };
+
+      /* ---------------- SECTION 3: MODEL PARALLELISM MEMORY LAB ---------------- */
+      function renderMemoryLab() {
+        var L = memState.layers;
+        var cap = memState.cap;
+        var strat = memState.strategy;
+
+        var valL = byId('val-layers');
+        var valC = byId('val-cap');
+        if (valL) valL.textContent = `${L} ${L === 1 ? 'layer' : 'layers'}`;
+        if (valC) valC.textContent = `${cap} layers / GPU`;
+
+        var rack = byId('mem-rack');
+        var statusBox = byId('mem-status');
+        var statusTitle = byId('mem-status-title');
+        var statusDesc = byId('mem-status-desc');
+        if (!rack || !statusBox || !statusTitle || !statusDesc) return;
+
+        rack.innerHTML = '';
+
+        var fitsPerGpu = L <= cap;
+        var gpus = [];
+
+        if (strat === 'single') {
+          gpus.push({ name: 'Accelerator 1', start: 1, end: L, mode: 'full' });
+        } else if (strat === 'data') {
+          gpus.push({ name: 'Accelerator 1 (Full Copy)', start: 1, end: L, mode: 'full' });
+          gpus.push({ name: 'Accelerator 2 (Full Copy)', start: 1, end: L, mode: 'full' });
+        } else {
+          var needed = Math.ceil(L / cap);
+          for (var g = 0; g < needed; g++) {
+            var s = g * cap + 1;
+            var e = Math.min((g + 1) * cap, L);
+            gpus.push({ name: `Accelerator ${g + 1}`, start: s, end: e, mode: 'split' });
+          }
+        }
+
+        statusBox.classList.remove('is-success', 'is-error');
+        if (strat === 'model') {
+          statusBox.classList.add('is-success');
+          statusTitle.textContent = `Fits Across ${gpus.length} ${gpus.length === 1 ? 'Accelerator' : 'Accelerators'} — Model Parallelism`;
+          statusDesc.textContent = `Each GPU holds at most ${cap} layers. Data flows sequentially from Accelerator 1 through Accelerator ${gpus.length} as activations pass through all ${L} layers.`;
+        } else if (fitsPerGpu) {
+          statusBox.classList.add('is-success');
+          statusTitle.textContent = `Fits on 1 GPU (${L} ≤ ${cap} layer ceiling)`;
+          statusDesc.textContent = strat === 'data'
+            ? `Because all ${L} layers fit in ${cap}-layer memory, Data Parallelism can safely duplicate the full model across GPUs.`
+            : `All ${L} layers fit within a single accelerator's ${cap}-layer memory capacity.`;
+        } else {
+          statusBox.classList.add('is-error');
+          statusTitle.textContent = `Memory Exceeded (${L} layers > ${cap}-layer GPU ceiling) — Training Halted`;
+          statusDesc.textContent = strat === 'data'
+            ? `Data Parallelism duplicates the full ${L}-layer model on every GPU, so every device overflows. Switch to Model Parallelism to divide the layers.`
+            : `A ${L}-layer model cannot fit inside a ${cap}-layer GPU. No amount of batch size tuning will fix this—divide the model across devices.`;
+        }
+
+        for (var idx = 0; idx < gpus.length; idx++) {
+          var gpu = gpus[idx];
+          var count = gpu.end - gpu.start + 1;
+          var isOverflow = count > cap;
+
+          var card = document.createElement('div');
+          card.className = 'gpu-rack ' + (isOverflow ? 'is-error' : 'is-ok');
+
+          var header = document.createElement('div');
+          header.innerHTML = `<p class="label">${gpu.name}</p><p class="helper-text">${count} of ${cap} layer slots used</p>`;
+          card.appendChild(header);
+
+          var slotsToDraw = Math.max(cap, count);
+          for (var slot = 0; slot < slotsToDraw; slot++) {
+            var layerNum = gpu.start + slot;
+            var slotDiv = document.createElement('div');
+            if (layerNum <= gpu.end) {
+              var overSlot = slot >= cap;
+              slotDiv.className = 'layer-slot' + (overSlot ? ' is-overflow' : '');
+              slotDiv.innerHTML = `<span>Layer ${layerNum}</span><span>${overSlot ? 'OVERFLOW' : 'IN MEMORY'}</span>`;
+            } else {
+              slotDiv.className = 'layer-slot is-empty';
+              slotDiv.innerHTML = `<span>Free Slot</span><span>AVAILABLE</span>`;
+            }
+            card.appendChild(slotDiv);
+          }
+
+          if (strat === 'model' && idx < gpus.length - 1) {
+            var flowNote = document.createElement('p');
+            flowNote.className = 'label';
+            flowNote.textContent = `Activations → Accelerator ${idx + 2}`;
+            card.appendChild(flowNote);
+          }
+
+          rack.appendChild(card);
+        }
+      }
+
+      window.setMemStrategy = function (strat) {
+        memState.strategy = strat;
+        var ids = { single: 'mem-tab-single', data: 'mem-tab-data', model: 'mem-tab-model' };
+        var keys = Object.keys(ids);
+        for (var i = 0; i < keys.length; i++) {
+          var el = byId(ids[keys[i]]);
+          if (el) el.classList.toggle('is-active', keys[i] === strat);
+        }
+        renderMemoryLab();
+      };
+
+      window.updateModelLayers = function (val) {
+        memState.layers = Number(val);
+        renderMemoryLab();
+      };
+
+      window.updateGpuCap = function (val) {
+        memState.cap = Number(val);
+        renderMemoryLab();
+      };
+
+      window.resetMemoryExample = function () {
+        memState.layers = 6;
+        memState.cap = 3;
+        var sl = byId('slider-layers');
+        var sc = byId('slider-cap');
+        if (sl) sl.value = '6';
+        if (sc) sc.value = '3';
+        window.setMemStrategy('model');
+      };
+
+      /* ---------------- SECTION 4: PIPELINE VS TENSOR TIMELINE ---------------- */
+      function renderTimelines() {
+        var tick = tlState.tick;
+        var isSmall = tlState.batchMode === 'small';
+        var pipeTable = byId('pipe-table');
+        var tensorTable = byId('tensor-table');
+        var tlTitle = byId('tl-status-title');
+        var tlDesc = byId('tl-status-desc');
+        var utilVal = byId('pipe-util-val');
+        var utilNote = byId('pipe-util-note');
+        var pipeSub = byId('pipe-subtitle');
+
+        if (!pipeTable || !tensorTable) return;
+
+        /* Pipeline schedule: 6 ticks */
+        var pipeRows;
+        if (isSmall) {
+          /* Small batches A, B, C, D flowing sequentially through Stage 1 (L1-3) -> Stage 2 (L4-6) */
+          pipeRows = [
+            { label: 'GPU 1 (L1–3)', cells: ['Batch A', 'Batch B', 'Batch C', 'Batch D', 'Idle', 'Idle'] },
+            { label: 'GPU 2 (L4–6)', cells: ['Idle', 'Batch A', 'Batch B', 'Batch C', 'Batch D', 'Idle'] }
+          ];
+          if (utilVal) utilVal.textContent = `33%`;
+          if (utilNote) utilNote.textContent = `Feeding small batches lets GPU 1 process Batch B while GPU 2 finishes Batch A, shrinking idle time.`;
+          if (pipeSub) pipeSub.textContent = `Layers 1–3 on GPU 1, Layers 4–6 on GPU 2. Small batches keep both stages busy.`;
+        } else {
+          /* Single large batch: Stage 2 waits until Stage 1 finishes, Stage 1 sits idle while Stage 2 runs */
+          pipeRows = [
+            { label: 'GPU 1 (L1–3)', cells: ['Large B1', 'Large B1', 'Large B1', 'Idle', 'Idle', 'Idle'] },
+            { label: 'GPU 2 (L4–6)', cells: ['Idle', 'Idle', 'Idle', 'Large B1', 'Large B1', 'Large B1'] }
+          ];
+          if (utilVal) utilVal.textContent = `50%`;
+          if (utilNote) utilNote.textContent = `Without small batches, one GPU always sits completely idle waiting for the other stage to finish.`;
+          if (pipeSub) pipeSub.textContent = `Layers 1–3 on GPU 1, Layers 4–6 on GPU 2. One large batch leaves 50% of accelerator time idle.`;
+        }
+
+        /* Tensor schedule: 6 layers split intra-layer across GPU 1 and GPU 2 */
+        var tensorRows = [
+          { label: 'GPU 1 (Slice A)', cells: ['Layer 1', 'Layer 2', 'Layer 3', 'Layer 4', 'Layer 5', 'Layer 6'] },
+          { label: 'GPU 2 (Slice B)', cells: ['Layer 1', 'Layer 2', 'Layer 3', 'Layer 4', 'Layer 5', 'Layer 6'] }
+        ];
+
+        function cellClass(txt) {
+          if (txt === 'Idle') return 'cell-idle';
+          if (txt === 'Batch A' || txt === 'Large B1' || txt === 'Layer 1' || txt === 'Layer 4') return 'cell-active-a';
+          if (txt === 'Batch B' || txt === 'Layer 2' || txt === 'Layer 5') return 'cell-active-b';
+          if (txt === 'Batch C' || txt === 'Layer 3' || txt === 'Layer 6') return 'cell-active-c';
+          return 'cell-active-d';
+        }
+
+        function buildMatrixHtml(rows) {
+          var html = '<thead><tr><th>Device</th>';
+          for (var t = 1; t <= 6; t++) {
+            var cls = t === tick ? ' class="cell-current-col"' : '';
+            html += `<th${cls}>t${t}</th>`;
+          }
+          html += '</tr></thead><tbody>';
+          for (var r = 0; r < rows.length; r++) {
+            html += `<tr><td>${rows[r].label}</td>`;
+            for (var c = 0; c < 6; c++) {
+              var val = rows[r].cells[c];
+              var cur = (c + 1) === tick ? ' cell-current-col' : '';
+              html += `<td class="${cellClass(val)}${cur}">${val}</td>`;
+            }
+            html += '</tr>';
+          }
+          html += '</tbody>';
+          return html;
+        }
+
+        pipeTable.innerHTML = buildMatrixHtml(pipeRows);
+        tensorTable.innerHTML = buildMatrixHtml(tensorRows);
+
+        if (tlTitle && tlDesc) {
+          tlTitle.textContent = `Tick t = ${tick} of ${tlState.maxTicks}`;
+          var p1 = pipeRows[0].cells[tick - 1];
+          var p2 = pipeRows[1].cells[tick - 1];
+          var t1 = tensorRows[0].cells[tick - 1];
+          tlDesc.textContent = `Pipeline: GPU 1 runs ${p1} while GPU 2 runs ${p2}. Tensor: both GPUs share ${t1} simultaneously in parallel.`;
+        }
+      }
+
+      window.setPipeBatchMode = function (mode) {
+        tlState.batchMode = mode;
+        renderTimelines();
+      };
+
+      window.stepTimeline = function (delta) {
+        var next = tlState.tick + delta;
+        if (next > tlState.maxTicks) next = 1;
+        if (next < 1) next = tlState.maxTicks;
+        tlState.tick = next;
+        renderTimelines();
+      };
+
+      window.toggleTimelinePlay = function () {
+        var btn = byId('tl-play-btn');
+        if (tlState.timer) {
+          clearInterval(tlState.timer);
+          tlState.timer = null;
+          if (btn) btn.textContent = 'Play timeline';
+          return;
+        }
+        if (btn) btn.textContent = 'Pause timeline';
+        tlState.timer = setInterval(function () {
+          window.stepTimeline(1);
+        }, 1200);
+      };
+
+      /* ---------------- SECTION 5: STRATEGY DIAGNOSTIC ---------------- */
+      function renderDiagnostic() {
+        var fits = diagState.fitsOneGpu;
+        var sub = diagState.sub;
+
+        var btnYes = byId('diag-fit-yes');
+        var btnNo = byId('diag-fit-no');
+        var subLabel = byId('diag-sub-label');
+        var optA = byId('diag-opt-a');
+        var optB = byId('diag-opt-b');
+        var resBox = byId('diag-result');
+        var resTitle = byId('diag-result-title');
+        var resDesc = byId('diag-result-desc');
+
+        if (btnYes && btnNo) {
+          btnYes.className = fits ? 'btn btn-primary' : 'btn btn-secondary';
+          btnNo.className = !fits ? 'btn btn-primary' : 'btn btn-secondary';
+        }
+
+        if (subLabel && optA && optB) {
+          if (fits) {
+            subLabel.textContent = `2. How are your GPU workers orchestrated?`;
+            optA.textContent = `Multi-GPU / Multi-node (DDP + Reduction Server)`;
+            optB.textContent = `Single-process host (Legacy DP)`;
+          } else {
+            subLabel.textContent = `2. How should the model workload be partitioned?`;
+            optA.textContent = `Sequential layer stages with small batches`;
+            optB.textContent = `Simultaneous parallel split inside each layer`;
+          }
+          optA.className = sub === 'a' ? 'btn btn-primary' : 'btn btn-secondary';
+          optB.className = sub === 'b' ? 'btn btn-primary' : 'btn btn-secondary';
+        }
+
+        var highlightRow = 'dp';
+        if (resBox && resTitle && resDesc) {
+          resBox.classList.remove('is-success', 'is-error');
+          if (fits && sub === 'a') {
+            resBox.classList.add('is-success');
+            resTitle.textContent = `Recommended: Data Parallelism (PyTorch DDP + Reduction Server)`;
+            resDesc.textContent = `Keep a full model copy per GPU, shard the dataset across workers, run one process per GPU for multi-node scale, and offload gradient reduction to high-throughput VMs/BMs.`;
+            highlightRow = 'dp';
+          } else if (fits && sub === 'b') {
+            resBox.classList.add('is-error');
+            resTitle.textContent = `Bottleneck Alert: Upgrade Single-Process DP to DDP`;
+            resDesc.textContent = `A single managing process bottlenecks as GPUs scale and fails to span multiple nodes cleanly. Switch to DistributedDataParallel with one process per GPU.`;
+            highlightRow = 'dp';
+          } else if (!fits && sub === 'a') {
+            resBox.classList.add('is-success');
+            resTitle.textContent = `Recommended: Model Parallelism — Pipeline Parallelism`;
+            resDesc.textContent = `Assign sequential layer stages across accelerators and feed small batches through the pipeline so later stages process earlier batches without idling.`;
+            highlightRow = 'pipeline';
+          } else {
+            resBox.classList.add('is-success');
+            resTitle.textContent = `Recommended: Model Parallelism — Tensor Parallelism`;
+            resDesc.textContent = `Split each individual layer's operations across devices so multiple GPUs share the same layer's computation simultaneously.`;
+            highlightRow = 'tensor';
+          }
+        }
+
+        var rows = document.querySelectorAll('#summary-table tbody tr');
+        for (var i = 0; i < rows.length; i++) {
+          var rowKey = rows[i].getAttribute('data-row');
+          rows[i].classList.toggle('is-highlighted', rowKey === highlightRow);
+        }
+      }
+
+      window.setDiagFit = function (fits) {
+        diagState.fitsOneGpu = Boolean(fits);
+        diagState.sub = 'a';
+        renderDiagnostic();
+      };
+
+      window.setDiagSub = function (opt) {
+        diagState.sub = opt;
+        renderDiagnostic();
+      };
+
+      /* ---------------- SCROLL REVEAL ---------------- */
+      function initScrollReveal() {
+        if (!('IntersectionObserver' in window)) return;
+        var sections = document.querySelectorAll('.reveal-section');
+        for (var i = 0; i < sections.length; i++) {
+          sections[i].classList.add('is-pending');
+        }
+        var obs = new IntersectionObserver(function (entries) {
+          for (var j = 0; j < entries.length; j++) {
+            if (entries[j].isIntersecting) {
+              entries[j].target.classList.remove('is-pending');
+              obs.unobserve(entries[j].target);
+            }
+          }
+        }, { threshold: 0.1 });
+        for (var k = 0; k < sections.length; k++) {
+          obs.observe(sections[k]);
+        }
+      }
+
+      /* ---------------- INIT ---------------- */
+      document.addEventListener('DOMContentLoaded', function () {
+        renderDpSvg();
+        renderTopology();
+        renderMemoryLab();
+        renderTimelines();
+        renderDiagnostic();
+        initScrollReveal();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="artifact-type" content="narrative">
+<meta name="design-style" content="figure">
+<title>Predicting a Number—or the Odds of Yes: Regression Models</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+
+  /* Page and surfaces (Figure) */
+  --background: #ffffff;
+  --surface-container-low: #f7f7f7;
+  --surface-container: #f2f2f2;
+  --surface-container-high: #ececec;
+
+  /* Ink */
+  --on-surface: #121212;
+  --on-surface-variant: #5f5f5f;
+
+  /* Rules */
+  --outline: #8a8a8a;
+  --outline-variant: #e3e3e3;
+
+  /* Accents */
+  --primary: #121212;
+  --on-primary: #ffffff;
+  --primary-container: #e8e8e8;
+  --on-primary-container: #121212;
+  --secondary: #1f5fa8;
+  --tertiary: #b43c0b;
+  --error: #b42318;
+  --on-error: #ffffff;
+
+  /* Data series */
+  --data-1: #e8590c;
+  --data-2: #2f6db5;
+  --data-3: #1b8a6b;
+  --data-4: #8e5bb5;
+  --data-context: #c4c4c4;
+
+  /* Fonts */
+  --font-headline: 'Schibsted Grotesk', sans-serif;
+  --font-body: 'Newsreader', serif;
+  --font-label: 'Roboto Mono', monospace;
+
+  /* Shape */
+  --rounded: 0.25rem;
+  --rounded-lg: 0;
+  --rounded-full: 0.25rem;
+
+  /* Style effects */
+  --ink-rule: 1px solid var(--on-surface);
+  --hairline: 1px solid var(--outline-variant);
+  --grid-dash: 2 3;
+  --story-stroke: 3px;
+  --compare-stroke: 2.5px;
+  --context-stroke: 1.4px;
+  --bar-height: 6px;
+  --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+  --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+
+  /* Semantic */
+  --positive: #1b8a6b;
+  --warning: #b43c0b;
+  --focus: var(--primary);
+
+  /* Narrative Type Scale */
+  --display-size: clamp(2.5rem, 1.4rem + 3.8vw, 4.25rem);
+  --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.5rem);
+  --subhead-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.45rem);
+  --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --label-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+
+  /* Spacing scale (4pt base) */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+}
+
+/* Base reset */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+  background-color: var(--background);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+header { position: static !important; }
+
+.page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-xl);
+  padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+  max-width: 1120px;
+  margin: 0 auto;
+  overflow-x: clip;
+}
+.page-grid * { min-width: 0; }
+
+/* Flush-left editorial header */
+.article-header {
+  max-width: 68ch;
+  padding-top: var(--space-md);
+  border-bottom: var(--ink-rule);
+  padding-bottom: var(--space-xl);
+}
+
+.kicker {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tertiary);
+  margin: 0 0 var(--space-sm) 0;
+}
+
+h1 {
+  font-family: var(--font-headline);
+  font-size: var(--display-size);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  margin: 0 0 var(--space-md) 0;
+  color: var(--on-surface);
+}
+
+.deck {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.125rem, 1.02rem + 0.4vw, 1.3125rem);
+  line-height: 1.5;
+  color: var(--on-surface-variant);
+  margin: 0 0 var(--space-lg) 0;
+  max-width: 62ch;
+}
+
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+
+.chip {
+  display: inline-block;
+  background-color: var(--surface-container);
+  color: var(--on-surface-variant);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--rounded-full);
+}
+
+/* Summary stats row */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: var(--space-lg);
+}
+
+.stat {
+  border-top: var(--ink-rule);
+  padding-top: var(--space-sm);
+  border-radius: var(--rounded-lg);
+}
+
+.stat-label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--on-surface-variant);
+  margin: 0 0 var(--space-xs) 0;
+}
+
+.stat-value {
+  font-family: var(--font-label);
+  font-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.875rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--on-surface);
+  margin: 0;
+  line-height: 1.15;
+}
+
+.stat-value.is-story { color: var(--tertiary); }
+.stat-value.is-compare { color: var(--secondary); }
+.stat-value.is-positive { color: var(--positive); }
+.stat-value.is-error { color: var(--error); }
+
+.stat-delta {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  margin: var(--space-xs) 0 0 0;
+}
+.stat-delta.is-story { color: var(--tertiary); }
+.stat-delta.is-compare { color: var(--secondary); }
+
+.stat-bar {
+  height: var(--bar-height);
+  background-color: var(--surface-container-high);
+  margin-top: var(--space-sm);
+  overflow: hidden;
+}
+
+.stat-bar > span {
+  display: block;
+  height: 100%;
+  background-color: var(--data-1);
+  transition: width var(--dur-short) var(--ease-out);
+}
+.stat-bar.is-compare > span {
+  background-color: var(--data-2);
+}
+
+/* Editorial prose sections */
+.prose-block {
+  max-width: 65ch;
+}
+
+.section-heading {
+  font-family: var(--font-headline);
+  font-size: var(--headline-size);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  margin: var(--space-lg) 0 var(--space-md) 0;
+  color: var(--on-surface);
+}
+
+.prose-block p {
+  margin: 0 0 var(--space-md) 0;
+}
+
+.prose-block p:last-child {
+  margin-bottom: 0;
+}
+
+code {
+  font-family: var(--font-label);
+  font-size: 0.88em;
+  background-color: var(--surface-container);
+  color: var(--on-surface);
+  padding: 0 var(--space-xs);
+  border-radius: var(--rounded);
+}
+
+.hl-1 {
+  background: var(--highlight-1);
+  color: var(--tertiary);
+  font-weight: 500;
+  padding: 0 var(--space-xs);
+}
+
+.hl-2 {
+  background: var(--highlight-2);
+  color: var(--secondary);
+  font-weight: 500;
+  padding: 0 var(--space-xs);
+}
+
+/* Figures & chart furniture */
+.figure-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-md);
+  padding: var(--space-lg) 0;
+  border-top: var(--hairline);
+}
+
+.figure-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-md);
+}
+
+.figure-titles {
+  max-width: 68ch;
+}
+
+.chart-title {
+  font-family: var(--font-headline);
+  font-size: var(--subhead-size);
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0 0 var(--space-xs) 0;
+  color: var(--on-surface);
+}
+
+.chart-sub {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  margin: 0;
+}
+
+/* Scenario tab strip */
+.tab-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.tab-btn {
+  font-family: var(--font-headline);
+  font-size: var(--label-size);
+  font-weight: 600;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--rounded);
+  border: 1px solid var(--outline);
+  background-color: var(--background);
+  color: var(--on-surface);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.tab-btn:hover {
+  background-color: var(--surface-container-low);
+}
+
+.tab-btn[aria-pressed="true"] {
+  background-color: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.action-btn {
+  font-family: var(--font-headline);
+  font-size: var(--label-size);
+  font-weight: 600;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--rounded);
+  border: 1px solid var(--outline);
+  background-color: var(--background);
+  color: var(--on-surface);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+
+.action-btn:hover {
+  background-color: var(--surface-container);
+}
+
+.action-btn.is-primary {
+  background-color: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.action-btn.is-primary:hover {
+  background-color: var(--on-surface-variant);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Tool control sidebar / strip */
+.chart-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.controls-panel {
+  background-color: var(--surface-container-low);
+  padding: var(--space-md);
+  display: grid;
+  gap: var(--space-md);
+  border-top: var(--ink-rule);
+}
+
+.control-group {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.control-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+
+.control-label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--on-surface);
+  font-weight: 500;
+}
+
+.control-readout {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+  font-weight: 500;
+}
+
+input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+input[type="range"].is-compare {
+  accent-color: var(--data-2);
+}
+
+input[type="range"].is-story {
+  accent-color: var(--data-1);
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.equation-box {
+  border-top: var(--hairline);
+  padding-top: var(--space-sm);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  line-height: 1.5;
+}
+
+.equation-box strong {
+  color: var(--on-surface);
+  font-weight: 500;
+}
+
+.control-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: end;
+}
+
+.control-hint {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* SVG chart frame */
+.chart-frame {
+  width: 100%;
+  min-height: 340px;
+  position: relative;
+}
+
+.chart-svg {
+  width: 100%;
+  height: auto;
+  min-height: 340px;
+  display: block;
+  overflow: visible;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.gridline {
+  stroke: var(--outline-variant);
+  stroke-width: 1;
+  stroke-dasharray: var(--grid-dash);
+}
+
+.baseline {
+  stroke: var(--on-surface);
+  stroke-width: 1;
+}
+
+.axis-tick {
+  font-family: var(--font-label);
+  font-size: 12px;
+  fill: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.axis-title {
+  font-family: var(--font-label);
+  font-size: 12px;
+  fill: var(--on-surface-variant);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.series-context {
+  stroke: var(--data-context);
+  stroke-width: var(--context-stroke);
+  fill: none;
+}
+
+.series-context-dashed {
+  stroke: var(--data-context);
+  stroke-width: var(--context-stroke);
+  stroke-dasharray: 5 4;
+  fill: none;
+}
+
+.series-compare {
+  stroke: var(--data-2);
+  stroke-width: var(--compare-stroke);
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.series-story {
+  stroke: var(--data-1);
+  stroke-width: var(--story-stroke);
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.series-threshold {
+  stroke: var(--data-1);
+  stroke-width: 1.75;
+  stroke-dasharray: 6 4;
+  fill: none;
+}
+
+.series-story-end { fill: var(--data-1); }
+.series-compare-end { fill: var(--data-2); }
+
+.label-story {
+  fill: var(--tertiary);
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.label-compare {
+  fill: var(--secondary);
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.label-context {
+  fill: var(--on-surface-variant);
+  font-family: var(--font-label);
+  font-size: 12px;
+}
+
+.label-annotation {
+  fill: var(--on-surface);
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.residual-line {
+  stroke: var(--data-context);
+  stroke-width: 1.25;
+}
+
+.obs-dot {
+  fill: var(--on-surface);
+  stroke: var(--background);
+  stroke-width: 1.5;
+}
+
+.obs-mark-correct {
+  stroke: var(--on-surface);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  cursor: pointer;
+}
+
+.obs-mark-miss {
+  stroke: var(--error);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  cursor: pointer;
+}
+
+.obs-ring-miss {
+  fill: none;
+  stroke: var(--error);
+  stroke-width: 1.25;
+  stroke-dasharray: 2 2;
+  pointer-events: none;
+}
+
+.probe-line {
+  stroke: var(--on-surface);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.source {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  margin: var(--space-xs) 0 0 0;
+}
+
+/* Sigmoid pipeline strip */
+.pipeline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-md);
+  padding: var(--space-md);
+  background-color: var(--surface-container-low);
+  border-top: var(--ink-rule);
+}
+
+.pipeline-step {
+  display: grid;
+  gap: var(--space-xs);
+  align-content: start;
+}
+
+.pipeline-step-kicker {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--on-surface-variant);
+}
+
+.pipeline-step-val {
+  font-family: var(--font-label);
+  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+}
+
+.pipeline-step-val.is-compare { color: var(--secondary); }
+.pipeline-step-val.is-story { color: var(--tertiary); }
+.pipeline-step-val.is-positive { color: var(--positive); }
+.pipeline-step-val.is-error { color: var(--error); }
+
+.pipeline-step-desc {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  line-height: 1.4;
+}
+
+/* Comparison table (Figure style: no vertical rules, no zebra fills) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.data-table th {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--on-surface-variant);
+  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+  border-bottom: var(--ink-rule);
+}
+
+.data-table td {
+  padding: var(--space-md) var(--space-md) var(--space-md) 0;
+  border-bottom: var(--hairline);
+  vertical-align: top;
+  font-size: var(--body-size);
+}
+
+.data-table td.mono-cell {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+}
+
+.data-table th:last-child,
+.data-table td:last-child {
+  padding-right: 0;
+}
+
+/* Footer */
+.article-footer {
+  border-top: var(--ink-rule);
+  padding-top: var(--space-lg);
+  display: grid;
+  gap: var(--space-xs);
+}
+
+/* Animated reveal */
+.draw-line {
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--dur-long) var(--ease-out);
+}
+
+@media (max-width: 900px) {
+  .chart-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .page-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-md);
+    gap: var(--space-lg);
+  }
+  .figure-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .chart-frame,
+  .chart-svg {
+    min-height: 280px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+<main class="page-grid">
+
+  <header class="article-header">
+    <p class="kicker">Supervised Learning · Regression Models</p>
+    <h1>Predicting a Number—or the Odds of Yes</h1>
+    <p class="deck">Regression models learn from labeled examples to estimate continuous quantities. Pass a linear score through a sigmoid squashing curve, and that same machinery predicts the probability of a binary decision.</p>
+    <div class="meta-strip">
+      <span class="chip">Linear Regression</span>
+      <span class="chip">Logistic Regression</span>
+      <span class="chip">Sigmoid Thresholding</span>
+      <span>Interactive Explainer · Section 5 (19:22–22:09)</span>
+    </div>
+  </header>
+
+  <section aria-label="Core model summary" class="stat-row">
+    <div class="stat">
+      <p class="stat-label">Training Paradigm</p>
+      <p class="stat-value">Supervised</p>
+      <p class="stat-delta">Learns mappings from labeled feature–outcome pairs</p>
+    </div>
+    <div class="stat">
+      <p class="stat-label">Linear Regression Target</p>
+      <p class="stat-value is-story">Continuous (ℝ)</p>
+      <p class="stat-delta is-story">Prices, temperatures, age, customer lifetime value</p>
+    </div>
+    <div class="stat">
+      <p class="stat-label">Logistic Regression Target</p>
+      <p class="stat-value is-compare">0.00 – 1.00</p>
+      <p class="stat-delta is-compare">Squashed confidence classified at threshold 0.50</p>
+    </div>
+  </section>
+
+  <section class="prose-block" aria-labelledby="heading-linear">
+    <h2 id="heading-linear" class="section-heading">1. Linear regression maps input features to a continuous number</h2>
+    <p>Regression is a branch of supervised learning, meaning every model trains on labeled historical examples. Unlike classification—which assigns an input to a discrete category—regression applies when the target output is a measurable, continuous quantity.</p>
+    <p>In practice, that makes <span class="hl-1">linear regression</span> a direct tool for estimation: estimating housing prices from property features, predicting temperature from sensor readings, inferring someone’s age from behavioral or demographic data, or forecasting customer lifetime value from usage patterns and transaction history.</p>
+    <p>Adjust the slope and intercept below across all four estimation problems, or click anywhere on the chart to probe a specific input value and compare your <span class="hl-1">active linear model</span> against the dashed least-squares reference line.</p>
+  </section>
+
+  <section class="figure-section" aria-labelledby="fig1-title">
+    <div class="figure-header">
+      <div class="figure-titles">
+        <h3 id="fig1-title" class="chart-title">Linear estimation across four continuous prediction tasks</h3>
+        <p id="fig1-sub" class="chart-sub">Property size (sq ft) vs. estimated price ($ thousands) · 10 labeled observations</p>
+      </div>
+      <div class="tab-group" role="group" aria-label="Choose continuous estimation task">
+        <button type="button" class="tab-btn" id="btn-sc-housing" aria-pressed="true" onclick="selectLinearScenario('housing')">Housing Price</button>
+        <button type="button" class="tab-btn" id="btn-sc-temperature" aria-pressed="false" onclick="selectLinearScenario('temperature')">Temperature</button>
+        <button type="button" class="tab-btn" id="btn-sc-age" aria-pressed="false" onclick="selectLinearScenario('age')">Age Inference</button>
+        <button type="button" class="tab-btn" id="btn-sc-ltv" aria-pressed="false" onclick="selectLinearScenario('ltv')">Customer LTV</button>
+      </div>
+    </div>
+
+    <div class="chart-workspace">
+      <div class="chart-frame">
+        <svg id="linear-svg" class="chart-svg" viewBox="0 0 720 360" role="img" aria-labelledby="fig1-title">
+          <title id="linear-svg-title">Interactive linear regression scatter plot and fitted line</title>
+        </svg>
+        <p class="source">Plot interaction: click or drag across the chart to move the input probe. Vertical gray lines show prediction residuals from observed labels.</p>
+      </div>
+
+      <aside class="controls-panel" aria-label="Linear model parameters">
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="lin-slope" class="control-label">Slope (m)</label>
+            <span id="lin-slope-readout" class="control-readout">0.23</span>
+          </div>
+          <input type="range" id="lin-slope" class="is-story" min="-1" max="1" step="0.01" value="0.23" oninput="onLinearParamChange()">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="lin-intercept" class="control-label">Intercept (b)</label>
+            <span id="lin-intercept-readout" class="control-readout">15</span>
+          </div>
+          <input type="range" id="lin-intercept" class="is-story" min="-100" max="200" step="1" value="15" oninput="onLinearParamChange()">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="lin-probe" class="control-label" id="lin-probe-label">Probe Input (x)</label>
+            <span id="lin-probe-readout" class="control-readout">2,200 sq ft</span>
+          </div>
+          <input type="range" id="lin-probe" min="800" max="3600" step="50" value="2200" oninput="onLinearProbeChange()">
+        </div>
+
+        <div class="equation-box" id="lin-equation-box">
+          Model: <strong>ŷ = 0.23x + 15.0</strong><br>
+          Best-fit reference: <strong>ŷ = 0.23x + 14.8</strong>
+        </div>
+
+        <div class="control-actions">
+          <button type="button" class="action-btn is-primary" onclick="snapLinearBestFit()">Snap to Best Fit</button>
+        </div>
+        <p class="control-hint" id="lin-scenario-note">Property features map directly to continuous dollar estimates.</p>
+      </aside>
+    </div>
+
+    <div class="stat-row" aria-live="polite">
+      <div class="stat">
+        <p class="stat-label" id="lin-stat1-label">Probe Feature Input</p>
+        <p class="stat-value" id="lin-stat1-val">2,200 sq ft</p>
+        <p class="stat-delta" id="lin-stat1-delta">Selected property size</p>
+      </div>
+      <div class="stat">
+        <p class="stat-label">Predicted Continuous Output (ŷ)</p>
+        <p class="stat-value is-story" id="lin-stat2-val">$521k</p>
+        <p class="stat-delta is-story" id="lin-stat2-delta">Evaluated directly on active line</p>
+      </div>
+      <div class="stat">
+        <p class="stat-label">Mean Absolute Error (MAE)</p>
+        <p class="stat-value" id="lin-stat3-val">$10.4k</p>
+        <p class="stat-delta" id="lin-stat3-delta">Average residual across 10 observations</p>
+        <div class="stat-bar" aria-hidden="true"><span id="lin-mae-bar" style="width: 12%"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="prose-block" aria-labelledby="heading-logistic">
+    <h2 id="heading-logistic" class="section-heading">2. Logistic regression squashes a linear score into a 0-to-1 probability</h2>
+    <p>Sometimes the question is not how much, but yes or no—such as whether a job applicant gets hired. Logistic regression still outputs a continuous number, yet instead of predicting a dollar price, it estimates the probability of a binary outcome.</p>
+    <p>Consider years of experience as the input feature and hiring as the labeled outcome, where each <strong>×</strong> mark represents an actual observation: <code>0</code> for not hired or <code>1</code> for hired. Passing a linear model’s output through the <span class="hl-2">blue sigmoid function</span> squashes unbounded scores strictly between <code>0</code> and <code>1</code>, turning raw feature weight into model confidence.</p>
+    <p>Finally, a <span class="hl-1">decision threshold</span>—commonly <code>0.5</code>—converts that continuous probability into a classification: predictions above the threshold classify as <strong>hired</strong>, while predictions below classify as <strong>not hired</strong>. Click on the <code>0</code> or <code>1</code> tracks below to add or remove observations, or shift the threshold to see where the boundary moves.</p>
+  </section>
+
+  <section class="figure-section" aria-labelledby="fig2-title">
+    <div class="figure-header">
+      <div class="figure-titles">
+        <h3 id="fig2-title" class="chart-title">Hiring probability from years of experience via the sigmoid curve</h3>
+        <p class="chart-sub">Years of experience vs. P(hired) ∈ [0, 1] · × marks show actual observations (0 = not hired, 1 = hired)</p>
+      </div>
+      <div class="tab-group">
+        <button type="button" class="action-btn" onclick="resetLogisticDefaults()">Reset Curve &amp; Threshold (0.50)</button>
+        <button type="button" class="action-btn" onclick="resetObservations()">Reset Observations</button>
+      </div>
+    </div>
+
+    <div class="chart-workspace">
+      <div class="chart-frame">
+        <svg id="logistic-svg" class="chart-svg" viewBox="0 0 720 380" role="img" aria-labelledby="fig2-title">
+          <title id="logistic-svg-title">Interactive logistic regression sigmoid curve with binary observations and decision threshold</title>
+        </svg>
+        <p class="source">Plot interaction: move across the plot to test an applicant’s years of experience. Click an × mark to remove it, or click near y = 0 or y = 1 to place a new observation.</p>
+      </div>
+
+      <aside class="controls-panel" aria-label="Logistic regression parameters">
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="log-probe" class="control-label">Applicant Experience (x)</label>
+            <span id="log-probe-readout" class="control-readout">5.5 yrs</span>
+          </div>
+          <input type="range" id="log-probe" min="0" max="12" step="0.1" value="5.5" oninput="onLogisticChange()">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="log-threshold" class="control-label">Decision Threshold (τ)</label>
+            <span id="log-threshold-readout" class="control-readout">0.50</span>
+          </div>
+          <input type="range" id="log-threshold" class="is-story" min="0.10" max="0.90" step="0.05" value="0.50" oninput="onLogisticChange()">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="log-weight" class="control-label">Linear Weight / Steepness (w)</label>
+            <span id="log-weight-readout" class="control-readout">1.20</span>
+          </div>
+          <input type="range" id="log-weight" class="is-compare" min="0.30" max="2.60" step="0.05" value="1.20" oninput="onLogisticChange()">
+        </div>
+
+        <div class="control-group">
+          <div class="control-label-row">
+            <label for="log-midpoint" class="control-label">Inflection Midpoint (P = 0.5)</label>
+            <span id="log-midpoint-readout" class="control-readout">4.8 yrs</span>
+          </div>
+          <input type="range" id="log-midpoint" class="is-compare" min="2.0" max="9.0" step="0.1" value="4.8" oninput="onLogisticChange()">
+        </div>
+
+        <label class="checkbox-label">
+          <input type="checkbox" id="log-show-linear" checked onchange="onLogisticChange()">
+          <span>Show unbounded linear score reference</span>
+        </label>
+
+        <div class="equation-box" id="log-equation-box">
+          Linear score: <strong>z = 1.20x − 5.76</strong><br>
+          Squashed: <strong>σ(z) = 1 / (1 + e<sup>−z</sup>)</strong>
+        </div>
+      </aside>
+    </div>
+
+    <div class="pipeline-grid" aria-live="polite" aria-label="Step-by-step sigmoid pipeline for selected applicant">
+      <div class="pipeline-step">
+        <span class="pipeline-step-kicker">Step 1 · Linear Function</span>
+        <span class="pipeline-step-val" id="pipe-z">z = +0.84</span>
+        <span class="pipeline-step-desc" id="pipe-z-desc">Raw linear output for 5.5 years of experience (unbounded).</span>
+      </div>
+      <div class="pipeline-step">
+        <span class="pipeline-step-kicker">Step 2 · Sigmoid Squash</span>
+        <span class="pipeline-step-val is-compare" id="pipe-p">P(hired) = 0.70</span>
+        <span class="pipeline-step-desc">Transforms linear score into confidence between 0 and 1.</span>
+        <div class="stat-bar is-compare" aria-hidden="true"><span id="pipe-p-bar" style="width: 70%"></span></div>
+      </div>
+      <div class="pipeline-step">
+        <span class="pipeline-step-kicker">Step 3 · Threshold Rule</span>
+        <span class="pipeline-step-val is-positive" id="pipe-decision">Predict: Hired</span>
+        <span class="pipeline-step-desc" id="pipe-decision-desc">0.70 ≥ 0.50 threshold (cutoff at 4.8 yrs).</span>
+      </div>
+      <div class="pipeline-step">
+        <span class="pipeline-step-kicker">Observed Fit Accuracy</span>
+        <span class="pipeline-step-val" id="pipe-acc">12 / 14 (86%)</span>
+        <span class="pipeline-step-desc" id="pipe-acc-desc">2 misclassified × marks circled in red at current threshold.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="prose-block" aria-labelledby="heading-compare">
+    <h2 id="heading-compare" class="section-heading">3. Continuous estimation vs. probability-based binary classification</h2>
+    <p>Both models begin with a weighted linear combination of input features. What separates them is the final mathematical step: linear regression leaves that number unbounded to estimate a quantity directly, whereas logistic regression squashes it into an interpretable probability before applying a decision threshold.</p>
+  </section>
+
+  <section aria-label="Comparison of linear and logistic regression">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Dimension</th>
+            <th scope="col">Linear Regression</th>
+            <th scope="col">Logistic Regression</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono-cell">Learning Type</td>
+            <td>Supervised learning from labeled input–output pairs</td>
+            <td>Supervised learning from labeled binary examples (0 or 1)</td>
+          </tr>
+          <tr>
+            <td class="mono-cell">Output Nature</td>
+            <td class="mono-cell">Continuous numeric quantity (ℝ)</td>
+            <td class="mono-cell">Continuous probability ∈ [0, 1] → binary class</td>
+          </tr>
+          <tr>
+            <td class="mono-cell">Squashing Function</td>
+            <td>None; linear equation maps features directly to estimate</td>
+            <td>Logistic / sigmoid curve transforms linear output into confidence</td>
+          </tr>
+          <tr>
+            <td class="mono-cell">Decision Rule</td>
+            <td>Output value is the final prediction</td>
+            <td>Threshold (commonly 0.5): above predicts Yes, below predicts No</td>
+          </tr>
+          <tr>
+            <td class="mono-cell">Source Examples</td>
+            <td>Housing prices, sensor temperature, inferred age, customer lifetime value</td>
+            <td>Predicting whether a candidate gets hired from years of experience</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="article-footer">
+    <p class="source">Source: Excerpts from 05_regression_models.md — Section 5: Regression Models (19:22–22:09).</p>
+    <p class="source">All plotted observations in both figures are illustrative examples built to demonstrate the linear and sigmoid mechanisms described in the source.</p>
+  </footer>
+
+</main>
+
+<script>
+const LINEAR_SCENARIOS = {
+  housing: {
+    name: `Housing Price`,
+    subtitle: `Property size (sq ft) vs. estimated price ($ thousands) · 10 labeled observations`,
+    xLabel: `Property Size (sq ft)`,
+    yLabel: `Price ($k)`,
+    probeLabel: `Property Size (x)`,
+    probeDelta: `Selected property size`,
+    xMin: 800, xMax: 3600, xStep: 50, xDefault: 2200,
+    yMin: 150, yMax: 900,
+    slopeMin: -0.05, slopeMax: 0.45, slopeStep: 0.005,
+    intMin: -150, intMax: 350, intStep: 5,
+    unitPrefix: `$`, unitSuffix: `k`, xUnit: ` sq ft`,
+    note: `Property features map directly to continuous dollar estimates.`,
+    points: [
+      [950, 235], [1200, 290], [1350, 310], [1600, 385], [1850, 415],
+      [2100, 495], [2350, 540], [2600, 625], [2950, 690], [3300, 785]
+    ]
+  },
+  temperature: {
+    name: `Temperature`,
+    subtitle: `Sensor signal (mV) vs. ambient temperature (°C) · 10 labeled observations`,
+    xLabel: `Sensor Reading (mV)`,
+    yLabel: `Temp (°C)`,
+    probeLabel: `Sensor Reading (x)`,
+    probeDelta: `Selected sensor signal`,
+    xMin: 10, xMax: 90, xStep: 1, xDefault: 50,
+    yMin: 0, yMax: 50,
+    slopeMin: -0.2, slopeMax: 1.0, slopeStep: 0.01,
+    intMin: -20, intMax: 30, intStep: 0.5,
+    unitPrefix: ``, unitSuffix: `°C`, xUnit: ` mV`,
+    note: `Predicting temperature continuously from calibrated sensor readings.`,
+    points: [
+      [14, 7.2], [22, 11.8], [28, 14.1], [35, 19.0], [44, 23.4],
+      [52, 26.8], [60, 31.5], [68, 34.9], [76, 39.2], [84, 43.6]
+    ]
+  },
+  age: {
+    name: `Age Inference`,
+    subtitle: `Late-night activity share (%) vs. inferred age (years) · 10 labeled observations`,
+    xLabel: `Late-Night Share (%)`,
+    yLabel: `Age (yrs)`,
+    probeLabel: `Activity Share (x)`,
+    probeDelta: `Selected behavioral feature`,
+    xMin: 10, xMax: 85, xStep: 1, xDefault: 40,
+    yMin: 15, yMax: 75,
+    slopeMin: -1.4, slopeMax: 0.4, slopeStep: 0.01,
+    intMin: 20, intMax: 95, intStep: 1,
+    unitPrefix: ``, unitSuffix: ` yrs`, xUnit: `%`,
+    note: `Inferring someone’s age from behavioral or demographic signals (negative slope).`,
+    points: [
+      [12, 63], [18, 57], [24, 54], [32, 47], [39, 44],
+      [46, 38], [54, 34], [61, 29], [70, 24], [78, 21]
+    ]
+  },
+  ltv: {
+    name: `Customer LTV`,
+    subtitle: `Monthly transactions vs. customer lifetime value ($) · 10 labeled observations`,
+    xLabel: `Monthly Transactions`,
+    yLabel: `LTV ($)`,
+    probeLabel: `Monthly Usage (x)`,
+    probeDelta: `Selected transaction frequency`,
+    xMin: 2, xMax: 32, xStep: 1, xDefault: 15,
+    yMin: 0, yMax: 2500,
+    slopeMin: 10, slopeMax: 130, slopeStep: 1,
+    intMin: -400, intMax: 600, intStep: 10,
+    unitPrefix: `$`, unitSuffix: ``, xUnit: ` tx/mo`,
+    note: `Forecasting customer lifetime value from usage and transaction history.`,
+    points: [
+      [3, 280], [5, 410], [8, 620], [11, 890], [14, 1060],
+      [17, 1340], [20, 1520], [23, 1790], [26, 1980], [29, 2240]
+    ]
+  }
+};
+
+const DEFAULT_HIRING_OBS = [
+  { x: 0.8, y: 0 }, { x: 1.4, y: 0 }, { x: 2.1, y: 0 }, { x: 2.8, y: 0 },
+  { x: 3.4, y: 0 }, { x: 4.2, y: 0 }, { x: 5.1, y: 0 },
+  { x: 4.4, y: 1 }, { x: 5.6, y: 1 }, { x: 6.5, y: 1 }, { x: 7.3, y: 1 },
+  { x: 8.4, y: 1 }, { x: 9.5, y: 1 }, { x: 10.8, y: 1 }
+];
+
+let currentScenarioKey = `housing`;
+let linSlope = 0.23;
+let linIntercept = 15;
+let linProbe = 2200;
+
+let hiringObs = DEFAULT_HIRING_OBS.map(d => ({ x: d.x, y: d.y }));
+let logProbe = 5.5;
+let logThreshold = 0.50;
+let logWeight = 1.20;
+let logMidpoint = 4.8;
+let logShowLinear = true;
+
+function computeOLS(points) {
+  const n = points.length;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let i = 0; i < n; i++) {
+    const px = points[i][0];
+    const py = points[i][1];
+    sx += px;
+    sy += py;
+    sxx += px * px;
+    sxy += px * py;
+  }
+  const denom = n * sxx - sx * sx;
+  const m = denom === 0 ? 0 : (n * sxy - sx * sy) / denom;
+  const b = (sy - m * sx) / n;
+  return { m, b };
+}
+
+function formatYVal(sc, val) {
+  const rounded = sc.slopeStep < 0.05 && Math.abs(val) < 100
+    ? val.toFixed(1)
+    : Math.round(val).toLocaleString(`en-US`);
+  return `${sc.unitPrefix}${rounded}${sc.unitSuffix}`;
+}
+
+function formatXVal(sc, val) {
+  return `${Number(val).toLocaleString(`en-US`)}${sc.xUnit}`;
+}
+
+function createSvgEl(tag, attrs) {
+  const el = document.createElementNS(`http://www.w3.org/2000/svg`, tag);
+  for (const key in attrs) {
+    if (Object.prototype.hasOwnProperty.call(attrs, key)) {
+      el.setAttribute(key, String(attrs[key]));
+    }
+  }
+  return el;
+}
+
+function selectLinearScenario(key) {
+  if (!LINEAR_SCENARIOS[key]) return;
+  currentScenarioKey = key;
+  const sc = LINEAR_SCENARIOS[key];
+  const ols = computeOLS(sc.points);
+
+  linSlope = Number(ols.m.toFixed(3));
+  linIntercept = Number(ols.b.toFixed(1));
+  linProbe = sc.xDefault;
+
+  const keys = Object.keys(LINEAR_SCENARIOS);
+  for (let i = 0; i < keys.length; i++) {
+    const btn = document.getElementById(`btn-sc-${keys[i]}`);
+    if (btn) btn.setAttribute(`aria-pressed`, keys[i] === key ? `true` : `false`);
+  }
+
+  const slopeSlider = document.getElementById(`lin-slope`);
+  if (slopeSlider) {
+    slopeSlider.min = sc.slopeMin;
+    slopeSlider.max = sc.slopeMax;
+    slopeSlider.step = sc.slopeStep;
+    slopeSlider.value = linSlope;
+  }
+
+  const intSlider = document.getElementById(`lin-intercept`);
+  if (intSlider) {
+    intSlider.min = sc.intMin;
+    intSlider.max = sc.intMax;
+    intSlider.step = sc.intStep;
+    intSlider.value = linIntercept;
+  }
+
+  const probeSlider = document.getElementById(`lin-probe`);
+  if (probeSlider) {
+    probeSlider.min = sc.xMin;
+    probeSlider.max = sc.xMax;
+    probeSlider.step = sc.xStep;
+    probeSlider.value = linProbe;
+  }
+
+  const subEl = document.getElementById(`fig1-sub`);
+  if (subEl) subEl.textContent = sc.subtitle;
+
+  const probeLbl = document.getElementById(`lin-probe-label`);
+  if (probeLbl) probeLbl.textContent = sc.probeLabel;
+
+  const stat1Delta = document.getElementById(`lin-stat1-delta`);
+  if (stat1Delta) stat1Delta.textContent = sc.probeDelta;
+
+  const noteEl = document.getElementById(`lin-scenario-note`);
+  if (noteEl) noteEl.textContent = sc.note;
+
+  renderLinearChart();
+}
+
+function snapLinearBestFit() {
+  const sc = LINEAR_SCENARIOS[currentScenarioKey];
+  const ols = computeOLS(sc.points);
+  linSlope = Number(ols.m.toFixed(3));
+  linIntercept = Number(ols.b.toFixed(1));
+
+  const slopeSlider = document.getElementById(`lin-slope`);
+  if (slopeSlider) slopeSlider.value = linSlope;
+
+  const intSlider = document.getElementById(`lin-intercept`);
+  if (intSlider) intSlider.value = linIntercept;
+
+  renderLinearChart();
+}
+
+function onLinearParamChange() {
+  const slopeSlider = document.getElementById(`lin-slope`);
+  const intSlider = document.getElementById(`lin-intercept`);
+  if (slopeSlider) linSlope = parseFloat(slopeSlider.value);
+  if (intSlider) linIntercept = parseFloat(intSlider.value);
+  renderLinearChart();
+}
+
+function onLinearProbeChange() {
+  const probeSlider = document.getElementById(`lin-probe`);
+  if (probeSlider) linProbe = parseFloat(probeSlider.value);
+  renderLinearChart();
+}
+
+function renderLinearChart() {
+  const svg = document.getElementById(`linear-svg`);
+  if (!svg) return;
+  const sc = LINEAR_SCENARIOS[currentScenarioKey];
+  const ols = computeOLS(sc.points);
+
+  const W = 720, H = 360;
+  const pad = { top: 28, right: 112, bottom: 48, left: 62 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  function sx(x) {
+    return pad.left + ((x - sc.xMin) / (sc.xMax - sc.xMin)) * plotW;
+  }
+  function sy(y) {
+    return pad.top + plotH - ((y - sc.yMin) / (sc.yMax - sc.yMin)) * plotH;
+  }
+  function clampY(y) {
+    return Math.max(sc.yMin, Math.min(sc.yMax, y));
+  }
+
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const titleEl = createSvgEl(`title`, {});
+  titleEl.textContent = sc.subtitle;
+  svg.appendChild(titleEl);
+
+  // Horizontal gridlines (5 ticks)
+  const yTicks = 4;
+  for (let i = 0; i <= yTicks; i++) {
+    const val = sc.yMin + (i / yTicks) * (sc.yMax - sc.yMin);
+    const py = sy(val);
+    svg.appendChild(createSvgEl(`line`, {
+      x1: pad.left, y1: py, x2: W - pad.right, y2: py,
+      class: i === 0 ? `baseline` : `gridline`
+    }));
+    const txt = createSvgEl(`text`, {
+      x: pad.left - 10, y: py + 4,
+      'text-anchor': `end`,
+      class: `axis-tick`
+    });
+    txt.textContent = formatYVal(sc, val);
+    svg.appendChild(txt);
+  }
+
+  // X ticks
+  const xTicks = 4;
+  for (let i = 0; i <= xTicks; i++) {
+    const val = sc.xMin + (i / xTicks) * (sc.xMax - sc.xMin);
+    const px = sx(val);
+    svg.appendChild(createSvgEl(`line`, {
+      x1: px, y1: pad.top + plotH, x2: px, y2: pad.top + plotH + 5,
+      class: `baseline`
+    }));
+    const txt = createSvgEl(`text`, {
+      x: px, y: pad.top + plotH + 20,
+      'text-anchor': `middle`,
+      class: `axis-tick`
+    });
+    txt.textContent = Math.round(val).toLocaleString(`en-US`);
+    svg.appendChild(txt);
+  }
+
+  // Axis labels
+  const xLbl = createSvgEl(`text`, {
+    x: pad.left + plotW / 2, y: H - 6,
+    'text-anchor': `middle`,
+    class: `axis-title`
+  });
+  xLbl.textContent = sc.xLabel;
+  svg.appendChild(xLbl);
+
+  const yLbl = createSvgEl(`text`, {
+    x: pad.left, y: 14,
+    'text-anchor': `start`,
+    class: `axis-title`
+  });
+  yLbl.textContent = sc.yLabel;
+  svg.appendChild(yLbl);
+
+  // Best-fit OLS dashed context line
+  const olsY1 = clampY(ols.m * sc.xMin + ols.b);
+  const olsY2 = clampY(ols.m * sc.xMax + ols.b);
+  svg.appendChild(createSvgEl(`line`, {
+    x1: sx(sc.xMin), y1: sy(olsY1),
+    x2: sx(sc.xMax), y2: sy(olsY2),
+    class: `series-context-dashed`
+  }));
+
+  // Residual lines from points to active line
+  let totalAbsErr = 0;
+  for (let i = 0; i < sc.points.length; i++) {
+    const px = sc.points[i][0];
+    const py = sc.points[i][1];
+    const yHat = linSlope * px + linIntercept;
+    totalAbsErr += Math.abs(py - yHat);
+    const yHatClamped = clampY(yHat);
+    svg.appendChild(createSvgEl(`line`, {
+      x1: sx(px), y1: sy(py),
+      x2: sx(px), y2: sy(yHatClamped),
+      class: `residual-line`
+    }));
+  }
+
+  // Active linear story line (clipped cleanly to yMin..yMax)
+  function getClippedSegment(m, b) {
+    const pts = [];
+    const steps = 60;
+    for (let i = 0; i <= steps; i++) {
+      const xv = sc.xMin + (i / steps) * (sc.xMax - sc.xMin);
+      const yv = m * xv + b;
+      if (yv >= sc.yMin && yv <= sc.yMax) {
+        pts.push([xv, yv]);
+      }
+    }
+    return pts;
+  }
+
+  const segPts = getClippedSegment(linSlope, linIntercept);
+  if (segPts.length >= 2) {
+    let dAttr = `M ${sx(segPts[0][0]).toFixed(1)} ${sy(segPts[0][1]).toFixed(1)}`;
+    for (let i = 1; i < segPts.length; i++) {
+      dAttr += ` L ${sx(segPts[i][0]).toFixed(1)} ${sy(segPts[i][1]).toFixed(1)}`;
+    }
+    svg.appendChild(createSvgEl(`path`, {
+      d: dAttr,
+      class: `series-story`
+    }));
+    const lastPt = segPts[segPts.length - 1];
+    svg.appendChild(createSvgEl(`circle`, {
+      cx: sx(lastPt[0]), cy: sy(lastPt[1]), r: 4.5,
+      class: `series-story-end`
+    }));
+    const lineLbl = createSvgEl(`text`, {
+      x: sx(lastPt[0]) + 10, y: sy(lastPt[1]) + 4,
+      class: `label-story`
+    });
+    lineLbl.textContent = `Active ŷ`;
+    svg.appendChild(lineLbl);
+  }
+
+  // Direct label for OLS context line if offset
+  const olsEndY = sy(olsY2);
+  const activeEndY = segPts.length ? sy(segPts[segPts.length - 1][1]) : -999;
+  const olsLblY = Math.abs(olsEndY - activeEndY) < 16 ? olsEndY - 14 : olsEndY + 4;
+  const olsLbl = createSvgEl(`text`, {
+    x: sx(sc.xMax) + 10, y: Math.max(pad.top + 10, Math.min(pad.top + plotH, olsLblY)),
+    class: `label-context`
+  });
+  olsLbl.textContent = `Best fit`;
+  svg.appendChild(olsLbl);
+
+  // Observed points
+  for (let i = 0; i < sc.points.length; i++) {
+    svg.appendChild(createSvgEl(`circle`, {
+      cx: sx(sc.points[i][0]),
+      cy: sy(sc.points[i][1]),
+      r: 4.5,
+      class: `obs-dot`
+    }));
+  }
+
+  // Interactive probe crosshair & annotation
+  const probeY = linSlope * linProbe + linIntercept;
+  const probeYClamped = clampY(probeY);
+  const pxProbe = sx(linProbe);
+  const pyProbe = sy(probeYClamped);
+
+  svg.appendChild(createSvgEl(`line`, {
+    x1: pxProbe, y1: pad.top + plotH,
+    x2: pxProbe, y2: pyProbe,
+    class: `probe-line`
+  }));
+  svg.appendChild(createSvgEl(`circle`, {
+    cx: pxProbe, cy: pyProbe, r: 6.5,
+    fill: `var(--background)`,
+    stroke: `var(--data-1)`,
+    'stroke-width': 3
+  }));
+
+  const calloutAnchor = pxProbe > pad.left + plotW * 0.68 ? `end` : `start`;
+  const calloutDx = calloutAnchor === `end` ? -12 : 12;
+  const calloutDy = pyProbe < pad.top + 36 ? 20 : -12;
+  const calloutTxt = createSvgEl(`text`, {
+    x: pxProbe + calloutDx,
+    y: pyProbe + calloutDy,
+    'text-anchor': calloutAnchor,
+    class: `label-annotation`
+  });
+  calloutTxt.textContent = `${formatXVal(sc, linProbe)} → ${formatYVal(sc, probeY)}`;
+  svg.appendChild(calloutTxt);
+
+  // Update side controls & stats
+  const slopeR = document.getElementById(`lin-slope-readout`);
+  if (slopeR) slopeR.textContent = linSlope.toFixed(sc.slopeStep < 0.05 ? 3 : 2);
+
+  const intR = document.getElementById(`lin-intercept-readout`);
+  if (intR) intR.textContent = linIntercept.toFixed(1);
+
+  const probeR = document.getElementById(`lin-probe-readout`);
+  if (probeR) probeR.textContent = formatXVal(sc, linProbe);
+
+  const signStr = linIntercept >= 0 ? `+ ${linIntercept.toFixed(1)}` : `− ${Math.abs(linIntercept).toFixed(1)}`;
+  const olsSignStr = ols.b >= 0 ? `+ ${ols.b.toFixed(1)}` : `− ${Math.abs(ols.b).toFixed(1)}`;
+  const eqBox = document.getElementById(`lin-equation-box`);
+  if (eqBox) {
+    eqBox.innerHTML = `Model: <strong>ŷ = ${linSlope.toFixed(2)}x ${signStr}</strong><br>Best-fit reference: <strong>ŷ = ${ols.m.toFixed(2)}x ${olsSignStr}</strong>`;
+  }
+
+  const stat1Val = document.getElementById(`lin-stat1-val`);
+  if (stat1Val) stat1Val.textContent = formatXVal(sc, linProbe);
+
+  const stat2Val = document.getElementById(`lin-stat2-val`);
+  if (stat2Val) stat2Val.textContent = formatYVal(sc, probeY);
+
+  const mae = totalAbsErr / sc.points.length;
+  const stat3Val = document.getElementById(`lin-stat3-val`);
+  if (stat3Val) stat3Val.textContent = formatYVal(sc, mae);
+
+  const spanY = sc.yMax - sc.yMin;
+  const maePct = Math.min(100, Math.max(3, (mae / (spanY * 0.4)) * 100));
+  const maeBar = document.getElementById(`lin-mae-bar`);
+  if (maeBar) maeBar.style.width = `${maePct.toFixed(1)}%`;
+}
+
+// Click/drag probe on linear SVG
+(function attachLinearSvgEvents() {
+  const svg = document.getElementById(`linear-svg`);
+  if (!svg) return;
+  let dragging = false;
+
+  function updateProbeFromEvent(evt) {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const sc = LINEAR_SCENARIOS[currentScenarioKey];
+    const svgX = ((evt.clientX - rect.left) / rect.width) * 720;
+    const padLeft = 62, plotW = 720 - 62 - 112;
+    const ratio = Math.max(0, Math.min(1, (svgX - padLeft) / plotW));
+    const rawX = sc.xMin + ratio * (sc.xMax - sc.xMin);
+    const snapped = Math.round(rawX / sc.xStep) * sc.xStep;
+    linProbe = Math.max(sc.xMin, Math.min(sc.xMax, snapped));
+    const probeSlider = document.getElementById(`lin-probe`);
+    if (probeSlider) probeSlider.value = linProbe;
+    renderLinearChart();
+  }
+
+  svg.addEventListener(`pointerdown`, function (e) {
+    dragging = true;
+    updateProbeFromEvent(e);
+  });
+  window.addEventListener(`pointermove`, function (e) {
+    if (!dragging) return;
+    updateProbeFromEvent(e);
+  });
+  window.addEventListener(`pointerup`, function () {
+    dragging = false;
+  });
+})();
+
+function sigmoid(z) {
+  return 1 / (1 + Math.exp(-z));
+}
+
+function resetLogisticDefaults() {
+  logProbe = 5.5;
+  logThreshold = 0.50;
+  logWeight = 1.20;
+  logMidpoint = 4.8;
+  logShowLinear = true;
+
+  const pEl = document.getElementById(`log-probe`);
+  const tEl = document.getElementById(`log-threshold`);
+  const wEl = document.getElementById(`log-weight`);
+  const mEl = document.getElementById(`log-midpoint`);
+  const lEl = document.getElementById(`log-show-linear`);
+
+  if (pEl) pEl.value = logProbe;
+  if (tEl) tEl.value = logThreshold;
+  if (wEl) wEl.value = logWeight;
+  if (mEl) mEl.value = logMidpoint;
+  if (lEl) lEl.checked = true;
+
+  renderLogisticChart();
+}
+
+function resetObservations() {
+  hiringObs = DEFAULT_HIRING_OBS.map(d => ({ x: d.x, y: d.y }));
+  renderLogisticChart();
+}
+
+function onLogisticChange() {
+  const pEl = document.getElementById(`log-probe`);
+  const tEl = document.getElementById(`log-threshold`);
+  const wEl = document.getElementById(`log-weight`);
+  const mEl = document.getElementById(`log-midpoint`);
+  const lEl = document.getElementById(`log-show-linear`);
+
+  if (pEl) logProbe = parseFloat(pEl.value);
+  if (tEl) logThreshold = parseFloat(tEl.value);
+  if (wEl) logWeight = parseFloat(wEl.value);
+  if (mEl) logMidpoint = parseFloat(mEl.value);
+  if (lEl) logShowLinear = Boolean(lEl.checked);
+
+  renderLogisticChart();
+}
+
+function renderLogisticChart() {
+  const svg = document.getElementById(`logistic-svg`);
+  if (!svg) return;
+
+  const W = 720, H = 380;
+  const pad = { top: 34, right: 120, bottom: 50, left: 62 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const xMin = 0, xMax = 12;
+  const yMin = 0, yMax = 1;
+
+  function sx(x) {
+    return pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
+  }
+  function sy(y) {
+    return pad.top + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+  }
+
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const titleEl = createSvgEl(`title`, {});
+  titleEl.textContent = `Hiring probability from years of experience via sigmoid curve`;
+  svg.appendChild(titleEl);
+
+  // Horizontal gridlines (0.0, 0.25, 0.50, 0.75, 1.0)
+  const yTicks = [0, 0.25, 0.5, 0.75, 1.0];
+  for (let i = 0; i < yTicks.length; i++) {
+    const val = yTicks[i];
+    const py = sy(val);
+    svg.appendChild(createSvgEl(`line`, {
+      x1: pad.left, y1: py, x2: W - pad.right, y2: py,
+      class: val === 0 ? `baseline` : `gridline`
+    }));
+    const txt = createSvgEl(`text`, {
+      x: pad.left - 10, y: py + 4,
+      'text-anchor': `end`,
+      class: `axis-tick`
+    });
+    let tickText = val.toFixed(2);
+    if (val === 0) tickText = `0.00 (No)`;
+    if (val === 1) tickText = `1.00 (Yes)`;
+    txt.textContent = tickText;
+    svg.appendChild(txt);
+  }
+
+  // X ticks (0 to 12 step 2)
+  for (let xVal = 0; xVal <= 12; xVal += 2) {
+    const px = sx(xVal);
+    svg.appendChild(createSvgEl(`line`, {
+      x1: px, y1: pad.top + plotH, x2: px, y2: pad.top + plotH + 5,
+      class: `baseline`
+    }));
+    const txt = createSvgEl(`text`, {
+      x: px, y: pad.top + plotH + 20,
+      'text-anchor': `middle`,
+      class: `axis-tick`
+    });
+    txt.textContent = String(xVal);
+    svg.appendChild(txt);
+  }
+
+  // Axis labels
+  const xLbl = createSvgEl(`text`, {
+    x: pad.left + plotW / 2, y: H - 6,
+    'text-anchor': `middle`,
+    class: `axis-title`
+  });
+  xLbl.textContent = `Years of Experience`;
+  svg.appendChild(xLbl);
+
+  const yLbl = createSvgEl(`text`, {
+    x: pad.left, y: 16,
+    'text-anchor': `start`,
+    class: `axis-title`
+  });
+  yLbl.textContent = `Predicted Probability P(Hired)`;
+  svg.appendChild(yLbl);
+
+  // Compute decision boundary x* where sigmoid(w*(x - mid)) == threshold
+  const logitT = Math.log(logThreshold / (1 - logThreshold));
+  const xCutoff = logMidpoint + logitT / logWeight;
+  const xCutoffClamped = Math.max(xMin, Math.min(xMax, xCutoff));
+  const pyThresh = sy(logThreshold);
+
+  // Decision zone labels at top of chart
+  if (xCutoff > 1.2) {
+    const leftZoneLbl = createSvgEl(`text`, {
+      x: sx(Math.min(xCutoff, xMax) / 2), y: pad.top + 14,
+      'text-anchor': `middle`,
+      class: `label-context`
+    });
+    leftZoneLbl.textContent = `Predict: Not Hired`;
+    svg.appendChild(leftZoneLbl);
+  }
+  if (xCutoff < 10.8) {
+    const rightZoneLbl = createSvgEl(`text`, {
+      x: sx((Math.max(xCutoff, xMin) + xMax) / 2), y: pad.top + 14,
+      'text-anchor': `middle`,
+      class: `label-compare`
+    });
+    rightZoneLbl.textContent = `Predict: Hired`;
+    svg.appendChild(rightZoneLbl);
+  }
+
+  // Vertical decision boundary drop-line
+  if (xCutoff >= xMin && xCutoff <= xMax) {
+    svg.appendChild(createSvgEl(`line`, {
+      x1: sx(xCutoffClamped), y1: pyThresh,
+      x2: sx(xCutoffClamped), y2: pad.top + plotH,
+      class: `probe-line`
+    }));
+    const cutLbl = createSvgEl(`text`, {
+      x: sx(xCutoffClamped), y: pad.top + plotH - 8,
+      'text-anchor': xCutoffClamped > 9.5 ? `end` : `start`,
+      dx: xCutoffClamped > 9.5 ? -6 : 6,
+      class: `label-annotation`
+    });
+    cutLbl.textContent = `Cutoff ${xCutoff.toFixed(1)} yrs`;
+    svg.appendChild(cutLbl);
+  }
+
+  // Optional unbounded linear score reference (scaled onto 0..1 view via linear tangent)
+  if (logShowLinear) {
+    const linSlopeVis = 0.25 * logWeight;
+    const linPts = [];
+    for (let i = 0; i <= 60; i++) {
+      const xv = xMin + (i / 60) * (xMax - xMin);
+      const yv = 0.5 + linSlopeVis * (xv - logMidpoint);
+      if (yv >= -0.05 && yv <= 1.05) {
+        linPts.push([xv, Math.max(0, Math.min(1, yv))]);
+      }
+    }
+    if (linPts.length >= 2) {
+      let dLin = `M ${sx(linPts[0][0]).toFixed(1)} ${sy(linPts[0][1]).toFixed(1)}`;
+      for (let i = 1; i < linPts.length; i++) {
+        dLin += ` L ${sx(linPts[i][0]).toFixed(1)} ${sy(linPts[i][1]).toFixed(1)}`;
+      }
+      svg.appendChild(createSvgEl(`path`, {
+        d: dLin,
+        class: `series-context-dashed`
+      }));
+      const linEnd = linPts[linPts.length - 1];
+      const linLbl = createSvgEl(`text`, {
+        x: sx(linEnd[0]) + 6,
+        y: sy(linEnd[1]) + 4,
+        class: `label-context`
+      });
+      linLbl.textContent = `Linear score`;
+      svg.appendChild(linLbl);
+    }
+  }
+
+  // Horizontal threshold line in story orange
+  svg.appendChild(createSvgEl(`line`, {
+    x1: pad.left, y1: pyThresh,
+    x2: W - pad.right, y2: pyThresh,
+    class: `series-threshold`
+  }));
+  const threshLbl = createSvgEl(`text`, {
+    x: W - pad.right + 10, y: pyThresh + 4,
+    class: `label-story`
+  });
+  threshLbl.textContent = `Threshold ${logThreshold.toFixed(2)}`;
+  svg.appendChild(threshLbl);
+
+  // Blue Sigmoid Curve
+  let dSig = ``;
+  const steps = 120;
+  let endY = 0;
+  for (let i = 0; i <= steps; i++) {
+    const xv = xMin + (i / steps) * (xMax - xMin);
+    const z = logWeight * (xv - logMidpoint);
+    const pv = sigmoid(z);
+    if (i === steps) endY = pv;
+    dSig += (i === 0 ? `M ` : ` L `) + `${sx(xv).toFixed(1)} ${sy(pv).toFixed(1)}`;
+  }
+  svg.appendChild(createSvgEl(`path`, {
+    d: dSig,
+    class: `series-compare`
+  }));
+
+  svg.appendChild(createSvgEl(`circle`, {
+    cx: sx(xMax), cy: sy(endY), r: 4.5,
+    class: `series-compare-end`
+  }));
+
+  const sigLblY = Math.abs(sy(endY) - pyThresh) < 18 ? sy(endY) - 14 : sy(endY) + 4;
+  const sigLbl = createSvgEl(`text`, {
+    x: sx(xMax) + 10, y: sigLblY,
+    class: `label-compare`
+  });
+  sigLbl.textContent = `Sigmoid P(hired)`;
+  svg.appendChild(sigLbl);
+
+  // Draw X marks for actual observations (0 or 1)
+  let correctCount = 0;
+  for (let i = 0; i < hiringObs.length; i++) {
+    const obs = hiringObs[i];
+    const zObs = logWeight * (obs.x - logMidpoint);
+    const pObs = sigmoid(zObs);
+    const pred = pObs >= logThreshold ? 1 : 0;
+    const isCorrect = pred === obs.y;
+    if (isCorrect) correctCount++;
+
+    const cx = sx(obs.x);
+    const cy = sy(obs.y);
+    const arm = 5.5;
+    const markClass = isCorrect ? `obs-mark-correct` : `obs-mark-miss`;
+
+    const grp = createSvgEl(`g`, {
+      'data-obs-index': i,
+      role: `button`,
+      'aria-label': `Observation at ${obs.x} years, outcome ${obs.y}. Click to remove.`
+    });
+
+    if (!isCorrect) {
+      grp.appendChild(createSvgEl(`circle`, {
+        cx: cx, cy: cy, r: 9.5,
+        class: `obs-ring-miss`
+      }));
+    }
+
+    grp.appendChild(createSvgEl(`line`, {
+      x1: cx - arm, y1: cy - arm, x2: cx + arm, y2: cy + arm,
+      class: markClass
+    }));
+    grp.appendChild(createSvgEl(`line`, {
+      x1: cx - arm, y1: cy + arm, x2: cx + arm, y2: cy - arm,
+      class: markClass
+    }));
+
+    // Invisible 20px hit box for easy click removal
+    grp.appendChild(createSvgEl(`circle`, {
+      cx: cx, cy: cy, r: 12,
+      fill: `transparent`,
+      style: `cursor: pointer;`
+    }));
+
+    grp.addEventListener(`click`, function (e) {
+      e.stopPropagation();
+      const idx = parseInt(grp.getAttribute(`data-obs-index`), 10);
+      if (!isNaN(idx) && hiringObs.length > 1) {
+        hiringObs.splice(idx, 1);
+        renderLogisticChart();
+      }
+    });
+
+    svg.appendChild(grp);
+  }
+
+  // Probe vertical line & dot on sigmoid
+  const zProbe = logWeight * (logProbe - logMidpoint);
+  const pProbe = sigmoid(zProbe);
+  const pxProbe = sx(logProbe);
+  const pyProbe = sy(pProbe);
+
+  svg.appendChild(createSvgEl(`line`, {
+    x1: pxProbe, y1: pad.top + plotH,
+    x2: pxProbe, y2: pyProbe,
+    class: `probe-line`
+  }));
+  svg.appendChild(createSvgEl(`circle`, {
+    cx: pxProbe, cy: pyProbe, r: 6.5,
+    fill: `var(--background)`,
+    stroke: `var(--data-2)`,
+    'stroke-width': 3
+  }));
+
+  const isHired = pProbe >= logThreshold;
+  const anchor = pxProbe > pad.left + plotW * 0.65 ? `end` : `start`;
+  const dx = anchor === `end` ? -12 : 12;
+  const dy = pyProbe < pad.top + 38 ? 20 : -12;
+  const probeCallout = createSvgEl(`text`, {
+    x: pxProbe + dx, y: pyProbe + dy,
+    'text-anchor': anchor,
+    class: `label-annotation`
+  });
+  probeCallout.textContent = `${logProbe.toFixed(1)} yrs → P=${pProbe.toFixed(2)} (${isHired ? `Hired` : `Not Hired`})`;
+  svg.appendChild(probeCallout);
+
+  // Update controls readouts & pipeline cards
+  const probeR = document.getElementById(`log-probe-readout`);
+  if (probeR) probeR.textContent = `${logProbe.toFixed(1)} yrs`;
+
+  const threshR = document.getElementById(`log-threshold-readout`);
+  if (threshR) threshR.textContent = logThreshold.toFixed(2);
+
+  const weightR = document.getElementById(`log-weight-readout`);
+  if (weightR) weightR.textContent = logWeight.toFixed(2);
+
+  const midR = document.getElementById(`log-midpoint-readout`);
+  if (midR) midR.textContent = `${logMidpoint.toFixed(1)} yrs`;
+
+  const bias = -logWeight * logMidpoint;
+  const biasStr = bias >= 0 ? `+ ${bias.toFixed(2)}` : `− ${Math.abs(bias).toFixed(2)}`;
+  const eqBox = document.getElementById(`log-equation-box`);
+  if (eqBox) {
+    eqBox.innerHTML = `Linear score: <strong>z = ${logWeight.toFixed(2)}x ${biasStr}</strong><br>Squashed: <strong>σ(z) = 1 / (1 + e<sup>−z</sup>)</strong>`;
+  }
+
+  const pipeZ = document.getElementById(`pipe-z`);
+  if (pipeZ) pipeZ.textContent = `z = ${zProbe >= 0 ? `+` : ``}${zProbe.toFixed(2)}`;
+
+  const pipeZDesc = document.getElementById(`pipe-z-desc`);
+  if (pipeZDesc) pipeZDesc.textContent = `Raw linear output for ${logProbe.toFixed(1)} years of experience.`;
+
+  const pipeP = document.getElementById(`pipe-p`);
+  if (pipeP) pipeP.textContent = `P(hired) = ${pProbe.toFixed(2)}`;
+
+  const pipePBar = document.getElementById(`pipe-p-bar`);
+  if (pipePBar) pipePBar.style.width = `${(pProbe * 100).toFixed(1)}%`;
+
+  const pipeDec = document.getElementById(`pipe-decision`);
+  if (pipeDec) {
+    pipeDec.textContent = isHired ? `Predict: Hired` : `Predict: Not Hired`;
+    pipeDec.className = `pipeline-step-val ${isHired ? `is-positive` : `is-story`}`;
+  }
+
+  const pipeDecDesc = document.getElementById(`pipe-decision-desc`);
+  if (pipeDecDesc) {
+    const cmp = isHired ? `≥` : `<`;
+    pipeDecDesc.textContent = `${pProbe.toFixed(2)} ${cmp} ${logThreshold.toFixed(2)} threshold (cutoff at ${xCutoff.toFixed(1)} yrs).`;
+  }
+
+  const totalObs = hiringObs.length;
+  const pct = totalObs ? Math.round((correctCount / totalObs) * 100) : 0;
+  const misses = totalObs - correctCount;
+  const pipeAcc = document.getElementById(`pipe-acc`);
+  if (pipeAcc) pipeAcc.textContent = `${correctCount} / ${totalObs} (${pct}%)`;
+
+  const pipeAccDesc = document.getElementById(`pipe-acc-desc`);
+  if (pipeAccDesc) {
+    pipeAccDesc.textContent = misses === 0
+      ? `All observed × marks match predictions at this threshold.`
+      : `${misses} misclassified × ${misses === 1 ? `mark` : `marks`} circled in red at current threshold.`;
+  }
+}
+
+// Click on logistic SVG to test probe or place an observation on y=0 / y=1 tracks
+(function attachLogisticSvgEvents() {
+  const svg = document.getElementById(`logistic-svg`);
+  if (!svg) return;
+
+  svg.addEventListener(`click`, function (evt) {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const svgX = ((evt.clientX - rect.left) / rect.width) * 720;
+    const svgY = ((evt.clientY - rect.top) / rect.height) * 380;
+
+    const padLeft = 62, padRight = 120, padTop = 34, padBottom = 50;
+    const plotW = 720 - padLeft - padRight;
+    const plotH = 380 - padTop - padBottom;
+
+    if (svgX < padLeft || svgX > padLeft + plotW) return;
+
+    const xVal = Math.max(0, Math.min(12, Math.round(((svgX - padLeft) / plotW) * 120) / 10));
+    const yNorm = 1 - (svgY - padTop) / plotH;
+
+    // If user clicks close to the y=1 or y=0 line, add an observation there
+    if (yNorm >= 0.88 && yNorm <= 1.12) {
+      hiringObs.push({ x: xVal, y: 1 });
+      renderLogisticChart();
+      return;
+    }
+    if (yNorm >= -0.12 && yNorm <= 0.12) {
+      hiringObs.push({ x: xVal, y: 0 });
+      renderLogisticChart();
+      return;
+    }
+
+    // Otherwise move the experience probe
+    logProbe = xVal;
+    const pEl = document.getElementById(`log-probe`);
+    if (pEl) pEl.value = logProbe;
+    renderLogisticChart();
+  });
+})();
+
+document.addEventListener(`DOMContentLoaded`, function () {
+  selectLinearScenario(`housing`);
+  renderLogisticChart();
+});
+</script>
+</body>
+</html>

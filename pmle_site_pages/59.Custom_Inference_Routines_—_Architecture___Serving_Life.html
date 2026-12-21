@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Custom Inference Routines — Architecture &amp; Serving Lifecycle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --positive-container: #defbe6;
+      --warning: #b28600;
+      --error-container: #ffd7d9;
+      --focus: #0f62fe;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface);
+    }
+    .display-title strong,
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface);
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    /* Carbon structural layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    /* Header & Opening Summary Strip */
+    .doc-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    .tag--neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .key-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .key-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .key-tile--primary {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0 0;
+    }
+
+    /* Asymmetric 2-column narrative layout */
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .split-grid--reverse {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+
+    /* Buttons & Controls */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border: 1px solid transparent;
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn--primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn--primary:hover {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+
+    .btn--secondary {
+      background: transparent;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn--secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn--ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-color: transparent;
+    }
+    .btn--ghost:hover {
+      background: var(--surface-container-high);
+    }
+
+    .btn.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Interactive Request Lifecycle Simulator */
+    .simulator-shell {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .sim-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .pipeline-track {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .stage-node {
+      appearance: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: var(--background);
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .stage-node:hover {
+      background: var(--surface-container-high);
+    }
+    .stage-node.is-active {
+      border-bottom: var(--indicator);
+      background: var(--background);
+    }
+    .stage-node.is-skipped {
+      opacity: 0.48;
+      background: var(--surface-container-high);
+    }
+
+    .stage-index {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .stage-node.is-active .stage-index {
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    .stage-title {
+      font-family: var(--font-headline);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .stage-timing {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .sim-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-md);
+      align-items: stretch;
+    }
+
+    .sim-panel {
+      background: var(--background);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .code-block {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre;
+      margin: 0;
+      border-left: 3px solid var(--primary);
+    }
+
+    .payload-block {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre;
+      margin: 0;
+    }
+
+    .slider-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+    }
+
+    .range-input {
+      width: 100%;
+      height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .status-banner {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 3px solid var(--tertiary);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+    }
+    .status-banner--suppressed {
+      border-left-color: var(--error);
+    }
+    .status-banner--info {
+      border-left-color: var(--primary);
+    }
+    .status-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--tertiary);
+    }
+    .status-banner--suppressed .status-icon {
+      color: var(--error);
+    }
+    .status-banner--info .status-icon {
+      color: var(--primary);
+    }
+
+    /* Section 2: Preprocessing vs Postprocessing comparison */
+    .io-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .io-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .io-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0;
+    }
+    .io-list li {
+      padding: var(--space-sm) 0;
+      border-top: var(--rule);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .io-list li:last-child {
+      padding-bottom: 0;
+    }
+
+    /* Section 3: 4-Step Deployment Pipeline */
+    .deploy-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .side-nav {
+      display: grid;
+      gap: 0;
+      background: var(--surface-container);
+    }
+
+    .side-nav-item {
+      appearance: none;
+      border: 0;
+      border-left: 2px solid transparent;
+      border-top: var(--rule);
+      background: transparent;
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .side-nav-item:first-child {
+      border-top: 0;
+    }
+    .side-nav-item:hover {
+      background: var(--surface-container-high);
+    }
+    .side-nav-item.is-active {
+      border-left: var(--indicator);
+      background: var(--background);
+    }
+
+    .deploy-detail {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .diagram-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-xs);
+      padding: var(--space-sm);
+      background: var(--background);
+    }
+
+    .diagram-box {
+      padding: var(--space-sm);
+      background: var(--surface-container);
+      border-bottom: 2px solid transparent;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .diagram-box.is-current {
+      background: var(--primary-container);
+      border-bottom: var(--indicator);
+    }
+
+    /* Section 4: Decision Table & Fit Explorer */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--background);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+
+    thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    tbody td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+
+    tbody tr.is-highlighted {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .priority-toggle {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Collapsible Terminology Note */
+    .disclosure {
+      background: var(--surface-container);
+      border-left: 3px solid var(--outline);
+      padding: var(--space-md);
+    }
+    .disclosure summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9375rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
+    }
+    .disclosure summary::-webkit-details-marker {
+      display: none;
+    }
+    .disclosure-body {
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+      margin-top: var(--space-sm);
+    }
+
+    /* Source Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Container queries for components */
+    .card-wrapper {
+      container-type: inline-size;
+    }
+
+    @container (max-width: 560px) {
+      .pipeline-track {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .diagram-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 860px) {
+      .split-grid,
+      .split-grid--reverse,
+      .sim-workspace,
+      .deploy-grid,
+      .io-grid {
+        grid-template-columns: 1fr;
+      }
+      .key-tiles {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .pipeline-track {
+        grid-template-columns: 1fr;
+      }
+      .diagram-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Opening Thesis & Overview -->
+    <header class="doc-header">
+      <div class="meta-bar">
+        <span class="label">ML Serving Architecture &middot; Module 59</span>
+        <span class="tag">Serving-Time Python Logic</span>
+        <span class="tag tag--neutral">Formerly: Custom Prediction Routines</span>
+      </div>
+
+      <div>
+        <p class="label">Core Architectural Pattern</p>
+        <h1 class="display-title">Custom Inference Routines: <strong>Preprocessing &amp; Postprocessing Inside Your Serving Container</strong></h1>
+        <p class="prose">
+          On a standard endpoint, an incoming request goes straight to the trained model and the raw prediction comes straight back. Custom inference routines change that contract: your own Python code runs <em>before</em> the model sees the input, and runs <em>again</em> on the way out—packaged alongside your model artifacts in a single custom container.
+        </p>
+      </div>
+
+      <div class="key-tiles">
+        <div class="key-tile key-tile--primary">
+          <span class="label">Predictor Lifecycle</span>
+          <p class="key-value">4 Methods</p>
+          <p class="helper-text">Load model, preprocess, predict, and postprocess executed in strict order.</p>
+        </div>
+        <div class="key-tile">
+          <span class="label">Deployment Pipeline</span>
+          <p class="key-value">4 Stages</p>
+          <p class="helper-text">Build container &rarr; Artifact Registry &rarr; Model Registry &rarr; Endpoint.</p>
+        </div>
+        <div class="key-tile">
+          <span class="label">Primary Sweet Spot</span>
+          <p class="key-value">Lightweight Python</p>
+          <p class="helper-text">Custom request logic without managing servers; reach for NVIDIA Triton when performance is the priority.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: The Predictor Interface & Interactive Lifecycle Tracer -->
+    <section class="section-block" aria-labelledby="sec-lifecycle">
+      <div class="section-head">
+        <p class="label">01 &middot; Request Execution Flow</p>
+        <h2 id="sec-lifecycle" class="headline">Your code intercepts every request <strong>on the way in and the way out</strong></h2>
+      </div>
+
+      <p class="prose">
+        To run custom logic at serving time, you implement a <strong>Predictor interface</strong>—a Python class that defines the exact logic executed for each prediction request. You fill in methods for loading the model, preprocessing inputs, running the prediction itself, and postprocessing results. The platform calls those methods in order whenever a request arrives.
+      </p>
+
+      <div class="simulator-shell card-wrapper" role="region" aria-label="Interactive Predictor Lifecycle Simulator">
+        <div class="sim-controls-row">
+          <div class="control-group">
+            <span class="label">Serving Mode Comparison</span>
+            <div class="btn-row" role="group" aria-label="Serving mode">
+              <button type="button" id="mode-custom-btn" class="btn btn--primary is-selected" onclick="setServingMode('custom')">
+                Custom Inference Routine
+              </button>
+              <button type="button" id="mode-standard-btn" class="btn btn--ghost" onclick="setServingMode('standard')">
+                Standard Endpoint (Model Only)
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="label">Request Scenario</span>
+            <div class="tab-bar" role="tablist" aria-label="Request scenarios">
+              <button type="button" id="scen-enrich-btn" class="tab-btn is-active" role="tab" aria-selected="true" onclick="setScenario('enrichment')">
+                External Feature Lookup
+              </button>
+              <button type="button" id="scen-thresh-btn" class="tab-btn" role="tab" aria-selected="false" onclick="setScenario('threshold')">
+                Confidence Threshold Filter
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-Stage Interactive Pipeline Track -->
+        <div class="pipeline-track" role="list" aria-label="Predictor methods">
+          <button type="button" id="stage-btn-0" class="stage-node is-active" onclick="selectStage(0)">
+            <div class="stage-index">
+              <span>STAGE 01</span>
+              <i data-lucide="database" width="16" height="16" aria-hidden="true"></i>
+            </div>
+            <p class="stage-title">Load Model</p>
+            <span class="stage-timing">Container startup</span>
+          </button>
+
+          <button type="button" id="stage-btn-1" class="stage-node" onclick="selectStage(1)">
+            <div class="stage-index">
+              <span>STAGE 02</span>
+              <i data-lucide="filter" width="16" height="16" aria-hidden="true"></i>
+            </div>
+            <p class="stage-title">Preprocess</p>
+            <span class="stage-timing">Before model input</span>
+          </button>
+
+          <button type="button" id="stage-btn-2" class="stage-node" onclick="selectStage(2)">
+            <div class="stage-index">
+              <span>STAGE 03</span>
+              <i data-lucide="cpu" width="16" height="16" aria-hidden="true"></i>
+            </div>
+            <p class="stage-title">Predict</p>
+            <span class="stage-timing">Trained model call</span>
+          </button>
+
+          <button type="button" id="stage-btn-3" class="stage-node" onclick="selectStage(3)">
+            <div class="stage-index">
+              <span>STAGE 04</span>
+              <i data-lucide="sliders-horizontal" width="16" height="16" aria-hidden="true"></i>
+            </div>
+            <p class="stage-title">Postprocess</p>
+            <span class="stage-timing">Before caller response</span>
+          </button>
+        </div>
+
+        <!-- Interactive Threshold Slider (visible in threshold scenario) -->
+        <div id="threshold-control-panel" class="slider-panel" hidden>
+          <div class="slider-header">
+            <label for="threshold-slider" class="label">Business Rule: Minimum Confidence Threshold</label>
+            <span id="threshold-readout" class="label">0.75 (Model score: 0.62)</span>
+          </div>
+          <input
+            type="range"
+            id="threshold-slider"
+            class="range-input"
+            min="0.40"
+            max="0.90"
+            step="0.01"
+            value="0.75"
+            oninput="updateThreshold(this.value)"
+          >
+          <p class="helper-text">
+            Adjust the confidence threshold above or below the model's raw score (0.62) to observe how postprocessing enforces business logic before returning data to the caller.
+          </p>
+        </div>
+
+        <!-- Stage Details & Live Payload Inspection -->
+        <div class="sim-workspace">
+          <div class="sim-panel">
+            <div>
+              <p id="stage-method-label" class="label">Predictor Method &middot; Startup</p>
+              <h3 id="stage-detail-title" class="subhead">Loading trained model artifacts</h3>
+              <p id="stage-detail-desc" class="helper-text"></p>
+            </div>
+            <div>
+              <p class="label">Python Predictor Interface</p>
+              <pre id="stage-code-snippet" class="code-block"></pre>
+            </div>
+          </div>
+
+          <div class="sim-panel">
+            <div>
+              <p class="label">Data State at This Stage</p>
+              <h3 id="payload-title" class="subhead">Artifact initialization</h3>
+            </div>
+            <pre id="stage-payload-view" class="payload-block"></pre>
+            <div id="stage-status-banner" class="status-banner status-banner--info">
+              <i data-lucide="info" width="18" height="18" class="status-icon" aria-hidden="true"></i>
+              <span id="stage-status-text"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Preprocessing vs. Postprocessing Responsibilities -->
+    <section class="section-block" aria-labelledby="sec-io">
+      <div class="section-head">
+        <p class="label">02 &middot; Request &amp; Response Boundaries</p>
+        <h2 id="sec-io" class="headline">Two distinct jobs around the model: <strong>preparing inputs and shaping outputs</strong></h2>
+      </div>
+
+      <p class="prose">
+        Separating pre-inference and post-inference responsibilities keeps the trained model focused strictly on prediction while letting your Python code bridge the gap between what the client application sends and what the business caller needs.
+      </p>
+
+      <div class="io-grid">
+        <article class="io-card">
+          <div>
+            <p class="label">Inbound &middot; Before Prediction</p>
+            <h3 class="subhead">Preprocessing</h3>
+            <p class="helper-text">Everything that happens before the trained model sees the inputs.</p>
+          </div>
+          <ul class="io-list">
+            <li>
+              <strong>Format Transformation</strong>
+              <span class="helper-text">Convert raw client payloads into the exact tensor, array, or schema format the trained model expects.</span>
+            </li>
+            <li>
+              <strong>External Service Lookups</strong>
+              <span class="helper-text">Fetch additional data from external services—such as looking up a feature the client application does not possess.</span>
+            </li>
+          </ul>
+        </article>
+
+        <article class="io-card">
+          <div>
+            <p class="label">Outbound &middot; After Prediction</p>
+            <h3 class="subhead">Postprocessing</h3>
+            <p class="helper-text">Everything that happens on the way out after the model generates a raw result.</p>
+          </div>
+          <ul class="io-list">
+            <li>
+              <strong>Response Formatting</strong>
+              <span class="helper-text">Reshape raw model outputs into the exact structure and field names the calling application expects.</span>
+            </li>
+            <li>
+              <strong>Business Logic &amp; Filtering</strong>
+              <span class="helper-text">Apply domain rules at serving time—for example, suppressing a prediction when its confidence falls below a threshold.</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+
+      <details class="disclosure">
+        <summary>
+          <span>Terminology note: "Custom Prediction Routines" vs. "Custom Inference Routines"</span>
+          <span class="label">Expand</span>
+        </summary>
+        <div class="disclosure-body">
+          <p class="helper-text">
+            If you encounter references to <strong>custom prediction routines</strong> in earlier documentation or older codebases, it refers to the same feature—custom inference routines is the current name.
+          </p>
+        </div>
+      </details>
+    </section>
+
+    <!-- Section 3: 4-Step Container Build & Deployment Pipeline -->
+    <section class="section-block" aria-labelledby="sec-deploy">
+      <div class="section-head">
+        <p class="label">03 &middot; Build to Production Workflow</p>
+        <h2 id="sec-deploy" class="headline">Four sequential steps take your routine <strong>from local Docker build to live endpoint</strong></h2>
+      </div>
+
+      <p class="prose">
+        Because your preprocessing and postprocessing code lives inside the serving container alongside the model artifacts, deploying a custom inference routine follows a container-backed registration flow. Select any stage below to inspect what is packaged and referenced at each step.
+      </p>
+
+      <div class="deploy-grid">
+        <nav class="side-nav" aria-label="Deployment steps">
+          <button type="button" id="deploy-nav-0" class="side-nav-item is-active" onclick="selectDeployStep(0)">
+            <span class="label">Step 01</span>
+            <strong>Build Custom Docker Container</strong>
+            <span class="helper-text">Bundle model artifacts + Predictor code</span>
+          </button>
+          <button type="button" id="deploy-nav-1" class="side-nav-item" onclick="selectDeployStep(1)">
+            <span class="label">Step 02</span>
+            <strong>Push to Artifact Registry</strong>
+            <span class="helper-text">Store versioned container image</span>
+          </button>
+          <button type="button" id="deploy-nav-2" class="side-nav-item" onclick="selectDeployStep(2)">
+            <span class="label">Step 03</span>
+            <strong>Upload to Model Registry</strong>
+            <span class="helper-text">Register model pointing at image</span>
+          </button>
+          <button type="button" id="deploy-nav-3" class="side-nav-item" onclick="selectDeployStep(3)">
+            <span class="label">Step 04</span>
+            <strong>Deploy to Endpoint</strong>
+            <span class="helper-text">Pull image, run container, serve traffic</span>
+          </button>
+        </nav>
+
+        <div class="deploy-detail card-wrapper">
+          <div class="diagram-strip" aria-label="Deployment progression indicator">
+            <div id="diag-box-0" class="diagram-box is-current">
+              <span class="label">01 &middot; Build</span>
+              <span class="helper-text">Docker Image</span>
+            </div>
+            <div id="diag-box-1" class="diagram-box">
+              <span class="label">02 &middot; Push</span>
+              <span class="helper-text">Artifact Registry</span>
+            </div>
+            <div id="diag-box-2" class="diagram-box">
+              <span class="label">03 &middot; Register</span>
+              <span class="helper-text">Model Registry</span>
+            </div>
+            <div id="diag-box-3" class="diagram-box">
+              <span class="label">04 &middot; Serve</span>
+              <span class="helper-text">Live Endpoint</span>
+            </div>
+          </div>
+
+          <div>
+            <p id="deploy-step-tag" class="label">Step 01 &middot; Packaging</p>
+            <h3 id="deploy-step-title" class="subhead">Build a custom Docker container</h3>
+            <p id="deploy-step-desc" class="prose"></p>
+          </div>
+
+          <div class="layer">
+            <p class="label">What Lives Here / Key Action</p>
+            <pre id="deploy-step-manifest" class="payload-block"></pre>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" id="deploy-prev-btn" class="btn btn--secondary" onclick="stepDeploy(-1)">Previous Step</button>
+            <button type="button" id="deploy-next-btn" class="btn btn--primary" onclick="stepDeploy(1)">Next Step</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Architectural Fit — Custom Inference Routines vs. NVIDIA Triton -->
+    <section class="section-block" aria-labelledby="sec-tradeoff">
+      <div class="section-head">
+        <p class="label">04 &middot; Architectural Decision Boundary</p>
+        <h2 id="sec-tradeoff" class="headline">Choose Custom Inference Routines for <strong>lightweight Python logic</strong>; choose Triton when <strong>performance is the priority</strong></h2>
+      </div>
+
+      <div class="split-grid">
+        <div class="priority-toggle">
+          <div>
+            <p class="label">Workload Priority Check</p>
+            <h3 class="subhead">What matters most for your endpoint?</h3>
+            <p class="helper-text">Select your primary serving requirement to highlight the matching architecture in the comparison table.</p>
+          </div>
+          <div class="btn-row" role="group" aria-label="Serving priority selector">
+            <button type="button" id="fit-cir-btn" class="btn btn--primary is-selected" onclick="setWorkloadFit('cir')">
+              Lightweight Python Logic
+            </button>
+            <button type="button" id="fit-triton-btn" class="btn btn--ghost" onclick="setWorkloadFit('triton')">
+              Performance Priority
+            </button>
+          </div>
+          <div id="fit-summary-banner" class="status-banner status-banner--info">
+            <i data-lucide="check-circle-2" width="18" height="18" class="status-icon" aria-hidden="true"></i>
+            <span id="fit-summary-text"></span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Custom Inference Routines</th>
+                <th>NVIDIA Triton Inference Server</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="row-cir" class="is-highlighted">
+                <td><strong>Best Suited For</strong></td>
+                <td>Models needing lightweight Python preprocessing or postprocessing</td>
+                <td>Workloads where serving performance is the top priority</td>
+              </tr>
+              <tr>
+                <td><strong>Operational Overhead</strong></td>
+                <td>No manual container server management—implement the Predictor interface and deploy</td>
+                <td>Dedicated inference server configuration tuned for performance</td>
+              </tr>
+              <tr id="row-triton">
+                <td><strong>When to Reach For It</strong></td>
+                <td>Transforming inputs, external feature lookups, formatting outputs, confidence thresholds</td>
+                <td>When throughput or latency performance outweighs lightweight Python convenience</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="doc-footer">
+      <p class="label">Source Attribution</p>
+      <p class="helper-text">
+        Grounded in excerpts from "59_custom_inference_routines.md" — Section 59: Custom Inference Routines (Time Range: 3:42:22 – 3:45:01). Note: "Asian platform" terminology reflects the source transcript.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    var currentMode = 'custom';
+    var currentScenario = 'enrichment';
+    var currentStage = 0;
+    var confidenceThreshold = 0.75;
+    var currentDeployStep = 0;
+
+    var STAGE_META = [
+      {
+        label: `Predictor Method · Startup`,
+        title: `Load the trained model into memory`,
+        desc: `When the endpoint spins up your container, the Predictor loads your trained model artifacts once so subsequent prediction requests can run without reloading weights from disk.`,
+        code: `class CustomPredictor:\n    def load(self, artifacts_uri: str) -> None:\n        # Load trained model weights bundled in container\n        self.model = load_model(artifacts_uri)`
+      },
+      {
+        label: `Predictor Method · Inbound`,
+        title: `Preprocess inputs before the model sees them`,
+        desc: `Runs first on every incoming request. Transform client payloads into the exact format the model expects, or fetch additional features from external services that the caller does not have.`,
+        code: `    def preprocess(self, request_data: dict) -> list:\n        # 1. Fetch missing feature from external service\n        ext_feature = fetch_feature(request_data['entity_id'])\n        # 2. Transform into model-expected input format\n        return format_model_input(request_data, ext_feature)`
+      },
+      {
+        label: `Predictor Method · Inference`,
+        title: `Execute the prediction on prepared inputs`,
+        desc: `Passes the transformed (and optionally enriched) input from preprocess directly to the loaded model to compute raw predictions and confidence scores.`,
+        code: `    def predict(self, model_input: list) -> dict:\n        # Run trained model inference\n        return self.model.predict(model_input)`
+      },
+      {
+        label: `Predictor Method · Outbound`,
+        title: `Postprocess results on the way out`,
+        desc: `Runs after prediction before returning to the caller. Format the model output into whatever shape the caller needs, or apply business logic like suppressing low-confidence predictions.`,
+        code: `    def postprocess(self, raw_prediction: dict) -> dict:\n        # Apply business rule & format caller response\n        if raw_prediction['confidence'] < THRESHOLD:\n            return {'status': 'suppressed', 'prediction': None}\n        return {'status': 'ok', 'result': raw_prediction}`
+      }
+    ];
+
+    var DEPLOY_STEPS = [
+      {
+        tag: `Step 01 · Container Packaging`,
+        title: `Build a custom Docker container`,
+        desc: `Start by building a custom Docker container image that holds your trained model artifacts together with your custom inference routine—including the Predictor class and all preprocessing and postprocessing logic you wrote.`,
+        manifest: `DOCKER IMAGE CONTENTS\n---------------------\n├── model_artifacts/      # Trained model weights & files\n├── predictor.py          # Custom Predictor (load, preprocess, predict, postprocess)\n└── requirements.txt      # Lightweight Python dependencies`
+      },
+      {
+        tag: `Step 02 · Image Storage`,
+        title: `Push the container image to Artifact Registry`,
+        desc: `Once the custom container is built locally or in CI, push the container image to Artifact Registry, which stores your versioned container images for downstream deployment.`,
+        manifest: `ARTIFACT REGISTRY\n-----------------\nRepository : custom-inference-images\nImage URI  : registry/project/custom-predictor:v1\nStatus     : Stored & ready for Model Registry reference`
+      },
+      {
+        tag: `Step 03 · Model Registration`,
+        title: `Upload the model to the Model Registry`,
+        desc: `Upload the model to the platform Model Registry, explicitly pointing the registered model entry at the custom container image you just pushed to Artifact Registry.`,
+        manifest: `MODEL REGISTRY ENTRY\n--------------------\nModel Name : custom-routine-model\nContainer  : registry/project/custom-predictor:v1\nInterface  : Predictor (load -> preprocess -> predict -> postprocess)`
+      },
+      {
+        tag: `Step 04 · Live Serving`,
+        title: `Deploy the registered model to an endpoint`,
+        desc: `Deploy the model from the Model Registry to a serving endpoint. The endpoint pulls your container image, starts the container, and serves live predictions through your Predictor class.`,
+        manifest: `ENDPOINT RUNTIME\n----------------\n1. Pull image from Artifact Registry\n2. Start container & call Predictor.load()\n3. Route every request through preprocess -> predict -> postprocess`
+      }
+    ];
+
+    function setServingMode(mode) {
+      currentMode = mode;
+      var customBtn = document.getElementById('mode-custom-btn');
+      var stdBtn = document.getElementById('mode-standard-btn');
+      if (customBtn && stdBtn) {
+        if (mode === 'custom') {
+          customBtn.className = 'btn btn--primary is-selected';
+          stdBtn.className = 'btn btn--ghost';
+        } else {
+          customBtn.className = 'btn btn--ghost';
+          stdBtn.className = 'btn btn--primary is-selected';
+          if (currentStage === 1 || currentStage === 3) {
+            currentStage = 2;
+          }
+        }
+      }
+      renderLifecycle();
+    }
+
+    function setScenario(scenario) {
+      currentScenario = scenario;
+      var enrichBtn = document.getElementById('scen-enrich-btn');
+      var threshBtn = document.getElementById('scen-thresh-btn');
+      var threshPanel = document.getElementById('threshold-control-panel');
+
+      if (enrichBtn && threshBtn) {
+        if (scenario === 'enrichment') {
+          enrichBtn.className = 'tab-btn is-active';
+          enrichBtn.setAttribute('aria-selected', 'true');
+          threshBtn.className = 'tab-btn';
+          threshBtn.setAttribute('aria-selected', 'false');
+        } else {
+          enrichBtn.className = 'tab-btn';
+          enrichBtn.setAttribute('aria-selected', 'false');
+          threshBtn.className = 'tab-btn is-active';
+          threshBtn.setAttribute('aria-selected', 'true');
+        }
+      }
+
+      if (threshPanel) {
+        threshPanel.hidden = (scenario !== 'threshold');
+      }
+      renderLifecycle();
+    }
+
+    function selectStage(index) {
+      if (currentMode === 'standard' && (index === 1 || index === 3)) {
+        return;
+      }
+      currentStage = index;
+      renderLifecycle();
+    }
+
+    function updateThreshold(val) {
+      confidenceThreshold = parseFloat(val);
+      var readout = document.getElementById('threshold-readout');
+      if (readout) {
+        readout.textContent = confidenceThreshold.toFixed(2) + ` (Model score: 0.62)`;
+      }
+      if (currentScenario === 'threshold' && currentMode === 'custom') {
+        currentStage = 3;
+      }
+      renderLifecycle();
+    }
+
+    function renderLifecycle() {
+      for (var i = 0; i < 4; i++) {
+        var btn = document.getElementById('stage-btn-' + i);
+        if (!btn) continue;
+        var isSkipped = (currentMode === 'standard' && (i === 1 || i === 3));
+        btn.classList.toggle('is-active', i === currentStage);
+        btn.classList.toggle('is-skipped', isSkipped);
+        btn.disabled = isSkipped;
+      }
+
+      var meta = STAGE_META[currentStage];
+      var methodLabel = document.getElementById('stage-method-label');
+      var detailTitle = document.getElementById('stage-detail-title');
+      var detailDesc = document.getElementById('stage-detail-desc');
+      var codeEl = document.getElementById('stage-code-snippet');
+      var payloadTitle = document.getElementById('payload-title');
+      var payloadEl = document.getElementById('stage-payload-view');
+      var bannerEl = document.getElementById('stage-status-banner');
+      var statusText = document.getElementById('stage-status-text');
+
+      if (!meta || !methodLabel || !detailTitle || !detailDesc || !codeEl || !payloadTitle || !payloadEl || !bannerEl || !statusText) {
+        return;
+      }
+
+      methodLabel.textContent = meta.label;
+      detailTitle.textContent = meta.title;
+      detailDesc.textContent = meta.desc;
+      codeEl.textContent = meta.code;
+
+      if (currentMode === 'standard') {
+        codeEl.textContent = `# Standard Endpoint (No Custom Inference Routine)\n# Incoming request goes directly to the trained model:\nresponse = endpoint.raw_model_predict(request_payload)`;
+        if (currentStage === 0) {
+          payloadTitle.textContent = `Standard model container startup`;
+          payloadEl.textContent = `{\n  "container": "prebuilt-serving-runtime",\n  "model": "loaded",\n  "custom_code": null\n}`;
+          bannerEl.className = `status-banner status-banner--info`;
+          statusText.textContent = `Standard endpoints load only the model—no custom Python preprocessing or postprocessing class is attached.`;
+        } else {
+          payloadTitle.textContent = `Direct passthrough to model`;
+          if (currentScenario === 'enrichment') {
+            payloadEl.textContent = `Client Request:\n{\n  "entity_id": "acct_482",\n  "amount": 140.00\n}\n\nResult: Model fails or underperforms because\nexternal feature lookup never ran.`;
+            bannerEl.className = `status-banner status-banner--suppressed`;
+            statusText.textContent = `Without preprocessing, the client application must supply every feature and exact tensor shape itself.`;
+          } else {
+            payloadEl.textContent = `Raw Model Output Returned Directly:\n{\n  "raw_score": 0.62,\n  "predicted_label": "approve"\n}\n\nResult: Low-confidence score (0.62) leaks\nstraight to the caller.`;
+            bannerEl.className = `status-banner status-banner--suppressed`;
+            statusText.textContent = `Without postprocessing, raw predictions below your business threshold are returned unfiltered to the caller.`;
+          }
+        }
+        return;
+      }
+
+      // Custom Inference Routine mode
+      if (currentStage === 0) {
+        payloadTitle.textContent = `Container initialization`;
+        payloadEl.textContent = `{\n  "predictor_class": "CustomPredictor",\n  "model_artifacts": "loaded_into_memory",\n  "ready_for_requests": true\n}`;
+        bannerEl.className = `status-banner status-banner--info`;
+        statusText.textContent = `Model artifacts are loaded once at container startup inside the Predictor class.`;
+      } else if (currentStage === 1) {
+        if (currentScenario === 'enrichment') {
+          payloadTitle.textContent = `Inbound transformation + external lookup`;
+          payloadEl.textContent = `Incoming Client Request:\n{\n  "entity_id": "acct_482",\n  "amount": 140.00\n}\n\nAfter preprocess():\n{\n  "features": [140.00, 0.91],  // 0.91 fetched externally\n  "format": "model_tensor_v1"\n}`;
+          bannerEl.className = `status-banner status-banner--info`;
+          statusText.textContent = `preprocess() transformed the payload and looked up a feature from an external service before the model saw it.`;
+        } else {
+          payloadTitle.textContent = `Inbound input formatting`;
+          payloadEl.textContent = `Incoming Client Request:\n{\n  "text": "Order item #921"\n}\n\nAfter preprocess():\n{\n  "input_vector": [0.14, 0.88, 0.31]\n}`;
+          bannerEl.className = `status-banner status-banner--info`;
+          statusText.textContent = `preprocess() converts the incoming request into the exact structure the trained model expects.`;
+        }
+      } else if (currentStage === 2) {
+        if (currentScenario === 'enrichment') {
+          payloadTitle.textContent = `Model inference output`;
+          payloadEl.textContent = `Input to Model: [140.00, 0.91]\n\nRaw Output from predict():\n{\n  "label": "valid_transaction",\n  "confidence": 0.94\n}`;
+          bannerEl.className = `status-banner`;
+          statusText.textContent = `predict() ran the trained model on the enriched, properly formatted inputs.`;
+        } else {
+          payloadTitle.textContent = `Model inference output (raw score: 0.62)`;
+          payloadEl.textContent = `Input to Model: [0.14, 0.88, 0.31]\n\nRaw Output from predict():\n{\n  "label": "candidate_match",\n  "confidence": 0.62\n}`;
+          bannerEl.className = `status-banner status-banner--info`;
+          statusText.textContent = `The model returned a raw confidence score of 0.62. Next, postprocess() evaluates it against your threshold (` + confidenceThreshold.toFixed(2) + `).`;
+        }
+      } else if (currentStage === 3) {
+        if (currentScenario === 'enrichment') {
+          payloadTitle.textContent = `Formatted caller response`;
+          payloadEl.textContent = `Final Response from postprocess():\n{\n  "decision": "valid_transaction",\n  "confidence_pct": "94%",\n  "enriched": true\n}`;
+          bannerEl.className = `status-banner`;
+          statusText.textContent = `postprocess() formatted the raw prediction into the exact JSON shape expected by the calling application.`;
+        } else {
+          var isSuppressed = 0.62 < confidenceThreshold;
+          payloadTitle.textContent = `Business rule evaluation (0.62 vs. ` + confidenceThreshold.toFixed(2) + `)`;
+          if (isSuppressed) {
+            payloadEl.textContent = `Raw Score: 0.62 < Threshold: ` + confidenceThreshold.toFixed(2) + `\n\nFinal Response from postprocess():\n{\n  "status": "suppressed",\n  "reason": "below_confidence_threshold",\n  "prediction": null\n}`;
+            bannerEl.className = `status-banner status-banner--suppressed`;
+            statusText.textContent = `Suppressed: 0.62 falls below the ` + confidenceThreshold.toFixed(2) + ` threshold, so postprocess() withholds the prediction.`;
+          } else {
+            payloadEl.textContent = `Raw Score: 0.62 >= Threshold: ` + confidenceThreshold.toFixed(2) + `\n\nFinal Response from postprocess():\n{\n  "status": "approved",\n  "label": "candidate_match",\n  "confidence": 0.62\n}`;
+            bannerEl.className = `status-banner`;
+            statusText.textContent = `Emitted: 0.62 meets or exceeds the ` + confidenceThreshold.toFixed(2) + ` threshold, so postprocess() formats and returns the prediction.`;
+          }
+        }
+      }
+    }
+
+    function selectDeployStep(index) {
+      currentDeployStep = index;
+      renderDeployStep();
+    }
+
+    function stepDeploy(delta) {
+      var next = currentDeployStep + delta;
+      if (next < 0) next = 0;
+      if (next > DEPLOY_STEPS.length - 1) next = DEPLOY_STEPS.length - 1;
+      currentDeployStep = next;
+      renderDeployStep();
+    }
+
+    function renderDeployStep() {
+      for (var i = 0; i < DEPLOY_STEPS.length; i++) {
+        var navBtn = document.getElementById('deploy-nav-' + i);
+        var diagBox = document.getElementById('diag-box-' + i);
+        if (navBtn) navBtn.classList.toggle('is-active', i === currentDeployStep);
+        if (diagBox) diagBox.classList.toggle('is-current', i === currentDeployStep);
+      }
+
+      var step = DEPLOY_STEPS[currentDeployStep];
+      var tagEl = document.getElementById('deploy-step-tag');
+      var titleEl = document.getElementById('deploy-step-title');
+      var descEl = document.getElementById('deploy-step-desc');
+      var manifestEl = document.getElementById('deploy-step-manifest');
+      var prevBtn = document.getElementById('deploy-prev-btn');
+      var nextBtn = document.getElementById('deploy-next-btn');
+
+      if (!step || !tagEl || !titleEl || !descEl || !manifestEl) return;
+      tagEl.textContent = step.tag;
+      titleEl.textContent = step.title;
+      descEl.textContent = step.desc;
+      manifestEl.textContent = step.manifest;
+
+      if (prevBtn) prevBtn.disabled = (currentDeployStep === 0);
+      if (nextBtn) nextBtn.disabled = (currentDeployStep === DEPLOY_STEPS.length - 1);
+    }
+
+    function setWorkloadFit(fit) {
+      var cirBtn = document.getElementById('fit-cir-btn');
+      var tritonBtn = document.getElementById('fit-triton-btn');
+      var rowCir = document.getElementById('row-cir');
+      var rowTriton = document.getElementById('row-triton');
+      var summaryText = document.getElementById('fit-summary-text');
+
+      if (!cirBtn || !tritonBtn || !rowCir || !rowTriton || !summaryText) return;
+
+      if (fit === 'cir') {
+        cirBtn.className = 'btn btn--primary is-selected';
+        tritonBtn.className = 'btn btn--ghost';
+        rowCir.classList.add('is-highlighted');
+        rowTriton.classList.remove('is-highlighted');
+        summaryText.textContent = `Recommendation: Custom Inference Routines. Best when you need lightweight Python preprocessing or postprocessing without managing containers or servers.`;
+      } else {
+        cirBtn.className = 'btn btn--ghost';
+        tritonBtn.className = 'btn btn--primary is-selected';
+        rowCir.classList.remove('is-highlighted');
+        rowTriton.classList.add('is-highlighted');
+        summaryText.textContent = `Recommendation: NVIDIA Triton Inference Server. Reach for Triton instead whenever maximum serving performance is your top priority.`;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      if (typeof lucide !== 'undefined' && lucide && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
+      }
+      renderLifecycle();
+      renderDeployStep();
+      setWorkloadFit('cir');
+    });
+  </script>
+</body>
+</html>

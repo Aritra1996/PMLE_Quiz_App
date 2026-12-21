@@ -1,0 +1,1813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>Opening the Black Box: How Models Explain Their Predictions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      /* Semantic & derived tints */
+      --positive: #146c53;
+      --warning: #9a5b00;
+      --focus: #1f5fa8;
+      --story-tint: color-mix(in srgb, var(--data-1) 12%, var(--background));
+      --compare-tint: color-mix(in srgb, var(--data-2) 12%, var(--background));
+      --positive-tint: color-mix(in srgb, var(--data-3) 12%, var(--background));
+      --error-tint: color-mix(in srgb, var(--error) 10%, var(--background));
+      --neutral-tint: color-mix(in srgb, var(--on-surface) 6%, var(--background));
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.4rem, 1.35rem + 3.8vw, 4.1rem);
+      --headline-size: clamp(1.6rem, 1.15rem + 1.8vw, 2.25rem);
+      --subhead-size: clamp(1.15rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1060px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Reading column & breakout layout */
+    .prose-col {
+      max-width: 66ch;
+    }
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm) 0;
+    }
+    .kicker-neutral {
+      color: var(--on-surface-variant);
+    }
+
+    h1 {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin: 0 0 var(--space-md) 0;
+      max-width: 22ch;
+    }
+
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.35rem);
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-lg) 0;
+      max-width: 58ch;
+    }
+
+    .meta-line {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      padding-top: var(--space-sm);
+      border-top: var(--ink-rule);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      max-width: 66ch;
+    }
+
+    section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      padding-top: var(--space-xl);
+      border-top: var(--hairline);
+    }
+    section.opening-section {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    h2 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin: 0;
+      max-width: 34ch;
+    }
+
+    h3 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      margin: 0;
+    }
+
+    p {
+      margin: 0;
+      max-width: 65ch;
+    }
+    p + p {
+      margin-top: var(--space-md);
+    }
+
+    /* Color-keyed inline prose highlights (matched to plotted series) */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+
+    /* Figure wrapper & newsroom chart furniture */
+    .figure-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .figure-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .chart-sub, .source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .source {
+      margin-top: var(--space-xs);
+      padding-top: var(--space-xs);
+      border-top: var(--hairline);
+    }
+
+    /* Aside / methodology notes */
+    .note-strip {
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--on-surface);
+      padding: var(--space-md) var(--space-lg);
+      max-width: 65ch;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .note-strip-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+    }
+    .note-strip p {
+      font-size: 0.96rem;
+      color: var(--on-surface-variant);
+      line-height: 1.5;
+    }
+
+    /* Ink-ruled stat blocks */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-md);
+    }
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .figure-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+    .stat-delta-compare {
+      color: var(--secondary);
+    }
+    .stat-delta-neutral {
+      color: var(--on-surface-variant);
+    }
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-xs);
+      width: 100%;
+    }
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .stat-bar-compare > span {
+      background: var(--data-2);
+    }
+    .stat-bar-positive > span {
+      background: var(--data-3);
+    }
+
+    /* Controls & interactive tool panels */
+    .controls-bar {
+      background: var(--surface-container-low);
+      padding: var(--space-md) var(--space-lg);
+      border-top: var(--ink-rule);
+      border-bottom: var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-lg);
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    button {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.875rem;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background-color: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    button:hover:not(:disabled) {
+      background-color: var(--surface-container);
+    }
+    button:active:not(:disabled) {
+      background-color: var(--primary-container);
+    }
+    button.is-active,
+    button.btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    button.is-active:hover:not(:disabled),
+    button.btn-primary:hover:not(:disabled) {
+      background-color: var(--on-surface-variant);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    input[type="range"] {
+      accent-color: var(--primary);
+      min-height: 44px;
+      min-width: 180px;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .mono-readout {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+    }
+    .tag-chip-story {
+      background: var(--story-tint);
+      color: var(--tertiary);
+    }
+    .tag-chip-compare {
+      background: var(--compare-tint);
+      color: var(--secondary);
+    }
+    .tag-chip-positive {
+      background: var(--positive-tint);
+      color: var(--positive);
+    }
+    .tag-chip-error {
+      background: var(--error-tint);
+      color: var(--error);
+    }
+
+    /* Two-column asymmetric comparison for Feature vs Example-based */
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .panel-column {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .panel-column-compare {
+      border-top-color: var(--secondary);
+    }
+    .panel-column-story {
+      border-top-color: var(--tertiary);
+    }
+
+    /* Container queries for adaptive split sub-cards */
+    .card-wrapper { container-type: inline-size; }
+    .neighbor-grid {
+      display: grid;
+      gap: var(--space-sm);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    @container (max-width: 390px) {
+      .neighbor-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .neighbor-item {
+      background: var(--surface-container-low);
+      padding: var(--space-sm);
+      border-top: var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .neighbor-item.is-match-error {
+      background: var(--error-tint);
+      border-top: 2px solid var(--error);
+    }
+    .neighbor-item.is-match-ok {
+      background: var(--positive-tint);
+      border-top: 2px solid var(--positive);
+    }
+
+    /* SVG chart styling */
+    svg.figure-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+    .gridline {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      stroke-dasharray: var(--grid-dash);
+    }
+    .baseline {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+    }
+    .axis-tick {
+      font-family: var(--font-label);
+      font-size: 12px;
+      fill: var(--on-surface-variant);
+    }
+    .direct-label {
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+      fill: var(--on-surface);
+    }
+    .label-story {
+      fill: var(--tertiary);
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .label-compare {
+      fill: var(--secondary);
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .label-positive {
+      fill: var(--positive);
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .label-muted {
+      fill: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 12px;
+    }
+
+    /* Intrinsic vs Post-hoc container */
+    .arch-diagram-box {
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+      border-top: var(--hairline);
+      border-bottom: var(--hairline);
+    }
+
+    /* Vision / IG vs XRAI layout */
+    .vision-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .vision-canvas-wrap {
+      border: var(--hairline);
+      background: var(--surface-container-low);
+      padding: var(--space-md);
+    }
+    .region-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .region-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: var(--space-xs) 0;
+      border-bottom: var(--hairline);
+    }
+
+    /* Newsroom Table (no vertical lines, no zebra fills) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.figure-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    table.figure-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+      border-bottom: var(--ink-rule);
+      vertical-align: bottom;
+    }
+    table.figure-table td {
+      padding: var(--space-md) var(--space-md) var(--space-md) 0;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+      font-size: 0.98rem;
+      line-height: 1.45;
+    }
+    table.figure-table th.num,
+    table.figure-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      padding-right: 0;
+    }
+    table.figure-table tr.is-recommended {
+      background: var(--story-tint);
+    }
+    table.figure-table tr.is-recommended td:first-child {
+      box-shadow: inset 3px 0 0 var(--data-1);
+      padding-left: var(--space-sm);
+    }
+
+    .recommendation-callout {
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--data-1);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity var(--dur-long) var(--ease-out),
+                  transform var(--dur-long) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive mobile layout */
+    @media (max-width: 780px) {
+      .split-grid,
+      .vision-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .stat-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .controls-bar {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- OPENING SECTION -->
+    <section class="opening-section">
+      <div class="prose-col">
+        <p class="kicker">ML Engineering · Lesson 22</p>
+        <h1>Opening the Black Box: How Models Explain Their Predictions</h1>
+        <p class="deck">
+          As models grow more accurate, their internal reasoning grows harder to trace. Explainability makes individual predictions transparent—showing which inputs carried weight, which training examples a model leaned on, and which attribution method fits the job.
+        </p>
+        <div class="meta-line">
+          <span>Scope: Explainability, Feature &amp; Example Attribution</span>
+          <span>Source: 22_explainability (01:42:44–01:50:35)</span>
+        </div>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          Complex machine learning systems often behave like a <strong>black box</strong>: inputs enter and predictions come out, while the internal decision process remains hidden. <strong>Explainability</strong> is the ability to understand how and why a model reached a specific output—which variables mattered most and how they moved the decision. Unlike traceability and reproducibility, which track pipelines and artifacts over time, explainability focuses directly on the <em>inputs</em> and the <em>model itself</em>.
+        </p>
+        <p>
+          In high-stakes domains—healthcare, finance, or criminal justice—knowing <em>why</em> a model acted is as critical as raw accuracy. In a medical diagnosis system, for example, attribution might reveal that <span class="hl-1">specific regions of an X-ray contributed 60%</span> to a pneumonia diagnosis, whereas <span class="hl-2">patient age contributed 10%</span>. That transparency lets clinicians verify the reasoning and build trust before acting on the score.
+        </p>
+      </div>
+
+      <!-- Opening Anchor Figure: Medical Diagnosis Attribution -->
+      <div class="figure-block reveal">
+        <div class="figure-header">
+          <h3 class="chart-title">Example attribution in a high-stakes diagnosis</h3>
+          <p class="chart-sub">Illustrative feature contribution to a pneumonia prediction (share of total attribution, %)</p>
+        </div>
+
+        <svg class="figure-svg" viewBox="0 0 760 175" role="img" aria-label="Horizontal bar chart showing 60% contribution from X-ray lung regions, 10% from patient age, and 30% from remaining clinical context.">
+          <!-- Vertical dashed gridlines -->
+          <line x1="210" y1="14" x2="210" y2="140" class="baseline" />
+          <line x1="335" y1="14" x2="335" y2="140" class="gridline" />
+          <line x1="460" y1="14" x2="460" y2="140" class="gridline" />
+          <line x1="585" y1="14" x2="585" y2="140" class="gridline" />
+          <line x1="710" y1="14" x2="710" y2="140" class="gridline" />
+
+          <!-- Row 1: X-ray regions (60% -> 300px on 0..100% scale of 500px) -->
+          <text x="198" y="42" text-anchor="end" class="direct-label">X-ray lung regions</text>
+          <rect x="210" y="24" width="500" height="24" style="fill: var(--surface-container-high);" />
+          <rect x="210" y="24" width="300" height="24" style="fill: var(--data-1);" />
+          <text x="520" y="41" class="label-story">60% primary driver</text>
+
+          <!-- Row 2: Other factors (30% -> 150px) -->
+          <text x="198" y="82" text-anchor="end" class="label-muted">Other clinical factors</text>
+          <rect x="210" y="64" width="500" height="24" style="fill: var(--surface-container-high);" />
+          <rect x="210" y="64" width="150" height="24" style="fill: var(--data-context);" />
+          <text x="370" y="81" class="label-muted">30% remaining context</text>
+
+          <!-- Row 3: Patient age (10% -> 50px) -->
+          <text x="198" y="122" text-anchor="end" class="direct-label">Patient age</text>
+          <rect x="210" y="104" width="500" height="24" style="fill: var(--surface-container-high);" />
+          <rect x="210" y="104" width="50" height="24" style="fill: var(--data-2);" />
+          <text x="270" y="121" class="label-compare">10%</text>
+
+          <!-- X-axis ticks -->
+          <text x="210" y="158" text-anchor="middle" class="axis-tick">0%</text>
+          <text x="335" y="158" text-anchor="middle" class="axis-tick">25%</text>
+          <text x="460" y="158" text-anchor="middle" class="axis-tick">50%</text>
+          <text x="585" y="158" text-anchor="middle" class="axis-tick">75%</text>
+          <text x="710" y="158" text-anchor="middle" class="axis-tick">100%</text>
+        </svg>
+
+        <div class="stat-row">
+          <div class="stat">
+            <span class="stat-label">X-ray regions</span>
+            <span class="figure-value">60%</span>
+            <span class="stat-delta">Dominant visual evidence</span>
+            <div class="stat-bar"><span style="width: 60%;"></span></div>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Patient age</span>
+            <span class="figure-value">10%</span>
+            <span class="stat-delta stat-delta-compare">Minor demographic weight</span>
+            <div class="stat-bar stat-bar-compare"><span style="width: 10%;"></span></div>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Primary objective</span>
+            <span class="figure-value">Trust</span>
+            <span class="stat-delta stat-delta-neutral">Verify reasoning in high-stakes decisions</span>
+            <div class="stat-bar stat-bar-positive"><span style="width: 100%;"></span></div>
+          </div>
+        </div>
+
+        <p class="source">Source: Lesson 22 — Explainability (medical diagnosis illustration, 01:43:55). Note: Standalone Explainable AI platform services were deprecated in 2026; the underlying attribution concepts remain essential.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 1: INTRINSIC VS POST-HOC -->
+    <section class="reveal">
+      <div class="prose-col">
+        <p class="kicker kicker-neutral">01 · Model Transparency</p>
+        <h2>Linear models and decision trees explain themselves; deep networks and ensembles do not</h2>
+        <p>
+          Not every model requires an extra explainability layer bolted on top. Simple architectures such as <strong>linear regression</strong>, <strong>logistic regression</strong>, and compact <strong>decision trees</strong> are intrinsically interpretable: if you read the model’s learned coefficients or split rules, you already have your explanation. Post-hoc attribution methods are needed when model complexity hides those relationships.
+        </p>
+      </div>
+
+      <div class="figure-block">
+        <div class="controls-bar">
+          <div class="control-group">
+            <span class="control-label">Select model architecture</span>
+            <div class="btn-group" role="group" aria-label="Model transparency mode">
+              <button type="button" id="btn-intrinsic" class="is-active" onclick="setTransparencyMode('intrinsic')">Intrinsic: Decision Tree / Linear</button>
+              <button type="button" id="btn-blackbox" onclick="setTransparencyMode('blackbox')">Black Box: Ensemble / Neural Net</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <span class="control-label">Explanation requirement</span>
+            <span id="transparency-badge" class="tag-chip tag-chip-positive">Self-explanatory structure</span>
+          </div>
+        </div>
+
+        <div class="arch-diagram-box" id="transparency-panel">
+          <!-- Populated cleanly via SVG + summary text -->
+        </div>
+        <p class="source">Source: Lesson 22 — Explainability (01:44:55–01:45:25).</p>
+      </div>
+    </section>
+
+    <!-- SECTION 2: FEATURE-BASED VS EXAMPLE-BASED -->
+    <section class="reveal">
+      <div class="prose-col">
+        <p class="kicker kicker-neutral">02 · Two Broad Approaches</p>
+        <h2>Feature attributions show which inputs move a prediction; example-based views expose training data blind spots</h2>
+        <p>
+          Explainability branches into two fundamentally different questions. <span class="hl-1">Feature-based explanations</span> decompose a single prediction across structured input variables—such as traffic congestion, delivery distance, and time of day—to show which factors pushed the estimate up or down.
+        </p>
+        <p>
+          <span class="hl-2">Example-based explanations</span> instead retrieve similar data points the model saw during training. When an image of a bird is misclassified as a plane, inspecting those nearest training neighbors reveals that the model is leaning on silhouette shape alone. That distinction matters operationally: feature attributions point to <em>which inputs drive the outcome</em>, whereas example-based explanations reveal <em>which training data the model relies on</em>—pointing you to a data problem rather than a modeling problem.
+        </p>
+      </div>
+
+      <div class="split-grid">
+        <!-- LEFT: FEATURE-BASED (DELIVERY DURATION) -->
+        <div class="panel-column panel-column-story">
+          <div class="figure-header">
+            <span class="tag-chip tag-chip-story">Feature-based explanation</span>
+            <h3 class="chart-title">Delivery duration attribution</h3>
+            <p class="chart-sub">Illustrative shift in predicted minutes from a 24 min baseline</p>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Test delivery scenario</span>
+            <div class="btn-group" role="group" aria-label="Delivery scenario presets">
+              <button type="button" id="preset-rush" class="is-active" onclick="setDeliveryPreset('rush')">Rush hour urban</button>
+              <button type="button" id="preset-night" onclick="setDeliveryPreset('night')">Late-night highway</button>
+              <button type="button" id="preset-midday" onclick="setDeliveryPreset('midday')">Midday long-haul</button>
+            </div>
+          </div>
+
+          <div id="delivery-chart-wrap">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div class="note-strip">
+            <span class="note-strip-label">What you learn</span>
+            <p id="delivery-insight">Traffic congestion accounts for most of the added time, followed by delivery distance—showing exactly which structured inputs moved the ETA.</p>
+          </div>
+        </div>
+
+        <!-- RIGHT: EXAMPLE-BASED (BIRD VS PLANE) -->
+        <div class="panel-column panel-column-compare card-wrapper">
+          <div class="figure-header">
+            <span class="tag-chip tag-chip-compare">Example-based explanation</span>
+            <h3 class="chart-title">Bird misclassified as plane</h3>
+            <p class="chart-sub">Comparing query silhouette against nearest training neighbors</p>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Dataset diagnosis</span>
+            <div class="btn-group" role="group" aria-label="Bird dataset state">
+              <button type="button" id="btn-bird-skewed" class="is-active" onclick="setBirdState('skewed')">Current training data</button>
+              <button type="button" id="btn-bird-fixed" onclick="setBirdState('fixed')">Add varied bird silhouettes</button>
+            </div>
+          </div>
+
+          <div id="bird-diagnostic-wrap">
+            <!-- Rendered by JS -->
+          </div>
+
+          <div class="note-strip">
+            <span class="note-strip-label">What you learn</span>
+            <p id="bird-insight">The query bird’s outstretched wings match aircraft silhouettes in the training set. Adding diverse bird poses resolves a data problem, not a modeling bug.</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="source">Source: Lesson 22 — Explainability (delivery duration &amp; bird-vs-plane examples, 01:45:35–01:47:10).</p>
+    </section>
+
+    <!-- SECTION 3: SAMPLED SHAPLEY (SHAP) -->
+    <section class="reveal">
+      <div class="prose-col">
+        <p class="kicker kicker-neutral">03 · Tree &amp; Tabular Attribution</p>
+        <h2>Sampled Shapley (SHAP) measures feature impact relative to a baseline—and path counts trade noise for compute</h2>
+        <p>
+          When working with non-differentiable models—decision trees, random forests, or gradient-boosted ensembles like XGBoost—on tabular data, <strong>Sampled Shapley (SHAP)</strong> is the primary feature attribution method. Each feature receives a positive or negative attribution showing how much it shifted the prediction, such as whether <span class="hl-1">high workload score increased turnover risk</span> while <span class="hl-2">a recent promotion lowered it</span>.
+        </p>
+        <p>
+          Two configuration choices govern whether SHAP outputs are trustworthy. First, <strong>baseline values</strong> define the typical reference input that every attribution is measured against; a poorly chosen baseline produces misleading shifts. Second, <strong>path counts</strong> control how many sampled feature permutations estimate each contribution: set too low, repeated runs produce noticeably different attributions; set unnecessarily high, compute time rises for marginal precision.
+        </p>
+      </div>
+
+      <div class="figure-block">
+        <div class="controls-bar">
+          <div class="control-group">
+            <span class="control-label">1. Baseline value (reference point)</span>
+            <div class="btn-group" role="group" aria-label="SHAP baseline selection">
+              <button type="button" id="btn-base-typical" class="is-active" onclick="setShapBaseline('typical')">Typical employee (0.28)</button>
+              <button type="button" id="btn-base-poor" onclick="setShapBaseline('poor')">Poorly chosen extreme (0.05)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="shap-paths-slider">2. Path counts: <span id="shap-paths-display" class="mono-readout">64 paths</span></label>
+            <input type="range" id="shap-paths-slider" min="4" max="128" step="4" value="64" oninput="setShapPaths(this.value)">
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Test repeatability</span>
+            <button type="button" id="btn-shap-rerun" onclick="rerunShapSample()">Re-run SHAP estimation</button>
+          </div>
+        </div>
+
+        <div class="figure-header" style="margin-top: var(--space-md);">
+          <h3 class="chart-title">Employee turnover risk attribution (SHAP simulation)</h3>
+          <p class="chart-sub" id="shap-subtitle">Relative to typical baseline (0.28) · 64 sampled paths · Target prediction: 0.44 risk score</p>
+        </div>
+
+        <div id="shap-chart-wrap">
+          <!-- Rendered by JS -->
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <span class="stat-label">Reference baseline</span>
+            <span class="figure-value" id="stat-shap-baseline">0.28</span>
+            <span class="stat-delta stat-delta-neutral" id="stat-shap-base-note">Represents a typical employee record</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Run-to-run stability</span>
+            <span class="figure-value" id="stat-shap-noise">±0.01</span>
+            <span class="stat-delta" id="stat-shap-noise-note">Consistent across repeated runs</span>
+            <div class="stat-bar stat-bar-positive"><span id="bar-shap-stability" style="width: 85%;"></span></div>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Compute cost</span>
+            <span class="figure-value" id="stat-shap-compute">1.0×</span>
+            <span class="stat-delta stat-delta-neutral" id="stat-shap-compute-note">Balanced estimation budget</span>
+            <div class="stat-bar"><span id="bar-shap-compute" style="width: 50%;"></span></div>
+          </div>
+        </div>
+
+        <p class="source">Source: Lesson 22 — Explainability (SHAP turnover risk, baseline values &amp; path counts, 01:47:32–01:49:00). Interactive values illustrate relative sensitivity to baseline selection and Monte Carlo path count.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 4: INTEGRATED GRADIENTS VS XRAI -->
+    <section class="reveal">
+      <div class="prose-col">
+        <p class="kicker kicker-neutral">04 · Gradient Methods for Neural Networks</p>
+        <h2>Integrated Gradients isolates individual pixels; XRAI groups them into recognizable regions</h2>
+        <p>
+          For differentiable architectures such as neural networks, gradient-based attribution tracks how output scores change along a path from baseline to input. <strong>Integrated Gradients (IG)</strong> works across both tabular and image models; on images, it assigns attribution at the finest possible level—highlighting <span class="hl-1">individual pixels</span> around key landmarks such as a dog’s nose, eyes, and ear edges.
+        </p>
+        <p>
+          <strong>XRAI</strong> builds on gradients under the hood but solves a human usability gap in vision tasks. Instead of scattering attention across isolated pixels, it aggregates attributions into <span class="hl-2">cohesive shapes and textures</span>—making natural image classifications immediately legible to reviewers.
+        </p>
+      </div>
+
+      <div class="figure-block">
+        <div class="controls-bar">
+          <div class="control-group">
+            <span class="control-label">Attribution overlay</span>
+            <div class="btn-group" role="group" aria-label="Image attribution mode">
+              <button type="button" id="btn-img-orig" onclick="setVisionMode('original')">Original input</button>
+              <button type="button" id="btn-img-ig" class="is-active" onclick="setVisionMode('ig')">Integrated Gradients (pixels)</button>
+              <button type="button" id="btn-img-xrai" onclick="setVisionMode('xrai')">XRAI (regions)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="vision-threshold-slider">Minimum importance threshold: <span id="vision-thresh-display" class="mono-readout">35%</span></label>
+            <input type="range" id="vision-threshold-slider" min="10" max="80" step="5" value="35" oninput="setVisionThreshold(this.value)">
+          </div>
+        </div>
+
+        <div class="vision-grid" style="margin-top: var(--space-md);">
+          <div class="vision-canvas-wrap">
+            <div class="figure-header" style="margin-bottom: var(--space-sm);">
+              <h3 class="chart-title" id="vision-title">Integrated Gradients: pixel-level saliency</h3>
+              <p class="chart-sub" id="vision-sub">Class: Dog · Highlights discrete high-gradient pixels on facial features</p>
+            </div>
+            <svg id="vision-svg" class="figure-svg" viewBox="0 0 420 300" role="img" aria-label="Illustration of a dog face with toggleable Integrated Gradients pixel overlay and XRAI region overlay.">
+              <!-- Base scene: sky & grass -->
+              <rect x="0" y="0" width="420" height="215" style="fill: var(--surface-container-low);" />
+              <rect x="0" y="215" width="420" height="85" style="fill: var(--surface-container);" />
+              <line x1="0" y1="215" x2="420" y2="215" style="stroke: var(--outline-variant); stroke-width: 1;" />
+
+              <!-- Dog ears -->
+              <path d="M 118 118 L 86 42 L 154 78 Z" style="fill: var(--surface-container-high); stroke: var(--on-surface); stroke-width: 1.5;" />
+              <path d="M 302 118 L 334 42 L 266 78 Z" style="fill: var(--surface-container-high); stroke: var(--on-surface); stroke-width: 1.5;" />
+              <!-- Inner ears -->
+              <path d="M 115 106 L 97 58 L 142 82 Z" style="fill: var(--outline-variant);" />
+              <path d="M 305 106 L 323 58 L 278 82 Z" style="fill: var(--outline-variant);" />
+
+              <!-- Dog neck/chest -->
+              <path d="M 145 215 Q 210 205 275 215 L 295 290 L 125 290 Z" style="fill: var(--surface-container-high); stroke: var(--on-surface); stroke-width: 1.5;" />
+
+              <!-- Dog head -->
+              <ellipse cx="210" cy="145" rx="84" ry="78" style="fill: var(--background); stroke: var(--on-surface); stroke-width: 1.8;" />
+
+              <!-- Fur patches around eyes -->
+              <ellipse cx="172" cy="128" rx="24" ry="20" style="fill: var(--surface-container);" />
+              <ellipse cx="248" cy="128" rx="24" ry="20" style="fill: var(--surface-container);" />
+
+              <!-- Eyes -->
+              <circle cx="172" cy="128" r="9" style="fill: var(--on-surface);" />
+              <circle cx="248" cy="128" r="9" style="fill: var(--on-surface);" />
+              <circle cx="175" cy="125" r="2.5" style="fill: var(--background);" />
+              <circle cx="251" cy="125" r="2.5" style="fill: var(--background);" />
+
+              <!-- Muzzle / snout -->
+              <ellipse cx="210" cy="172" rx="44" ry="34" style="fill: var(--surface-container-low); stroke: var(--outline); stroke-width: 1;" />
+              <!-- Nose -->
+              <path d="M 192 160 Q 210 152 228 160 Q 222 178 210 180 Q 198 178 192 160 Z" style="fill: var(--on-surface);" />
+              <!-- Mouth -->
+              <path d="M 210 180 L 210 192 M 192 190 Q 201 198 210 192 Q 219 198 228 190" style="fill: none; stroke: var(--on-surface); stroke-width: 1.6; stroke-linecap: round;" />
+
+              <!-- Dynamic attribution overlay layer -->
+              <g id="vision-overlay-layer"></g>
+            </svg>
+          </div>
+
+          <div class="panel-column" id="vision-sidebar">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <p class="source">Source: Lesson 22 — Explainability (Integrated Gradients dog classification &amp; XRAI region grouping, 01:49:10–01:50:15).</p>
+      </div>
+    </section>
+
+    <!-- SECTION 5: CHOOSING THE RIGHT METHOD -->
+    <section class="reveal">
+      <div class="prose-col">
+        <p class="kicker kicker-neutral">05 · Method Selection</p>
+        <h2>Match the attribution method to your model architecture and input data</h2>
+        <p>
+          Choosing between SHAP, Integrated Gradients, and XRAI comes down to two technical constraints: whether your model exposes gradients, and whether your inputs are structured columns or natural images. Test a combination below to see which method applies.
+        </p>
+      </div>
+
+      <div class="figure-block">
+        <div class="controls-bar">
+          <div class="control-group">
+            <span class="control-label">Model architecture</span>
+            <div class="btn-group" role="group" aria-label="Model architecture selector">
+              <button type="button" id="sel-arch-simple" onclick="setSelectorArch('simple')">Linear / Simple Tree</button>
+              <button type="button" id="sel-arch-ensemble" class="is-active" onclick="setSelectorArch('ensemble')">Tree Ensemble (XGBoost / RF)</button>
+              <button type="button" id="sel-arch-nn" onclick="setSelectorArch('nn')">Neural Network (Differentiable)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Input data modality</span>
+            <div class="btn-group" role="group" aria-label="Input data modality selector">
+              <button type="button" id="sel-mod-tabular" class="is-active" onclick="setSelectorMod('tabular')">Tabular (structured)</button>
+              <button type="button" id="sel-mod-image" onclick="setSelectorMod('image')">Natural image</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="recommendation-callout" id="selector-callout" style="margin-top: var(--space-md);">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="table-wrap" style="margin-top: var(--space-lg);">
+          <table class="figure-table">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Model requirement</th>
+                <th>Best input modality</th>
+                <th>Explanation granularity</th>
+                <th>Key configuration / note</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="row-intrinsic">
+                <td><strong>Intrinsic Readout</strong></td>
+                <td>Linear, logistic regression, or compact decision tree</td>
+                <td>Tabular</td>
+                <td>Coefficients or split rules</td>
+                <td>No attribution wrapper required; read the model directly.</td>
+              </tr>
+              <tr id="row-shap" class="is-recommended">
+                <td><strong>Sampled Shapley (SHAP)</strong></td>
+                <td>Non-differentiable / tree-based (XGBoost, RF, trees)</td>
+                <td>Tabular (structured fields)</td>
+                <td>Per-feature attribution delta</td>
+                <td>Tune <strong>baseline values</strong> (reference point) and <strong>path counts</strong> (noise vs. compute).</td>
+              </tr>
+              <tr id="row-ig">
+                <td><strong>Integrated Gradients</strong></td>
+                <td>Differentiable (neural networks)</td>
+                <td>Tabular &amp; Image</td>
+                <td>Feature or individual pixel level</td>
+                <td>Uses gradients; highlights specific pixels (e.g., edges of a dog’s face).</td>
+              </tr>
+              <tr id="row-xrai">
+                <td><strong>XRAI</strong></td>
+                <td>Differentiable (neural networks)</td>
+                <td>Natural images</td>
+                <td>Cohesive visual regions</td>
+                <td>Built on gradients; groups pixels into human-recognizable shapes and textures.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="source">Source: Lesson 22 — Explainability (method summary &amp; selection matrix, 01:45:05–01:50:35).</p>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // --- STATE ---
+    let transparencyMode = 'intrinsic';
+    let deliveryPreset = 'rush';
+    let birdState = 'skewed';
+    let shapBaseline = 'typical';
+    let shapPaths = 64;
+    let shapJitterSeed = 1;
+    let visionMode = 'ig';
+    let visionThreshold = 35;
+    let selectorArch = 'ensemble';
+    let selectorMod = 'tabular';
+
+    // --- DATA ---
+    const DELIVERY_SCENARIOS = {
+      rush: {
+        label: `Peak evening rush hour`,
+        baseline: 24,
+        total: 42,
+        insight: `Traffic congestion accounts for +14 min of the delay, showing that live road conditions—not route length—are driving the 42-minute ETA.`,
+        features: [
+          { name: `Traffic congestion`, delta: 14, primary: true },
+          { name: `Delivery distance`, delta: 5, primary: false },
+          { name: `Time of day`, delta: -1, primary: false }
+        ]
+      },
+      night: {
+        label: `Late-night clear roads`,
+        baseline: 24,
+        total: 19,
+        insight: `Clear late-night traffic (-6 min) and off-peak dispatch (-3 min) offset a modest distance cost (+4 min), pulling the prediction below baseline.`,
+        features: [
+          { name: `Traffic congestion`, delta: -6, primary: true },
+          { name: `Delivery distance`, delta: 4, primary: false },
+          { name: `Time of day`, delta: -3, primary: false }
+        ]
+      },
+      midday: {
+        label: `Midday long-haul route`,
+        baseline: 24,
+        total: 37,
+        insight: `Delivery distance (+11 min) overtakes traffic (+2 min) as the primary driver on a long suburban route.`,
+        features: [
+          { name: `Delivery distance`, delta: 11, primary: true },
+          { name: `Traffic congestion`, delta: 2, primary: false },
+          { name: `Time of day`, delta: 0, primary: false }
+        ]
+      }
+    };
+
+    const SHAP_BASE_FEATURES = [
+      { name: `Workload score`, typicalDelta: 0.22, poorShift: 0.14, story: true },
+      { name: `Recent promotion`, typicalDelta: -0.14, poorShift: 0.09, story: false },
+      { name: `Overtime frequency`, typicalDelta: 0.11, poorShift: 0.10, story: true },
+      { name: `Team tenure`, typicalDelta: -0.03, poorShift: 0.06, story: false }
+    ];
+
+    // Pre-computed deterministic-looking pixel grid centers on the dog face
+    // Coordinates inside 420x300 SVG, with importance score 0..100
+    const IG_PIXELS = [
+      // Nose & snout pixels
+      { x: 202, y: 158, w: 92 }, { x: 210, y: 162, w: 96 }, { x: 218, y: 159, w: 88 },
+      { x: 196, y: 166, w: 84 }, { x: 208, y: 170, w: 91 }, { x: 222, y: 168, w: 82 },
+      { x: 204, y: 178, w: 74 }, { x: 214, y: 184, w: 68 }, { x: 194, y: 188, w: 58 },
+      { x: 224, y: 188, w: 55 },
+      // Left eye pixels
+      { x: 168, y: 124, w: 89 }, { x: 174, y: 128, w: 94 }, { x: 162, y: 130, w: 72 },
+      { x: 176, y: 118, w: 64 }, { x: 182, y: 132, w: 59 },
+      // Right eye pixels
+      { x: 244, y: 124, w: 87 }, { x: 250, y: 128, w: 92 }, { x: 256, y: 130, w: 70 },
+      { x: 242, y: 118, w: 61 }, { x: 238, y: 132, w: 54 },
+      // Ear edges
+      { x: 96, y: 60, w: 66 }, { x: 102, y: 74, w: 71 }, { x: 112, y: 92, w: 52 },
+      { x: 320, y: 60, w: 63 }, { x: 314, y: 74, w: 69 }, { x: 304, y: 92, w: 48 },
+      // Head outline & low background noise
+      { x: 146, y: 116, w: 42 }, { x: 274, y: 116, w: 39 }, { x: 138, y: 158, w: 36 },
+      { x: 282, y: 158, w: 34 }, { x: 210, y: 74, w: 44 }, { x: 168, y: 204, w: 31 },
+      { x: 252, y: 204, w: 29 }, { x: 54, y: 244, w: 18 }, { x: 362, y: 252, w: 16 },
+      { x: 64, y: 48, w: 14 }, { x: 355, y: 180, w: 21 }, { x: 128, y: 250, w: 24 }
+    ];
+
+    const XRAI_REGIONS = [
+      {
+        id: `snout`,
+        name: `Snout & nose geometry`,
+        score: 88,
+        share: `42%`,
+        path: `M 168 158 Q 210 138 252 158 Q 256 198 210 208 Q 164 198 168 158 Z`,
+        lx: 292, ly: 176, ax: 248, ay: 174
+      },
+      {
+        id: `eyes`,
+        name: `Eyes & brow patches`,
+        score: 76,
+        share: `31%`,
+        path: `M 142 114 Q 210 96 278 114 Q 278 148 210 146 Q 142 148 142 114 Z`,
+        lx: 292, ly: 126, ax: 274, ay: 126
+      },
+      {
+        id: `ears`,
+        name: `Pointed ear shapes`,
+        score: 58,
+        share: `18%`,
+        path: `M 86 42 L 154 78 L 122 116 Z M 334 42 L 266 78 L 298 116 Z`,
+        lx: 292, ly: 62, ax: 312, ay: 72
+      },
+      {
+        id: `fur`,
+        name: `Coat & neck texture`,
+        score: 32,
+        share: `9%`,
+        path: `M 145 215 Q 210 205 275 215 L 288 265 L 132 265 Z`,
+        lx: 292, ly: 240, ax: 268, ay: 240
+      }
+    ];
+
+    // --- SECTION 1: TRANSPARENCY ---
+    function setTransparencyMode(mode) {
+      transparencyMode = mode;
+      const btnIntrinsic = document.getElementById('btn-intrinsic');
+      const btnBlackbox = document.getElementById('btn-blackbox');
+      const badge = document.getElementById('transparency-badge');
+      if (btnIntrinsic) btnIntrinsic.classList.toggle('is-active', mode === 'intrinsic');
+      if (btnBlackbox) btnBlackbox.classList.toggle('is-active', mode === 'blackbox');
+      if (badge) {
+        if (mode === 'intrinsic') {
+          badge.className = `tag-chip tag-chip-positive`;
+          badge.textContent = `Self-explanatory structure`;
+        } else {
+          badge.className = `tag-chip tag-chip-story`;
+          badge.textContent = `Post-hoc attribution required`;
+        }
+      }
+      renderTransparencyPanel();
+    }
+
+    function renderTransparencyPanel() {
+      const wrap = document.getElementById('transparency-panel');
+      if (!wrap) return;
+
+      if (transparencyMode === 'intrinsic') {
+        wrap.innerHTML = `
+          <svg class="figure-svg" viewBox="0 0 760 190" role="img" aria-label="Diagram of an intrinsically interpretable decision tree and linear model where rules and weights are directly legible.">
+            <!-- Left: Linear / Logistic Equation -->
+            <rect x="10" y="16" width="340" height="158" style="fill: var(--background); stroke: var(--outline-variant); stroke-width: 1;" />
+            <text x="26" y="42" class="label-positive">LINEAR / LOGISTIC REGRESSION</text>
+            <text x="26" y="76" class="direct-label">Score = +0.62(Feature A) − 0.31(Feature B) + b</text>
+            <line x1="26" y1="96" x2="334" y2="96" class="gridline" />
+            <text x="26" y="122" class="label-muted">Coefficients directly express direction &amp; weight.</text>
+            <text x="26" y="144" class="label-muted">Reading the weights IS the explanation.</text>
+
+            <!-- Right: Compact Decision Tree -->
+            <rect x="380" y="16" width="370" height="158" style="fill: var(--background); stroke: var(--outline-variant); stroke-width: 1;" />
+            <text x="396" y="42" class="label-positive">COMPACT DECISION TREE</text>
+            <rect x="495" y="54" width="140" height="28" style="fill: var(--positive-tint); stroke: var(--positive); stroke-width: 1.5;" />
+            <text x="565" y="72" text-anchor="middle" class="direct-label">Workload &gt; 75?</text>
+            <line x1="530" y1="82" x2="465" y2="116" class="baseline" />
+            <line x1="600" y1="82" x2="665" y2="116" class="baseline" />
+            <text x="485" y="102" class="label-muted">No</text>
+            <text x="645" y="102" class="label-muted">Yes</text>
+            <rect x="405" y="116" width="120" height="30" style="fill: var(--surface-container);" />
+            <text x="465" y="135" text-anchor="middle" class="direct-label">Low risk (12%)</text>
+            <rect x="605" y="116" width="125" height="30" style="fill: var(--story-tint); stroke: var(--tertiary); stroke-width: 1;" />
+            <text x="667" y="135" text-anchor="middle" class="label-story">High risk (68%)</text>
+          </svg>
+        `;
+      } else {
+        wrap.innerHTML = `
+          <svg class="figure-svg" viewBox="0 0 760 190" role="img" aria-label="Diagram of a black box ensemble or neural network requiring post-hoc explainability methods.">
+            <!-- Inputs -->
+            <rect x="20" y="34" width="140" height="32" style="fill: var(--background); stroke: var(--outline); stroke-width: 1;" />
+            <text x="90" y="54" text-anchor="middle" class="direct-label">Tabular features</text>
+            <rect x="20" y="79" width="140" height="32" style="fill: var(--background); stroke: var(--outline); stroke-width: 1;" />
+            <text x="90" y="99" text-anchor="middle" class="direct-label">Image pixels</text>
+            <rect x="20" y="124" width="140" height="32" style="fill: var(--background); stroke: var(--outline); stroke-width: 1;" />
+            <text x="90" y="144" text-anchor="middle" class="direct-label">Context signals</text>
+
+            <!-- Arrows in -->
+            <line x1="160" y1="50" x2="225" y2="85" class="baseline" />
+            <line x1="160" y1="95" x2="225" y2="95" class="baseline" />
+            <line x1="160" y1="140" x2="225" y2="105" class="baseline" />
+
+            <!-- Opaque Black Box -->
+            <rect x="225" y="28" width="230" height="134" style="fill: var(--on-surface);" />
+            <text x="340" y="82" text-anchor="middle" style="fill: var(--on-primary); font-family: var(--font-headline); font-weight: 700; font-size: 16px;">Opaque Model</text>
+            <text x="340" y="106" text-anchor="middle" style="fill: var(--data-context); font-family: var(--font-label); font-size: 12px;">Random Forest · XGBoost · Deep NN</text>
+            <text x="340" y="128" text-anchor="middle" style="fill: var(--data-1); font-family: var(--font-label); font-size: 12px;">Internal logic unreadable directly</text>
+
+            <!-- Arrow out -->
+            <line x1="455" y1="95" x2="515" y2="95" style="stroke: var(--data-1); stroke-width: 2.5;" />
+            <polygon points="515,89 527,95 515,101" style="fill: var(--data-1);" />
+
+            <!-- Output + Attribution Layer -->
+            <rect x="527" y="34" width="210" height="50" style="fill: var(--background); stroke: var(--on-surface); stroke-width: 1.5;" />
+            <text x="632" y="64" text-anchor="middle" class="direct-label">Prediction Output</text>
+
+            <rect x="527" y="102" width="210" height="60" style="fill: var(--story-tint); stroke: var(--data-1); stroke-width: 1.5;" />
+            <text x="632" y="126" text-anchor="middle" class="label-story">+ EXPLAINABILITY LAYER</text>
+            <text x="632" y="146" text-anchor="middle" class="label-muted">SHAP · Integrated Gradients · XRAI</text>
+          </svg>
+        `;
+      }
+    }
+
+    // --- SECTION 2A: DELIVERY DURATION ---
+    function setDeliveryPreset(preset) {
+      deliveryPreset = preset;
+      ['rush', 'night', 'midday'].forEach(function (key) {
+        const btn = document.getElementById('preset-' + key);
+        if (btn) btn.classList.toggle('is-active', key === preset);
+      });
+      renderDeliveryChart();
+    }
+
+    function renderDeliveryChart() {
+      const wrap = document.getElementById('delivery-chart-wrap');
+      const insight = document.getElementById('delivery-insight');
+      const data = DELIVERY_SCENARIOS[deliveryPreset];
+      if (!wrap || !data) return;
+
+      if (insight) insight.textContent = data.insight;
+
+      const zeroX = 225;
+      const scale = 12; // 12px per minute, max +-15 min => +-180px
+
+      let barsSvg = '';
+      data.features.forEach(function (f, idx) {
+        const y = 26 + idx * 42;
+        const barW = Math.abs(f.delta) * scale;
+        const barX = f.delta >= 0 ? zeroX : zeroX - barW;
+        const fillToken = f.primary ? `var(--data-1)` : (f.delta < 0 ? `var(--data-2)` : `var(--data-context)`);
+        const labelClass = f.primary ? `label-story` : (f.delta < 0 ? `label-compare` : `label-muted`);
+        const sign = f.delta > 0 ? `+` : ``;
+        const textX = f.delta >= 0 ? (zeroX + barW + 8) : (zeroX - barW - 8);
+        const anchor = f.delta >= 0 ? `start` : `end`;
+
+        barsSvg += `
+          <text x="148" y="${y + 16}" text-anchor="end" class="direct-label">${f.name}</text>
+          <rect x="${barX}" y="${y}" width="${Math.max(barW, 2)}" height="22" style="fill: ${fillToken};" />
+          <text x="${textX}" y="${y + 15}" text-anchor="${anchor}" class="${labelClass}">${sign}${f.delta} min</text>
+        `;
+      });
+
+      wrap.innerHTML = `
+        <svg class="figure-svg" viewBox="0 0 460 178" role="img" aria-label="Delivery duration attribution bars for ${data.label}, predicted total ${data.total} minutes.">
+          <line x1="165" y1="14" x2="165" y2="146" class="gridline" />
+          <line x1="225" y1="14" x2="225" y2="146" class="baseline" />
+          <line x1="285" y1="14" x2="285" y2="146" class="gridline" />
+          <line x1="345" y1="14" x2="345" y2="146" class="gridline" />
+          <line x1="405" y1="14" x2="405" y2="146" class="gridline" />
+
+          ${barsSvg}
+
+          <text x="165" y="164" text-anchor="middle" class="axis-tick">-5m</text>
+          <text x="225" y="164" text-anchor="middle" class="axis-tick">0</text>
+          <text x="285" y="164" text-anchor="middle" class="axis-tick">+5m</text>
+          <text x="345" y="164" text-anchor="middle" class="axis-tick">+10m</text>
+          <text x="405" y="164" text-anchor="middle" class="axis-tick">+15m</text>
+        </svg>
+        <div class="stat-row" style="grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--space-sm);">
+          <div class="stat">
+            <span class="stat-label">Baseline ETA</span>
+            <span class="figure-value">${data.baseline} min</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Predicted ETA</span>
+            <span class="figure-value">${data.total} min</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- SECTION 2B: EXAMPLE-BASED (BIRD VS PLANE) ---
+    function setBirdState(state) {
+      birdState = state;
+      const btnSkewed = document.getElementById('btn-bird-skewed');
+      const btnFixed = document.getElementById('btn-bird-fixed');
+      if (btnSkewed) btnSkewed.classList.toggle('is-active', state === 'skewed');
+      if (btnFixed) btnFixed.classList.toggle('is-active', state === 'fixed');
+      renderBirdDiagnostic();
+    }
+
+    function renderBirdDiagnostic() {
+      const wrap = document.getElementById('bird-diagnostic-wrap');
+      const insight = document.getElementById('bird-insight');
+      if (!wrap) return;
+
+      const isSkewed = birdState === 'skewed';
+      if (insight) {
+        insight.textContent = isSkewed
+          ? `The query bird’s outstretched wings match aircraft silhouettes in the training set. Adding diverse bird poses resolves a data problem, not a modeling bug.`
+          : `With richer bird training examples added, the nearest neighbors match biological wing shapes and plumage—correcting the prediction to Bird.`;
+      }
+
+      const neighbors = isSkewed
+        ? [
+            { label: `Commercial jet`, sim: `0.91 match`, shape: `plane`, bad: true },
+            { label: `Glider silhouette`, sim: `0.87 match`, shape: `plane`, bad: true },
+            { label: `Soaring gull`, sim: `0.74 match`, shape: `bird`, bad: false }
+          ]
+        : [
+            { label: `Soaring gull`, sim: `0.94 match`, shape: `bird`, bad: false },
+            { label: `Hawk in flight`, sim: `0.89 match`, shape: `bird`, bad: false },
+            { label: `Heron silhouette`, sim: `0.85 match`, shape: `bird`, bad: false }
+          ];
+
+      function drawSilhouette(kind) {
+        if (kind === 'plane') {
+          return `<svg viewBox="0 0 80 48" width="64" height="38" aria-hidden="true">
+            <path d="M 8 24 L 34 22 L 46 6 L 52 6 L 44 22 L 66 21 L 73 14 L 76 14 L 72 24 L 76 34 L 73 34 L 66 27 L 44 26 L 52 42 L 46 42 L 34 26 Z" style="fill: var(--on-surface);" />
+          </svg>`;
+        }
+        return `<svg viewBox="0 0 80 48" width="64" height="38" aria-hidden="true">
+          <path d="M 10 26 Q 24 22 34 24 Q 44 8 56 6 Q 48 18 44 24 Q 56 23 68 25 Q 58 29 44 29 Q 48 38 56 43 Q 40 39 32 29 Q 22 30 10 26 Z" style="fill: var(--on-surface);" />
+        </svg>`;
+      }
+
+      const predBadge = isSkewed
+        ? `<span class="tag-chip tag-chip-error">Predicted: Plane (84%)</span>`
+        : `<span class="tag-chip tag-chip-positive">Predicted: Bird (91%)</span>`;
+
+      let neighborCards = '';
+      neighbors.forEach(function (n) {
+        const cls = n.bad ? `neighbor-item is-match-error` : `neighbor-item is-match-ok`;
+        neighborCards += `
+          <div class="${cls}">
+            ${drawSilhouette(n.shape)}
+            <span class="direct-label" style="font-family: var(--font-label); font-size: var(--label-size);">${n.label}</span>
+            <span class="mono-readout" style="color: var(--on-surface-variant);">${n.sim}</span>
+          </div>
+        `;
+      });
+
+      wrap.innerHTML = `
+        <div style="background: var(--surface-container-low); padding: var(--space-md); display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: var(--space-md);">
+            ${drawSilhouette('bird')}
+            <div>
+              <div class="control-label">Query input</div>
+              <div style="font-family: var(--font-headline); font-weight: 600;">Bird silhouette (true label: Bird)</div>
+            </div>
+          </div>
+          ${predBadge}
+        </div>
+        <div style="margin-top: var(--space-md);">
+          <div class="control-label" style="margin-bottom: var(--space-xs);">Closest training examples model leaned on</div>
+          <div class="neighbor-grid">
+            ${neighborCards}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- SECTION 3: SHAP EXPLORER ---
+    function setShapBaseline(mode) {
+      shapBaseline = mode;
+      const btnTypical = document.getElementById('btn-base-typical');
+      const btnPoor = document.getElementById('btn-base-poor');
+      if (btnTypical) btnTypical.classList.toggle('is-active', mode === 'typical');
+      if (btnPoor) btnPoor.classList.toggle('is-active', mode === 'poor');
+      renderShapChart();
+    }
+
+    function setShapPaths(val) {
+      shapPaths = parseInt(val, 10) || 64;
+      const display = document.getElementById('shap-paths-display');
+      if (display) display.textContent = `${shapPaths} paths`;
+      renderShapChart();
+    }
+
+    function rerunShapSample() {
+      shapJitterSeed += 1;
+      renderShapChart();
+    }
+
+    function pseudoJitter(seed, idx) {
+      const raw = Math.sin(seed * 12.9898 + idx * 78.233) * 43758.5453;
+      const frac = raw - Math.floor(raw);
+      return (frac * 2) - 1; // -1..1
+    }
+
+    function renderShapChart() {
+      const wrap = document.getElementById('shap-chart-wrap');
+      const sub = document.getElementById('shap-subtitle');
+      const statBase = document.getElementById('stat-shap-baseline');
+      const statBaseNote = document.getElementById('stat-shap-base-note');
+      const statNoise = document.getElementById('stat-shap-noise');
+      const statNoiseNote = document.getElementById('stat-shap-noise-note');
+      const barStability = document.getElementById('bar-shap-stability');
+      const statCompute = document.getElementById('stat-shap-compute');
+      const statComputeNote = document.getElementById('stat-shap-compute-note');
+      const barCompute = document.getElementById('bar-shap-compute');
+
+      if (!wrap) return;
+
+      const baseVal = shapBaseline === 'typical' ? 0.28 : 0.05;
+      // Sampling noise shrinks as 1/sqrt(paths)
+      const noiseAmplitude = 0.24 / Math.sqrt(shapPaths);
+      const stabilityPct = Math.min(98, Math.max(12, Math.round(100 - (noiseAmplitude / 0.12) * 85)));
+      const computeRatio = (shapPaths / 64).toFixed(2);
+      const computePct = Math.min(100, Math.round((shapPaths / 128) * 100));
+
+      let sumDelta = 0;
+      const rows = SHAP_BASE_FEATURES.map(function (f, i) {
+        const trueDelta = shapBaseline === 'typical' ? f.typicalDelta : (f.typicalDelta + f.poorShift);
+        const jitter = pseudoJitter(shapJitterSeed, i) * noiseAmplitude;
+        const estDelta = Number((trueDelta + jitter).toFixed(2));
+        sumDelta += estDelta;
+        return {
+          name: f.name,
+          delta: estDelta,
+          story: f.story
+        };
+      });
+
+      const predictedRisk = Math.min(0.99, Math.max(0.01, baseVal + sumDelta));
+
+      if (sub) {
+        sub.textContent = `Relative to ${shapBaseline === 'typical' ? `typical baseline (0.28)` : `extreme baseline (0.05)`} · ${shapPaths} sampled paths · Predicted turnover risk: ${predictedRisk.toFixed(2)}`;
+      }
+      if (statBase) statBase.textContent = baseVal.toFixed(2);
+      if (statBaseNote) {
+        statBaseNote.textContent = shapBaseline === 'typical'
+          ? `Well-calibrated typical record`
+          : `Unrealistic baseline inflates positive attributions`;
+        statBaseNote.className = shapBaseline === 'typical' ? `stat-delta stat-delta-neutral` : `stat-delta`;
+      }
+      if (statNoise) statNoise.textContent = `±${noiseAmplitude.toFixed(2)}`;
+      if (statNoiseNote) {
+        if (shapPaths < 24) {
+          statNoiseNote.textContent = `High variance—repeated runs shift visibly`;
+          statNoiseNote.className = `stat-delta`;
+        } else if (shapPaths < 64) {
+          statNoiseNote.textContent = `Moderate variance across samples`;
+          statNoiseNote.className = `stat-delta stat-delta-neutral`;
+        } else {
+          statNoiseNote.textContent = `Converged—stable across repeat runs`;
+          statNoiseNote.className = `stat-delta stat-delta-compare`;
+        }
+      }
+      if (barStability) barStability.style.width = `${stabilityPct}%`;
+      if (statCompute) statCompute.textContent = `${computeRatio}×`;
+      if (statComputeNote) {
+        statComputeNote.textContent = shapPaths >= 96
+          ? `High compute time for marginal extra precision`
+          : (shapPaths <= 16 ? `Fast execution, noisy attributions` : `Balanced estimation budget`);
+      }
+      if (barCompute) barCompute.style.width = `${computePct}%`;
+
+      // Render SVG diverging bar chart (-0.30 to +0.40 range)
+      const zeroX = 390;
+      const scale = 720; // 0.10 = 72px
+
+      let barsHtml = '';
+      rows.forEach(function (r, idx) {
+        const y = 26 + idx * 42;
+        const barW = Math.min(260, Math.abs(r.delta) * scale);
+        const barX = r.delta >= 0 ? zeroX : zeroX - barW;
+        const fillToken = r.delta >= 0 ? `var(--data-1)` : `var(--data-2)`;
+        const labelCls = r.delta >= 0 ? `label-story` : `label-compare`;
+        const sign = r.delta > 0 ? `+` : ``;
+        const textX = r.delta >= 0 ? (zeroX + barW + 8) : (zeroX - barW - 8);
+        const anchor = r.delta >= 0 ? `start` : `end`;
+
+        barsHtml += `
+          <text x="175" y="${y + 16}" text-anchor="end" class="direct-label">${r.name}</text>
+          <rect x="${barX}" y="${y}" width="${Math.max(barW, 2)}" height="22" style="fill: ${fillToken};" />
+          <text x="${textX}" y="${y + 15}" text-anchor="${anchor}" class="${labelCls}">${sign}${r.delta.toFixed(2)}</text>
+        `;
+      });
+
+      wrap.innerHTML = `
+        <svg class="figure-svg" viewBox="0 0 760 218" role="img" aria-label="SHAP diverging attribution bars for employee turnover risk.">
+          <line x1="246" y1="14" x2="246" y2="188" class="gridline" />
+          <line x1="318" y1="14" x2="318" y2="188" class="gridline" />
+          <line x1="390" y1="14" x2="390" y2="188" class="baseline" />
+          <line x1="462" y1="14" x2="462" y2="188" class="gridline" />
+          <line x1="534" y1="14" x2="534" y2="188" class="gridline" />
+          <line x1="606" y1="14" x2="606" y2="188" class="gridline" />
+          <line x1="678" y1="14" x2="678" y2="188" class="gridline" />
+
+          ${barsHtml}
+
+          <text x="246" y="206" text-anchor="middle" class="axis-tick">-0.20</text>
+          <text x="318" y="206" text-anchor="middle" class="axis-tick">-0.10</text>
+          <text x="390" y="206" text-anchor="middle" class="axis-tick">0.00 (baseline)</text>
+          <text x="462" y="206" text-anchor="middle" class="axis-tick">+0.10</text>
+          <text x="534" y="206" text-anchor="middle" class="axis-tick">+0.20</text>
+          <text x="606" y="206" text-anchor="middle" class="axis-tick">+0.30</text>
+          <text x="678" y="206" text-anchor="middle" class="axis-tick">+0.40</text>
+        </svg>
+      `;
+    }
+
+    // --- SECTION 4: INTEGRATED GRADIENTS VS XRAI ---
+    function setVisionMode(mode) {
+      visionMode = mode;
+      ['orig', 'ig', 'xrai'].forEach(function (k) {
+        const btn = document.getElementById('btn-img-' + k);
+        const mapped = k === 'orig' ? 'original' : k;
+        if (btn) btn.classList.toggle('is-active', mapped === mode);
+      });
+      renderVisionOverlay();
+    }
+
+    function setVisionThreshold(val) {
+      visionThreshold = parseInt(val, 10) || 35;
+      const display = document.getElementById('vision-thresh-display');
+      if (display) display.textContent = `${visionThreshold}%`;
+      renderVisionOverlay();
+    }
+
+    function renderVisionOverlay() {
+      const layer = document.getElementById('vision-overlay-layer');
+      const title = document.getElementById('vision-title');
+      const sub = document.getElementById('vision-sub');
+      const sidebar = document.getElementById('vision-sidebar');
+      if (!layer || !sidebar) return;
+
+      if (visionMode === 'original') {
+        layer.innerHTML = ``;
+        if (title) title.textContent = `Original image input (no overlay)`;
+        if (sub) sub.textContent = `Class: Dog · Differentiable neural network classifier`;
+        sidebar.innerHTML = `
+          <span class="tag-chip">Raw input</span>
+          <h3>Unannotated scene</h3>
+          <p style="font-size: 0.96rem;">Without an attribution method, the neural network outputs “Dog” without revealing whether it relied on the face, the ears, or background grass.</p>
+        `;
+        return;
+      }
+
+      if (visionMode === 'ig') {
+        if (title) title.textContent = `Integrated Gradients: pixel-level saliency`;
+        if (sub) sub.textContent = `Highlights individual high-gradient pixels above ${visionThreshold}% threshold`;
+
+        const visiblePixels = IG_PIXELS.filter(function (p) { return p.w >= visionThreshold; });
+        let svgPixels = '';
+        visiblePixels.forEach(function (p) {
+          const opacity = Math.min(0.95, 0.4 + (p.w / 150)).toFixed(2);
+          svgPixels += `<rect x="${p.x - 4}" y="${p.y - 4}" width="8" height="8" style="fill: var(--data-1); fill-opacity: ${opacity};" />`;
+        });
+        layer.innerHTML = svgPixels;
+
+        sidebar.innerHTML = `
+          <span class="tag-chip tag-chip-story">Integrated Gradients</span>
+          <h3>Pixel-by-pixel attribution</h3>
+          <p style="font-size: 0.96rem;">
+            Visible pixels: <strong class="mono-readout">${visiblePixels.length} / ${IG_PIXELS.length}</strong>.
+            IG computes exact gradient paths back to each input pixel—pinpointing key facial contours (eyes, nose bridge, ear edges), though isolated dots can feel noisy on natural scenes.
+          </p>
+          <div class="note-strip">
+            <span class="note-strip-label">Modality reach</span>
+            <p>Applies to both <strong>tabular</strong> and <strong>image</strong> data whenever the model is differentiable.</p>
+          </div>
+        `;
+      } else {
+        if (title) title.textContent = `XRAI: human-recognizable region saliency`;
+        if (sub) sub.textContent = `Groups gradient pixels into semantic shapes &amp; textures above ${visionThreshold}%`;
+
+        const activeRegions = XRAI_REGIONS.filter(function (r) { return r.score >= visionThreshold; });
+        let svgRegions = '';
+        let listRows = '';
+
+        XRAI_REGIONS.forEach(function (r) {
+          const active = r.score >= visionThreshold;
+          if (active) {
+            svgRegions += `
+              <path d="${r.path}" style="fill: var(--data-2); fill-opacity: 0.28; stroke: var(--data-2); stroke-width: 2;" />
+              <line x1="${r.ax}" y1="${r.ay}" x2="${r.lx}" y2="${r.ly}" style="stroke: var(--on-surface); stroke-width: 1;" />
+              <text x="${r.lx + 4}" y="${r.ly + 4}" class="label-compare">${r.share}</text>
+            `;
+          }
+          listRows += `
+            <div class="region-row" style="opacity: ${active ? 1 : 0.4};">
+              <span class="direct-label">${r.name}</span>
+              <span class="mono-readout" style="color: ${active ? 'var(--secondary)' : 'var(--on-surface-variant)'};">${r.share}</span>
+            </div>
+          `;
+        });
+        layer.innerHTML = svgRegions;
+
+        sidebar.innerHTML = `
+          <span class="tag-chip tag-chip-compare">XRAI (region-level)</span>
+          <h3>Segmented shapes &amp; textures</h3>
+          <p style="font-size: 0.96rem;">
+            Active regions shown: <strong class="mono-readout">${activeRegions.length} / ${XRAI_REGIONS.length}</strong>.
+            By clustering pixel gradients into coherent regions, XRAI shows at a glance that the snout and eyes drive the classification.
+          </p>
+          <div class="region-list">
+            ${listRows}
+          </div>
+        `;
+      }
+    }
+
+    // --- SECTION 5: METHOD SELECTOR ---
+    function setSelectorArch(arch) {
+      selectorArch = arch;
+      ['simple', 'ensemble', 'nn'].forEach(function (a) {
+        const btn = document.getElementById('sel-arch-' + a);
+        if (btn) btn.classList.toggle('is-active', a === arch);
+      });
+      renderSelectorOutput();
+    }
+
+    function setSelectorMod(mod) {
+      selectorMod = mod;
+      ['tabular', 'image'].forEach(function (m) {
+        const btn = document.getElementById('sel-mod-' + m);
+        if (btn) btn.classList.toggle('is-active', m === mod);
+      });
+      renderSelectorOutput();
+    }
+
+    function renderSelectorOutput() {
+      const callout = document.getElementById('selector-callout');
+      const rows = ['intrinsic', 'shap', 'ig', 'xrai'];
+      rows.forEach(function (id) {
+        const tr = document.getElementById('row-' + id);
+        if (tr) tr.classList.remove('is-recommended');
+      });
+
+      let recId = 'shap';
+      let headline = `Sampled Shapley (SHAP)`;
+      let detail = `Tree ensembles like XGBoost and Random Forests do not expose gradients, so SHAP is the standard method for tabular feature attributions. Configure baseline values carefully and tune path counts.`;
+
+      if (selectorArch === 'simple' && selectorMod === 'tabular') {
+        recId = 'intrinsic';
+        headline = `Intrinsic interpretability (no post-hoc wrapper needed)`;
+        detail = `Linear regression, logistic regression, and compact decision trees are directly readable via their coefficients or split rules.`;
+      } else if (selectorArch === 'simple' && selectorMod === 'image') {
+        recId = 'ig';
+        headline = `Reconsider model choice—or use Neural Networks with IG / XRAI`;
+        detail = `Natural image classification typically requires deep neural networks rather than linear models or shallow trees. Once using a differentiable network, pair it with XRAI (regions) or Integrated Gradients (pixels).`;
+      } else if (selectorArch === 'ensemble' && selectorMod === 'image') {
+        recId = 'shap';
+        headline = `Architectural mismatch: tree ensembles aren’t gradient-compatible`;
+        detail = `IG and XRAI require differentiable models (neural networks). For tree ensembles on structured tabular features, use SHAP; for natural image tasks, switch to a differentiable vision network with XRAI.`;
+      } else if (selectorArch === 'nn' && selectorMod === 'tabular') {
+        recId = 'ig';
+        headline = `Integrated Gradients (IG)`;
+        detail = `Neural networks are differentiable, allowing Integrated Gradients to trace attributions back to individual tabular input columns efficiently.`;
+      } else if (selectorArch === 'nn' && selectorMod === 'image') {
+        recId = 'xrai';
+        headline = `XRAI (with Integrated Gradients as pixel-level alternative)`;
+        detail = `XRAI uses gradients under the hood and groups pixels into recognizable shapes and textures, making natural image explanations far easier for humans to inspect than raw pixels.`;
+      }
+
+      const activeRow = document.getElementById('row-' + recId);
+      if (activeRow) activeRow.classList.add('is-recommended');
+
+      if (callout) {
+        callout.innerHTML = `
+          <span class="kicker" style="margin: 0;">Recommended approach</span>
+          <h3>${headline}</h3>
+          <p>${detail}</p>
+        `;
+      }
+    }
+
+    // --- SCROLL REVEAL ---
+    function initScrollReveal() {
+      const els = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        els.forEach(function (el) { el.classList.add('is-visible'); });
+        return;
+      }
+      const observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      els.forEach(function (el) { observer.observe(el); });
+    }
+
+    // --- INIT ---
+    renderTransparencyPanel();
+    renderDeliveryChart();
+    renderBirdDiagnostic();
+    renderShapChart();
+    renderVisionOverlay();
+    renderSelectorOutput();
+    initScrollReveal();
+  </script>
+</body>
+</html>

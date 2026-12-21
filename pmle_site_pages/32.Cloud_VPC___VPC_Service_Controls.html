@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Cloud VPC &amp; VPC Service Controls</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Carbon surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Carbon ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Carbon rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Carbon accents */
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --rule-strong: 1px solid var(--outline);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-width: 3px;
+
+      /* Shared semantic tokens */
+      --positive: #198038;
+      --positive-tint: #defbe6;
+      --warning: #785900;
+      --warning-bar: #f1c21b;
+      --warning-tint: #fcf4d6;
+      --error-tint: #fff1f1;
+      --focus: var(--primary);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.25rem, 1.4rem + 3vw, 3.75rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .display-title strong {
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-title strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose-muted {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+    }
+
+    /* Masthead / Header */
+    .article-header {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      max-width: 62ch;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* 3-Tile Summary Strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      border-radius: 0;
+    }
+
+    .tile-active {
+      border-bottom: var(--indicator);
+    }
+
+    .tile-value {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .tile-desc {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    /* Section Structure */
+    .narrative-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-sm);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    /* Interactive Workspace Containers */
+    .workspace {
+      container-type: inline-size;
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .workspace-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    /* Carbon Buttons */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+    .btn-secondary:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .btn-tab {
+      background-color: var(--background);
+      color: var(--on-surface-variant);
+      border: var(--rule);
+      border-bottom: 2px solid transparent;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-tab:hover {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .btn-tab[aria-pressed="true"] {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+      background-color: var(--background);
+    }
+
+    /* Section 1: Physical vs Virtual VPC Explorer */
+    .vpc-translator-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .dual-diagram {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    .domain-column {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    .domain-column.is-dimmed {
+      opacity: 0.45;
+    }
+
+    .domain-header {
+      display: grid;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .node-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .map-node {
+      width: 100%;
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: var(--rule);
+      border-left: 3px solid transparent;
+      border-radius: 0;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: 2px;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .map-node:hover {
+      background: var(--surface-container-high);
+    }
+
+    .map-node[aria-selected="true"] {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      border-left: 3px solid var(--primary);
+    }
+
+    .map-node-title {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .map-node-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .map-node[aria-selected="true"] .map-node-sub {
+      color: var(--on-primary-container);
+    }
+
+    .inspector-panel {
+      background: var(--background);
+      border: var(--rule);
+      border-top: var(--indicator);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .mapping-equation {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: center;
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+
+    .eq-box {
+      display: grid;
+      gap: 2px;
+    }
+
+    .eq-arrow {
+      font-family: var(--font-label);
+      font-size: 1rem;
+      color: var(--primary);
+      font-weight: 600;
+      padding: 0 var(--space-xs);
+    }
+
+    .gcp-carveout {
+      background: var(--surface-container);
+      border-left: var(--state-bar-width) solid var(--primary);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Section 2: VPC Service Controls Simulator */
+    .sc-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .controls-bar {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      width: 100%;
+    }
+
+    .perimeter-toggle-card {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .toggle-meta {
+      display: grid;
+      gap: 2px;
+    }
+
+    .toggle-btn {
+      min-height: 44px;
+      min-width: 108px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: 0;
+      border: 1px solid var(--outline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .toggle-btn[aria-pressed="true"] {
+      background-color: var(--tertiary);
+      color: var(--on-primary);
+      border-color: var(--tertiary);
+    }
+
+    .toggle-btn[aria-pressed="false"] {
+      background-color: var(--error-tint);
+      color: var(--error);
+      border-color: var(--error);
+    }
+
+    .scenario-strip {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .scenario-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .scenario-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      border: var(--rule);
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .scenario-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .scenario-btn[aria-pressed="true"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 600;
+      border-color: var(--primary);
+      border-bottom: 2px solid var(--primary);
+    }
+
+    /* Interactive Topology Canvas */
+    .topology-frame {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .topology-svg-wrap {
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .topology-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Verdict Panel */
+    .verdict-panel {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .status-banner {
+      padding: var(--space-md);
+      border-left: 4px solid var(--primary);
+      background: var(--surface-container);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .status-banner.status-allowed {
+      border-left-color: var(--positive);
+      background: var(--positive-tint);
+    }
+
+    .status-banner.status-blocked {
+      border-left-color: var(--error);
+      background: var(--error-tint);
+    }
+
+    .status-banner.status-exposed {
+      border-left-color: var(--warning-bar);
+      background: var(--warning-tint);
+    }
+
+    .status-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .status-allowed .status-tag { color: var(--positive); }
+    .status-blocked .status-tag { color: var(--error); }
+    .status-exposed .status-tag { color: var(--warning); }
+
+    .verdict-meta-list {
+      display: grid;
+      gap: var(--space-sm);
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+    }
+
+    .verdict-row {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-size: 0.875rem;
+      padding-bottom: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+    .verdict-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+    .verdict-key {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .verdict-val {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      text-align: right;
+    }
+
+    /* Section 3: Comparison Table & Scenario Check */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule-strong);
+    }
+
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+
+    .carbon-table tbody tr:nth-child(odd) {
+      background: var(--background);
+    }
+
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+
+    .carbon-table tbody td:first-child {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .layer-tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+
+    /* Knowledge Check */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .quiz-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: space-between;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .quiz-opt {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--rule);
+      border-radius: 0;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      background: var(--surface-container-high);
+    }
+    .quiz-opt.is-correct {
+      background: var(--positive-tint);
+      border-color: var(--positive);
+      border-left: 3px solid var(--positive);
+      font-weight: 600;
+    }
+    .quiz-opt.is-wrong {
+      background: var(--error-tint);
+      border-color: var(--error);
+      border-left: 3px solid var(--error);
+    }
+
+    .quiz-feedback {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border-left: 3px solid var(--outline);
+      color: var(--on-surface-variant);
+    }
+    .quiz-feedback.fb-correct {
+      border-left-color: var(--positive);
+      color: var(--on-surface);
+    }
+    .quiz-feedback.fb-wrong {
+      border-left-color: var(--error);
+      color: var(--on-surface);
+    }
+
+    /* Footer */
+    .article-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+    }
+
+    /* Container queries for interactive workspaces */
+    @container (max-width: 820px) {
+      .vpc-translator-grid,
+      .sc-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .controls-bar {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @container (max-width: 560px) {
+      .dual-diagram,
+      .mapping-equation {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .eq-arrow {
+        padding: var(--space-xs) 0;
+      }
+    }
+
+    /* Mobile page breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .summary-strip,
+      .quiz-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .workspace {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Opening Header & Thesis -->
+    <header class="article-header">
+      <p class="label">GCP Architecture Narrative · Network &amp; Service Isolation</p>
+      <h1 class="display-title">Cloud VPC &amp; <strong>VPC Service Controls</strong></h1>
+      <p class="lede">
+        A Cloud VPC replaces physical routers, switches, and cables with a private, software-defined network carved out inside Google Cloud. Adding VPC Service Controls goes a step further—wrapping each project in a service-layer security perimeter so resources cannot leak data across project boundaries.
+      </p>
+
+      <div class="summary-strip" aria-label="Core architectural takeaways">
+        <div class="tile tile-active">
+          <p class="label">01 · Network Layer</p>
+          <p class="tile-value">Logically Isolated VPC</p>
+          <p class="tile-desc">Your own private virtual network carved out within GCP’s vast shared infrastructure.</p>
+        </div>
+        <div class="tile">
+          <p class="label">02 · Virtualization</p>
+          <p class="tile-value">Software-Defined Control</p>
+          <p class="tile-desc">Abstracts hardware into virtual firewalls, network policies, and segmentation managed in software.</p>
+        </div>
+        <div class="tile">
+          <p class="label">03 · Service Layer</p>
+          <p class="tile-value">Project Security Perimeters</p>
+          <p class="tile-desc">Restricts cross-project access and prevents data exfiltration between independent projects.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Physical Network vs Virtualized Cloud VPC -->
+    <section class="narrative-section" aria-labelledby="sec1-heading">
+      <div class="section-head">
+        <p class="label">Part 1 · From Hardware to Software</p>
+        <h2 id="sec1-heading" class="section-title">A Cloud VPC virtualizes every component of a <strong>traditional physical network</strong></h2>
+      </div>
+
+      <p class="prose">
+        Fundamentally, a Virtual Private Cloud (VPC) is a virtualized version of a traditional physical network. In an on-premises environment, enabling communication and data transfer between devices depends on tangible hardware—routers, switches, servers, and physical cables. A virtual network abstracts those physical components into software-defined elements: virtual firewalls, network policies, and segmentation managed entirely through software.
+      </p>
+
+      <div class="workspace" aria-label="Physical network to Cloud VPC translator">
+        <div class="workspace-toolbar">
+          <div class="control-group">
+            <p class="label">Interactive Layer Comparison</p>
+            <p class="subhead">Select any network element to inspect its virtualization mapping</p>
+          </div>
+          <div class="btn-row" role="group" aria-label="Focus view mode">
+            <button type="button" class="btn-tab" id="view-both" aria-pressed="true" onclick="setVpcViewMode('both')">Side-by-Side Mapping</button>
+            <button type="button" class="btn-tab" id="view-virtual" aria-pressed="false" onclick="setVpcViewMode('virtual')">Isolate Cloud VPC</button>
+          </div>
+        </div>
+
+        <div class="vpc-translator-grid">
+          <div class="dual-diagram">
+            <!-- Left Column: Physical Network -->
+            <div class="domain-column" id="col-physical">
+              <div class="domain-header">
+                <p class="label">Traditional Physical Network</p>
+                <p class="subhead">Tangible Hardware</p>
+              </div>
+              <div class="node-list" role="listbox" aria-label="Physical network hardware components">
+                <button type="button" class="map-node" id="phys-routers" aria-selected="true" onclick="selectVpcPair('routing')">
+                  <span class="map-node-title">Physical Routers</span>
+                  <span class="map-node-sub">Hardware path forwarding</span>
+                </button>
+                <button type="button" class="map-node" id="phys-switches" aria-selected="false" onclick="selectVpcPair('segmentation')">
+                  <span class="map-node-title">Network Switches</span>
+                  <span class="map-node-sub">Port &amp; VLAN wiring</span>
+                </button>
+                <button type="button" class="map-node" id="phys-servers" aria-selected="false" onclick="selectVpcPair('firewalls')">
+                  <span class="map-node-title">Dedicated Servers &amp; Appliances</span>
+                  <span class="map-node-sub">Fixed-location perimeter boxes</span>
+                </button>
+                <button type="button" class="map-node" id="phys-cables" aria-selected="false" onclick="selectVpcPair('isolation')">
+                  <span class="map-node-title">Physical Cables &amp; Racks</span>
+                  <span class="map-node-sub">Tangible device interconnects</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Right Column: Virtual Cloud VPC -->
+            <div class="domain-column" id="col-virtual">
+              <div class="domain-header">
+                <p class="label">Virtual Network · Cloud VPC</p>
+                <p class="subhead">Software-Defined Elements</p>
+              </div>
+              <div class="node-list" role="listbox" aria-label="Virtual Cloud VPC software elements">
+                <button type="button" class="map-node" id="virt-routing" aria-selected="true" onclick="selectVpcPair('routing')">
+                  <span class="map-node-title">Network Policies &amp; Routing</span>
+                  <span class="map-node-sub">Software-managed traffic rules</span>
+                </button>
+                <button type="button" class="map-node" id="virt-segmentation" aria-selected="false" onclick="selectVpcPair('segmentation')">
+                  <span class="map-node-title">Software Segmentation</span>
+                  <span class="map-node-sub">Logical subnets &amp; boundaries</span>
+                </button>
+                <button type="button" class="map-node" id="virt-firewalls" aria-selected="false" onclick="selectVpcPair('firewalls')">
+                  <span class="map-node-title">Virtual Firewalls</span>
+                  <span class="map-node-sub">Programmatic access filtering</span>
+                </button>
+                <button type="button" class="map-node" id="virt-isolation" aria-selected="false" onclick="selectVpcPair('isolation')">
+                  <span class="map-node-title">Logically Isolated Private Network</span>
+                  <span class="map-node-sub">Carved out inside GCP infrastructure</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Inspector Panel -->
+          <aside class="inspector-panel" aria-live="polite" aria-label="Selected component mapping detail">
+            <p class="label" id="vpc-detail-kicker">Mapping 1 of 4 · Control Plane</p>
+            <h3 class="subhead" id="vpc-detail-title">Routers → Software Network Policies</h3>
+
+            <div class="mapping-equation">
+              <div class="eq-box">
+                <span class="label">Physical</span>
+                <strong id="vpc-eq-phys">Tangible Routers</strong>
+              </div>
+              <span class="eq-arrow" aria-hidden="true">→</span>
+              <div class="eq-box">
+                <span class="label">Virtual VPC</span>
+                <strong id="vpc-eq-virt">Network Policies</strong>
+              </div>
+            </div>
+
+            <p class="prose-muted" id="vpc-detail-body">
+              In a traditional network, physical routers direct packets between hardware links. Inside a Cloud VPC, routing and traffic governance are abstracted into software-defined network policies—offering greater flexibility and centralized control without provisioning hardware.
+            </p>
+
+            <div class="gcp-carveout">
+              <p class="label">Cloud VPC Definition</p>
+              <p class="tile-desc" id="vpc-detail-takeaway">
+                Think of a Cloud VPC as having your own private network carved out within GCP’s vast infrastructure: it functions like a physical network, but every control is virtualized.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: VPC Service Controls & Project Perimeters -->
+    <section class="narrative-section" aria-labelledby="sec2-heading">
+      <div class="section-head">
+        <p class="label">Part 2 · Service-Layer Isolation</p>
+        <h2 id="sec2-heading" class="section-title">VPC Service Controls wrap each project in a <strong>security perimeter</strong></h2>
+      </div>
+
+      <p class="prose">
+        While a Cloud VPC isolates network traffic, <strong>VPC Service Controls</strong> provide isolation at the <em>service layer</em>. By placing a security perimeter around each project, you establish a protective boundary designed to prevent data exfiltration and guarantee that resources in one project cannot access resources in another.
+      </p>
+      <p class="prose-muted">
+        In the topology below, <strong>Project A</strong> runs <strong>Dataflow</strong> and <strong>Cloud Run</strong> inside VPC Network A, while <strong>Project B</strong> runs <strong>Compute Engine</strong> and <strong>Managed Spark</strong> inside VPC Network B. Toggle each project’s service control perimeter and test traffic paths to observe how the boundary enforces isolation.
+      </p>
+
+      <div class="workspace" aria-label="Interactive VPC Service Controls Simulator">
+        <div class="workspace-toolbar">
+          <div class="controls-bar">
+            <div class="perimeter-toggle-card">
+              <div class="toggle-meta">
+                <span class="label">Project A Boundary</span>
+                <span class="subhead">Service Control Perimeter A</span>
+              </div>
+              <button type="button" class="toggle-btn" id="toggle-perim-a" aria-pressed="true" onclick="togglePerimeter('A')">Enforced</button>
+            </div>
+
+            <div class="perimeter-toggle-card">
+              <div class="toggle-meta">
+                <span class="label">Project B Boundary</span>
+                <span class="subhead">Service Control Perimeter B</span>
+              </div>
+              <button type="button" class="toggle-btn" id="toggle-perim-b" aria-pressed="true" onclick="togglePerimeter('B')">Enforced</button>
+            </div>
+          </div>
+
+          <div class="scenario-strip">
+            <p class="label">Simulate Data &amp; Service Request Path</p>
+            <div class="scenario-buttons" role="group" aria-label="Traffic path scenarios">
+              <button type="button" class="scenario-btn" id="scen-intra-a" aria-pressed="false" onclick="selectScenario('intra-a')">
+                1. Dataflow → Cloud Run (Inside Project A)
+              </button>
+              <button type="button" class="scenario-btn" id="scen-cross-ab" aria-pressed="true" onclick="selectScenario('cross-ab')">
+                2. Dataflow (Project A) → Compute Engine (Project B)
+              </button>
+              <button type="button" class="scenario-btn" id="scen-cross-ba" aria-pressed="false" onclick="selectScenario('cross-ba')">
+                3. Managed Spark (Project B) → Dataflow (Project A)
+              </button>
+              <button type="button" class="scenario-btn" id="scen-intra-b" aria-pressed="false" onclick="selectScenario('intra-b')">
+                4. Compute Engine → Managed Spark (Inside Project B)
+              </button>
+              <button type="button" class="scenario-btn" id="scen-exfil" aria-pressed="false" onclick="selectScenario('exfil')">
+                5. Cloud Run (Project A) → External Exfiltration
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="sc-layout">
+          <!-- Topology Schematic SVG -->
+          <div class="topology-frame">
+            <div class="topology-svg-wrap">
+              <svg class="topology-svg" viewBox="0 0 760 410" role="img" aria-label="Dual-project GCP topology diagram showing Project A with VPC Network A (Dataflow and Cloud Run) and Project B with VPC Network B (Compute Engine and Managed Spark)">
+                <!-- GCP Outer Infrastructure Frame -->
+                <rect x="8" y="8" width="744" height="394" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+                <text x="24" y="32" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface-variant)" letter-spacing="1.2">GCP INFRASTRUCTURE · SERVICE LAYER &amp; VPC NETWORKS</text>
+
+                <!-- Project A Perimeter -->
+                <rect id="svg-perim-a" x="24" y="52" width="320" height="270" fill="var(--background)" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="none" />
+                <text x="40" y="76" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)" letter-spacing="1">PROJECT A</text>
+                <text id="svg-perim-a-badge" x="328" y="76" text-anchor="end" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--primary)">PERIMETER ENFORCED</text>
+
+                <!-- VPC Network A -->
+                <rect x="40" y="92" width="288" height="214" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1" />
+                <text x="54" y="114" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--on-surface-variant)">VPC NETWORK A</text>
+
+                <!-- Service: Dataflow -->
+                <rect id="node-dataflow" x="58" y="134" width="252" height="66" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5" />
+                <text x="74" y="162" font-family="var(--font-body)" font-size="15" font-weight="600" fill="var(--on-surface)">Dataflow</text>
+                <text x="74" y="182" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">MANAGED DATA PIPELINE · PROJECT A</text>
+
+                <!-- Service: Cloud Run -->
+                <rect id="node-cloudrun" x="58" y="220" width="252" height="66" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5" />
+                <text x="74" y="248" font-family="var(--font-body)" font-size="15" font-weight="600" fill="var(--on-surface)">Cloud Run</text>
+                <text x="74" y="268" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">CONTAINERIZED SERVICE · PROJECT A</text>
+
+                <!-- Project B Perimeter -->
+                <rect id="svg-perim-b" x="416" y="52" width="320" height="270" fill="var(--background)" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="none" />
+                <text x="432" y="76" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)" letter-spacing="1">PROJECT B</text>
+                <text id="svg-perim-b-badge" x="720" y="76" text-anchor="end" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--primary)">PERIMETER ENFORCED</text>
+
+                <!-- VPC Network B -->
+                <rect x="432" y="92" width="288" height="214" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1" />
+                <text x="446" y="114" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--on-surface-variant)">VPC NETWORK B</text>
+
+                <!-- Service: Compute Engine -->
+                <rect id="node-gce" x="450" y="134" width="252" height="66" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5" />
+                <text x="466" y="162" font-family="var(--font-body)" font-size="15" font-weight="600" fill="var(--on-surface)">Compute Engine</text>
+                <text x="466" y="182" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">VIRTUAL MACHINES · PROJECT B</text>
+
+                <!-- Service: Managed Spark -->
+                <rect id="node-spark" x="450" y="220" width="252" height="66" fill="var(--background)" stroke="var(--outline)" stroke-width="1.5" />
+                <text x="466" y="248" font-family="var(--font-body)" font-size="15" font-weight="600" fill="var(--on-surface)">Managed Spark</text>
+                <text x="466" y="268" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">ANALYTICS WORKLOAD · PROJECT B</text>
+
+                <!-- External Exfiltration Target Box -->
+                <rect id="node-external" x="24" y="340" width="712" height="46" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1" />
+                <text x="40" y="368" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--on-surface-variant)">EXTERNAL / UNMANAGED DESTINATION OUTSIDE PROJECT PERIMETER</text>
+
+                <!-- Dynamic Connection Path Layer -->
+                <g id="svg-flow-group">
+                  <path id="svg-flow-path" d="M 310 167 L 344 167" fill="none" stroke="var(--error)" stroke-width="3" />
+                  <circle id="svg-flow-start" cx="310" cy="167" r="5" fill="var(--primary)" />
+                  <rect id="svg-block-badge" x="344" y="151" width="72" height="32" fill="var(--error)" />
+                  <text id="svg-block-text" x="380" y="171" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-error)">BLOCKED</text>
+                </g>
+              </svg>
+            </div>
+            <p class="label">Interactive Schematic · Perimeter boundaries reflect active enforcement toggles above</p>
+          </div>
+
+          <!-- Right Verdict Readout -->
+          <aside class="verdict-panel" aria-live="polite" aria-label="Simulation verdict">
+            <p class="label">Traffic Evaluation Readout</p>
+
+            <div class="status-banner status-blocked" id="sc-status-banner">
+              <span class="status-tag" id="sc-status-tag">Blocked by Service Perimeter</span>
+              <h3 class="subhead" id="sc-status-title">Cross-Project Access Denied</h3>
+            </div>
+
+            <p class="prose-muted" id="sc-status-desc">
+              With Service Control Perimeters enforced around Project A and Project B, Dataflow inside Project A is restricted from accessing Compute Engine in Project B. Each project operates within its own secure boundary with no cross-project data leakage.
+            </p>
+
+            <div class="verdict-meta-list">
+              <div class="verdict-row">
+                <span class="verdict-key">Source</span>
+                <span class="verdict-val" id="sc-meta-src">Dataflow (Project A)</span>
+              </div>
+              <div class="verdict-row">
+                <span class="verdict-key">Target</span>
+                <span class="verdict-val" id="sc-meta-dst">Compute Engine (Project B)</span>
+              </div>
+              <div class="verdict-row">
+                <span class="verdict-key">Boundary Crossing</span>
+                <span class="verdict-val" id="sc-meta-cross">Cross-Project</span>
+              </div>
+              <div class="verdict-row">
+                <span class="verdict-key">Security Outcome</span>
+                <span class="verdict-val" id="sc-meta-outcome">No cross-project leakage</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Synthesis Table & Scenario Check -->
+    <section class="narrative-section" aria-labelledby="sec3-heading">
+      <div class="section-head">
+        <p class="label">Part 3 · Architecture Synthesis</p>
+        <h2 id="sec3-heading" class="section-title">How physical networks, Cloud VPC, and <strong>service perimeters</strong> align</h2>
+      </div>
+
+      <p class="prose">
+        Cloud VPC and VPC Service Controls solve complementary isolation problems. A VPC carves out your private software-defined network within GCP, while VPC Service Controls enforce boundaries around projects at the service layer so managed services cannot exchange data outside authorized perimeters.
+      </p>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Architecture Layer</th>
+              <th scope="col">Core Components</th>
+              <th scope="col">Isolation Boundary</th>
+              <th scope="col">Primary Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Physical Network</td>
+              <td>Tangible routers, switches, servers, and physical cables</td>
+              <td>Hardware racks and physical wiring</td>
+              <td>Enables device-to-device communication through physical infrastructure</td>
+            </tr>
+            <tr>
+              <td>Cloud VPC <span class="layer-tag">Network Layer</span></td>
+              <td>Virtual firewalls, network policies, software-defined segmentation</td>
+              <td>Logically isolated virtual network within GCP</td>
+              <td>Provides private networking with greater flexibility and software control</td>
+            </tr>
+            <tr>
+              <td>VPC Service Controls <span class="layer-tag">Service Layer</span></td>
+              <td>Security perimeters wrapping managed services (Dataflow, Cloud Run, Compute Engine, Managed Spark)</td>
+              <td>Protective perimeter around each GCP project</td>
+              <td>Prevents data exfiltration and blocks unauthorized cross-project data leakage</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="workspace" aria-label="Architecture verification questions">
+        <div class="workspace-toolbar">
+          <div class="control-group">
+            <p class="label">Concept Verification</p>
+            <h3 class="subhead">Test the boundaries in three grounded scenarios</h3>
+          </div>
+          <p class="label" id="quiz-score-readout">0 / 3 Verified</p>
+        </div>
+
+        <div class="quiz-grid">
+          <article class="quiz-card" id="quiz-1">
+            <div>
+              <p class="label">Scenario 01 · Virtualization</p>
+              <p class="prose-muted">In a Cloud VPC, what replaces tangible hardware switches, routers, and perimeter appliances?</p>
+            </div>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="answerQuiz(1, false, this)">Dedicated physical cables leased per project</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(1, true, this)">Virtual firewalls, network policies, and software segmentation</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(1, false, this)">Separate physical data centers per workload</button>
+            </div>
+            <div class="quiz-feedback" id="quiz-fb-1">Select an option to check your understanding.</div>
+          </article>
+
+          <article class="quiz-card" id="quiz-2">
+            <div>
+              <p class="label">Scenario 02 · Cross-Project Isolation</p>
+              <p class="prose-muted">Project A (Dataflow, Cloud Run) and Project B (Compute Engine, Managed Spark) each have a service control perimeter. What happens when Dataflow tries to reach Compute Engine?</p>
+            </div>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="answerQuiz(2, true, this)">Access is restricted by the perimeters to prevent leakage</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(2, false, this)">Traffic flows freely because both run inside GCP</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(2, false, this)">Only Managed Spark is blocked; Compute Engine stays open</button>
+            </div>
+            <div class="quiz-feedback" id="quiz-fb-2">Select an option to check your understanding.</div>
+          </article>
+
+          <article class="quiz-card" id="quiz-3">
+            <div>
+              <p class="label">Scenario 03 · Intra-Project Flow</p>
+              <p class="prose-muted">With Project A’s service control perimeter enabled, can Dataflow communicate with Cloud Run inside VPC Network A?</p>
+            </div>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="answerQuiz(3, false, this)">No—the perimeter blocks all communication between services</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(3, true, this)">Yes—both operate inside Project A’s own secure boundary</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(3, false, this)">Only if Project B disables its perimeter first</button>
+            </div>
+            <div class="quiz-feedback" id="quiz-fb-3">Select an option to check your understanding.</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <footer class="article-footer">
+      <p class="label">Source: Lesson 32 — VPC and VPC Service Controls (2:17:36 – 2:19:50)</p>
+      <p class="prose-muted">All architecture examples and service groupings trace directly to the source lesson.</p>
+    </footer>
+  </main>
+
+  <script>
+    const VPC_MAPPINGS = {
+      routing: {
+        kicker: `Mapping 1 of 4 · Control Plane`,
+        title: `Routers → Software Network Policies`,
+        physLabel: `Tangible Routers`,
+        virtLabel: `Network Policies`,
+        physId: `phys-routers`,
+        virtId: `virt-routing`,
+        body: `In a traditional network, physical routers direct packets between hardware links. Inside a Cloud VPC, routing and traffic governance are abstracted into software-defined network policies—offering greater flexibility and centralized control without provisioning hardware.`,
+        takeaway: `Think of a Cloud VPC as having your own private network carved out within GCP’s vast infrastructure: it functions like a physical network, but every control is virtualized.`
+      },
+      segmentation: {
+        kicker: `Mapping 2 of 4 · Network Topology`,
+        title: `Switches → Software Segmentation`,
+        physLabel: `Physical Switches`,
+        virtLabel: `Software Segmentation`,
+        physId: `phys-switches`,
+        virtId: `virt-segmentation`,
+        body: `Physical switches connect devices and segment traffic across hardware ports. A Cloud VPC abstracts switching into software-defined segmentation, letting engineers organize and isolate workloads programmatically.`,
+        takeaway: `Because segmentation lives in software, teams can reshape network boundaries as workloads evolve rather than rewiring switch hardware.`
+      },
+      firewalls: {
+        kicker: `Mapping 3 of 4 · Traffic Filtering`,
+        title: `Dedicated Appliances → Virtual Firewalls`,
+        physLabel: `Physical Servers & Hardware Boxes`,
+        virtLabel: `Virtual Firewalls`,
+        physId: `phys-servers`,
+        virtId: `virt-firewalls`,
+        body: `Traditional networks rely on tangible servers and inline appliances to inspect and filter traffic. Cloud VPC replaces those hardware chokepoints with virtual firewalls enforced across the software-defined network.`,
+        takeaway: `Virtual firewalls apply consistent software rules across your isolated GCP network without managing physical security boxes.`
+      },
+      isolation: {
+        kicker: `Mapping 4 of 4 · Infrastructure Boundary`,
+        title: `Cables & Racks → Logically Isolated Private Network`,
+        physLabel: `Physical Cables & Devices`,
+        virtLabel: `Logically Isolated Cloud VPC`,
+        physId: `phys-cables`,
+        virtId: `virt-isolation`,
+        body: `Physical networks depend on cables to link devices together. Within GCP’s vast shared infrastructure, a Cloud VPC carves out a logically isolated virtual network that behaves like a private network dedicated to your resources.`,
+        takeaway: `You gain the isolation of a private network while running entirely on GCP’s virtualized infrastructure.`
+      }
+    };
+
+    const SCENARIOS = {
+      'intra-a': {
+        srcLabel: `Dataflow (Project A)`,
+        dstLabel: `Cloud Run (Project A)`,
+        boundaryType: `Intra-Project (VPC Network A)`,
+        fromNode: `node-dataflow`,
+        toNode: `node-cloudrun`,
+        pathD: `M 184 200 L 184 220`,
+        startX: 184,
+        startY: 200,
+        endX: 184,
+        endY: 220,
+        badgeX: 140,
+        badgeY: 194,
+        evaluate: function(perimA, perimB) {
+          return {
+            state: `allowed`,
+            tag: `Allowed Inside Boundary`,
+            title: `Intra-Project Communication Permitted`,
+            desc: perimA
+              ? `Dataflow and Cloud Run both reside inside Project A’s VPC Network A and share the same service control perimeter. Project A operates securely within its own boundary.`
+              : `Dataflow and Cloud Run communicate within VPC Network A inside Project A. Enabling Project A’s service control perimeter keeps this intra-project flow intact while blocking external leakage.`,
+            outcome: `Permitted within Project A`
+          };
+        }
+      },
+      'cross-ab': {
+        srcLabel: `Dataflow (Project A)`,
+        dstLabel: `Compute Engine (Project B)`,
+        boundaryType: `Cross-Project (A → B)`,
+        fromNode: `node-dataflow`,
+        toNode: `node-gce`,
+        pathD: `M 310 167 L 450 167`,
+        blockedPathD: `M 310 167 L 344 167`,
+        startX: 310,
+        startY: 167,
+        endX: 450,
+        endY: 167,
+        badgeX: 344,
+        badgeY: 151,
+        evaluate: function(perimA, perimB) {
+          if (perimA || perimB) {
+            return {
+              state: `blocked`,
+              tag: `Blocked by Service Perimeter`,
+              title: `Cross-Project Access Denied`,
+              desc: `With VPC Service Controls active (${perimA && perimB ? 'both Project A and Project B perimeters enforced' : perimA ? 'Project A perimeter enforced' : 'Project B perimeter enforced'}), resources inside Project A are restricted from accessing Compute Engine in Project B. Cross-project data leakage is prevented.`,
+              outcome: `Blocked · No cross-project leakage`
+            };
+          }
+          return {
+            state: `exposed`,
+            tag: `Perimeter Disabled · Leakage Risk`,
+            title: `Cross-Project Boundary Unprotected`,
+            desc: `Both Project A and Project B service control perimeters are disabled. Without a service-layer boundary around each project, resources in Project A are no longer restricted from reaching Project B.`,
+            outcome: `Unrestricted · Cross-project exposure`
+          };
+        }
+      },
+      'cross-ba': {
+        srcLabel: `Managed Spark (Project B)`,
+        dstLabel: `Dataflow (Project A)`,
+        boundaryType: `Cross-Project (B → A)`,
+        fromNode: `node-spark`,
+        toNode: `node-dataflow`,
+        pathD: `M 450 253 L 380 253 L 380 167 L 310 167`,
+        blockedPathD: `M 450 253 L 416 253`,
+        startX: 450,
+        startY: 253,
+        endX: 310,
+        endY: 167,
+        badgeX: 344,
+        badgeY: 237,
+        evaluate: function(perimA, perimB) {
+          if (perimA || perimB) {
+            return {
+              state: `blocked`,
+              tag: `Blocked by Service Perimeter`,
+              title: `Reverse Cross-Project Access Denied`,
+              desc: `Service control isolation works in both directions: Managed Spark in Project B is blocked from accessing Dataflow in Project A, ensuring each project operates strictly within its own boundary.`,
+              outcome: `Blocked · Bidirectional isolation`
+            };
+          }
+          return {
+            state: `exposed`,
+            tag: `Perimeter Disabled · Leakage Risk`,
+            title: `Project B Can Reach Project A`,
+            desc: `Because neither project has an active service control perimeter, Managed Spark in Project B is not blocked at the service layer from accessing resources in Project A.`,
+            outcome: `Unrestricted · Cross-project exposure`
+          };
+        }
+      },
+      'intra-b': {
+        srcLabel: `Compute Engine (Project B)`,
+        dstLabel: `Managed Spark (Project B)`,
+        boundaryType: `Intra-Project (VPC Network B)`,
+        fromNode: `node-gce`,
+        toNode: `node-spark`,
+        pathD: `M 576 200 L 576 220`,
+        startX: 576,
+        startY: 200,
+        endX: 576,
+        endY: 220,
+        badgeX: 532,
+        badgeY: 194,
+        evaluate: function(perimA, perimB) {
+          return {
+            state: `allowed`,
+            tag: `Allowed Inside Boundary`,
+            title: `Intra-Project Communication Permitted`,
+            desc: perimB
+              ? `Compute Engine and Managed Spark both operate inside Project B’s VPC Network B. Project B’s service control perimeter blocks outside cross-project access while allowing internal services to work together.`
+              : `Compute Engine and Managed Spark communicate within VPC Network B. Turning on Project B’s perimeter protects this boundary against external projects without interrupting internal workloads.`,
+            outcome: `Permitted within Project B`
+          };
+        }
+      },
+      'exfil': {
+        srcLabel: `Cloud Run (Project A)`,
+        dstLabel: `External Destination`,
+        boundaryType: `Outbound Boundary Crossing`,
+        fromNode: `node-cloudrun`,
+        toNode: `node-external`,
+        pathD: `M 184 286 L 184 340`,
+        blockedPathD: `M 184 286 L 184 322`,
+        startX: 184,
+        startY: 286,
+        endX: 184,
+        endY: 340,
+        badgeX: 148,
+        badgeY: 304,
+        evaluate: function(perimA, perimB) {
+          if (perimA) {
+            return {
+              state: `blocked`,
+              tag: `Blocked · Exfiltration Prevented`,
+              title: `Data Exfiltration Attempt Stopped`,
+              desc: `Project A’s service control perimeter acts as a protective boundary around the project, preventing Cloud Run from exfiltrating data to an unauthorized destination outside the perimeter.`,
+              outcome: `Blocked · Exfiltration prevented`
+            };
+          }
+          return {
+            state: `exposed`,
+            tag: `Perimeter Disabled · Exfiltration Risk`,
+            title: `Outbound Service Boundary Open`,
+            desc: `With Project A’s service control perimeter disabled, there is no service-layer boundary stopping data exfiltration from Cloud Run to external destinations.`,
+            outcome: `Exposed · Enable Project A perimeter`
+          };
+        }
+      }
+    };
+
+    let currentVpcPair = `routing`;
+    let currentViewMode = `both`;
+    let perimAEnabled = true;
+    let perimBEnabled = true;
+    let currentScenarioId = `cross-ab`;
+    const quizState = { 1: false, 2: false, 3: false };
+
+    function selectVpcPair(pairKey) {
+      const data = VPC_MAPPINGS[pairKey];
+      if (!data) return;
+      currentVpcPair = pairKey;
+
+      const allPhys = [`phys-routers`, `phys-switches`, `phys-servers`, `phys-cables`];
+      const allVirt = [`virt-routing`, `virt-segmentation`, `virt-firewalls`, `virt-isolation`];
+
+      allPhys.forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute(`aria-selected`, id === data.physId ? `true` : `false`);
+      });
+      allVirt.forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute(`aria-selected`, id === data.virtId ? `true` : `false`);
+      });
+
+      const kicker = document.getElementById(`vpc-detail-kicker`);
+      const title = document.getElementById(`vpc-detail-title`);
+      const eqPhys = document.getElementById(`vpc-eq-phys`);
+      const eqVirt = document.getElementById(`vpc-eq-virt`);
+      const body = document.getElementById(`vpc-detail-body`);
+      const takeaway = document.getElementById(`vpc-detail-takeaway`);
+
+      if (kicker) kicker.textContent = data.kicker;
+      if (title) title.textContent = data.title;
+      if (eqPhys) eqPhys.textContent = data.physLabel;
+      if (eqVirt) eqVirt.textContent = data.virtLabel;
+      if (body) body.textContent = data.body;
+      if (takeaway) takeaway.textContent = data.takeaway;
+    }
+
+    function setVpcViewMode(mode) {
+      currentViewMode = mode;
+      const btnBoth = document.getElementById(`view-both`);
+      const btnVirtual = document.getElementById(`view-virtual`);
+      const colPhysical = document.getElementById(`col-physical`);
+
+      if (btnBoth) btnBoth.setAttribute(`aria-pressed`, mode === `both` ? `true` : `false`);
+      if (btnVirtual) btnVirtual.setAttribute(`aria-pressed`, mode === `virtual` ? `true` : `false`);
+      if (colPhysical) {
+        if (mode === `virtual`) {
+          colPhysical.classList.add(`is-dimmed`);
+        } else {
+          colPhysical.classList.remove(`is-dimmed`);
+        }
+      }
+    }
+
+    function togglePerimeter(projectKey) {
+      if (projectKey === `A`) {
+        perimAEnabled = !perimAEnabled;
+      } else if (projectKey === `B`) {
+        perimBEnabled = !perimBEnabled;
+      }
+      renderServiceControls();
+    }
+
+    function selectScenario(scenarioId) {
+      if (!SCENARIOS[scenarioId]) return;
+      currentScenarioId = scenarioId;
+      renderServiceControls();
+    }
+
+    function renderServiceControls() {
+      const btnA = document.getElementById(`toggle-perim-a`);
+      const btnB = document.getElementById(`toggle-perim-b`);
+
+      if (btnA) {
+        btnA.setAttribute(`aria-pressed`, perimAEnabled ? `true` : `false`);
+        btnA.textContent = perimAEnabled ? `Enforced` : `Disabled`;
+      }
+      if (btnB) {
+        btnB.setAttribute(`aria-pressed`, perimBEnabled ? `true` : `false`);
+        btnB.textContent = perimBEnabled ? `Enforced` : `Disabled`;
+      }
+
+      const svgPerimA = document.getElementById(`svg-perim-a`);
+      const svgPerimABadge = document.getElementById(`svg-perim-a-badge`);
+      if (svgPerimA) {
+        svgPerimA.setAttribute(`stroke`, perimAEnabled ? `var(--primary)` : `var(--error)`);
+        svgPerimA.setAttribute(`stroke-dasharray`, perimAEnabled ? `none` : `6 4`);
+      }
+      if (svgPerimABadge) {
+        svgPerimABadge.setAttribute(`fill`, perimAEnabled ? `var(--primary)` : `var(--error)`);
+        svgPerimABadge.textContent = perimAEnabled ? `PERIMETER ENFORCED` : `PERIMETER OFF`;
+      }
+
+      const svgPerimB = document.getElementById(`svg-perim-b`);
+      const svgPerimBBadge = document.getElementById(`svg-perim-b-badge`);
+      if (svgPerimB) {
+        svgPerimB.setAttribute(`stroke`, perimBEnabled ? `var(--primary)` : `var(--error)`);
+        svgPerimB.setAttribute(`stroke-dasharray`, perimBEnabled ? `none` : `6 4`);
+      }
+      if (svgPerimBBadge) {
+        svgPerimBBadge.setAttribute(`fill`, perimBEnabled ? `var(--primary)` : `var(--error)`);
+        svgPerimBBadge.textContent = perimBEnabled ? `PERIMETER ENFORCED` : `PERIMETER OFF`;
+      }
+
+      const scenKeys = [`intra-a`, `cross-ab`, `cross-ba`, `intra-b`, `exfil`];
+      scenKeys.forEach(function(key) {
+        const btn = document.getElementById(`scen-` + key);
+        if (btn) btn.setAttribute(`aria-pressed`, key === currentScenarioId ? `true` : `false`);
+      });
+
+      const scenario = SCENARIOS[currentScenarioId];
+      if (!scenario) return;
+      const result = scenario.evaluate(perimAEnabled, perimBEnabled);
+
+      const serviceNodeIds = [`node-dataflow`, `node-cloudrun`, `node-gce`, `node-spark`, `node-external`];
+      serviceNodeIds.forEach(function(id) {
+        const node = document.getElementById(id);
+        if (!node) return;
+        const isInvolved = (id === scenario.fromNode || id === scenario.toNode);
+        node.setAttribute(`stroke`, isInvolved ? `var(--primary)` : (id === `node-external` ? `var(--outline-variant)` : `var(--outline)`));
+        node.setAttribute(`stroke-width`, isInvolved ? `2.5` : `1.5`);
+      });
+
+      const flowPath = document.getElementById(`svg-flow-path`);
+      const flowStart = document.getElementById(`svg-flow-start`);
+      const blockBadge = document.getElementById(`svg-block-badge`);
+      const blockText = document.getElementById(`svg-block-text`);
+
+      let strokeColor = `var(--primary)`;
+      let badgeFill = `var(--positive)`;
+      let badgeTextColor = `var(--on-primary)`;
+      let badgeLabel = `ALLOWED`;
+      let pathToDraw = scenario.pathD;
+
+      if (result.state === `blocked`) {
+        strokeColor = `var(--error)`;
+        badgeFill = `var(--error)`;
+        badgeTextColor = `var(--on-error)`;
+        badgeLabel = `BLOCKED`;
+        pathToDraw = scenario.blockedPathD || scenario.pathD;
+      } else if (result.state === `exposed`) {
+        strokeColor = `var(--warning-bar)`;
+        badgeFill = `var(--warning-bar)`;
+        badgeTextColor = `var(--on-surface)`;
+        badgeLabel = `EXPOSED`;
+      } else {
+        strokeColor = `var(--positive)`;
+        badgeFill = `var(--positive)`;
+        badgeTextColor = `var(--on-primary)`;
+        badgeLabel = `ALLOWED`;
+      }
+
+      if (flowPath) {
+        flowPath.setAttribute(`d`, pathToDraw);
+        flowPath.setAttribute(`stroke`, strokeColor);
+      }
+      if (flowStart) {
+        flowStart.setAttribute(`cx`, String(scenario.startX));
+        flowStart.setAttribute(`cy`, String(scenario.startY));
+        flowStart.setAttribute(`fill`, strokeColor);
+      }
+      if (blockBadge) {
+        blockBadge.setAttribute(`x`, String(scenario.badgeX));
+        blockBadge.setAttribute(`y`, String(scenario.badgeY));
+        blockBadge.setAttribute(`fill`, badgeFill);
+      }
+      if (blockText) {
+        blockText.setAttribute(`x`, String(scenario.badgeX + 36));
+        blockText.setAttribute(`y`, String(scenario.badgeY + 20));
+        blockText.setAttribute(`fill`, badgeTextColor);
+        blockText.textContent = badgeLabel;
+      }
+
+      const banner = document.getElementById(`sc-status-banner`);
+      const tag = document.getElementById(`sc-status-tag`);
+      const title = document.getElementById(`sc-status-title`);
+      const desc = document.getElementById(`sc-status-desc`);
+      const metaSrc = document.getElementById(`sc-meta-src`);
+      const metaDst = document.getElementById(`sc-meta-dst`);
+      const metaCross = document.getElementById(`sc-meta-cross`);
+      const metaOutcome = document.getElementById(`sc-meta-outcome`);
+
+      if (banner) {
+        banner.className = `status-banner status-` + result.state;
+      }
+      if (tag) tag.textContent = result.tag;
+      if (title) title.textContent = result.title;
+      if (desc) desc.textContent = result.desc;
+      if (metaSrc) metaSrc.textContent = scenario.srcLabel;
+      if (metaDst) metaDst.textContent = scenario.dstLabel;
+      if (metaCross) metaCross.textContent = scenario.boundaryType;
+      if (metaOutcome) metaOutcome.textContent = result.outcome;
+    }
+
+    const QUIZ_EXPLANATIONS = {
+      1: {
+        ok: `Correct. A Cloud VPC abstracts physical routers, switches, servers, and cables into virtual firewalls, network policies, and software-defined segmentation.`,
+        no: `Not quite. A Cloud VPC replaces physical hardware with software-defined elements: virtual firewalls, network policies, and segmentation.`
+      },
+      2: {
+        ok: `Correct. Service control perimeters around Project A and Project B restrict resources in one project from accessing resources in the other, preventing cross-project data leakage.`,
+        no: `Not quite. Even though both projects live inside GCP, VPC Service Controls place a security perimeter around each project to block cross-project access.`
+      },
+      3: {
+        ok: `Correct. Services inside the same project and VPC network (Dataflow and Cloud Run in Project A) operate inside their shared perimeter boundary.`,
+        no: `Not quite. Service perimeters isolate each project from external access and other projects—services inside Project A continue operating within their own boundary.`
+      }
+    };
+
+    function answerQuiz(qNum, isCorrect, btnEl) {
+      const card = document.getElementById(`quiz-` + qNum);
+      const fb = document.getElementById(`quiz-fb-` + qNum);
+      if (!card || !fb) return;
+
+      const buttons = card.querySelectorAll(`.quiz-opt`);
+      buttons.forEach(function(b) {
+        b.classList.remove(`is-correct`, `is-wrong`);
+      });
+
+      if (btnEl) {
+        btnEl.classList.add(isCorrect ? `is-correct` : `is-wrong`);
+      }
+
+      const exp = QUIZ_EXPLANATIONS[qNum];
+      if (exp) {
+        fb.textContent = isCorrect ? exp.ok : exp.no;
+        fb.className = `quiz-feedback ` + (isCorrect ? `fb-correct` : `fb-wrong`);
+      }
+
+      quizState[qNum] = isCorrect;
+      const verifiedCount = (quizState[1] ? 1 : 0) + (quizState[2] ? 1 : 0) + (quizState[3] ? 1 : 0);
+      const scoreEl = document.getElementById(`quiz-score-readout`);
+      if (scoreEl) {
+        scoreEl.textContent = verifiedCount + ` / 3 Verified`;
+      }
+    }
+
+    selectVpcPair(`routing`);
+    renderServiceControls();
+  </script>
+</body>
+</html>

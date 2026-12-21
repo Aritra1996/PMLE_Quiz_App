@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Google Compute Engine: Virtualization, Deep Learning VMs &amp; Spot VMs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Carbon palette */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-tint: #defbe6;
+      --error: #da1e28;
+      --error-tint: #fff1f1;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-primary: 3px solid var(--primary);
+      --state-bar-tertiary: 3px solid var(--tertiary);
+      --state-bar-error: 3px solid var(--error);
+      --state-bar-warning: 3px solid var(--warning);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #8a6100;
+      --warning-tint: #fcf4d6;
+      --focus: #0f62fe;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.125rem, 1.4rem + 3vw, 3.5rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.0625rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    h1.headline {
+      font-size: var(--display-size);
+    }
+
+    h2.headline {
+      font-size: var(--headline-size);
+    }
+
+    h3 {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    p {
+      margin: 0;
+      max-width: 65ch;
+      color: var(--on-surface);
+    }
+
+    .lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+    }
+
+    code {
+      font-family: var(--font-label);
+      font-size: 0.875em;
+      background: var(--surface-container);
+      padding: 0.1em 0.35em;
+    }
+
+    /* Section chrome */
+    .hero-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm) var(--space-lg);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+    }
+
+    .content-section {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .prose-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Carbon flat gray layers & KPI strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    /* Buttons (Carbon square corners, 44px+ touch target, left-aligned) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--outline-variant);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+
+    .btn-danger {
+      background: var(--error);
+      color: var(--on-error);
+    }
+    .btn-danger:hover {
+      background: var(--on-surface);
+    }
+
+    .btn[aria-pressed="true"],
+    .tab-btn.is-active {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .tab-btn.is-active {
+      background: transparent;
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Asymmetric 2-col grids */
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-grid-even {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Interactive 3-layer Architecture Explorer */
+    .arch-panel {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .arch-stack {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .arch-layer-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-container);
+      border: 0;
+      border-left: 3px solid var(--outline);
+      padding: var(--space-md);
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .arch-layer-btn:hover {
+      background: var(--surface-container-high);
+    }
+
+    .arch-layer-btn.is-selected {
+      background: var(--background);
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+      border-left: 3px solid var(--primary);
+    }
+
+    .arch-layer-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .arch-layer-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--on-surface);
+    }
+
+    .vm-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+
+    .vm-mini-box {
+      background: var(--surface-container-high);
+      padding: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface);
+      border-top: 2px solid var(--primary);
+    }
+
+    .hw-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+
+    .hw-mini-box {
+      background: var(--surface-container-high);
+      padding: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface);
+    }
+
+    .arch-svg-wrap {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      min-height: 220px;
+    }
+
+    .arch-detail-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      border-left: var(--state-bar-primary);
+    }
+
+    .detail-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .detail-list li {
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    .detail-list li:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    /* Section 2: Comparison Table & Command Preview */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-bottom: var(--rule);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+
+    thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    tbody tr {
+      border-top: var(--rule);
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+
+    tbody td {
+      padding: var(--space-md);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    .status-manual {
+      background: var(--warning-tint);
+      color: var(--warning);
+    }
+
+    .status-auto {
+      background: var(--tertiary-tint);
+      color: var(--tertiary);
+    }
+
+    .cli-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--state-bar-primary);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .cli-pre {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Section 3: Spot VM Controls & Simulator */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+      background: var(--surface-container);
+      padding: var(--space-lg);
+    }
+
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    select.carbon-select {
+      width: 100%;
+      height: 44px;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      background-color: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+
+    .sim-viz-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      min-height: 250px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+    }
+    .swatch-done { background: var(--data-1); }
+    .swatch-lost { background: var(--error); }
+    .swatch-ckpt { background: var(--tertiary); }
+    .swatch-rem { background: var(--surface-container-high); }
+
+    .notification-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--state-bar-primary);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .notification-strip.is-tertiary { border-left: var(--state-bar-tertiary); }
+    .notification-strip.is-error { border-left: var(--state-bar-error); }
+    .notification-strip.is-warning { border-left: var(--state-bar-warning); }
+
+    /* Section 4: Knowledge Check */
+    .quiz-grid {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .quiz-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .quiz-opt {
+      width: 100%;
+      min-height: 44px;
+      text-align: left;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-opt:hover {
+      background: var(--surface-container-high);
+    }
+
+    .quiz-opt.is-correct {
+      background: var(--tertiary-tint);
+      border-color: var(--tertiary);
+      font-weight: 600;
+    }
+
+    .quiz-opt.is-wrong {
+      background: var(--error-tint);
+      border-color: var(--error);
+    }
+
+    .quiz-feedback {
+      font-size: 0.9375rem;
+      padding: var(--space-sm) var(--space-md);
+      display: none;
+    }
+    .quiz-feedback.is-visible {
+      display: block;
+    }
+    .quiz-feedback.is-correct {
+      background: var(--tertiary-tint);
+      border-left: var(--state-bar-tertiary);
+      color: var(--on-surface);
+    }
+    .quiz-feedback.is-wrong {
+      background: var(--error-tint);
+      border-left: var(--state-bar-error);
+      color: var(--on-surface);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Container queries for internal cards */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 480px) {
+      .vm-mini-grid { grid-template-columns: 1fr; }
+      .hw-mini-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Mobile page breakpoint */
+    @media (max-width: 760px) {
+      .split-grid,
+      .split-grid-even {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- HERO -->
+    <header class="hero-section">
+      <div class="hero-meta">
+        <span class="label">Google Cloud Compute Architecture</span>
+        <span class="tag">GCE · Deep Learning VMs · Spot VMs</span>
+      </div>
+      <h1 class="headline">Google Compute Engine: <strong>Virtualization, Deep Learning VMs, and Spot Economics</strong></h1>
+      <p class="lede">
+        How GCE abstracts physical hardware into isolated virtual machines, where Deep Learning VMs eliminate software setup while leaving hardware sizing to you, and how Spot VMs trade preemption risk for up to 91% cost savings.
+      </p>
+
+      <div class="kpi-grid" role="region" aria-label="Core architecture highlights">
+        <div class="layer">
+          <span class="label">Virtualization Stack</span>
+          <div class="key-value">3 Layers</div>
+          <p class="helper-text">Physical hardware mediated by a hypervisor into logically isolated virtual machines.</p>
+        </div>
+        <div class="layer">
+          <span class="label">Deep Learning VMs</span>
+          <div class="key-value">Software Ready</div>
+          <p class="helper-text">TensorFlow, PyTorch, Scikit-learn &amp; CUDA pre-installed; GPU/CPU hardware still manually chosen.</p>
+        </div>
+        <div class="layer key-tile">
+          <span class="label">Spot VM Savings</span>
+          <div class="key-value">Up to 91%</div>
+          <p class="helper-text">Discount off on-demand pricing using spare capacity; formerly called Preemptible VMs.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: GCE ARCHITECTURE -->
+    <section class="content-section" aria-labelledby="sec1-heading">
+      <div class="section-head">
+        <span class="label">01 / Architecture</span>
+        <h2 class="headline" id="sec1-heading">The hypervisor turns shared physical hardware into <strong>isolated virtual machines</strong></h2>
+      </div>
+
+      <div class="prose-stack">
+        <p>
+          Google Compute Engine (GCE) hosts scalable, high-performance virtual machines on Google’s global infrastructure. Each virtual machine is a software-based simulation of a physical computer, giving you the flexibility to run operating systems and applications inside a logically isolated environment while leveraging shared underlying resources.
+        </p>
+        <p>
+          Select any layer in the stack below to trace how GCE separates physical machinery from isolated workloads, or toggle the hypervisor allocation mode to compare logical isolation against physical sharing.
+        </p>
+      </div>
+
+      <div class="split-grid">
+        <div class="arch-panel card-wrapper">
+          <div class="btn-row" role="group" aria-label="Allocation visualization mode">
+            <button type="button" class="btn btn-secondary" id="mode-isolation" aria-pressed="true" onclick="setArchMode('isolation')">
+              Logical Isolation View
+            </button>
+            <button type="button" class="btn btn-ghost" id="mode-sharing" aria-pressed="false" onclick="setArchMode('sharing')">
+              Physical Resource Sharing View
+            </button>
+          </div>
+
+          <div class="arch-stack" role="list">
+            <button type="button" class="arch-layer-btn is-selected" id="layer-btn-vm" onclick="selectLayer('vm')" aria-pressed="true">
+              <div class="arch-layer-head">
+                <span class="arch-layer-title">Layer 3 (Top) — Virtual Machines</span>
+                <span class="label">OS &amp; Applications</span>
+              </div>
+              <div class="vm-mini-grid">
+                <div class="vm-mini-box" id="vm-box-1">VM 1 · Isolated OS</div>
+                <div class="vm-mini-box" id="vm-box-2">VM 2 · Isolated OS</div>
+                <div class="vm-mini-box" id="vm-box-3">VM 3 · Isolated OS</div>
+              </div>
+            </button>
+
+            <button type="button" class="arch-layer-btn" id="layer-btn-hypervisor" onclick="selectLayer('hypervisor')" aria-pressed="false">
+              <div class="arch-layer-head">
+                <span class="arch-layer-title">Layer 2 (Middle) — Hypervisor</span>
+                <span class="label">Virtualization Intermediary</span>
+              </div>
+              <p class="helper-text" id="hypervisor-summary">
+                Securely divides and manages underlying hardware so each VM operates as if it owns dedicated resources.
+              </p>
+            </button>
+
+            <button type="button" class="arch-layer-btn" id="layer-btn-hardware" onclick="selectLayer('hardware')" aria-pressed="false">
+              <div class="arch-layer-head">
+                <span class="arch-layer-title">Layer 1 (Base) — Physical Infrastructure</span>
+                <span class="label">Shared Hardware Pool</span>
+              </div>
+              <div class="hw-mini-grid">
+                <div class="hw-mini-box">CPUs</div>
+                <div class="hw-mini-box">Disks</div>
+                <div class="hw-mini-box">Storage</div>
+                <div class="hw-mini-box">RAM</div>
+              </div>
+            </button>
+          </div>
+
+          <div class="arch-svg-wrap" id="arch-svg-container" aria-live="polite">
+            <!-- Populated dynamically by renderArchSchematic() -->
+          </div>
+        </div>
+
+        <aside class="arch-detail-card" id="arch-detail-card" aria-live="polite">
+          <!-- Populated dynamically by selectLayer() -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECTION 2: DEEP LEARNING VMs -->
+    <section class="content-section" aria-labelledby="sec2-heading">
+      <div class="section-head">
+        <span class="label">02 / Machine Learning Environments</span>
+        <h2 class="headline" id="sec2-heading">Deep Learning VMs automate software setup, <strong>not hardware selection</strong></h2>
+      </div>
+
+      <div class="prose-stack">
+        <p>
+          On a standard Compute Engine VM, running machine learning workloads means manually configuring Python environments, installing CUDA drivers for GPU acceleration, configuring TensorFlow or PyTorch, and ensuring library versions do not conflict. It works, but setup consumes time and risks compatibility errors.
+        </p>
+        <p>
+          Deep Learning VMs solve the software layer by shipping pre-configured with TensorFlow, PyTorch, Scikit-learn, and supporting libraries. Yet one boundary remains strictly manual: <strong>you still choose the hardware</strong>—whether you need GPUs, which GPU type, how much memory, and how many CPU cores.
+        </p>
+      </div>
+
+      <div class="tab-bar" role="tablist" aria-label="Compare VM types">
+        <button type="button" role="tab" class="tab-btn is-active" id="tab-dlvm" aria-selected="true" onclick="setVmType('dlvm')">
+          Deep Learning VM (Pre-configured)
+        </button>
+        <button type="button" role="tab" class="tab-btn" id="tab-regular" aria-selected="false" onclick="setVmType('regular')">
+          Regular Compute Engine VM (Manual)
+        </button>
+      </div>
+
+      <div class="split-grid">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Stack Layer</th>
+                <th scope="col">Responsibility</th>
+                <th scope="col">What Happens in Practice</th>
+              </tr>
+            </thead>
+            <tbody id="vm-matrix-body">
+              <!-- Populated dynamically by setVmType() -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="prose-stack">
+          <div class="cli-box">
+            <div class="arch-layer-head">
+              <span class="label">Provisioning Path</span>
+              <div class="btn-row">
+                <button type="button" class="btn btn-ghost" id="prov-marketplace" aria-pressed="true" onclick="setProvisionPath('marketplace')">GCP Marketplace</button>
+                <button type="button" class="btn btn-ghost" id="prov-gcloud" aria-pressed="false" onclick="setProvisionPath('gcloud')">gcloud CLI</button>
+              </div>
+            </div>
+            <div id="provision-detail">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <div class="notification-strip">
+            <span class="label">Core Advantage</span>
+            <p class="helper-text" id="vm-takeaway">
+              Pre-configured images remove software-dependency friction so your team focuses on machine learning rather than environment setup—while preserving full control over hardware sizing.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: SPOT VMs & CHECKPOINTING -->
+    <section class="content-section" aria-labelledby="sec3-heading">
+      <div class="section-head">
+        <span class="label">03 / Cost Optimization &amp; Fault Tolerance</span>
+        <h2 class="headline" id="sec3-heading">Spot VMs cut compute costs up to <strong>91%</strong> when paired with checkpointing</h2>
+      </div>
+
+      <div class="prose-stack">
+        <p>
+          Spot VMs offer discounts of up to <strong>91%</strong> compared to on-demand pricing for standard VMs because you are purchasing spare Compute Engine capacity that is not currently in use rather than reserved capacity. The tradeoff is availability: Google Cloud can preempt and reclaim a Spot VM anytime it needs that capacity back, shutting down the instance with very little warning.
+        </p>
+        <p>
+          Consequently, Spot VMs fit fault-tolerant workloads that can lose a node mid-run and continue—such as batch processing or distributed training jobs that tolerate workers dropping out. For long training runs, saving checkpoints to Cloud Storage every few minutes lets a preempted job resume from its latest checkpoint instead of starting over. Note also for older documentation and exam questions: <strong>Spot VMs are the latest version of Preemptible VMs</strong>.
+        </p>
+      </div>
+
+      <div class="controls-grid" role="region" aria-label="Spot VM preemption simulator controls">
+        <div class="field-group">
+          <label class="field-label" for="sim-vm-tier">VM Pricing Model</label>
+          <select id="sim-vm-tier" class="carbon-select" onchange="updateSpotSim()">
+            <option value="spot">Spot VM (Up to 91% discount · Preemptible)</option>
+            <option value="ondemand">On-Demand Standard VM (Baseline · Reserved)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="sim-ckpt">Cloud Storage Checkpointing</label>
+          <select id="sim-ckpt" class="carbon-select" onchange="updateSpotSim()">
+            <option value="5">Every 5 minutes to Cloud Storage</option>
+            <option value="30">Every 30 minutes to Cloud Storage</option>
+            <option value="0">Disabled (No checkpoints saved)</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Simulation Action (Illustrative 240-min Run)</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-preempt" onclick="togglePreemption()">
+              Trigger Preemption Event
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-viz-card" aria-live="polite">
+        <div class="arch-layer-head">
+          <div>
+            <h3>Training Run Timeline &amp; Compute Loss Model</h3>
+            <span class="label">Illustrative 240-minute training loop · Preemption at 148 min (62%)</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-done" aria-hidden="true"></span>Retained Progress</span>
+            <span class="legend-item"><span class="swatch swatch-ckpt" aria-hidden="true"></span>Checkpoint</span>
+            <span class="legend-item"><span class="swatch swatch-lost" aria-hidden="true"></span>Lost Compute</span>
+            <span class="legend-item"><span class="swatch swatch-rem" aria-hidden="true"></span>Remaining Run</span>
+          </div>
+        </div>
+
+        <div id="spot-timeline-svg" style="min-height: 150px;">
+          <!-- Dynamic SVG timeline -->
+        </div>
+
+        <div class="kpi-grid">
+          <div class="layer">
+            <span class="label">Relative Compute Rate</span>
+            <div class="key-value" id="sim-rate-val">9% baseline</div>
+            <p class="helper-text" id="sim-rate-desc">Up to 91% discount vs. on-demand standard VM rate.</p>
+          </div>
+          <div class="layer">
+            <span class="label">Compute Lost on Preemption</span>
+            <div class="key-value" id="sim-lost-val">3 min</div>
+            <p class="helper-text" id="sim-lost-desc">Resumes from last Cloud Storage checkpoint at 145 min.</p>
+          </div>
+          <div class="layer">
+            <span class="label">Effective Total Compute Needed</span>
+            <div class="key-value" id="sim-total-val">243 min</div>
+            <p class="helper-text" id="sim-total-desc">Minimal replay overhead keeps the Spot discount intact.</p>
+          </div>
+        </div>
+
+        <div class="notification-strip is-tertiary" id="sim-assessment">
+          <!-- Dynamic assessment -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: QUICK KNOWLEDGE CHECK -->
+    <section class="content-section" aria-labelledby="sec4-heading">
+      <div class="section-head">
+        <span class="label">04 / Concept Verification</span>
+        <h2 class="headline" id="sec4-heading">Check your understanding against <strong>common cloud scenarios</strong></h2>
+      </div>
+
+      <div class="quiz-grid" id="quiz-container">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <span class="label">Source Attribution</span>
+      <p class="helper-text">
+        Grounded in Lecture 38: “Compute Engine, Deep Learning VMs, and Spot VMs” (timestamps 02:30:04–02:36:28). The 240-minute training timeline in Section 3 is an illustrative model demonstrating the documented checkpointing and up-to-91% Spot discount mechanics.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    const ARCH_LAYERS = {
+      vm: {
+        tag: `Layer 3 · Topmost Layer`,
+        title: `Virtual Machines (Isolated Environments)`,
+        summary: `Software-based simulations of physical computers enabling you to install operating systems and run applications independently.`,
+        points: [
+          `Provides logical isolation and user control over OS, runtime, and application libraries.`,
+          `Each VM operates independently so workloads do not interfere with neighboring instances.`,
+          `Combines scalability and flexibility while drawing compute from Google’s global infrastructure.`
+        ]
+      },
+      hypervisor: {
+        tag: `Layer 2 · Middle Layer`,
+        title: `Hypervisor (Virtualization Intermediary)`,
+        summary: `Abstracts the physical hardware into multiple independent virtual machines by securely dividing and managing resource allocation.`,
+        points: [
+          `Ensures each VM behaves as if it has its own dedicated CPU, memory, and storage hardware.`,
+          `Enforces strict security boundaries between tenants sharing the same underlying host.`,
+          `Dynamically allocates and schedules physical resources across active VM instances.`
+        ]
+      },
+      hardware: {
+        tag: `Layer 1 · Foundational Base`,
+        title: `Physical Infrastructure (Hardware Pool)`,
+        summary: `Foundational physical hardware components hosted in Google’s data centers that power all higher-level compute operations.`,
+        points: [
+          `Includes physical CPUs, disks, storage systems, and RAM.`,
+          `Provides the raw computational power, memory capacity, and storage throughput.`,
+          `Shared efficiently across multiple VMs through the hypervisor layer above it.`
+        ]
+      }
+    };
+
+    let currentArchLayer = `vm`;
+    let currentArchMode = `isolation`;
+
+    function setArchMode(mode) {
+      currentArchMode = mode;
+      const isoBtn = document.getElementById(`mode-isolation`);
+      const shareBtn = document.getElementById(`mode-sharing`);
+      if (isoBtn && shareBtn) {
+        const isIso = mode === `isolation`;
+        isoBtn.setAttribute(`aria-pressed`, isIso ? `true` : `false`);
+        shareBtn.setAttribute(`aria-pressed`, isIso ? `false` : `true`);
+        isoBtn.className = isIso ? `btn btn-secondary` : `btn btn-ghost`;
+        shareBtn.className = isIso ? `btn btn-ghost` : `btn btn-secondary`;
+      }
+
+      const b1 = document.getElementById(`vm-box-1`);
+      const b2 = document.getElementById(`vm-box-2`);
+      const b3 = document.getElementById(`vm-box-3`);
+      const hyp = document.getElementById(`hypervisor-summary`);
+      if (b1 && b2 && b3 && hyp) {
+        if (mode === `isolation`) {
+          b1.textContent = `VM 1 · Isolated OS`;
+          b2.textContent = `VM 2 · Isolated OS`;
+          b3.textContent = `VM 3 · Isolated OS`;
+          hyp.textContent = `Securely divides and manages underlying hardware so each VM operates as if it owns dedicated resources.`;
+        } else {
+          b1.textContent = `VM 1 · 4 vCPU / 16 GB`;
+          b2.textContent = `VM 2 · 8 vCPU / 32 GB`;
+          b3.textContent = `VM 3 · 4 vCPU / 16 GB`;
+          hyp.textContent = `Maps slices of the shared CPU, RAM, disk, and storage pool simultaneously to VMs 1–3.`;
+        }
+      }
+      renderArchSchematic();
+    }
+
+    function selectLayer(layerKey) {
+      currentArchLayer = layerKey;
+      const keys = [`vm`, `hypervisor`, `hardware`];
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const btn = document.getElementById(`layer-btn-` + k);
+        if (btn) {
+          const active = k === layerKey;
+          btn.classList.toggle(`is-selected`, active);
+          btn.setAttribute(`aria-pressed`, active ? `true` : `false`);
+        }
+      }
+
+      const data = ARCH_LAYERS[layerKey];
+      const detailEl = document.getElementById(`arch-detail-card`);
+      if (detailEl && data) {
+        let listHtml = ``;
+        for (let i = 0; i < data.points.length; i++) {
+          listHtml += `<li>` + data.points[i] + `</li>`;
+        }
+        detailEl.innerHTML = `
+          <span class="label">` + data.tag + `</span>
+          <h3>` + data.title + `</h3>
+          <p class="helper-text">` + data.summary + `</p>
+          <ul class="detail-list">` + listHtml + `</ul>
+        `;
+      }
+      renderArchSchematic();
+    }
+
+    function renderArchSchematic() {
+      const wrap = document.getElementById(`arch-svg-container`);
+      if (!wrap) return;
+      const isSharing = currentArchMode === `sharing`;
+      const sel = currentArchLayer;
+
+      const vmStroke = sel === `vm` ? `var(--primary)` : `var(--outline)`;
+      const hypStroke = sel === `hypervisor` ? `var(--primary)` : `var(--outline)`;
+      const hwStroke = sel === `hardware` ? `var(--primary)` : `var(--outline)`;
+
+      const flowStroke = isSharing ? `var(--data-1)` : `var(--outline)`;
+      const flowDash = isSharing ? `none` : `4 4`;
+      const caption = isSharing
+        ? `Hypervisor actively partitioning shared physical CPUs, disks, storage, and RAM across three isolated VMs`
+        : `Logical view: each VM sees an independent simulated computer with strict boundary isolation`;
+
+      wrap.innerHTML = `
+        <svg viewBox="0 0 600 205" width="100%" height="205" role="img" aria-label="GCE three-layer virtualization diagram">
+          <!-- VM Boxes -->
+          <rect x="20" y="12" width="170" height="44" fill="var(--background)" stroke="${vmStroke}" stroke-width="${sel === `vm` ? 2 : 1}"/>
+          <text x="105" y="31" text-anchor="middle" fill="var(--on-surface)" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600">VM 1 (OS + App)</text>
+          <text x="105" y="47" text-anchor="middle" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="10">${isSharing ? `Slice A` : `Isolated`}</text>
+
+          <rect x="215" y="12" width="170" height="44" fill="var(--background)" stroke="${vmStroke}" stroke-width="${sel === `vm` ? 2 : 1}"/>
+          <text x="300" y="31" text-anchor="middle" fill="var(--on-surface)" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600">VM 2 (OS + ML)</text>
+          <text x="300" y="47" text-anchor="middle" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="10">${isSharing ? `Slice B` : `Isolated`}</text>
+
+          <rect x="410" y="12" width="170" height="44" fill="var(--background)" stroke="${vmStroke}" stroke-width="${sel === `vm` ? 2 : 1}"/>
+          <text x="495" y="31" text-anchor="middle" fill="var(--on-surface)" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600">VM 3 (OS + Batch)</text>
+          <text x="495" y="47" text-anchor="middle" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="10">${isSharing ? `Slice C` : `Isolated`}</text>
+
+          <!-- Connectors VM <-> Hypervisor -->
+          <line x1="105" y1="56" x2="105" y2="82" stroke="${flowStroke}" stroke-width="2" stroke-dasharray="${flowDash}"/>
+          <line x1="300" y1="56" x2="300" y2="82" stroke="${flowStroke}" stroke-width="2" stroke-dasharray="${flowDash}"/>
+          <line x1="495" y1="56" x2="495" y2="82" stroke="${flowStroke}" stroke-width="2" stroke-dasharray="${flowDash}"/>
+
+          <!-- Hypervisor Bar -->
+          <rect x="20" y="82" width="560" height="38" fill="var(--surface-container-high)" stroke="${hypStroke}" stroke-width="${sel === `hypervisor` ? 2 : 1}"/>
+          <text x="300" y="105" text-anchor="middle" fill="var(--on-surface)" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="500">HYPERVISOR · RESOURCE ALLOCATION &amp; ISOLATION</text>
+
+          <!-- Connectors Hypervisor <-> Hardware -->
+          <line x1="90" y1="120" x2="90" y2="144" stroke="${flowStroke}" stroke-width="2" stroke-dasharray="${flowDash}"/>
+          <line x1="230" y1="120" x2="230" y2="144" stroke="${flowStroke}" stroke-width="2" stroke-dasharray="${flowDash}"/>
+          <line x1="370" y1="120" x2="370" y2="144" stroke="${flowStroke}" stroke-width="2" stroke-dasharray="${flowDash}"/>
+          <line x1="510" y1="120" x2="510" y2="144" stroke="${flowStroke}" stroke-width="2" stroke-dasharray="${flowDash}"/>
+
+          <!-- Physical Hardware -->
+          <rect x="20" y="144" width="560" height="38" fill="var(--background)" stroke="${hwStroke}" stroke-width="${sel === `hardware` ? 2 : 1}"/>
+          <text x="90" y="167" text-anchor="middle" fill="var(--on-surface)" font-family="IBM Plex Mono, monospace" font-size="11">CPUs</text>
+          <line x1="160" y1="150" x2="160" y2="176" stroke="var(--outline-variant)" stroke-width="1"/>
+          <text x="230" y="167" text-anchor="middle" fill="var(--on-surface)" font-family="IBM Plex Mono, monospace" font-size="11">DISKS</text>
+          <line x1="300" y1="150" x2="300" y2="176" stroke="var(--outline-variant)" stroke-width="1"/>
+          <text x="370" y="167" text-anchor="middle" fill="var(--on-surface)" font-family="IBM Plex Mono, monospace" font-size="11">STORAGE</text>
+          <line x1="440" y1="150" x2="440" y2="176" stroke="var(--outline-variant)" stroke-width="1"/>
+          <text x="510" y="167" text-anchor="middle" fill="var(--on-surface)" font-family="IBM Plex Mono, monospace" font-size="11">RAM</text>
+
+          <text x="20" y="199" fill="var(--on-surface-variant)" font-family="IBM Plex Sans, sans-serif" font-size="11">${caption}</text>
+        </svg>
+      `;
+    }
+
+    /* Section 2: Deep Learning VM vs Regular VM */
+    let currentVmType = `dlvm`;
+    let currentProvPath = `marketplace`;
+
+    const VM_ROWS = {
+      dlvm: [
+        {
+          layer: `GPU Selection &amp; GPU Type`,
+          auto: false,
+          status: `Manual (You choose)`,
+          detail: `Decide whether your workload needs GPUs and select the specific GPU model.`
+        },
+        {
+          layer: `CPU Cores &amp; Memory`,
+          auto: false,
+          status: `Manual (You choose)`,
+          detail: `Specify machine memory capacity and CPU core count for your training or inference load.`
+        },
+        {
+          layer: `CUDA GPU Drivers`,
+          auto: true,
+          status: `Pre-configured`,
+          detail: `Compatible CUDA drivers are installed and aligned with the image libraries.`
+        },
+        {
+          layer: `Python Environments`,
+          auto: true,
+          status: `Pre-configured`,
+          detail: `Python environment and package dependencies come ready without manual version wrangling.`
+        },
+        {
+          layer: `ML Frameworks`,
+          auto: true,
+          status: `Pre-configured`,
+          detail: `TensorFlow, PyTorch, Scikit-learn, and related ML libraries are installed out of the box.`
+        }
+      ],
+      regular: [
+        {
+          layer: `GPU Selection &amp; GPU Type`,
+          auto: false,
+          status: `Manual (You choose)`,
+          detail: `Decide whether you need GPUs and select the accelerator type.`
+        },
+        {
+          layer: `CPU Cores &amp; Memory`,
+          auto: false,
+          status: `Manual (You choose)`,
+          detail: `Configure CPU core count and RAM allocation for the VM.`
+        },
+        {
+          layer: `CUDA GPU Drivers`,
+          auto: false,
+          status: `Manual setup`,
+          detail: `Install CUDA drivers manually if GPU acceleration is attached, matching driver versions.`
+        },
+        {
+          layer: `Python Environments`,
+          auto: false,
+          status: `Manual setup`,
+          detail: `Build Python environments and resolve dependency conflicts across packages yourself.`
+        },
+        {
+          layer: `ML Frameworks`,
+          auto: false,
+          status: `Manual setup`,
+          detail: `Install and configure TensorFlow, PyTorch, or Scikit-learn and verify version compatibility.`
+        }
+      ]
+    };
+
+    function setVmType(type) {
+      currentVmType = type;
+      const dlBtn = document.getElementById(`tab-dlvm`);
+      const regBtn = document.getElementById(`tab-regular`);
+      if (dlBtn && regBtn) {
+        const isDl = type === `dlvm`;
+        dlBtn.classList.toggle(`is-active`, isDl);
+        regBtn.classList.toggle(`is-active`, !isDl);
+        dlBtn.setAttribute(`aria-selected`, isDl ? `true` : `false`);
+        regBtn.setAttribute(`aria-selected`, !isDl ? `true` : `false`);
+      }
+
+      const tbody = document.getElementById(`vm-matrix-body`);
+      const rows = VM_ROWS[type];
+      if (tbody && rows) {
+        let html = ``;
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          const badgeClass = r.auto ? `status-badge status-auto` : `status-badge status-manual`;
+          html += `
+            <tr>
+              <td><strong>` + r.layer + `</strong></td>
+              <td><span class="` + badgeClass + `">` + r.status + `</span></td>
+              <td>` + r.detail + `</td>
+            </tr>
+          `;
+        }
+        tbody.innerHTML = html;
+      }
+
+      const takeaway = document.getElementById(`vm-takeaway`);
+      if (takeaway) {
+        takeaway.textContent = type === `dlvm`
+          ? `Deep Learning VMs remove software-dependency friction so you spend time on machine learning instead of environment setup—while hardware decisions remain yours.`
+          : `Regular Compute Engine VMs are workable for ML, but manual Python, CUDA, and framework installation takes time and introduces version compatibility risk.`;
+      }
+      renderProvisionDetail();
+    }
+
+    function setProvisionPath(path) {
+      currentProvPath = path;
+      const mBtn = document.getElementById(`prov-marketplace`);
+      const gBtn = document.getElementById(`prov-gcloud`);
+      if (mBtn && gBtn) {
+        const isM = path === `marketplace`;
+        mBtn.setAttribute(`aria-pressed`, isM ? `true` : `false`);
+        gBtn.setAttribute(`aria-pressed`, !isM ? `true` : `false`);
+      }
+      renderProvisionDetail();
+    }
+
+    function renderProvisionDetail() {
+      const box = document.getElementById(`provision-detail`);
+      if (!box) return;
+
+      if (currentProvPath === `marketplace`) {
+        const title = currentVmType === `dlvm`
+          ? `GCP Marketplace: Launch Pre-configured Deep Learning VM`
+          : `GCP Console / Marketplace: Base Compute Engine Image`;
+        const desc = currentVmType === `dlvm`
+          ? `Select a Deep Learning VM solution from GCP Marketplace (Google Cloud’s online store for adding products to existing environments), then manually pick CPU cores, RAM, and GPU type before deploying.`
+          : `Provision a base OS image, then SSH in to manually install Python, CUDA drivers, TensorFlow, PyTorch, and Scikit-learn.`;
+        box.innerHTML = `
+          <p><strong>` + title + `</strong></p>
+          <p class="helper-text">` + desc + `</p>
+        `;
+      } else {
+        const snippet = currentVmType === `dlvm`
+          ? `# Pre-configured ML image via gcloud CLI\n# Software stack included; hardware flags still chosen by you\ngcloud compute instances create my-dl-vm \\\n  --image-family=pytorch-latest-gpu \\\n  --image-project=deeplearning-platform-release \\\n  --machine-type=n1-standard-8 \\\n  --accelerator=type=nvidia-tesla-t4,count=1`
+          : `# Standard GCE VM via gcloud CLI\n# Manual Python, CUDA, and ML library setup required after boot\ngcloud compute instances create my-standard-vm \\\n  --image-family=debian-12 \\\n  --image-project=debian-cloud \\\n  --machine-type=n1-standard-8 \\\n  --accelerator=type=nvidia-tesla-t4,count=1`;
+        box.innerHTML = `<pre class="cli-pre">` + snippet + `</pre>`;
+      }
+    }
+
+    /* Section 3: Spot VM Simulator */
+    let isPreempted = true;
+
+    function togglePreemption() {
+      isPreempted = !isPreempted;
+      updateSpotSim();
+    }
+
+    function updateSpotSim() {
+      const tierEl = document.getElementById(`sim-vm-tier`);
+      const ckptEl = document.getElementById(`sim-ckpt`);
+      const btnEl = document.getElementById(`btn-preempt`);
+      const svgEl = document.getElementById(`spot-timeline-svg`);
+      const rateVal = document.getElementById(`sim-rate-val`);
+      const rateDesc = document.getElementById(`sim-rate-desc`);
+      const lostVal = document.getElementById(`sim-lost-val`);
+      const lostDesc = document.getElementById(`sim-lost-desc`);
+      const totalVal = document.getElementById(`sim-total-val`);
+      const totalDesc = document.getElementById(`sim-total-desc`);
+      const assessEl = document.getElementById(`sim-assessment`);
+
+      if (!tierEl || !ckptEl || !svgEl) return;
+
+      const isSpot = tierEl.value === `spot`;
+      const ckptInterval = parseInt(ckptEl.value, 10);
+      const totalMinutes = 240;
+      const preemptAt = 148;
+
+      if (btnEl) {
+        if (!isSpot) {
+          btnEl.disabled = true;
+          btnEl.textContent = `On-Demand (Not Preempted)`;
+        } else {
+          btnEl.disabled = false;
+          btnEl.textContent = isPreempted ? `Clear Preemption Event` : `Trigger Preemption Event`;
+        }
+      }
+
+      const activePreempt = isSpot && isPreempted;
+      let lastCheckpoint = 0;
+      if (ckptInterval > 0) {
+        lastCheckpoint = Math.floor(preemptAt / ckptInterval) * ckptInterval;
+      }
+
+      const lostMinutes = activePreempt ? (preemptAt - lastCheckpoint) : 0;
+      const retainedMinutes = activePreempt ? lastCheckpoint : totalMinutes;
+      const effectiveTotal = totalMinutes + lostMinutes;
+
+      if (rateVal && rateDesc) {
+        if (isSpot) {
+          rateVal.textContent = `9%–100% (up to 91% off)`;
+          rateDesc.textContent = `Spare capacity pricing saves up to 91% vs. on-demand standard VM pricing.`;
+        } else {
+          rateVal.textContent = `100% baseline`;
+          rateDesc.textContent = `Reserved on-demand capacity pays standard pricing with no capacity reclamation.`;
+        }
+      }
+
+      if (lostVal && lostDesc && totalVal && totalDesc && assessEl) {
+        if (!isSpot) {
+          lostVal.textContent = `0 min`;
+          lostDesc.textContent = `Standard on-demand capacity is not reclaimed mid-run.`;
+          totalVal.textContent = `240 min`;
+          totalDesc.textContent = `No interruption overhead, but you pay full on-demand rates.`;
+          assessEl.className = `notification-strip`;
+          assessEl.innerHTML = `<span class="label">Assessment</span><p class="helper-text">On-demand VMs avoid preemption risk entirely, making them appropriate for non-fault-tolerant jobs—at standard full price rather than Spot savings.</p>`;
+        } else if (!activePreempt) {
+          lostVal.textContent = `0 min`;
+          lostDesc.textContent = `No preemption occurred in this run, though GCP can reclaim capacity anytime.`;
+          totalVal.textContent = `240 min`;
+          totalDesc.textContent = `Completed without interruption at Spot VM discounted pricing.`;
+          assessEl.className = `notification-strip is-tertiary`;
+          assessEl.innerHTML = `<span class="label">Assessment</span><p class="helper-text">Toggle “Trigger Preemption Event” above to see how Cloud Storage checkpointing protects your progress if GCP reclaims this Spot VM mid-run.</p>`;
+        } else if (ckptInterval === 0) {
+          lostVal.textContent = `148 min`;
+          lostDesc.textContent = `No checkpoints saved to Cloud Storage; entire 2.5 hours of progress discarded.`;
+          totalVal.textContent = `388 min`;
+          totalDesc.textContent = `Must restart from 0 min—wasting hours of compute despite the Spot discount.`;
+          assessEl.className = `notification-strip is-error`;
+          assessEl.innerHTML = `<span class="label">Assessment · High Risk</span><p class="helper-text">Without checkpointing or fault-tolerant worker recovery, preemption throws away hours of compute and forces a full restart.</p>`;
+        } else {
+          lostVal.textContent = lostMinutes + ` min`;
+          lostDesc.textContent = `Job resumes cleanly from Cloud Storage checkpoint at ` + lastCheckpoint + ` min.`;
+          totalVal.textContent = effectiveTotal + ` min`;
+          totalDesc.textContent = `Only ` + lostMinutes + ` min replayed; keeps the up-to-91% discount intact.`;
+          assessEl.className = `notification-strip is-tertiary`;
+          assessEl.innerHTML = `<span class="label">Assessment · Optimal Fit</span><p class="helper-text">Saving checkpoints to Cloud Storage every ` + ckptInterval + ` minutes lets a preempted Spot VM training job pick up from its last checkpoint instead of starting over.</p>`;
+        }
+      }
+
+      /* Render SVG timeline */
+      const trackX = 24;
+      const trackW = 652;
+      const trackY = 56;
+      const trackH = 28;
+      const scale = trackW / totalMinutes;
+
+      let barsHtml = ``;
+      if (!activePreempt) {
+        barsHtml += `<rect x="${trackX}" y="${trackY}" width="${trackW}" height="${trackH}" fill="var(--data-1)"/>`;
+      } else {
+        const retW = retainedMinutes * scale;
+        const lostW = lostMinutes * scale;
+        const remW = (totalMinutes - preemptAt) * scale;
+        if (retW > 0) {
+          barsHtml += `<rect x="${trackX}" y="${trackY}" width="${retW}" height="${trackH}" fill="var(--data-1)"/>`;
+        }
+        barsHtml += `<rect x="${trackX + retW}" y="${trackY}" width="${lostW}" height="${trackH}" fill="var(--error)"/>`;
+        barsHtml += `<rect x="${trackX + retW + lostW}" y="${trackY}" width="${remW}" height="${trackH}" fill="var(--surface-container-high)"/>`;
+      }
+
+      /* Checkpoint tick marks */
+      let ckptHtml = ``;
+      if (ckptInterval > 0) {
+        for (let m = ckptInterval; m < totalMinutes; m += ckptInterval) {
+          if (activePreempt && m > preemptAt) continue;
+          const cx = trackX + m * scale;
+          ckptHtml += `<line x1="${cx}" y1="${trackY - 6}" x2="${cx}" y2="${trackY + trackH + 6}" stroke="var(--tertiary)" stroke-width="${ckptInterval === 5 ? 1.5 : 2}"/>`;
+        }
+      }
+
+      /* Preemption annotation */
+      let preemptHtml = ``;
+      if (activePreempt) {
+        const px = trackX + preemptAt * scale;
+        preemptHtml = `
+          <line x1="${px}" y1="22" x2="${px}" y2="${trackY + trackH + 14}" stroke="var(--error)" stroke-width="2" stroke-dasharray="3 3"/>
+          <text x="${px}" y="16" text-anchor="middle" fill="var(--error)" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600">PREEMPTION AT 148 MIN</text>
+          <text x="${trackX + (retainedMinutes + lostMinutes / 2) * scale}" y="${trackY + trackH + 28}" text-anchor="middle" fill="var(--error)" font-family="IBM Plex Mono, monospace" font-size="11">-${lostMinutes} min lost</text>
+        `;
+      }
+
+      svgEl.innerHTML = `
+        <svg viewBox="0 0 700 140" width="100%" height="140" role="img" aria-label="Spot VM checkpointing and preemption timeline">
+          <rect x="${trackX}" y="${trackY}" width="${trackW}" height="${trackH}" fill="var(--surface-container-high)"/>
+          ${barsHtml}
+          ${ckptHtml}
+          ${preemptHtml}
+          <line x1="${trackX}" y1="${trackY + trackH + 10}" x2="${trackX + trackW}" y2="${trackY + trackH + 10}" stroke="var(--outline)" stroke-width="1"/>
+          <text x="${trackX}" y="${trackY + trackH + 28}" text-anchor="start" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="11">0 min</text>
+          <text x="${trackX + trackW}" y="${trackY + trackH + 28}" text-anchor="end" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="11">240 min (Target)</text>
+        </svg>
+      `;
+    }
+
+    /* Section 4: Knowledge Check */
+    const QUIZ_DATA = [
+      {
+        id: `q1`,
+        kicker: `Scenario 01 · Deep Learning VMs`,
+        question: `You launch a Deep Learning VM from GCP Marketplace with TensorFlow pre-installed. Which configuration task must you still handle manually?`,
+        options: [
+          `Selecting whether you need GPUs, the GPU type, memory size, and CPU cores`,
+          `Installing CUDA drivers and matching Python environment versions from scratch`,
+          `Installing TensorFlow, PyTorch, and Scikit-learn libraries via pip`
+        ],
+        correctIdx: 0,
+        explanation: `Deep Learning VMs pre-configure the software stack (frameworks, Python libraries, CUDA), but hardware selection—GPU need, GPU type, RAM, and CPU cores—still has to be made manually by you.`
+      },
+      {
+        id: `q2`,
+        kicker: `Scenario 02 · Naming &amp; Exam Readiness`,
+        question: `An older architecture study question recommends “Preemptible VMs” to cut batch-processing costs. How does that translate to current Compute Engine terminology?`,
+        options: [
+          `Preemptible VMs were replaced by Deep Learning VMs`,
+          `Spot VMs are the latest version of Preemptible VMs—the same underlying spare-capacity idea`,
+          `Preemptible VMs are reserved capacity VMs with guaranteed uptime`
+        ],
+        correctIdx: 1,
+        explanation: `Spot VMs are the latest version of Preemptible VMs. When you see Preemptible VMs in older documentation or exam questions, it refers to the same spare-capacity concept.`
+      },
+      {
+        id: `q3`,
+        kicker: `Scenario 03 · Spot VM Workload Fit`,
+        question: `A long ML training loop runs on a Spot VM to capture up to 91% savings. What pattern prevents losing hours of compute if GCP reclaims the instance?`,
+        options: [
+          `Disable disk writes so the hypervisor freezes RAM state indefinitely`,
+          `Save training checkpoints to Cloud Storage every few minutes so the job can resume from the last checkpoint`,
+          `Switch from GCP Marketplace to the gcloud CLI at launch time`
+        ],
+        correctIdx: 1,
+        explanation: `Saving checkpoints to Cloud Storage every few minutes lets a preempted training job pick up from its last saved checkpoint instead of starting over from zero.`
+      }
+    ];
+
+    function renderQuiz() {
+      const container = document.getElementById(`quiz-container`);
+      if (!container) return;
+
+      let html = ``;
+      for (let i = 0; i < QUIZ_DATA.length; i++) {
+        const q = QUIZ_DATA[i];
+        let optsHtml = ``;
+        for (let j = 0; j < q.options.length; j++) {
+          optsHtml += `
+            <button type="button" class="quiz-opt" id="` + q.id + `-opt-` + j + `" onclick="answerQuiz(` + i + `, ` + j + `)">
+              <span>` + q.options[j] + `</span>
+              <span class="label" aria-hidden="true">Select</span>
+            </button>
+          `;
+        }
+        html += `
+          <article class="quiz-card">
+            <span class="label">` + q.kicker + `</span>
+            <h3>` + q.question + `</h3>
+            <div class="quiz-options">` + optsHtml + `</div>
+            <div class="quiz-feedback" id="` + q.id + `-fb" aria-live="polite"></div>
+          </article>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    function answerQuiz(qIdx, optIdx) {
+      const q = QUIZ_DATA[qIdx];
+      if (!q) return;
+
+      for (let j = 0; j < q.options.length; j++) {
+        const btn = document.getElementById(q.id + `-opt-` + j);
+        if (!btn) continue;
+        btn.classList.remove(`is-correct`, `is-wrong`);
+        if (j === optIdx) {
+          btn.classList.add(j === q.correctIdx ? `is-correct` : `is-wrong`);
+        }
+      }
+
+      const fb = document.getElementById(q.id + `-fb`);
+      if (fb) {
+        const isCorrect = optIdx === q.correctIdx;
+        fb.className = `quiz-feedback is-visible ` + (isCorrect ? `is-correct` : `is-wrong`);
+        fb.innerHTML = `<strong>` + (isCorrect ? `Correct: ` : `Not quite: `) + `</strong>` + q.explanation;
+      }
+    }
+
+    /* Initialize */
+    document.addEventListener(`DOMContentLoaded`, function () {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+      selectLayer(`vm`);
+      setVmType(`dlvm`);
+      updateSpotSim();
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>

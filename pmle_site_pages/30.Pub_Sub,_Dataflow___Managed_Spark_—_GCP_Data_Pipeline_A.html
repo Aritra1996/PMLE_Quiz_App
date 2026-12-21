@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Pub/Sub, Dataflow &amp; Managed Spark — GCP Data Pipeline Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #198038;
+      --warning: #7a5900;
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.25rem, 1.35rem + 3.2vw, 3.5rem);
+      --headline-size: clamp(1.625rem, 1.15rem + 1.8vw, 2.25rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar: 3px;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Carbon Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface);
+    }
+    .display-title strong {
+      font-weight: 600;
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface);
+    }
+    .section-heading strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    .lede {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.55;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+      margin: 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+    }
+    .prose p {
+      margin: 0 0 var(--space-md);
+    }
+    .prose p:last-child {
+      margin-bottom: 0;
+    }
+    .prose strong {
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+
+    .caption {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Section Header & Hairline Separation */
+    .doc-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+    }
+
+    .section-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    /* Carbon Flat Gray Layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    /* Pillar Summary Strip */
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .pillar-tile {
+      background: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      border-bottom: var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .pillar-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .pillar-tile-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface);
+    }
+    .pillar-tile-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: auto;
+      padding-top: var(--space-sm);
+    }
+
+    /* Asymmetric Narrative + Context Grid */
+    .split-8-4 {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .list-ruled > * + * {
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    /* Carbon Buttons & Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      margin-bottom: var(--space-md);
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      border-bottom: var(--indicator);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-sm);
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: 0;
+      border-radius: 0;
+      background: var(--primary);
+      color: var(--on-primary);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      text-align: left;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-primary:disabled {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--primary);
+      border-radius: 0;
+      background: var(--background);
+      color: var(--primary);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      text-align: left;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-secondary.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 600;
+    }
+
+    .btn-ghost {
+      appearance: none;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--primary);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Tags (only elements using --rounded-full) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Interactive Lab Frame */
+    .lab-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+      margin-bottom: var(--space-md);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* SVG Schematic Canvas */
+    .schematic-wrap {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .schematic-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 210px;
+    }
+
+    /* Telemetry Readout Strip */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .telemetry-tile {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .telemetry-val {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+    .telemetry-val.is-positive { color: var(--tertiary); }
+    .telemetry-val.is-error { color: var(--error); }
+    .telemetry-val.is-primary { color: var(--primary); }
+
+    /* Carbon Notification Strip */
+    .notice {
+      background: var(--surface-container);
+      border-left: var(--state-bar) solid var(--primary);
+      padding: var(--space-md);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .notice.is-on-gray {
+      background: var(--background);
+    }
+    .notice.is-positive {
+      border-left-color: var(--tertiary);
+    }
+    .notice.is-error {
+      border-left-color: var(--error);
+    }
+    .notice.is-warning {
+      border-left-color: var(--warning);
+    }
+    .notice-icon {
+      flex-shrink: 0;
+      margin-top: 0.125rem;
+      color: var(--primary);
+    }
+    .df-decision {
+      font-size: var(--subhead-size);
+      margin-top: var(--space-xs);
+    }
+    .notice.is-positive .notice-icon { color: var(--tertiary); }
+    .notice.is-error .notice-icon { color: var(--error); }
+    .notice.is-warning .notice-icon { color: var(--warning); }
+    .notice-body {
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      color: var(--on-surface);
+    }
+    .notice-title {
+      font-weight: 600;
+      display: block;
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Container-queried inspection grid */
+    .inspector-wrapper {
+      container-type: inline-size;
+    }
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+    @container (min-width: 720px) {
+      .inspector-grid {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        align-items: stretch;
+      }
+    }
+
+    /* Connector chips bar */
+    .connector-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+    .connector-btn {
+      appearance: none;
+      border: 1px solid var(--outline-variant);
+      background: var(--background);
+      color: var(--on-surface);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .connector-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .connector-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Carbon Comparison Table */
+    .table-scroll {
+      overflow-x: auto;
+      border-top: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .carbon-table tbody tr:nth-child(even) td {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody tr.is-highlighted td {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+
+    /* Decision Scenario Cards */
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .scenario-card {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .choice-stack {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+    }
+    .choice-btn {
+      appearance: none;
+      border: 1px solid var(--outline-variant);
+      background: var(--surface-container);
+      color: var(--on-surface);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .choice-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .choice-btn.is-correct {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-left: var(--state-bar) solid var(--tertiary);
+      font-weight: 600;
+    }
+    .choice-btn.is-wrong {
+      background: var(--surface-container-high);
+      border-left: var(--state-bar) solid var(--error);
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Scroll reveal */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .split-8-4 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .layer {
+        padding: var(--space-md);
+      }
+      .btn-primary, .btn-secondary {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- OPENING HEADER -->
+    <header class="doc-header">
+      <p class="label">Google Cloud Data Engineering · Section 30</p>
+      <h1 class="display-title">Cloud Data Pipelines: <strong>Pub/Sub, Dataflow &amp; Managed Spark</strong></h1>
+      <p class="lede">
+        Modern cloud data architectures separate ingestion, transformation, and cluster analytics into managed, auto-scaling services. Explore how Pub/Sub decouples systems at global scale, how Dataflow unifies batch and streaming under Apache Beam, and when Managed Service for Apache Spark brings on-demand Hadoop and Spark without infrastructure operations.
+      </p>
+
+      <div class="pillar-grid" style="margin-top: var(--space-lg);">
+        <div class="pillar-tile key-tile">
+          <span class="label">01 · Ingestion &amp; Events</span>
+          <div class="pillar-tile-title">Pub/Sub</div>
+          <p class="caption">Global-scale, serverless messaging buffer that decouples producers from consumers and triggers workflows on Cloud Storage changes.</p>
+          <span class="pillar-tile-meta">Serverless · Loosely Coupled</span>
+        </div>
+        <div class="pillar-tile">
+          <span class="label">02 · Unified Processing</span>
+          <div class="pillar-tile-title">Dataflow</div>
+          <p class="caption">Managed Apache Beam engine handling both real-time streams and historical batch data inside a single auto-scaling pipeline.</p>
+          <span class="pillar-tile-meta">No-Ops · Batch + Stream</span>
+        </div>
+        <div class="pillar-tile">
+          <span class="label">03 · Cluster Analytics</span>
+          <div class="pillar-tile-title">Managed Spark</div>
+          <p class="caption">On-demand managed Apache Hadoop and Apache Spark clusters for vast datasets without cluster maintenance overhead.</p>
+          <span class="pillar-tile-meta">Formerly Dataproc · On-Demand</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: PUB/SUB -->
+    <section class="section-block reveal-section" aria-labelledby="sec-pubsub-title">
+      <div class="section-head">
+        <p class="label">01 · Global Messaging &amp; Event Triggers</p>
+        <h2 id="sec-pubsub-title" class="section-heading">Pub/Sub decouples producers from consumers and turns <strong>storage uploads into instant triggers</strong></h2>
+      </div>
+
+      <div class="split-8-4">
+        <div class="prose">
+          <p>
+            When data producers send traffic directly to downstream processors, a spike in volume or a brief consumer slowdown can cascade into failures. <strong>Pub/Sub</strong> solves this by acting as a global-scale, serverless messaging buffer in the middle—converting tightly coupled systems into loosely coupled, reliable architectures with zero infrastructure for teams to manage.
+          </p>
+          <p>
+            In practice, Pub/Sub anchors two critical patterns. First, it serves as a high-throughput <strong>data ingestion</strong> front door: absorbing streams from multiple sources, buffering the load, and forwarding messages to pipeline services such as Dataflow for real-time processing. Second, it powers <strong>event-based workflows</strong> from Cloud Storage: whenever an object is created, updated, or deleted in a bucket, Cloud Storage publishes a notification to a Pub/Sub topic so subscribed training jobs or transformation steps fire immediately—eliminating scheduled bucket polling.
+          </p>
+        </div>
+
+        <aside class="layer">
+          <p class="label">Two Core Patterns</p>
+          <div class="list-ruled" style="margin-top: var(--space-sm);">
+            <div>
+              <strong>Stream Buffering</strong>
+              <p class="caption" style="margin-top: var(--space-xs);">Absorbs multi-source data bursts and decouples producers from Dataflow processors.</p>
+            </div>
+            <div>
+              <strong>Bucket Change Events</strong>
+              <p class="caption" style="margin-top: var(--space-xs);">Upload, update, or delete events publish to a topic, replacing scheduled polling.</p>
+            </div>
+            <div>
+              <strong>Zero Infrastructure</strong>
+              <p class="caption" style="margin-top: var(--space-xs);">Serverless scaling managed by Google across global endpoints.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- INTERACTIVE LAB 1: PUB/SUB -->
+      <div class="layer" id="pubsub-lab">
+        <div class="lab-header">
+          <div>
+            <p class="label">Interactive Architecture Lab</p>
+            <h3 class="subhead" style="margin-top: var(--space-xs); margin-bottom: 0;">Test Coupling Resilience &amp; Storage Event Triggers</h3>
+          </div>
+          <span class="tag">Serverless Buffer</span>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="Pub/Sub workflow patterns">
+          <button type="button" class="tab-btn is-active" id="tab-ps-ingest" role="tab" aria-selected="true" onclick="setPubSubMode('ingest')">
+            Pattern A: Multi-Source Stream Ingestion
+          </button>
+          <button type="button" class="tab-btn" id="tab-ps-storage" role="tab" aria-selected="false" onclick="setPubSubMode('storage')">
+            Pattern B: Cloud Storage Event Triggers
+          </button>
+        </div>
+
+        <!-- Mode A Controls -->
+        <div id="ps-controls-ingest" class="controls-bar">
+          <div class="control-group">
+            <span class="label">Architecture Mode</span>
+            <div class="btn-row">
+              <button type="button" class="btn-secondary" id="btn-ps-direct" aria-pressed="false" onclick="setPubSubCoupling('direct')">
+                Tightly Coupled (Direct)
+              </button>
+              <button type="button" class="btn-secondary is-selected" id="btn-ps-buffered" aria-pressed="true" onclick="setPubSubCoupling('buffered')">
+                Loosely Coupled (Pub/Sub)
+              </button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="btn-ps-burst" onclick="triggerPubSubBurst()">
+              <i data-lucide="play" aria-hidden="true" style="width:16px;height:16px;"></i>
+              <span>Send Traffic Burst</span>
+            </button>
+            <button type="button" class="btn-ghost" onclick="resetPubSubIngest()">Reset</button>
+          </div>
+        </div>
+
+        <!-- Mode B Controls -->
+        <div id="ps-controls-storage" class="controls-bar" hidden>
+          <div class="control-group">
+            <span class="label">Detection Strategy</span>
+            <div class="btn-row">
+              <button type="button" class="btn-secondary" id="btn-ps-polling" aria-pressed="false" onclick="setStorageStrategy('polling')">
+                Scheduled Polling (Timer)
+              </button>
+              <button type="button" class="btn-secondary is-selected" id="btn-ps-event" aria-pressed="true" onclick="setStorageStrategy('event')">
+                Pub/Sub Event Notification
+              </button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" onclick="triggerStorageAction('uploaded')">Upload File</button>
+            <button type="button" class="btn-secondary" onclick="triggerStorageAction('updated')">Update Object</button>
+            <button type="button" class="btn-secondary" onclick="triggerStorageAction('deleted')">Delete Object</button>
+          </div>
+        </div>
+
+        <!-- SVG Schematic -->
+        <div class="schematic-wrap">
+          <svg id="pubsub-svg" class="schematic-svg" viewBox="0 0 760 220" role="img" aria-label="Pub/Sub architecture schematic showing producers, messaging buffer, and downstream subscribers"></svg>
+        </div>
+
+        <!-- Telemetry Strip -->
+        <div class="telemetry-grid" id="pubsub-telemetry"></div>
+
+        <!-- Status Notice -->
+        <div class="notice is-on-gray is-positive" id="pubsub-notice" role="status" aria-live="polite">
+          <i data-lucide="check-circle-2" class="notice-icon" aria-hidden="true" style="width:18px;height:18px;"></i>
+          <div class="notice-body">
+            <span class="notice-title" id="pubsub-notice-title">Loosely Coupled Buffer Ready</span>
+            <span id="pubsub-notice-text">Producers publish into Pub/Sub independently. Trigger a traffic burst to see how the middle buffer protects Dataflow.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: DATAFLOW -->
+    <section class="section-block reveal-section" aria-labelledby="sec-dataflow-title">
+      <div class="section-head">
+        <p class="label">02 · Managed Apache Beam</p>
+        <h2 id="sec-dataflow-title" class="section-heading">Dataflow merges batch and streaming into <strong>one auto-scaling pipeline</strong></h2>
+      </div>
+
+      <div class="split-8-4">
+        <div class="prose">
+          <p>
+            Historically, teams had to build and maintain two separate processing architectures: one for real-time streams and another for historical batch jobs. <strong>Dataflow</strong> eliminates that split. As Google’s managed, serverless, auto-scaling, no-ops implementation of open-source <strong>Apache Beam</strong> (whose name combines <em>batch</em> and <em>stream</em>), Dataflow lets a single unified pipeline process both modes seamlessly.
+          </p>
+          <p>
+            Consider <strong>credit card fraud detection</strong>. Catching suspicious activity requires evaluating live transactions the moment they happen while comparing them against historical cardholder baselines. Dataflow handles the real-time stream for immediate flagging and the historical batch baseline in the same pipeline—simplifying architecture, cutting operational complexity, and scaling automatically as volume shifts.
+          </p>
+        </div>
+
+        <aside class="layer">
+          <p class="label">Ecosystem Integrations</p>
+          <p class="caption" style="margin-top: var(--space-xs);">
+            Select any service below to inspect how it connects to Dataflow:
+          </p>
+          <div class="connector-list" role="group" aria-label="Dataflow integrations">
+            <button type="button" class="connector-btn is-active" data-conn="gcs" onclick="selectConnector('gcs')">Cloud Storage</button>
+            <button type="button" class="connector-btn" data-conn="pubsub" onclick="selectConnector('pubsub')">Pub/Sub</button>
+            <button type="button" class="connector-btn" data-conn="bigquery" onclick="selectConnector('bigquery')">BigQuery</button>
+            <button type="button" class="connector-btn" data-conn="bigtable" onclick="selectConnector('bigtable')">Bigtable</button>
+            <button type="button" class="connector-btn" data-conn="kafka" onclick="selectConnector('kafka')">Kafka</button>
+          </div>
+          <div class="layer" id="connector-detail" style="margin-top: var(--space-md);">
+            <span class="label" id="conn-type-tag">Native Integration</span>
+            <p class="caption" id="conn-desc" style="margin-top: var(--space-xs); color: var(--on-surface);">
+              <strong>Cloud Storage:</strong> Natively supplies historical batch datasets and receives processed file outputs inside unified Dataflow jobs.
+            </p>
+          </div>
+        </aside>
+      </div>
+
+      <!-- INTERACTIVE LAB 2: DATAFLOW FRAUD PIPELINE -->
+      <div class="layer" id="dataflow-lab">
+        <div class="lab-header">
+          <div>
+            <p class="label">Interactive Fraud Detection Pipeline</p>
+            <h3 class="subhead" style="margin-top: var(--space-xs); margin-bottom: 0;">Compare Unified Apache Beam vs. Separate Batch &amp; Stream Systems</h3>
+          </div>
+          <span class="tag">Batch + Stream</span>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group">
+            <span class="label">Pipeline Architecture</span>
+            <div class="btn-row">
+              <button type="button" class="btn-secondary is-selected" id="btn-df-unified" aria-pressed="true" onclick="setDataflowArch('unified')">
+                Unified Dataflow (Apache Beam)
+              </button>
+              <button type="button" class="btn-secondary" id="btn-df-split" aria-pressed="false" onclick="setDataflowArch('split')">
+                Separate Batch &amp; Stream (Legacy)
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="label">Inject Card Transaction</span>
+            <div class="btn-row">
+              <button type="button" class="btn-secondary is-selected" id="btn-df-normal" aria-pressed="true" onclick="runFraudScenario('normal')">Routine ($48)</button>
+              <button type="button" class="btn-secondary" id="btn-df-anomaly" aria-pressed="false" onclick="runFraudScenario('anomaly')">Cross-Region ($2,450)</button>
+              <button type="button" class="btn-secondary" id="btn-df-velocity" aria-pressed="false" onclick="runFraudScenario('velocity')">Rapid Velocity (4x)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="inspector-wrapper">
+          <div class="inspector-grid">
+            <div class="schematic-wrap" style="margin-bottom: 0;">
+              <svg id="dataflow-svg" class="schematic-svg" viewBox="0 0 640 265" role="img" aria-label="Dataflow unified fraud detection pipeline merging streaming transactions and batch baselines"></svg>
+            </div>
+
+            <div class="layer" style="background: var(--background); border: var(--rule); display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-sm);">
+              <div>
+                <p class="label">Live Transaction Evaluation</p>
+                <div class="key-value df-decision" id="df-decision-headline">Approved — Matches Baseline</div>
+              </div>
+
+              <div class="list-ruled">
+                <div style="display: flex; justify-content: space-between; gap: var(--space-sm);">
+                  <span class="caption">Real-Time Event</span>
+                  <span class="mono-cell" id="df-tx-event">$48 · Home City</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; gap: var(--space-sm);">
+                  <span class="caption">Historical Baseline</span>
+                  <span class="mono-cell" id="df-tx-baseline">Avg $62 · Local Region</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; gap: var(--space-sm);">
+                  <span class="caption">Auto-Scaling Workers</span>
+                  <span class="mono-cell" id="df-workers">2 Workers (No-Ops)</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; gap: var(--space-sm);">
+                  <span class="caption">Detection Timing</span>
+                  <span class="mono-cell" id="df-timing">Immediate (Unified)</span>
+                </div>
+              </div>
+
+              <div class="notice is-positive" id="df-notice" style="margin-top: var(--space-xs);">
+                <i data-lucide="info" class="notice-icon" aria-hidden="true" style="width:18px;height:18px;"></i>
+                <div class="notice-body">
+                  <span class="notice-title" id="df-notice-title">Single Pipeline Active</span>
+                  <span id="df-notice-text">Real-time transactions compare directly against historical batch baselines with zero manual cluster scaling.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: MANAGED SPARK & ARCHITECTURE COMPARISON -->
+    <section class="section-block reveal-section" aria-labelledby="sec-spark-title">
+      <div class="section-head">
+        <p class="label">03 · On-Demand Hadoop &amp; Spark</p>
+        <h2 id="sec-spark-title" class="section-heading">Managed Service for Apache Spark delivers <strong>on-demand clusters without ops overhead</strong></h2>
+      </div>
+
+      <div class="split-8-4">
+        <div class="prose">
+          <p>
+            When teams already rely on <strong>Apache Hadoop</strong> and <strong>Apache Spark</strong> to process vast datasets, rebuilding pipelines from scratch is rarely practical. <strong>Managed Service for Apache Spark</strong> provides GCP’s on-demand, managed environment for running those familiar open-source tools without the complexity of provisioning or maintaining cluster infrastructure.
+          </p>
+          <p>
+            Clusters spin up quickly for workloads spanning heavy batch processing to real-time analytics, and integrate directly with other Google Cloud services. By offloading cluster administration, teams keep their focus on extracting insights and accelerating data-driven decisions.
+          </p>
+        </div>
+
+        <aside class="notice is-warning">
+          <i data-lucide="alert-circle" class="notice-icon" aria-hidden="true" style="width:18px;height:18px;"></i>
+          <div class="notice-body">
+            <span class="notice-title">Naming Note: Formerly Dataproc</span>
+            <span>This service was previously named <strong>Dataproc</strong>. Its official name is now <strong>Managed Service for Apache Spark</strong>, commonly shortened to <strong>Managed Spark</strong>—keep both names in mind when reading GCP materials.</span>
+          </div>
+        </aside>
+      </div>
+
+      <!-- COMPARISON TABLE -->
+      <div>
+        <div class="lab-header" style="margin-bottom: var(--space-sm);">
+          <div>
+            <p class="label">Side-by-Side Service Matrix</p>
+            <h3 class="subhead" style="margin-top: var(--space-xs); margin-bottom: 0;">How the Three Data Pipeline Services Fit Together</h3>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-ghost" onclick="highlightTableRow(-1)">Show All Equally</button>
+            <button type="button" class="btn-ghost" onclick="highlightTableRow(0)">Focus Pub/Sub</button>
+            <button type="button" class="btn-ghost" onclick="highlightTableRow(1)">Focus Dataflow</button>
+            <button type="button" class="btn-ghost" onclick="highlightTableRow(2)">Focus Managed Spark</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="carbon-table" id="comparison-table">
+            <thead>
+              <tr>
+                <th scope="col">Service</th>
+                <th scope="col">Primary Role</th>
+                <th scope="col">Open-Source Core</th>
+                <th scope="col">Workload Mode</th>
+                <th scope="col">Operations Model</th>
+                <th scope="col">Key Integrations</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pub/Sub</strong></td>
+                <td>Global messaging, decoupling buffer &amp; event triggers</td>
+                <td class="mono-cell">Managed Messaging</td>
+                <td>Streaming ingestion &amp; object events</td>
+                <td class="mono-cell">Serverless</td>
+                <td>Cloud Storage triggers, Dataflow</td>
+              </tr>
+              <tr>
+                <td><strong>Dataflow</strong></td>
+                <td>Unified batch &amp; stream data transformation</td>
+                <td class="mono-cell">Apache Beam</td>
+                <td>Unified batch + streaming</td>
+                <td class="mono-cell">Serverless, auto-scaling, no-ops</td>
+                <td>Cloud Storage, Pub/Sub, BigQuery (native); Bigtable, Kafka</td>
+              </tr>
+              <tr>
+                <td><strong>Managed Spark</strong><br><span class="caption">(Formerly Dataproc)</span></td>
+                <td>Fast on-demand cluster analytics on vast data</td>
+                <td class="mono-cell">Apache Hadoop &amp; Apache Spark</td>
+                <td>Batch processing &amp; real-time analytics</td>
+                <td class="mono-cell">Managed on-demand clusters</td>
+                <td>Google Cloud data &amp; storage ecosystem</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE LAB 3: ARCHITECTURE DECISION CHECKER -->
+      <div class="layer" id="decision-lab">
+        <div class="lab-header">
+          <div>
+            <p class="label">Architecture Decision Practice</p>
+            <h3 class="subhead" style="margin-top: var(--space-xs); margin-bottom: 0;">Select the Right Service for Each Pipeline Requirement</h3>
+          </div>
+          <div style="display: flex; align-items: center; gap: var(--space-sm);">
+            <span class="mono-cell" id="quiz-score">0 / 4 Evaluated</span>
+            <button type="button" class="btn-ghost" onclick="resetQuiz()">Reset</button>
+          </div>
+        </div>
+
+        <div class="scenario-grid" id="scenario-grid"></div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="doc-footer">
+      <p class="label">Source Attribution</p>
+      <p class="caption">
+        All concepts, architectural patterns, integrations, and terminology are drawn from Section 30: “Pub/Sub, Dataflow, and Managed Spark” (30_pub_sub_dataflow_and_managed_spark.md, timestamps 2:11:13–2:15:53).
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    /* ============================================================
+       STATE & DATA (using backtick template literals for strings)
+       ============================================================ */
+    const state = {
+      psMode: 'ingest',
+      psCoupling: 'buffered',
+      psBurstActive: false,
+      psQueueLevel: 2,
+      psDropped: 0,
+      storageStrategy: 'event',
+      storagePolls: 4,
+      storageLastEvent: `No file change yet`,
+      storageTriggered: false,
+      dfArch: 'unified',
+      dfScenario: 'normal',
+      activeConnector: 'gcs',
+      quizAnswered: {}
+    };
+
+    const connectorsData = {
+      gcs: {
+        tag: `Native Integration`,
+        desc: `<strong>Cloud Storage:</strong> Natively supplies historical batch datasets and receives processed file outputs inside unified Dataflow jobs.`
+      },
+      pubsub: {
+        tag: `Native Integration`,
+        desc: `<strong>Pub/Sub:</strong> Natively streams buffered, real-time messages directly into Dataflow for immediate transformation and enrichment.`
+      },
+      bigquery: {
+        tag: `Native Integration`,
+        desc: `<strong>BigQuery:</strong> Natively connects as a high-scale analytical source and sink for unified batch and streaming results.`
+      },
+      bigtable: {
+        tag: `Available Connector`,
+        desc: `<strong>Bigtable:</strong> Supported via connector for low-latency reads and writes alongside high-throughput Dataflow pipelines.`
+      },
+      kafka: {
+        tag: `Available Connector`,
+        desc: `<strong>Kafka:</strong> Supported via connector so existing Apache Kafka event streams feed directly into Dataflow processing.`
+      }
+    };
+
+    const fraudScenarios = {
+      normal: {
+        tx: `$48 · Home City`,
+        baseline: `Avg $62 · Local Region`,
+        workersUnified: `2 Workers (No-Ops)`,
+        workersSplit: `4 Static Nodes (2 Pipelines)`,
+        headlineUnified: `Approved — Matches Baseline`,
+        headlineSplit: `Queued — Batch Sync Needed`,
+        timingUnified: `Immediate (Unified)`,
+        timingSplit: `Delayed Baseline Check`,
+        noticeType: `is-positive`,
+        noticeTitleUnified: `Real-Time + Baseline Verified`,
+        noticeTextUnified: `Dataflow evaluates the $48 swipe against historical spending in one Apache Beam pipeline and approves immediately.`,
+        noticeTitleSplit: `Architectural Overhead`,
+        noticeTextSplit: `Separate batch and streaming pipelines duplicate logic and risk stale baseline comparisons.`
+      },
+      anomaly: {
+        tx: `$2,450 · New Country`,
+        baseline: `Avg $62 · Local Region`,
+        workersUnified: `4 Auto-Scaled Workers`,
+        workersSplit: `Manual Re-Provisioning`,
+        headlineUnified: `Flagged — Suspicious Deviation`,
+        headlineSplit: `Missed Real-Time Context`,
+        timingUnified: `Immediate Detection`,
+        timingSplit: `Pending Batch Window`,
+        noticeType: `is-error`,
+        noticeTitleUnified: `Immediate Fraud Alert`,
+        noticeTextUnified: `Comparing live geolocation and amount against historical batch patterns catches the $2,450 anomaly on arrival.`,
+        noticeTitleSplit: `Delayed Fraud Detection`,
+        noticeTextSplit: `When batch history lives in a separate system, real-time detection lacks timely baseline context.`
+      },
+      velocity: {
+        tx: `4 Swipes in 12 sec`,
+        baseline: `1–2 Purchases / Day`,
+        workersUnified: `8 Auto-Scaled Workers`,
+        workersSplit: `Lagging Stream Consumer`,
+        headlineUnified: `Blocked — Velocity Spike`,
+        headlineSplit: `Backlog Building`,
+        timingUnified: `Auto-Scaled & Timely`,
+        timingSplit: `Manual Tuning Required`,
+        noticeType: `is-warning`,
+        noticeTitleUnified: `Auto-Scaling Absorbs Burst`,
+        noticeTextUnified: `Dataflow scales workers automatically with zero ops while blocking rapid multi-swipe card testing.`,
+        noticeTitleSplit: `Operational Bottleneck`,
+        noticeTextSplit: `Teams must maintain and scale two independent pipelines under sudden transaction spikes.`
+      }
+    };
+
+    const quizScenarios = [
+      {
+        id: `q1`,
+        prompt: `An ML training job needs to start the moment a new dataset is uploaded to a Cloud Storage bucket, without running a scheduled polling script.`,
+        correct: `pubsub`,
+        options: [
+          { key: `pubsub`, label: `Pub/Sub (Bucket Notification Topic)` },
+          { key: `spark`, label: `Managed Service for Apache Spark` },
+          { key: `poll`, label: `Scheduled Polling Cron Job` }
+        ],
+        explainCorrect: `Cloud Storage publishes upload, update, and delete notifications directly to a Pub/Sub topic so subscribers launch the training job immediately.`,
+        explainWrong: `Pub/Sub eliminates scheduled bucket polling by turning the Cloud Storage upload event itself into an instant trigger.`
+      },
+      {
+        id: `q2`,
+        prompt: `A payments team must detect credit card fraud by continuously comparing live incoming transactions against historical batch baselines in a single codebase.`,
+        correct: `dataflow`,
+        options: [
+          { key: `pubsub`, label: `Pub/Sub Only` },
+          { key: `dataflow`, label: `Dataflow (Apache Beam)` },
+          { key: `spark`, label: `Separate Legacy Pipelines` }
+        ],
+        explainCorrect: `Dataflow (managed Apache Beam) unifies real-time streaming and historical batch processing in one serverless, auto-scaling pipeline.`,
+        explainWrong: `Dataflow is built on Apache Beam (Batch + Stream) specifically to eliminate separate pipelines for live and historical fraud checks.`
+      },
+      {
+        id: `q3`,
+        prompt: `An analytics engineering group has vast datasets and existing Apache Hadoop and Apache Spark jobs they want to run on-demand without managing cluster hardware.`,
+        correct: `spark`,
+        options: [
+          { key: `pubsub`, label: `Pub/Sub` },
+          { key: `dataflow`, label: `Dataflow` },
+          { key: `spark`, label: `Managed Spark (formerly Dataproc)` }
+        ],
+        explainCorrect: `Managed Service for Apache Spark (formerly Dataproc) provisions on-demand Hadoop and Spark clusters while handling infrastructure management.`,
+        explainWrong: `For familiar Apache Hadoop and Apache Spark tooling without cluster ops, Managed Service for Apache Spark (Managed Spark) is the purpose-built choice.`
+      },
+      {
+        id: `q4`,
+        prompt: `Erratic streams of telemetry arrive from multiple producers and must be reliably buffered before entering a real-time Dataflow transformation pipeline.`,
+        correct: `pubsub`,
+        options: [
+          { key: `pubsub`, label: `Pub/Sub Ingestion Buffer` },
+          { key: `gcs`, label: `Manual Tight Coupling` },
+          { key: `spark`, label: `Static Hadoop Cluster` }
+        ],
+        explainCorrect: `Pub/Sub decouples senders from receivers, buffers multi-source streams reliably at global scale, and forwards data cleanly to Dataflow.`,
+        explainWrong: `Pub/Sub sits in the middle as a serverless buffer, converting tightly coupled producers and processors into a loosely coupled pipeline.`
+      }
+    ];
+
+    /* ============================================================
+       PUB/SUB LAB LOGIC & SVG RENDERING
+       ============================================================ */
+    let burstTimer = null;
+
+    function setPubSubMode(mode) {
+      state.psMode = mode;
+      const tabIngest = document.getElementById('tab-ps-ingest');
+      const tabStorage = document.getElementById('tab-ps-storage');
+      const ctrlIngest = document.getElementById('ps-controls-ingest');
+      const ctrlStorage = document.getElementById('ps-controls-storage');
+
+      if (tabIngest && tabStorage) {
+        tabIngest.classList.toggle('is-active', mode === 'ingest');
+        tabIngest.setAttribute('aria-selected', mode === 'ingest' ? 'true' : 'false');
+        tabStorage.classList.toggle('is-active', mode === 'storage');
+        tabStorage.setAttribute('aria-selected', mode === 'storage' ? 'true' : 'false');
+      }
+      if (ctrlIngest) ctrlIngest.hidden = mode !== 'ingest';
+      if (ctrlStorage) ctrlStorage.hidden = mode !== 'storage';
+
+      renderPubSubLab();
+    }
+
+    function setPubSubCoupling(coupling) {
+      state.psCoupling = coupling;
+      state.psBurstActive = false;
+      state.psQueueLevel = coupling === 'buffered' ? 2 : 0;
+      state.psDropped = 0;
+
+      const btnDirect = document.getElementById('btn-ps-direct');
+      const btnBuffered = document.getElementById('btn-ps-buffered');
+      if (btnDirect) {
+        btnDirect.classList.toggle('is-selected', coupling === 'direct');
+        btnDirect.setAttribute('aria-pressed', coupling === 'direct' ? 'true' : 'false');
+      }
+      if (btnBuffered) {
+        btnBuffered.classList.toggle('is-selected', coupling === 'buffered');
+        btnBuffered.setAttribute('aria-pressed', coupling === 'buffered' ? 'true' : 'false');
+      }
+      renderPubSubLab();
+    }
+
+    function triggerPubSubBurst() {
+      if (burstTimer) clearTimeout(burstTimer);
+      state.psBurstActive = true;
+      if (state.psCoupling === 'buffered') {
+        state.psQueueLevel = 9;
+        state.psDropped = 0;
+      } else {
+        state.psQueueLevel = 0;
+        state.psDropped = 42;
+      }
+      renderPubSubLab();
+
+      burstTimer = setTimeout(function() {
+        state.psBurstActive = false;
+        if (state.psCoupling === 'buffered') {
+          state.psQueueLevel = 3;
+        }
+        renderPubSubLab();
+      }, 1400);
+    }
+
+    function resetPubSubIngest() {
+      if (burstTimer) clearTimeout(burstTimer);
+      state.psBurstActive = false;
+      state.psQueueLevel = state.psCoupling === 'buffered' ? 2 : 0;
+      state.psDropped = 0;
+      renderPubSubLab();
+    }
+
+    function setStorageStrategy(strategy) {
+      state.storageStrategy = strategy;
+      state.storageTriggered = false;
+      const btnPoll = document.getElementById('btn-ps-polling');
+      const btnEvent = document.getElementById('btn-ps-event');
+      if (btnPoll) {
+        btnPoll.classList.toggle('is-selected', strategy === 'polling');
+        btnPoll.setAttribute('aria-pressed', strategy === 'polling' ? 'true' : 'false');
+      }
+      if (btnEvent) {
+        btnEvent.classList.toggle('is-selected', strategy === 'event');
+        btnEvent.setAttribute('aria-pressed', strategy === 'event' ? 'true' : 'false');
+      }
+      renderPubSubLab();
+    }
+
+    function triggerStorageAction(action) {
+      state.storageTriggered = true;
+      if (action === 'uploaded') {
+        state.storageLastEvent = `New file landed in bucket`;
+      } else if (action === 'updated') {
+        state.storageLastEvent = `Bucket object updated`;
+      } else {
+        state.storageLastEvent = `Bucket object deleted`;
+      }
+      if (state.storageStrategy === 'polling') {
+        state.storagePolls += 1;
+      }
+      renderPubSubLab();
+    }
+
+    function renderPubSubLab() {
+      const svg = document.getElementById('pubsub-svg');
+      const telemetry = document.getElementById('pubsub-telemetry');
+      const notice = document.getElementById('pubsub-notice');
+      const noticeTitle = document.getElementById('pubsub-notice-title');
+      const noticeText = document.getElementById('pubsub-notice-text');
+      if (!svg || !telemetry || !notice || !noticeTitle || !noticeText) return;
+
+      if (state.psMode === 'ingest') {
+        const isBuffered = state.psCoupling === 'buffered';
+        const burst = state.psBurstActive;
+
+        let middleBox = ``;
+        let flowColor = isBuffered ? `var(--primary)` : (burst ? `var(--error)` : `var(--on-surface-variant)`);
+        let rightStatus = isBuffered ? `Steady Consumption` : (burst ? `Overloaded · Dropping` : `Tightly Bound`);
+
+        if (isBuffered) {
+          let slots = ``;
+          for (let i = 0; i < 10; i++) {
+            const filled = i < state.psQueueLevel;
+            const x = 296 + i * 16;
+            slots += `<rect x="${x}" y="112" width="12" height="24" fill="${filled ? 'var(--primary)' : 'var(--surface-container-high)'}" />`;
+          }
+          middleBox = `
+            <rect x="280" y="45" width="200" height="130" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="2" />
+            <text x="296" y="70" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">SERVERLESS BUFFER</text>
+            <text x="296" y="92" font-family="var(--font-headline)" font-size="16" font-weight="600" fill="var(--on-surface)">Pub/Sub Topic</text>
+            ${slots}
+            <text x="296" y="158" font-family="var(--font-label)" font-size="11" fill="var(--tertiary)">DECOUPLED · 0 LOST</text>
+          `;
+        } else {
+          middleBox = `
+            <line x1="215" y1="68" x2="535" y2="100" stroke="${flowColor}" stroke-width="${burst ? 3 : 1.5}" stroke-dasharray="${burst ? '0' : '5 4'}" />
+            <line x1="215" y1="115" x2="535" y2="115" stroke="${flowColor}" stroke-width="${burst ? 3 : 1.5}" stroke-dasharray="${burst ? '0' : '5 4'}" />
+            <line x1="215" y1="162" x2="535" y2="130" stroke="${flowColor}" stroke-width="${burst ? 3 : 1.5}" stroke-dasharray="${burst ? '0' : '5 4'}" />
+            <rect x="305" y="92" width="150" height="44" fill="var(--background)" stroke="${burst ? 'var(--error)' : 'var(--outline)'}" stroke-width="1.5" />
+            <text x="380" y="111" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="${burst ? 'var(--error)' : 'var(--on-surface-variant)'}">NO BUFFER LAYER</text>
+            <text x="380" y="127" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="${burst ? 'var(--error)' : 'var(--on-surface)'}">${burst ? 'BACKPRESSURE' : 'DIRECT LINK'}</text>
+          `;
+        }
+
+        const connectorsLeft = isBuffered ? `
+          <line x1="215" y1="68" x2="280" y2="95" stroke="${flowColor}" stroke-width="${burst ? 3 : 1.5}" />
+          <line x1="215" y1="115" x2="280" y2="115" stroke="${flowColor}" stroke-width="${burst ? 3 : 1.5}" />
+          <line x1="215" y1="162" x2="280" y2="135" stroke="${flowColor}" stroke-width="${burst ? 3 : 1.5}" />
+          <line x1="480" y1="115" x2="535" y2="115" stroke="var(--primary)" stroke-width="2" />
+          <polygon points="535,115 527,110 527,120" fill="var(--primary)" />
+        ` : ``;
+
+        svg.innerHTML = `
+          <rect x="25" y="45" width="190" height="42" fill="var(--surface-container)" stroke="var(--outline-variant)" />
+          <text x="40" y="64" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">PRODUCER 01</text>
+          <text x="40" y="79" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Web App Events</text>
+
+          <rect x="25" y="94" width="190" height="42" fill="var(--surface-container)" stroke="var(--outline-variant)" />
+          <text x="40" y="113" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">PRODUCER 02</text>
+          <text x="40" y="128" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Device Telemetry</text>
+
+          <rect x="25" y="143" width="190" height="42" fill="var(--surface-container)" stroke="var(--outline-variant)" />
+          <text x="40" y="162" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">PRODUCER 03</text>
+          <text x="40" y="177" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Partner Feeds</text>
+
+          ${connectorsLeft}
+          ${middleBox}
+
+          <rect x="535" y="58" width="200" height="114" fill="var(--background)" stroke="${!isBuffered && burst ? 'var(--error)' : 'var(--outline-variant)'}" stroke-width="${!isBuffered && burst ? 2 : 1}" />
+          <text x="550" y="82" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">RECEIVER / PIPELINE</text>
+          <text x="550" y="106" font-family="var(--font-headline)" font-size="16" font-weight="600" fill="var(--on-surface)">Dataflow</text>
+          <text x="550" y="130" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Real-time processing</text>
+          <text x="550" y="154" font-family="var(--font-label)" font-size="11" fill="${!isBuffered && burst ? 'var(--error)' : 'var(--tertiary)'}">${rightStatus}</text>
+        `;
+
+        telemetry.innerHTML = `
+          <div class="telemetry-tile">
+            <span class="label">Coupling</span>
+            <div class="telemetry-val ${isBuffered ? 'is-primary' : ''}">${isBuffered ? 'Loosely Coupled' : 'Tightly Coupled'}</div>
+          </div>
+          <div class="telemetry-tile">
+            <span class="label">Producer Load</span>
+            <div class="telemetry-val">${burst ? '3x Burst Spike' : 'Steady Stream'}</div>
+          </div>
+          <div class="telemetry-tile">
+            <span class="label">Buffer Absorption</span>
+            <div class="telemetry-val">${isBuffered ? `${state.psQueueLevel * 10}% Buffered` : 'None (Direct)'}</div>
+          </div>
+          <div class="telemetry-tile">
+            <span class="label">Dropped Messages</span>
+            <div class="telemetry-val ${state.psDropped > 0 ? 'is-error' : 'is-positive'}">${state.psDropped}</div>
+          </div>
+        `;
+
+        notice.className = `notice is-on-gray ${!isBuffered && state.psDropped > 0 ? 'is-error' : (isBuffered ? 'is-positive' : 'is-warning')}`;
+        if (isBuffered) {
+          noticeTitle.textContent = burst ? `Burst Absorbed Safely in Pub/Sub` : `Loosely Coupled Buffer Active`;
+          noticeText.textContent = burst
+            ? `Pub/Sub buffers the 3x multi-source spike and forwards data at a reliable pace to Dataflow—zero messages lost.`
+            : `Producers and processors operate independently. Trigger a traffic burst to watch the serverless buffer absorb the spike.`;
+        } else {
+          noticeTitle.textContent = state.psDropped > 0 ? `Tightly Coupled Pipeline Overwhelmed` : `Direct Coupling Exposed`;
+          noticeText.textContent = state.psDropped > 0
+            ? `Without a Pub/Sub buffer in the middle, sudden multi-source spikes overwhelm receivers and drop messages.`
+            : `Producers connect straight to processors. Click “Send Traffic Burst” to see why direct coupling reduces reliability.`;
+        }
+      } else {
+        const isEvent = state.storageStrategy === 'event';
+        const fired = state.storageTriggered;
+        const lineColor = isEvent ? (fired ? `var(--primary)` : `var(--outline)`) : `var(--warning)`;
+
+        svg.innerHTML = `
+          <rect x="25" y="50" width="195" height="120" fill="var(--surface-container)" stroke="${fired ? 'var(--primary)' : 'var(--outline-variant)'}" stroke-width="${fired ? 2 : 1}" />
+          <text x="40" y="75" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">OBJECT STORAGE</text>
+          <text x="40" y="98" font-family="var(--font-headline)" font-size="16" font-weight="600" fill="var(--on-surface)">Cloud Storage</text>
+          <text x="40" y="122" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Bucket: raw-incoming/</text>
+          <text x="40" y="150" font-family="var(--font-label)" font-size="11" fill="${fired ? 'var(--primary)' : 'var(--on-surface-variant)'}">${fired ? state.storageLastEvent : 'Waiting for change'}</text>
+
+          <line x1="220" y1="110" x2="290" y2="110" stroke="${lineColor}" stroke-width="${fired ? 2.5 : 1.5}" stroke-dasharray="${isEvent ? '0' : '5 4'}" />
+
+          ${isEvent ? `
+            <rect x="290" y="55" width="180" height="110" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="2" />
+            <text x="306" y="79" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">EVENT BUS</text>
+            <text x="306" y="102" font-family="var(--font-headline)" font-size="16" font-weight="600" fill="var(--on-surface)">Pub/Sub Topic</text>
+            <text x="306" y="126" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Object notification</text>
+            <text x="306" y="148" font-family="var(--font-label)" font-size="11" fill="${fired ? 'var(--tertiary)' : 'var(--on-surface-variant)'}">${fired ? 'PUSHED IMMEDIATELY' : 'SUBSCRIBERS READY'}</text>
+          ` : `
+            <rect x="290" y="55" width="180" height="110" fill="var(--surface-container)" stroke="var(--warning)" stroke-width="1.5" />
+            <text x="306" y="79" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">SCHEDULED POLLING</text>
+            <text x="306" y="102" font-family="var(--font-headline)" font-size="16" font-weight="600" fill="var(--on-surface)">Polling Timer</text>
+            <text x="306" y="126" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Checks bucket on cron</text>
+            <text x="306" y="148" font-family="var(--font-label)" font-size="11" fill="var(--warning)">${fired ? 'WAITS FOR SCHEDULE' : 'EMPTY CHECKS: ' + state.storagePolls}</text>
+          `}
+
+          <line x1="470" y1="95" x2="535" y2="75" stroke="${lineColor}" stroke-width="${fired && isEvent ? 2.5 : 1.5}" />
+          <line x1="470" y1="125" x2="535" y2="145" stroke="${lineColor}" stroke-width="${fired && isEvent ? 2.5 : 1.5}" />
+
+          <rect x="535" y="45" width="200" height="58" fill="var(--surface-container)" stroke="${fired && isEvent ? 'var(--tertiary)' : 'var(--outline-variant)'}" stroke-width="${fired && isEvent ? 2 : 1}" />
+          <text x="550" y="67" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">SUBSCRIBER 01</text>
+          <text x="550" y="88" font-family="var(--font-body)" font-size="14" font-weight="600" fill="${fired && isEvent ? 'var(--tertiary)' : 'var(--on-surface)'}">Training Job ${fired && isEvent ? '· Started' : ''}</text>
+
+          <rect x="535" y="117" width="200" height="58" fill="var(--surface-container)" stroke="${fired && isEvent ? 'var(--tertiary)' : 'var(--outline-variant)'}" stroke-width="${fired && isEvent ? 2 : 1}" />
+          <text x="550" y="139" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">SUBSCRIBER 02</text>
+          <text x="550" y="160" font-family="var(--font-body)" font-size="14" font-weight="600" fill="${fired && isEvent ? 'var(--tertiary)' : 'var(--on-surface)'}">Transform Step ${fired && isEvent ? '· Running' : ''}</text>
+        `;
+
+        telemetry.innerHTML = `
+          <div class="telemetry-tile">
+            <span class="label">Trigger Mechanism</span>
+            <div class="telemetry-val ${isEvent ? 'is-primary' : ''}">${isEvent ? 'Upload Notification' : 'Scheduled Poll'}</div>
+          </div>
+          <div class="telemetry-tile">
+            <span class="label">Last Bucket Event</span>
+            <div class="telemetry-val">${state.storageLastEvent}</div>
+          </div>
+          <div class="telemetry-tile">
+            <span class="label">Start Latency</span>
+            <div class="telemetry-val ${isEvent ? 'is-positive' : ''}">${isEvent ? 'Immediate on Arrival' : 'Next Cron Interval'}</div>
+          </div>
+          <div class="telemetry-tile">
+            <span class="label">Wasted Bucket Polls</span>
+            <div class="telemetry-val ${isEvent ? 'is-positive' : 'is-error'}">${isEvent ? '0 (Eliminated)' : state.storagePolls}</div>
+          </div>
+        `;
+
+        notice.className = `notice is-on-gray ${isEvent ? 'is-positive' : 'is-warning'}`;
+        if (isEvent) {
+          noticeTitle.textContent = fired ? `Upload Became the Trigger` : `Event-Driven Bucket Workflow Ready`;
+          noticeText.textContent = fired
+            ? `Cloud Storage published the change to Pub/Sub, immediately launching subscribed training and transformation steps.`
+            : `Click Upload, Update, or Delete Object above to watch Cloud Storage trigger subscribers with zero scheduled polling.`;
+        } else {
+          noticeTitle.textContent = `Scheduled Polling Overhead`;
+          noticeText.textContent = fired
+            ? `Even after the file changes, a polling pipeline waits until its next scheduled check—accumulating wasted bucket queries.`
+            : `Without Pub/Sub notifications, a scheduler repeatedly polls the bucket to ask whether new files have arrived.`;
+        }
+      }
+    }
+
+    /* ============================================================
+       DATAFLOW FRAUD LAB & CONNECTORS
+       ============================================================ */
+    function selectConnector(key) {
+      state.activeConnector = key;
+      const buttons = document.querySelectorAll('.connector-btn');
+      buttons.forEach(function(btn) {
+        btn.classList.toggle('is-active', btn.dataset.conn === key);
+      });
+      const data = connectorsData[key];
+      const tagEl = document.getElementById('conn-type-tag');
+      const descEl = document.getElementById('conn-desc');
+      if (data && tagEl && descEl) {
+        tagEl.textContent = data.tag;
+        descEl.innerHTML = data.desc;
+      }
+    }
+
+    function setDataflowArch(arch) {
+      state.dfArch = arch;
+      const btnUni = document.getElementById('btn-df-unified');
+      const btnSplit = document.getElementById('btn-df-split');
+      if (btnUni) {
+        btnUni.classList.toggle('is-selected', arch === 'unified');
+        btnUni.setAttribute('aria-pressed', arch === 'unified' ? 'true' : 'false');
+      }
+      if (btnSplit) {
+        btnSplit.classList.toggle('is-selected', arch === 'split');
+        btnSplit.setAttribute('aria-pressed', arch === 'split' ? 'true' : 'false');
+      }
+      renderDataflowLab();
+    }
+
+    function runFraudScenario(key) {
+      state.dfScenario = key;
+      const map = {
+        normal: 'btn-df-normal',
+        anomaly: 'btn-df-anomaly',
+        velocity: 'btn-df-velocity'
+      };
+      Object.keys(map).forEach(function(k) {
+        const el = document.getElementById(map[k]);
+        if (el) {
+          el.classList.toggle('is-selected', k === key);
+          el.setAttribute('aria-pressed', k === key ? 'true' : 'false');
+        }
+      });
+      renderDataflowLab();
+    }
+
+    function renderDataflowLab() {
+      const svg = document.getElementById('dataflow-svg');
+      const headline = document.getElementById('df-decision-headline');
+      const txEvent = document.getElementById('df-tx-event');
+      const txBaseline = document.getElementById('df-tx-baseline');
+      const workers = document.getElementById('df-workers');
+      const timing = document.getElementById('df-timing');
+      const notice = document.getElementById('df-notice');
+      const noticeTitle = document.getElementById('df-notice-title');
+      const noticeText = document.getElementById('df-notice-text');
+
+      if (!svg || !headline || !txEvent || !txBaseline || !workers || !timing || !notice || !noticeTitle || !noticeText) return;
+
+      const s = fraudScenarios[state.dfScenario];
+      const isUnified = state.dfArch === 'unified';
+
+      headline.textContent = isUnified ? s.headlineUnified : s.headlineSplit;
+      txEvent.textContent = s.tx;
+      txBaseline.textContent = s.baseline;
+      workers.textContent = isUnified ? s.workersUnified : s.workersSplit;
+      timing.textContent = isUnified ? s.timingUnified : s.timingSplit;
+
+      notice.className = `notice ${isUnified ? s.noticeType : 'is-warning'}`;
+      noticeTitle.textContent = isUnified ? s.noticeTitleUnified : s.noticeTitleSplit;
+      noticeText.textContent = isUnified ? s.noticeTextUnified : s.noticeTextSplit;
+
+      const streamColor = state.dfScenario === 'anomaly' ? `var(--error)` : `var(--primary)`;
+
+      if (isUnified) {
+        svg.innerHTML = `
+          <rect x="20" y="30" width="165" height="72" fill="var(--surface-container)" stroke="${streamColor}" stroke-width="2" />
+          <text x="32" y="52" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">STREAMING INPUT</text>
+          <text x="32" y="72" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Live Transactions</text>
+          <text x="32" y="90" font-family="var(--font-label)" font-size="10" fill="var(--primary)">Pub/Sub · Kafka</text>
+
+          <rect x="20" y="160" width="165" height="72" fill="var(--surface-container)" stroke="var(--data-2)" stroke-width="2" />
+          <text x="32" y="182" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">BATCH INPUT</text>
+          <text x="32" y="202" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Historical Baseline</text>
+          <text x="32" y="220" font-family="var(--font-label)" font-size="10" fill="var(--data-2)">Cloud Storage · BigQuery</text>
+
+          <line x1="185" y1="66" x2="245" y2="112" stroke="${streamColor}" stroke-width="2.5" />
+          <line x1="185" y1="196" x2="245" y2="152" stroke="var(--data-2)" stroke-width="2.5" />
+
+          <rect x="245" y="48" width="195" height="168" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="2" />
+          <text x="262" y="74" font-family="var(--font-label)" font-size="10" fill="var(--primary)">UNIFIED APACHE BEAM</text>
+          <text x="262" y="98" font-family="var(--font-headline)" font-size="18" font-weight="600" fill="var(--on-surface)">Dataflow</text>
+          <text x="262" y="122" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Compares live event</text>
+          <text x="262" y="138" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">to historical baseline</text>
+          <line x1="262" y1="158" x2="422" y2="158" stroke="var(--outline-variant)" />
+          <text x="262" y="180" font-family="var(--font-label)" font-size="10" fill="var(--tertiary)">SERVERLESS · AUTO-SCALING</text>
+          <text x="262" y="198" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">NO-OPS EXECUTION</text>
+
+          <line x1="440" y1="132" x2="485" y2="132" stroke="var(--primary)" stroke-width="2.5" />
+          <polygon points="485,132 477,127 477,137" fill="var(--primary)" />
+
+          <rect x="485" y="65" width="135" height="134" fill="var(--background)" stroke="${streamColor}" stroke-width="2" />
+          <text x="500" y="88" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">OUTPUT SINK</text>
+          <text x="500" y="110" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Fraud Alerting</text>
+          <text x="500" y="130" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">BigQuery · Bigtable</text>
+          <text x="500" y="168" font-family="var(--font-label)" font-size="10" fill="${streamColor}">${state.dfScenario === 'normal' ? 'TIMELY APPROVE' : 'TIMELY DETECT'}</text>
+        `;
+      } else {
+        svg.innerHTML = `
+          <rect x="20" y="30" width="165" height="72" fill="var(--surface-container)" stroke="${streamColor}" stroke-width="1.5" />
+          <text x="32" y="52" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">STREAMING INPUT</text>
+          <text x="32" y="72" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Live Transactions</text>
+          <text x="32" y="90" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">Pipeline System A</text>
+
+          <rect x="20" y="160" width="165" height="72" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5" />
+          <text x="32" y="182" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">BATCH INPUT</text>
+          <text x="32" y="202" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Historical Baseline</text>
+          <text x="32" y="220" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">Pipeline System B</text>
+
+          <line x1="185" y1="66" x2="245" y2="66" stroke="var(--outline)" stroke-width="1.5" />
+          <line x1="185" y1="196" x2="245" y2="196" stroke="var(--outline)" stroke-width="1.5" />
+
+          <rect x="245" y="30" width="195" height="72" fill="var(--surface-container-high)" stroke="var(--warning)" stroke-width="1.5" />
+          <text x="260" y="54" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">SEPARATE STREAM ENGINE</text>
+          <text x="260" y="74" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Stream Pipeline</text>
+          <text x="260" y="92" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">Manual scaling &amp; code</text>
+
+          <rect x="245" y="160" width="195" height="72" fill="var(--surface-container-high)" stroke="var(--warning)" stroke-width="1.5" />
+          <text x="260" y="184" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">SEPARATE BATCH ENGINE</text>
+          <text x="260" y="204" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Batch Pipeline</text>
+          <text x="260" y="222" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">Periodic baseline sync</text>
+
+          <line x1="342" y1="102" x2="342" y2="160" stroke="var(--error)" stroke-width="1.5" stroke-dasharray="4 4" />
+          <text x="352" y="135" font-family="var(--font-label)" font-size="10" fill="var(--error)">SYNC GAP / COMPLEXITY</text>
+
+          <line x1="440" y1="66" x2="485" y2="108" stroke="var(--outline)" stroke-width="1.5" />
+          <line x1="440" y1="196" x2="485" y2="156" stroke="var(--outline)" stroke-width="1.5" />
+
+          <rect x="485" y="65" width="135" height="134" fill="var(--background)" stroke="var(--warning)" stroke-width="1.5" />
+          <text x="500" y="88" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">RECONCILED LATER</text>
+          <text x="500" y="110" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Split Output</text>
+          <text x="500" y="132" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)">Higher complexity</text>
+          <text x="500" y="168" font-family="var(--font-label)" font-size="10" fill="var(--error)">DELAYED CHECK</text>
+        `;
+      }
+    }
+
+    /* ============================================================
+       TABLE FOCUS & ARCHITECTURE QUIZ
+       ============================================================ */
+    function highlightTableRow(index) {
+      const table = document.getElementById('comparison-table');
+      if (!table) return;
+      const rows = table.querySelectorAll('tbody tr');
+      rows.forEach(function(row, idx) {
+        row.classList.toggle('is-highlighted', idx === index);
+      });
+    }
+
+    function selectQuizOption(qId, optionKey) {
+      state.quizAnswered[qId] = optionKey;
+      renderQuiz();
+    }
+
+    function resetQuiz() {
+      state.quizAnswered = {};
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const grid = document.getElementById('scenario-grid');
+      const scoreEl = document.getElementById('quiz-score');
+      if (!grid || !scoreEl) return;
+
+      let evaluated = 0;
+      let correctCount = 0;
+
+      let html = ``;
+      quizScenarios.forEach(function(q, idx) {
+        const picked = state.quizAnswered[q.id];
+        if (picked) {
+          evaluated += 1;
+          if (picked === q.correct) correctCount += 1;
+        }
+
+        let optionsHtml = ``;
+        q.options.forEach(function(opt) {
+          let cls = `choice-btn`;
+          let badge = ``;
+          if (picked === opt.key) {
+            if (opt.key === q.correct) {
+              cls += ` is-correct`;
+              badge = `<span class="label" style="color: var(--on-primary-container);">Match</span>`;
+            } else {
+              cls += ` is-wrong`;
+              badge = `<span class="label" style="color: var(--on-surface);">Review</span>`;
+            }
+          }
+          optionsHtml += `
+            <button type="button" class="${cls}" onclick="selectQuizOption('${q.id}', '${opt.key}')">
+              <span>${opt.label}</span>
+              ${badge}
+            </button>
+          `;
+        });
+
+        let feedbackHtml = ``;
+        if (picked) {
+          const isRight = picked === q.correct;
+          feedbackHtml = `
+            <div class="notice ${isRight ? 'is-positive' : 'is-error'}" style="margin-top: var(--space-xs);">
+              <div class="notice-body">
+                <span class="notice-title">${isRight ? 'Correct Architecture' : 'Recommended Fit'}</span>
+                <span>${isRight ? q.explainCorrect : q.explainWrong}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        html += `
+          <article class="scenario-card">
+            <div>
+              <span class="label">Scenario 0${idx + 1}</span>
+              <p style="margin: var(--space-xs) 0 0; font-size: 0.9375rem; line-height: 1.5;">${q.prompt}</p>
+            </div>
+            <div class="choice-stack">
+              ${optionsHtml}
+            </div>
+            ${feedbackHtml}
+          </article>
+        `;
+      });
+
+      grid.innerHTML = html;
+      scoreEl.textContent = `${correctCount} / ${quizScenarios.length} Matched (${evaluated} Evaluated)`;
+    }
+
+    /* ============================================================
+       INIT
+       ============================================================ */
+    document.addEventListener('DOMContentLoaded', function() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+      renderPubSubLab();
+      renderDataflowLab();
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>

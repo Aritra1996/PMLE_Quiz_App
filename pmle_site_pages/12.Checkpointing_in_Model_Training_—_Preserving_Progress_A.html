@@ -1,0 +1,2168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>Checkpointing in Model Training — Preserving Progress Across Failures</title>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Figure style tokens */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      --ink-rule: 1px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+      --error-tint: color-mix(in srgb, var(--error) 12%, var(--background));
+      --data-1-tint: color-mix(in srgb, var(--data-1) 12%, var(--background));
+      --data-2-tint: color-mix(in srgb, var(--data-2) 12%, var(--background));
+      --data-3-tint: color-mix(in srgb, var(--data-3) 12%, var(--background));
+
+      /* 3. Shared tokens */
+      --positive: #1b8a6b;
+      --warning: #b43c0b;
+      --focus: #1f5fa8;
+
+      --display-size: clamp(2.5rem, 1.4rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+      --subhead-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1040px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography & Reading Measure */
+    .prose-col {
+      max-width: 65ch;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin: 0;
+    }
+
+    h1 {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-size: clamp(1.15rem, 1.05rem + 0.4vw, 1.35rem);
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+      max-width: 58ch;
+    }
+
+    .article-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--ink-rule);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      padding-top: var(--space-xs);
+    }
+
+    h2 {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    h3 {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    p {
+      margin: 0;
+    }
+
+    /* Color-keyed text highlights (Figure Treatment #2) */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+
+    /* Sections */
+    .story-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xl);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Figure / Chart Containers (Figure Treatment #5) */
+    .figure-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--ink-rule);
+    }
+
+    .figure-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .chart-sub, .source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Controls Toolbar & Panels */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background-color: var(--surface-container-low);
+      border-top: var(--hairline);
+      border-bottom: var(--hairline);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.875rem;
+      line-height: 1.2;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-primary:hover {
+      background-color: color-mix(in srgb, var(--primary) 82%, var(--background));
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+    }
+    .btn-secondary:hover {
+      border-color: var(--on-surface);
+      background-color: var(--surface-container-low);
+    }
+
+    .btn-tab {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: var(--label-size);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded-full);
+      border: 1px solid var(--outline-variant);
+      background-color: var(--surface-container);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-tab:hover {
+      border-color: var(--outline);
+      color: var(--on-surface);
+    }
+    .btn-tab.is-active {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .btn:disabled, .btn-tab:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Stepper Strip */
+    .stepper-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .step-btn {
+      text-align: left;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      line-height: 1.35;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline-variant);
+      border-bottom: 2px solid var(--outline-variant);
+      background-color: var(--background);
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .step-btn:hover {
+      border-color: var(--outline);
+      color: var(--on-surface);
+    }
+    .step-btn.is-active {
+      border-color: var(--on-surface);
+      border-bottom-color: var(--data-1);
+      background-color: var(--surface-container-low);
+      color: var(--on-surface);
+    }
+    .step-num {
+      font-weight: 500;
+      color: var(--tertiary);
+    }
+    .step-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    /* Inputs & Sliders */
+    .slider-panel {
+      container-type: inline-size;
+      background-color: var(--surface-container-low);
+      padding: var(--space-lg);
+      border-top: var(--hairline);
+      border-bottom: var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-lg);
+      align-items: end;
+    }
+
+    .input-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      min-height: 44px;
+      accent-color: var(--data-1);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      width: 5.5rem;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      background-color: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+    }
+    input[type="number"]:focus {
+      border-color: var(--on-surface);
+    }
+
+    .input-unit {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      min-width: 2.2rem;
+    }
+
+    .input-error {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--error);
+      min-height: 1.2em;
+    }
+
+    /* SVG Plot Wrappers */
+    .chart-canvas-wrap {
+      width: 100%;
+      min-height: 290px;
+      position: relative;
+    }
+    .chart-canvas-wrap.tradeoff-wrap {
+      min-height: 360px;
+    }
+    .chart-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    /* SVG Style Classes (Figure Treatment #1 & #5) */
+    .gridline {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      stroke-dasharray: var(--grid-dash);
+    }
+    .baseline {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+    }
+    .tick-label {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .series-context {
+      stroke: var(--data-context);
+      stroke-width: var(--context-stroke);
+      fill: none;
+    }
+    .series-compare {
+      stroke: var(--data-2);
+      stroke-width: var(--compare-stroke);
+      fill: none;
+      stroke-linejoin: round;
+    }
+    .series-story {
+      stroke: var(--data-1);
+      stroke-width: var(--story-stroke);
+      fill: none;
+      stroke-linejoin: round;
+    }
+    .series-total {
+      stroke: var(--on-surface);
+      stroke-width: 2px;
+      stroke-dasharray: 5 4;
+      fill: none;
+      stroke-linejoin: round;
+    }
+    .series-story-end { fill: var(--data-1); }
+    .series-compare-end { fill: var(--data-2); }
+    .series-total-end { fill: var(--on-surface); }
+
+    .label-story {
+      fill: var(--tertiary);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .label-compare {
+      fill: var(--secondary);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .label-ink {
+      fill: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .label-error {
+      fill: var(--error);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .label-muted {
+      fill: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 400;
+    }
+
+    /* Narrative Callout under Timeline */
+    .step-readout {
+      padding: var(--space-md) 0 var(--space-xs);
+      border-top: var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .step-readout-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--tertiary);
+    }
+
+    /* Ink-Ruled Stat Blocks (Figure Treatment #4) */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-lg);
+      padding-top: var(--space-sm);
+    }
+
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .figure-value {
+      font-family: var(--font-label);
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+    .stat-delta.is-compare {
+      color: var(--secondary);
+    }
+    .stat-delta.is-neutral {
+      color: var(--on-surface-variant);
+    }
+    .stat-delta.is-positive {
+      color: var(--positive);
+    }
+
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-xs);
+      width: 100%;
+    }
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .stat-bar.is-compare > span {
+      background: var(--data-2);
+    }
+
+    /* Comparison Table (Figure Components) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+      border-bottom: var(--ink-rule);
+    }
+
+    tbody td {
+      padding: var(--space-md) var(--space-md) var(--space-md) 0;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    .num-col {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.9375rem;
+      white-space: nowrap;
+    }
+
+    .regime-chip {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: var(--space-xs) var(--space-sm);
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border-radius: var(--rounded-full);
+      font-weight: 500;
+    }
+    .regime-chip.is-story {
+      background-color: var(--data-1-tint);
+      color: var(--tertiary);
+    }
+    .regime-chip.is-compare {
+      background-color: var(--data-2-tint);
+      color: var(--secondary);
+    }
+    .regime-chip.is-good {
+      background-color: var(--data-3-tint);
+      color: var(--positive);
+    }
+
+    /* Collapsible Methodology Note */
+    details.method-box {
+      border-top: var(--hairline);
+      border-bottom: var(--hairline);
+      background-color: var(--surface-container-low);
+      padding: var(--space-md);
+    }
+    details.method-box summary {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface);
+      cursor: pointer;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    details.method-box p {
+      margin-top: var(--space-sm);
+      font-size: 0.95rem;
+      color: var(--on-surface-variant);
+      max-width: 65ch;
+    }
+
+    /* Footer */
+    .article-footer {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    /* Container Queries & Mobile Breakpoint */
+    @container (max-width: 520px) {
+      .inputs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .controls-bar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .chart-canvas-wrap {
+        min-height: 210px;
+      }
+      .chart-canvas-wrap.tradeoff-wrap {
+        min-height: 260px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Opening Header -->
+    <header class="article-header">
+      <p class="kicker">Model Training Resilience · Mechanism &amp; Trade-offs</p>
+      <h1>Checkpointing Turns Training Failures Into Short Detours</h1>
+      <p class="deck">Saving periodic snapshots of a model’s weights and parameters prevents hours or days of computation from vanishing on an unexpected interruption—provided the interval between saves balances lost work against storage overhead.</p>
+      <div class="meta-strip">
+        <span>SOURCE: 12_checkpointing.md (54:26–56:19)</span>
+        <span>CONCEPTS: State Snapshots · Recovery Runs · Write Frequency</span>
+      </div>
+    </header>
+
+    <!-- Intro Prose -->
+    <section class="story-section reveal">
+      <div class="prose-col">
+        <p>Long model training jobs routinely run for hours or days. When an unexpected disruption strikes mid-run, the cost of that failure depends entirely on whether the job recorded its state along the way. <strong>Checkpointing</strong> is the training technique that saves snapshots of a model’s intermediary weights and parameters at set intervals while training is underway.</p>
+        <p>Without saved checkpoints, any interruption forces the next attempt to throw away all prior progress and begin again from zero. With checkpoints in place, a disrupted job only forfeits the computation completed since the most recent save.</p>
+      </div>
+    </section>
+
+    <!-- Section 1: Failure & Recovery Walkthrough -->
+    <section class="story-section reveal" aria-labelledby="sec1-heading">
+      <div class="prose-col">
+        <h2 id="sec1-heading">How a second run picks up where the first left off</h2>
+        <p>Consider a concrete two-run sequence. In the first run, training begins and reaches a checkpoint partway through, writing the model’s current weights to storage. It continues, hits a second checkpoint, and saves progress again before an unexpected failure terminates the job. On a <span class="hl-1">checkpointed run</span>, the recovery job does not start over from zero—it loads the latest saved snapshot and computes only the remaining work. On an <span class="hl-2">uncheckpointed run</span>, every step before the failure is discarded.</p>
+      </div>
+
+      <div class="figure-block">
+        <div class="figure-header">
+          <h3 class="chart-title">Two-run failure and recovery timeline</h3>
+          <p class="chart-sub">Illustrative training progress (% of target steps) · Step through the transcript example or inject a failure anywhere</p>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group">
+            <span class="control-label">Strategy Comparison</span>
+            <div class="button-row" role="group" aria-label="Checkpointing mode">
+              <button type="button" id="mode-with-btn" class="btn-tab is-active" onclick="setRecoveryMode(true)">With Checkpoints</button>
+              <button type="button" id="mode-without-btn" class="btn-tab" onclick="setRecoveryMode(false)">Without Checkpoints</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Walkthrough Playback</span>
+            <div class="button-row">
+              <button type="button" id="play-walkthrough-btn" class="btn btn-primary" onclick="toggleWalkthroughPlay()">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><polygon points="3,2 14,8 3,14"></polygon></svg>
+                <span id="play-btn-label">Play Sequence</span>
+              </button>
+              <button type="button" class="btn btn-secondary" onclick="resetTranscriptExample()">Transcript Preset</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5-Step Walkthrough Controls -->
+        <div class="stepper-grid" role="group" aria-label="Walkthrough steps">
+          <button type="button" class="step-btn" id="step-btn-1" onclick="selectStep(1)">
+            <span class="step-num">STEP 01</span>
+            <span class="step-title">Run 1 begins</span>
+          </button>
+          <button type="button" class="step-btn" id="step-btn-2" onclick="selectStep(2)">
+            <span class="step-num">STEP 02</span>
+            <span class="step-title">Checkpoint 1 saved</span>
+          </button>
+          <button type="button" class="step-btn" id="step-btn-3" onclick="selectStep(3)">
+            <span class="step-num">STEP 03</span>
+            <span class="step-title">Checkpoint 2 saved</span>
+          </button>
+          <button type="button" class="step-btn" id="step-btn-4" onclick="selectStep(4)">
+            <span class="step-num">STEP 04</span>
+            <span class="step-title">Disruption strikes</span>
+          </button>
+          <button type="button" class="step-btn is-active" id="step-btn-5" onclick="selectStep(5)">
+            <span class="step-num">STEP 05</span>
+            <span class="step-title">Run 2 resumes</span>
+          </button>
+        </div>
+
+        <!-- Custom Scenario Adjustments -->
+        <div class="slider-panel">
+          <div class="inputs-grid">
+            <div class="input-field">
+              <label class="control-label" for="slider-failure-pct">Failure Point Along Run 1 (%)</label>
+              <div class="input-row">
+                <input type="range" id="slider-failure-pct" min="15" max="95" step="1" value="85" oninput="syncFailureFromSlider(this.value)">
+                <input type="number" id="input-failure-pct" min="15" max="95" step="1" value="85" oninput="syncFailureFromNumber(this.value)">
+                <span class="input-unit">%</span>
+              </div>
+              <span class="input-error" id="error-failure-pct" aria-live="polite"></span>
+            </div>
+
+            <div class="input-field">
+              <label class="control-label" for="slider-cp-count">Scheduled Checkpoints Across Full Run</label>
+              <div class="input-row">
+                <input type="range" id="slider-cp-count" min="1" max="5" step="1" value="2" oninput="syncCpCountFromSlider(this.value)">
+                <input type="number" id="input-cp-count" min="1" max="5" step="1" value="2" oninput="syncCpCountFromNumber(this.value)">
+                <span class="input-unit">saves</span>
+              </div>
+              <span class="input-error" id="error-cp-count" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG Timeline -->
+        <div class="chart-canvas-wrap">
+          <svg id="timeline-svg" class="chart-svg" viewBox="0 0 820 290" role="img" aria-labelledby="timeline-svg-title">
+            <title id="timeline-svg-title">Interactive diagram of Run 1, checkpoint saves, job disruption, and Run 2 recovery</title>
+          </svg>
+        </div>
+
+        <div class="step-readout" aria-live="polite">
+          <span class="step-readout-tag" id="step-readout-tag">STEP 05 · RECOVERY COMPLETE</span>
+          <p id="step-readout-text"></p>
+        </div>
+
+        <!-- 3 Ink-Ruled Stat Blocks -->
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-label">Progress Preserved</span>
+            <span class="figure-value" id="stat-preserved">72%</span>
+            <span class="stat-delta" id="stat-preserved-note">Loaded from Checkpoint 2</span>
+            <div class="stat-bar" id="stat-preserved-bar"><span style="width: 72%;"></span></div>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Work Lost to Failure</span>
+            <span class="figure-value" id="stat-lost">13%</span>
+            <span class="stat-delta is-compare" id="stat-lost-note">Only work since last save</span>
+            <div class="stat-bar is-compare" id="stat-lost-bar"><span style="width: 13%;"></span></div>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Total Compute Expended</span>
+            <span class="figure-value" id="stat-total-compute">113%</span>
+            <span class="stat-delta is-positive" id="stat-total-note">72% less work than starting at 0%</span>
+          </div>
+        </div>
+
+        <p class="source">Source: Adapted from 12_checkpointing.md (55:02–55:37). Default preset places Checkpoint 1 at 38%, Checkpoint 2 at 72%, and disruption at 85%.</p>
+      </div>
+    </section>
+
+    <!-- Section 2: Checkpoint Frequency Trade-off -->
+    <section class="story-section reveal" aria-labelledby="sec2-heading">
+      <div class="prose-col">
+        <h2 id="sec2-heading">Choosing an interval balances lost progress against write overhead</h2>
+        <p>Knowing that checkpoints rescue interrupted runs raises the immediate operational question: how often should a training job save? Checkpoint too rarely, and a single disruption between saves forces you to repeat a large stretch of <span class="hl-2">lost training progress</span>. Checkpoint too often, and the job spends substantial time writing model state to storage, inflating <span class="hl-1">cumulative write overhead</span> even when nothing fails.</p>
+        <p>The write interval is therefore an optimization problem: it balances how much progress you are willing to risk losing against the storage I/O cost of recording snapshots.</p>
+      </div>
+
+      <div class="figure-block">
+        <div class="figure-header">
+          <h3 class="chart-title">Checkpoint interval trade-off: write overhead vs. expected loss</h3>
+          <p class="chart-sub">Illustrative training model (minutes added to total run time) · Drag the interval slider to inspect the balance point</p>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group">
+            <span class="control-label">Preset Intervals</span>
+            <div class="button-row" role="group" aria-label="Interval presets">
+              <button type="button" id="preset-frequent" class="btn-tab" onclick="applyIntervalPreset(15)">Too Frequent (15 min)</button>
+              <button type="button" id="preset-balanced" class="btn-tab is-active" onclick="applyIntervalPreset(90)">Balanced (90 min)</button>
+              <button type="button" id="preset-rare" class="btn-tab" onclick="applyIntervalPreset(240)">Too Rare (240 min)</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <span class="control-label">Current Regime</span>
+            <span class="regime-chip is-good" id="regime-badge">Balanced Sweet Spot</span>
+          </div>
+        </div>
+
+        <div class="slider-panel">
+          <div class="inputs-grid">
+            <div class="input-field">
+              <label class="control-label" for="slider-interval">Checkpoint Interval (minutes)</label>
+              <div class="input-row">
+                <input type="range" id="slider-interval" min="10" max="240" step="5" value="90" oninput="syncIntervalFromSlider(this.value)">
+                <input type="number" id="input-interval" min="10" max="240" step="5" value="90" oninput="syncIntervalFromNumber(this.value)">
+                <span class="input-unit">min</span>
+              </div>
+              <span class="input-error" id="error-interval" aria-live="polite"></span>
+            </div>
+
+            <div class="input-field">
+              <label class="control-label" for="slider-duration">Illustrative Run Length (hours)</label>
+              <div class="input-row">
+                <input type="range" id="slider-duration" min="4" max="72" step="2" value="24" oninput="syncDurationFromSlider(this.value)">
+                <input type="number" id="input-duration" min="4" max="72" step="2" value="24" oninput="syncDurationFromNumber(this.value)">
+                <span class="input-unit">hr</span>
+              </div>
+              <span class="input-error" id="error-duration" aria-live="polite"></span>
+            </div>
+
+            <div class="input-field">
+              <label class="control-label" for="slider-write-cost">Write Overhead per Save (minutes)</label>
+              <div class="input-row">
+                <input type="range" id="slider-write-cost" min="0.5" max="15" step="0.5" value="3" oninput="syncWriteCostFromSlider(this.value)">
+                <input type="number" id="input-write-cost" min="0.5" max="15" step="0.5" value="3" oninput="syncWriteCostFromNumber(this.value)">
+                <span class="input-unit">min</span>
+              </div>
+              <span class="input-error" id="error-write-cost" aria-live="polite"></span>
+            </div>
+
+            <div class="input-field">
+              <label class="control-label" for="slider-disruptions">Expected Disruptions in Run</label>
+              <div class="input-row">
+                <input type="range" id="slider-disruptions" min="1" max="4" step="1" value="1" oninput="syncDisruptionsFromSlider(this.value)">
+                <input type="number" id="input-disruptions" min="1" max="4" step="1" value="1" oninput="syncDisruptionsFromNumber(this.value)">
+                <span class="input-unit">events</span>
+              </div>
+              <span class="input-error" id="error-disruptions" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SVG Trade-off Chart -->
+        <div class="chart-canvas-wrap tradeoff-wrap">
+          <svg id="tradeoff-svg" class="chart-svg" viewBox="0 0 820 360" role="img" aria-labelledby="tradeoff-svg-title">
+            <title id="tradeoff-svg-title">Trade-off chart comparing cumulative storage write overhead against expected progress lost across checkpoint intervals</title>
+          </svg>
+        </div>
+
+        <!-- 4 Ink-Ruled Stat Blocks -->
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-label">Scheduled Saves</span>
+            <span class="figure-value" id="stat-save-count">15</span>
+            <span class="stat-delta is-neutral" id="stat-save-note">1 save every 90 min</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Storage Write Overhead</span>
+            <span class="figure-value" id="stat-overhead-time">45 min</span>
+            <span class="stat-delta" id="stat-overhead-pct">3.1% of pure compute time</span>
+            <div class="stat-bar" id="stat-overhead-bar"><span style="width: 12%;"></span></div>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Worst-Case Work Lost</span>
+            <span class="figure-value" id="stat-worst-loss">90 min</span>
+            <span class="stat-delta is-compare" id="stat-avg-loss">Avg loss per failure: 45 min</span>
+            <div class="stat-bar is-compare" id="stat-loss-bar"><span style="width: 37%;"></span></div>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Combined Extra Time</span>
+            <span class="figure-value" id="stat-combined-cost">90 min</span>
+            <span class="stat-delta is-positive" id="stat-optimal-hint">Optimal interval: ~93 min</span>
+          </div>
+        </div>
+
+        <details class="method-box">
+          <summary>How this illustrative trade-off model calculates cost</summary>
+          <p>For a run of duration <em>T</em> (minutes) and checkpoint interval <em>I</em>, the job writes <em>N = floor((T &minus; 0.01) / I)</em> checkpoints. Cumulative write overhead equals <em>N &times; W</em>, where <em>W</em> is the storage write time per snapshot. If <em>K</em> disruptions strike at random moments between saves, expected lost work is <em>K &times; (I / 2)</em> minutes (with worst-case loss per failure equal to <em>I</em>). Combined expected extra time is <em>N &times; W + K &times; (I / 2)</em>, which reaches its minimum near <em>I* = &radic;(2TW / K)</em>.</p>
+        </details>
+
+        <p class="source">Source: Trade-off mechanics from 12_checkpointing.md (55:37–56:19). Numerical times are illustrative model parameters reflecting runs spanning hours or days.</p>
+      </div>
+    </section>
+
+    <!-- Section 3: Summary Comparison Table -->
+    <section class="story-section reveal" aria-labelledby="sec3-heading">
+      <div class="prose-col">
+        <h2 id="sec3-heading">Three interval regimes and what each costs</h2>
+        <p>Because checkpointing trades storage I/O against recomputation risk, every interval places a training job in one of three operational regimes. Notice how the penalty shifts from constant write overhead on the left to severe failure exposure on the right.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Regime</th>
+              <th>Write Overhead</th>
+              <th>Loss on Failure</th>
+              <th class="num-col">Example Interval</th>
+              <th class="num-col">Model Overhead</th>
+              <th class="num-col">Worst-Case Loss</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="regime-chip is-story">Too Frequent</span></td>
+              <td>High — storage writes interrupt compute repeatedly</td>
+              <td>Minimal — only a narrow slice since the last snapshot</td>
+              <td class="num-col">15 min</td>
+              <td class="num-col">285 min</td>
+              <td class="num-col">15 min</td>
+            </tr>
+            <tr>
+              <td><span class="regime-chip is-good">Balanced Interval</span></td>
+              <td>Moderate — periodic writes stay small relative to run length</td>
+              <td>Bounded — acceptable window of lost progress</td>
+              <td class="num-col">90 min</td>
+              <td class="num-col">45 min</td>
+              <td class="num-col">90 min</td>
+            </tr>
+            <tr>
+              <td><span class="regime-chip is-compare">Too Rare</span></td>
+              <td>Minimal — few snapshots written to storage</td>
+              <td>Severe — a large chunk of training time can vanish</td>
+              <td class="num-col">240 min</td>
+              <td class="num-col">15 min</td>
+              <td class="num-col">240 min</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="source">Table values reflect the default 24-hour illustrative run with 3 minutes write overhead per snapshot.</p>
+    </section>
+
+    <!-- Footer -->
+    <footer class="article-footer">
+      <p class="source">SOURCE CREDIT: Excerpts from "12_checkpointing.md" (Time range: 54:26–56:19). All conceptual definitions, the two-run failure-and-recovery sequence, and the frequency trade-off principles are drawn directly from this source. Interactive timeline percentages and duration calculators use illustrative model parameters to demonstrate those principles.</p>
+    </footer>
+  </main>
+
+  <script>
+    /* =========================================================================
+       STATE & CONSTANTS
+       ========================================================================= */
+    const timelineState = {
+      withCheckpoints: true,
+      step: 5,
+      failurePct: 85,
+      cpCount: 2,
+      playing: false,
+      timerId: null
+    };
+
+    const tradeoffState = {
+      intervalMin: 90,
+      durationHr: 24,
+      writeCostMin: 3,
+      disruptions: 1
+    };
+
+    /* =========================================================================
+       HELPER: SVG ELEMENT BUILDER (NO HARDCODED COLORS)
+       ========================================================================= */
+    function svgEl(tag, attrs, text) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      if (attrs) {
+        const keys = Object.keys(attrs);
+        for (let i = 0; i < keys.length; i++) {
+          el.setAttribute(keys[i], String(attrs[keys[i]]));
+        }
+      }
+      if (text !== undefined && text !== null) {
+        el.textContent = String(text);
+      }
+      return el;
+    }
+
+    function clearEl(el) {
+      if (!el) return;
+      while (el.firstChild) {
+        el.removeChild(el.firstChild);
+      }
+    }
+
+    function clampNum(val, min, max) {
+      return Math.min(max, Math.max(min, val));
+    }
+
+    function formatDuration(mins) {
+      const rounded = Math.round(mins);
+      if (rounded < 60) {
+        return `${rounded} min`;
+      }
+      const hrs = Math.floor(rounded / 60);
+      const rem = rounded % 60;
+      if (rem === 0) {
+        return `${hrs} hr`;
+      }
+      return `${hrs} hr ${rem} min`;
+    }
+
+    /* =========================================================================
+       SECTION 1: TIMELINE WALKTHROUGH & RECOVERY SIMULATOR
+       ========================================================================= */
+    function getCheckpoints(count) {
+      // For the default 2-checkpoint transcript example, place CP1 near halfway (38%)
+      // and CP2 at 72% so the 85% failure example lands cleanly after CP2.
+      if (count === 2) {
+        return [38, 72];
+      }
+      const list = [];
+      const spacing = 100 / (count + 1);
+      for (let i = 1; i <= count; i++) {
+        list.push(Math.round(i * spacing));
+      }
+      return list;
+    }
+
+    function computeTimelineMetrics() {
+      const cps = timelineState.withCheckpoints ? getCheckpoints(timelineState.cpCount) : [];
+      let latestSaved = 0;
+      let reachedCpCount = 0;
+      for (let i = 0; i < cps.length; i++) {
+        if (cps[i] <= timelineState.failurePct) {
+          latestSaved = cps[i];
+          reachedCpCount++;
+        }
+      }
+      const lostPct = timelineState.failurePct - latestSaved;
+      const remainingFromResume = 100 - latestSaved;
+      const totalCompute = timelineState.failurePct + remainingFromResume;
+      return {
+        cps: cps,
+        latestSaved: latestSaved,
+        reachedCpCount: reachedCpCount,
+        lostPct: lostPct,
+        remainingFromResume: remainingFromResume,
+        totalCompute: totalCompute
+      };
+    }
+
+    function setRecoveryMode(withCp) {
+      timelineState.withCheckpoints = Boolean(withCp);
+      const btnWith = document.getElementById('mode-with-btn');
+      const btnWithout = document.getElementById('mode-without-btn');
+      if (btnWith) btnWith.classList.toggle('is-active', timelineState.withCheckpoints);
+      if (btnWithout) btnWithout.classList.toggle('is-active', !timelineState.withCheckpoints);
+
+      const cpSlider = document.getElementById('slider-cp-count');
+      const cpInput = document.getElementById('input-cp-count');
+      if (cpSlider) cpSlider.disabled = !timelineState.withCheckpoints;
+      if (cpInput) cpInput.disabled = !timelineState.withCheckpoints;
+
+      renderTimeline();
+    }
+
+    function selectStep(stepNum) {
+      stopWalkthroughPlay();
+      timelineState.step = clampNum(Number(stepNum), 1, 5);
+      renderTimeline();
+    }
+
+    function toggleWalkthroughPlay() {
+      if (timelineState.playing) {
+        stopWalkthroughPlay();
+      } else {
+        startWalkthroughPlay();
+      }
+    }
+
+    function startWalkthroughPlay() {
+      timelineState.playing = true;
+      if (timelineState.step >= 5) {
+        timelineState.step = 1;
+      }
+      updatePlayButtonLabel();
+      renderTimeline();
+      timelineState.timerId = window.setInterval(function () {
+        if (timelineState.step < 5) {
+          timelineState.step += 1;
+          renderTimeline();
+        } else {
+          stopWalkthroughPlay();
+        }
+      }, 1450);
+    }
+
+    function stopWalkthroughPlay() {
+      timelineState.playing = false;
+      if (timelineState.timerId !== null) {
+        window.clearInterval(timelineState.timerId);
+        timelineState.timerId = null;
+      }
+      updatePlayButtonLabel();
+    }
+
+    function updatePlayButtonLabel() {
+      const label = document.getElementById('play-btn-label');
+      if (label) {
+        label.textContent = timelineState.playing ? `Pause` : `Play Sequence`;
+      }
+    }
+
+    function resetTranscriptExample() {
+      stopWalkthroughPlay();
+      timelineState.withCheckpoints = true;
+      timelineState.failurePct = 85;
+      timelineState.cpCount = 2;
+      timelineState.step = 5;
+
+      const sFail = document.getElementById('slider-failure-pct');
+      const iFail = document.getElementById('input-failure-pct');
+      const sCp = document.getElementById('slider-cp-count');
+      const iCp = document.getElementById('input-cp-count');
+      const errFail = document.getElementById('error-failure-pct');
+      const errCp = document.getElementById('error-cp-count');
+
+      if (sFail) sFail.value = `85`;
+      if (iFail) iFail.value = `85`;
+      if (sCp) sCp.value = `2`;
+      if (iCp) iCp.value = `2`;
+      if (errFail) errFail.textContent = ``;
+      if (errCp) errCp.textContent = ``;
+
+      setRecoveryMode(true);
+    }
+
+    function syncFailureFromSlider(val) {
+      stopWalkthroughPlay();
+      const num = clampNum(Number(val) || 85, 15, 95);
+      timelineState.failurePct = num;
+      const inp = document.getElementById('input-failure-pct');
+      const err = document.getElementById('error-failure-pct');
+      if (inp) inp.value = String(num);
+      if (err) err.textContent = ``;
+      if (timelineState.step < 4) timelineState.step = 5;
+      renderTimeline();
+    }
+
+    function syncFailureFromNumber(val) {
+      stopWalkthroughPlay();
+      const raw = Number(val);
+      const err = document.getElementById('error-failure-pct');
+      if (Number.isNaN(raw) || raw < 15 || raw > 95) {
+        if (err) err.textContent = `Enter a percentage between 15 and 95.`;
+        return;
+      }
+      if (err) err.textContent = ``;
+      const num = Math.round(raw);
+      timelineState.failurePct = num;
+      const slider = document.getElementById('slider-failure-pct');
+      if (slider) slider.value = String(num);
+      if (timelineState.step < 4) timelineState.step = 5;
+      renderTimeline();
+    }
+
+    function syncCpCountFromSlider(val) {
+      stopWalkthroughPlay();
+      const num = clampNum(Math.round(Number(val) || 2), 1, 5);
+      timelineState.cpCount = num;
+      const inp = document.getElementById('input-cp-count');
+      const err = document.getElementById('error-cp-count');
+      if (inp) inp.value = String(num);
+      if (err) err.textContent = ``;
+      renderTimeline();
+    }
+
+    function syncCpCountFromNumber(val) {
+      stopWalkthroughPlay();
+      const raw = Number(val);
+      const err = document.getElementById('error-cp-count');
+      if (Number.isNaN(raw) || raw < 1 || raw > 5) {
+        if (err) err.textContent = `Choose between 1 and 5 checkpoints.`;
+        return;
+      }
+      if (err) err.textContent = ``;
+      const num = Math.round(raw);
+      timelineState.cpCount = num;
+      const slider = document.getElementById('slider-cp-count');
+      if (slider) slider.value = String(num);
+      renderTimeline();
+    }
+
+    function renderTimeline() {
+      const svg = document.getElementById('timeline-svg');
+      if (!svg) return;
+      clearEl(svg);
+
+      const metrics = computeTimelineMetrics();
+      const cps = metrics.cps;
+      const step = timelineState.step;
+      const failPct = timelineState.failurePct;
+      const withCp = timelineState.withCheckpoints;
+
+      // Update active step button UI
+      for (let s = 1; s <= 5; s++) {
+        const b = document.getElementById(`step-btn-${s}`);
+        if (b) b.classList.toggle('is-active', s === step);
+      }
+
+      // Compute visible Run 1 progress by step
+      const cp1 = cps.length >= 1 ? cps[0] : Math.min(38, failPct);
+      const cp2 = cps.length >= 2 ? cps[1] : Math.min(72, failPct);
+
+      let run1EndPct = failPct;
+      if (step === 1) {
+        run1EndPct = Math.min(20, Math.max(12, Math.floor(failPct * 0.35)));
+      } else if (step === 2) {
+        run1EndPct = Math.min(cp1, failPct);
+      } else if (step === 3) {
+        run1EndPct = Math.min(cp2, failPct);
+      } else {
+        run1EndPct = failPct;
+      }
+
+      const showFailure = step >= 4;
+      const showRun2 = step >= 5;
+
+      // Coordinate system
+      const left = 110;
+      const right = 790;
+      const width = right - left;
+      const xOf = function (pct) {
+        return left + (pct / 100) * width;
+      };
+
+      const track1Y = 66;
+      const track2Y = 178;
+      const trackH = 28;
+      const axisY = 248;
+
+      // Defs for subtle hatched lost-work pattern (using CSS variables)
+      const defs = svgEl('defs');
+      const pattern = svgEl('pattern', {
+        id: 'lost-hatch',
+        width: 8,
+        height: 8,
+        patternTransform: 'rotate(45 0 0)',
+        patternUnits: 'userSpaceOnUse'
+      });
+      pattern.appendChild(svgEl('rect', {
+        width: 8,
+        height: 8,
+        style: 'fill: var(--error-tint);'
+      }));
+      pattern.appendChild(svgEl('line', {
+        x1: 0, y1: 0, x2: 0, y2: 8,
+        style: 'stroke: var(--error); stroke-width: 1.5; opacity: 0.45;'
+      }));
+      defs.appendChild(pattern);
+      svg.appendChild(defs);
+
+      // Vertical dashed gridlines + x-axis ticks
+      const ticks = [0, 25, 50, 75, 100];
+      for (let i = 0; i < ticks.length; i++) {
+        const tx = xOf(ticks[i]);
+        svg.appendChild(svgEl('line', {
+          x1: tx, y1: 36, x2: tx, y2: axisY,
+          class: 'gridline'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: tx, y: axisY + 20,
+          'text-anchor': 'middle',
+          class: 'tick-label'
+        }, `${ticks[i]}%`));
+      }
+
+      // Baseline
+      svg.appendChild(svgEl('line', {
+        x1: left, y1: axisY, x2: right, y2: axisY,
+        class: 'baseline'
+      }));
+
+      // Track Labels on the left
+      svg.appendChild(svgEl('text', {
+        x: left - 14, y: track1Y + 12,
+        'text-anchor': 'end',
+        class: 'label-ink'
+      }, `RUN 1`));
+      svg.appendChild(svgEl('text', {
+        x: left - 14, y: track1Y + 25,
+        'text-anchor': 'end',
+        class: 'label-muted'
+      }, `Initial job`));
+
+      svg.appendChild(svgEl('text', {
+        x: left - 14, y: track2Y + 12,
+        'text-anchor': 'end',
+        class: 'label-ink'
+      }, `RUN 2`));
+      svg.appendChild(svgEl('text', {
+        x: left - 14, y: track2Y + 25,
+        'text-anchor': 'end',
+        class: 'label-muted'
+      }, `Recovery`));
+
+      // Track 1 background rail
+      svg.appendChild(svgEl('rect', {
+        x: left, y: track1Y, width: width, height: trackH,
+        style: 'fill: var(--surface-container-high);'
+      }));
+
+      // Track 1 filled progress
+      const savedBoundary = showFailure ? metrics.latestSaved : run1EndPct;
+      const savedWidth = Math.max(0, xOf(Math.min(run1EndPct, savedBoundary)) - left);
+
+      if (savedWidth > 0) {
+        svg.appendChild(svgEl('rect', {
+          x: left,
+          y: track1Y,
+          width: savedWidth,
+          height: trackH,
+          style: withCp ? 'fill: var(--data-1);' : 'fill: var(--data-2);'
+        }));
+      }
+
+      // Unsaved / Lost segment on Run 1
+      if (run1EndPct > savedBoundary && showFailure) {
+        const lostStart = xOf(savedBoundary);
+        const lostW = xOf(run1EndPct) - lostStart;
+        svg.appendChild(svgEl('rect', {
+          x: lostStart,
+          y: track1Y,
+          width: lostW,
+          height: trackH,
+          fill: 'url(#lost-hatch)'
+        }));
+        svg.appendChild(svgEl('rect', {
+          x: lostStart,
+          y: track1Y,
+          width: lostW,
+          height: trackH,
+          style: 'fill: none; stroke: var(--error); stroke-width: 1.5;'
+        }));
+
+        if (lostW > 65) {
+          svg.appendChild(svgEl('text', {
+            x: lostStart + lostW / 2,
+            y: track1Y - 10,
+            'text-anchor': 'middle',
+            class: 'label-error'
+          }, `Lost (${metrics.lostPct}%)`));
+        } else {
+          svg.appendChild(svgEl('text', {
+            x: lostStart + lostW / 2,
+            y: track1Y - 10,
+            'text-anchor': 'middle',
+            class: 'label-error'
+          }, `-${metrics.lostPct}%`));
+        }
+      } else if (!showFailure && run1EndPct > 0) {
+        // Active training head dot
+        const headX = xOf(run1EndPct);
+        svg.appendChild(svgEl('circle', {
+          cx: headX, cy: track1Y + trackH / 2, r: 5,
+          style: 'fill: var(--on-surface); stroke: var(--background); stroke-width: 2;'
+        }));
+      }
+
+      // Checkpoint markers reached so far
+      if (withCp) {
+        for (let i = 0; i < cps.length; i++) {
+          const cpPct = cps[i];
+          const cx = xOf(cpPct);
+          const isReached = cpPct <= run1EndPct;
+          const isLatestSaved = showFailure && cpPct === metrics.latestSaved;
+
+          // Faint scheduled guide if not yet reached
+          if (!isReached) {
+            svg.appendChild(svgEl('line', {
+              x1: cx, y1: track1Y, x2: cx, y2: track1Y + trackH,
+              style: 'stroke: var(--outline); stroke-width: 1; stroke-dasharray: 2 2;'
+            }));
+            svg.appendChild(svgEl('text', {
+              x: cx, y: track1Y - 8,
+              'text-anchor': 'middle',
+              class: 'label-muted'
+            }, `CP${i + 1}`));
+          } else {
+            svg.appendChild(svgEl('line', {
+              x1: cx, y1: track1Y - 6, x2: cx, y2: track1Y + trackH + 6,
+              style: 'stroke: var(--on-surface); stroke-width: 2;'
+            }));
+            svg.appendChild(svgEl('circle', {
+              cx: cx, cy: track1Y + trackH / 2, r: 5,
+              style: 'fill: var(--background); stroke: var(--on-surface); stroke-width: 2;'
+            }));
+            svg.appendChild(svgEl('text', {
+              x: cx, y: track1Y - 12,
+              'text-anchor': 'middle',
+              class: isLatestSaved ? 'label-story' : 'label-ink'
+            }, isLatestSaved ? `CP${i + 1} (${cpPct}%)` : `CP${i + 1}`));
+          }
+        }
+      }
+
+      // Failure marker on Track 1
+      if (showFailure) {
+        const fx = xOf(failPct);
+        svg.appendChild(svgEl('line', {
+          x1: fx, y1: track1Y - 8, x2: fx, y2: track1Y + trackH + 14,
+          style: 'stroke: var(--error); stroke-width: 2; stroke-dasharray: 3 2;'
+        }));
+        // Small X mark
+        svg.appendChild(svgEl('line', {
+          x1: fx - 5, y1: track1Y + trackH / 2 - 5,
+          x2: fx + 5, y2: track1Y + trackH / 2 + 5,
+          style: 'stroke: var(--error); stroke-width: 2.5;'
+        }));
+        svg.appendChild(svgEl('line', {
+          x1: fx + 5, y1: track1Y + trackH / 2 - 5,
+          x2: fx - 5, y2: track1Y + trackH / 2 + 5,
+          style: 'stroke: var(--error); stroke-width: 2.5;'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: fx, y: track1Y + trackH + 28,
+          'text-anchor': failPct > 86 ? 'end' : 'middle',
+          class: 'label-error'
+        }, `Failure at ${failPct}%`));
+      }
+
+      // Track 2 background rail
+      svg.appendChild(svgEl('rect', {
+        x: left, y: track2Y, width: width, height: trackH,
+        style: 'fill: var(--surface-container-low); stroke: var(--outline-variant); stroke-width: 1;'
+      }));
+
+      // Track 2 recovery & state transfer connector
+      if (showRun2) {
+        const resumeX = xOf(metrics.latestSaved);
+        const cpDropY = track1Y + trackH + 6;
+        const midY = (track1Y + trackH + track2Y) / 2 + 6;
+
+        // Elbow connector from Run 1 resume anchor down to Run 2 start
+        const connPath = `M ${resumeX} ${cpDropY} L ${resumeX} ${track2Y - 4}`;
+        svg.appendChild(svgEl('path', {
+          d: connPath,
+          style: withCp
+            ? 'stroke: var(--tertiary); stroke-width: 2; stroke-dasharray: 4 3; fill: none;'
+            : 'stroke: var(--secondary); stroke-width: 2; stroke-dasharray: 4 3; fill: none;'
+        }));
+        svg.appendChild(svgEl('circle', {
+          cx: resumeX, cy: track2Y, r: 4,
+          style: withCp ? 'fill: var(--tertiary);' : 'fill: var(--secondary);'
+        }));
+
+        const connLabelX = Math.max(left + 90, resumeX + (metrics.latestSaved > 68 ? -10 : 10));
+        const connAnchor = metrics.latestSaved > 68 ? 'end' : 'start';
+        svg.appendChild(svgEl('text', {
+          x: connLabelX,
+          y: midY,
+          'text-anchor': connAnchor,
+          class: withCp ? 'label-story' : 'label-compare'
+        }, withCp ? `Restore latest state (${metrics.latestSaved}%)` : `Restart from scratch (0%)`));
+
+        // Skipped/preserved segment in Track 2
+        if (metrics.latestSaved > 0) {
+          svg.appendChild(svgEl('rect', {
+            x: left, y: track2Y,
+            width: resumeX - left,
+            height: trackH,
+            style: 'fill: var(--surface-container); stroke: var(--outline); stroke-width: 1; stroke-dasharray: 3 3;'
+          }));
+          if (resumeX - left > 120) {
+            svg.appendChild(svgEl('text', {
+              x: left + (resumeX - left) / 2,
+              y: track2Y + 18,
+              'text-anchor': 'middle',
+              class: 'label-muted'
+            }, `Skipped (${metrics.latestSaved}% already saved)`));
+          }
+        }
+
+        // Run 2 active recovery compute bar
+        const recWidth = right - resumeX;
+        svg.appendChild(svgEl('rect', {
+          x: resumeX, y: track2Y,
+          width: recWidth,
+          height: trackH,
+          style: withCp ? 'fill: var(--data-1);' : 'fill: var(--data-2);'
+        }));
+
+        if (recWidth > 95) {
+          svg.appendChild(svgEl('text', {
+            x: resumeX + recWidth / 2,
+            y: track2Y + trackH + 18,
+            'text-anchor': 'middle',
+            class: withCp ? 'label-story' : 'label-compare'
+          }, `Run 2 trains ${metrics.remainingFromResume}% to finish`));
+        } else {
+          svg.appendChild(svgEl('text', {
+            x: right,
+            y: track2Y + trackH + 18,
+            'text-anchor': 'end',
+            class: withCp ? 'label-story' : 'label-compare'
+          }, `Trains ${metrics.remainingFromResume}%`));
+        }
+      } else {
+        svg.appendChild(svgEl('text', {
+          x: left + width / 2,
+          y: track2Y + 18,
+          'text-anchor': 'middle',
+          class: 'label-muted'
+        }, `Run 2 has not started yet`));
+      }
+
+      // Update narrative readout & stat cards
+      updateTimelineReadoutAndStats(metrics, step, withCp, failPct, cps);
+    }
+
+    function updateTimelineReadoutAndStats(metrics, step, withCp, failPct, cps) {
+      const tagEl = document.getElementById('step-readout-tag');
+      const textEl = document.getElementById('step-readout-text');
+
+      let tag = ``;
+      let msg = ``;
+
+      if (!withCp) {
+        if (step <= 3) {
+          tag = `STEP 0${step} · NO CHECKPOINTS ENABLED`;
+          msg = `Run 1 advances without saving any intermediary weights or parameters. All computation remains vulnerable until the run reaches 100%.`;
+        } else if (step === 4) {
+          tag = `STEP 04 · DISRUPTION WITHOUT CHECKPOINTS`;
+          msg = `A failure interrupts Run 1 at ${failPct}%. Because no checkpoints were written along the way, the entire ${failPct}% of completed training is lost.`;
+        } else {
+          tag = `STEP 05 · FULL RESTART FROM ZERO`;
+          msg = `Run 2 has no saved snapshot to load. It must restart from 0% and repeat all ${failPct}% of lost work before completing the remaining ${100 - failPct}%—expending ${metrics.totalCompute}% total compute.`;
+        }
+      } else {
+        if (step === 1) {
+          tag = `STEP 01 · RUN 1 STARTS`;
+          msg = `Training begins from 0% with ${cps.length} checkpoint${cps.length > 1 ? 's' : ''} scheduled across the run to periodically snapshot model weights and parameters.`;
+        } else if (step === 2) {
+          const c1 = cps[0];
+          tag = `STEP 02 · CHECKPOINT 1 SAVED`;
+          msg = `Training reaches Checkpoint 1 at ${c1}% and writes the model’s intermediary weights to storage. Everything up to ${c1}% is now protected.`;
+        } else if (step === 3) {
+          if (cps.length >= 2 && cps[1] <= failPct) {
+            tag = `STEP 03 · CHECKPOINT 2 SAVED`;
+            msg = `Training continues and hits Checkpoint 2 at ${cps[1]}%, saving an updated snapshot of the model’s state.`;
+          } else {
+            tag = `STEP 03 · TRAINING CONTINUES`;
+            msg = `Training advances past Checkpoint 1 toward the next scheduled save.`;
+          }
+        } else if (step === 4) {
+          tag = `STEP 04 · UNEXPECTED FAILURE AT ${failPct}%`;
+          if (metrics.latestSaved > 0) {
+            msg = `An unexpected disruption interrupts Run 1 at ${failPct}%. Only the ${metrics.lostPct}% of work done since the latest save at ${metrics.latestSaved}% is lost; the earlier ${metrics.latestSaved}% remains safely stored.`;
+          } else {
+            msg = `A failure hits at ${failPct}% before the first scheduled checkpoint (${cps[0]}%), so ${metrics.lostPct}% of early progress is lost.`;
+          }
+        } else {
+          tag = `STEP 05 · RUN 2 RESUMES FROM LATEST SAVE`;
+          if (metrics.latestSaved > 0) {
+            msg = `Instead of starting from zero, Run 2 restores Checkpoint ${metrics.reachedCpCount} (${metrics.latestSaved}%) and trains only the remaining ${metrics.remainingFromResume}%—covering the lost ${metrics.lostPct}% slice rather than repeating the entire first run.`;
+          } else {
+            msg = `Because the disruption struck before Checkpoint 1 (${cps[0]}%), Run 2 restarts from 0%. Scheduling an earlier checkpoint would capture that initial progress.`;
+          }
+        }
+      }
+
+      if (tagEl) tagEl.textContent = tag;
+      if (textEl) textEl.textContent = msg;
+
+      // Stats
+      const statPreserved = document.getElementById('stat-preserved');
+      const statPreservedNote = document.getElementById('stat-preserved-note');
+      const statPreservedBar = document.querySelector('#stat-preserved-bar > span');
+
+      const statLost = document.getElementById('stat-lost');
+      const statLostNote = document.getElementById('stat-lost-note');
+      const statLostBar = document.querySelector('#stat-lost-bar > span');
+
+      const statTotal = document.getElementById('stat-total-compute');
+      const statTotalNote = document.getElementById('stat-total-note');
+
+      if (statPreserved) statPreserved.textContent = `${metrics.latestSaved}%`;
+      if (statPreservedNote) {
+        statPreservedNote.textContent = metrics.latestSaved > 0
+          ? `Restored at Checkpoint ${metrics.reachedCpCount}`
+          : (withCp ? `Failure struck before Checkpoint 1` : `No checkpoints saved`);
+      }
+      if (statPreservedBar) statPreservedBar.style.width = `${metrics.latestSaved}%`;
+
+      if (statLost) statLost.textContent = `${metrics.lostPct}%`;
+      if (statLostNote) {
+        statLostNote.textContent = withCp && metrics.latestSaved > 0
+          ? `Bounded to interval since last save`
+          : `Entire Run 1 progress discarded`;
+      }
+      if (statLostBar) statLostBar.style.width = `${metrics.lostPct}%`;
+
+      if (statTotal) statTotal.textContent = `${metrics.totalCompute}%`;
+      if (statTotalNote) {
+        if (metrics.latestSaved > 0) {
+          statTotalNote.textContent = `${metrics.latestSaved}% less work than restarting from 0%`;
+          statTotalNote.className = `stat-delta is-positive`;
+        } else {
+          const baselineFail = 100 + failPct;
+          statTotalNote.textContent = `Full ${baselineFail}% compute needed (0% saved)`;
+          statTotalNote.className = `stat-delta is-compare`;
+        }
+      }
+    }
+
+    /* =========================================================================
+       SECTION 2: CHECKPOINT INTERVAL TRADE-OFF EXPLORER
+       ========================================================================= */
+    function computeTradeoffPoint(intervalMin, durationHr, writeCostMin, disruptions) {
+      const totalComputeMin = durationHr * 60;
+      const saveCount = Math.max(0, Math.floor((totalComputeMin - 0.01) / intervalMin));
+      const overheadMin = saveCount * writeCostMin;
+      const worstLossMin = Math.min(intervalMin, totalComputeMin);
+      const expectedLossMin = disruptions * (worstLossMin / 2);
+      const combinedCostMin = overheadMin + expectedLossMin;
+      return {
+        intervalMin: intervalMin,
+        saveCount: saveCount,
+        overheadMin: overheadMin,
+        overheadPct: (overheadMin / totalComputeMin) * 100,
+        worstLossMin: worstLossMin,
+        expectedLossMin: expectedLossMin,
+        combinedCostMin: combinedCostMin
+      };
+    }
+
+    function computeOptimalInterval(durationHr, writeCostMin, disruptions) {
+      const totalComputeMin = durationHr * 60;
+      const rawOpt = Math.sqrt((2 * totalComputeMin * writeCostMin) / Math.max(1, disruptions));
+      return clampNum(Math.round(rawOpt), 10, 240);
+    }
+
+    function applyIntervalPreset(val) {
+      tradeoffState.intervalMin = clampNum(Number(val), 10, 240);
+      const s = document.getElementById('slider-interval');
+      const i = document.getElementById('input-interval');
+      const err = document.getElementById('error-interval');
+      if (s) s.value = String(tradeoffState.intervalMin);
+      if (i) i.value = String(tradeoffState.intervalMin);
+      if (err) err.textContent = ``;
+      renderTradeoffChart();
+    }
+
+    function syncIntervalFromSlider(val) {
+      const num = clampNum(Number(val) || 90, 10, 240);
+      tradeoffState.intervalMin = num;
+      const i = document.getElementById('input-interval');
+      const err = document.getElementById('error-interval');
+      if (i) i.value = String(num);
+      if (err) err.textContent = ``;
+      renderTradeoffChart();
+    }
+
+    function syncIntervalFromNumber(val) {
+      const raw = Number(val);
+      const err = document.getElementById('error-interval');
+      if (Number.isNaN(raw) || raw < 10 || raw > 240) {
+        if (err) err.textContent = `Enter an interval between 10 and 240 min.`;
+        return;
+      }
+      if (err) err.textContent = ``;
+      const num = Math.round(raw);
+      tradeoffState.intervalMin = num;
+      const s = document.getElementById('slider-interval');
+      if (s) s.value = String(num);
+      renderTradeoffChart();
+    }
+
+    function syncDurationFromSlider(val) {
+      const num = clampNum(Number(val) || 24, 4, 72);
+      tradeoffState.durationHr = num;
+      const i = document.getElementById('input-duration');
+      const err = document.getElementById('error-duration');
+      if (i) i.value = String(num);
+      if (err) err.textContent = ``;
+      renderTradeoffChart();
+    }
+
+    function syncDurationFromNumber(val) {
+      const raw = Number(val);
+      const err = document.getElementById('error-duration');
+      if (Number.isNaN(raw) || raw < 4 || raw > 72) {
+        if (err) err.textContent = `Enter a run length between 4 and 72 hours.`;
+        return;
+      }
+      if (err) err.textContent = ``;
+      const num = Math.round(raw);
+      tradeoffState.durationHr = num;
+      const s = document.getElementById('slider-duration');
+      if (s) s.value = String(num);
+      renderTradeoffChart();
+    }
+
+    function syncWriteCostFromSlider(val) {
+      const num = clampNum(Number(val) || 3, 0.5, 15);
+      tradeoffState.writeCostMin = num;
+      const i = document.getElementById('input-write-cost');
+      const err = document.getElementById('error-write-cost');
+      if (i) i.value = String(num);
+      if (err) err.textContent = ``;
+      renderTradeoffChart();
+    }
+
+    function syncWriteCostFromNumber(val) {
+      const raw = Number(val);
+      const err = document.getElementById('error-write-cost');
+      if (Number.isNaN(raw) || raw < 0.5 || raw > 15) {
+        if (err) err.textContent = `Enter write overhead between 0.5 and 15 min.`;
+        return;
+      }
+      if (err) err.textContent = ``;
+      tradeoffState.writeCostMin = raw;
+      const s = document.getElementById('slider-write-cost');
+      if (s) s.value = String(raw);
+      renderTradeoffChart();
+    }
+
+    function syncDisruptionsFromSlider(val) {
+      const num = clampNum(Math.round(Number(val) || 1), 1, 4);
+      tradeoffState.disruptions = num;
+      const i = document.getElementById('input-disruptions');
+      const err = document.getElementById('error-disruptions');
+      if (i) i.value = String(num);
+      if (err) err.textContent = ``;
+      renderTradeoffChart();
+    }
+
+    function syncDisruptionsFromNumber(val) {
+      const raw = Number(val);
+      const err = document.getElementById('error-disruptions');
+      if (Number.isNaN(raw) || raw < 1 || raw > 4) {
+        if (err) err.textContent = `Enter 1 to 4 disruptions.`;
+        return;
+      }
+      if (err) err.textContent = ``;
+      const num = Math.round(raw);
+      tradeoffState.disruptions = num;
+      const s = document.getElementById('slider-disruptions');
+      if (s) s.value = String(num);
+      renderTradeoffChart();
+    }
+
+    function renderTradeoffChart() {
+      const svg = document.getElementById('tradeoff-svg');
+      if (!svg) return;
+      clearEl(svg);
+
+      const durHr = tradeoffState.durationHr;
+      const writeMin = tradeoffState.writeCostMin;
+      const dis = tradeoffState.disruptions;
+      const selInt = tradeoffState.intervalMin;
+
+      const minI = 10;
+      const maxI = 240;
+      const stepI = 5;
+
+      const samples = [];
+      let maxVal = 120;
+      for (let iv = minI; iv <= maxI; iv += stepI) {
+        const pt = computeTradeoffPoint(iv, durHr, writeMin, dis);
+        samples.push(pt);
+        if (pt.combinedCostMin > maxVal) maxVal = pt.combinedCostMin;
+      }
+
+      // Clean ceiling for y-axis
+      const yMax = Math.ceil(maxVal / 60) * 60;
+
+      const left = 72;
+      const right = 665;
+      const top = 36;
+      const bottom = 304;
+      const plotW = right - left;
+      const plotH = bottom - top;
+
+      const xOf = function (iv) {
+        return left + ((iv - minI) / (maxI - minI)) * plotW;
+      };
+      const yOf = function (val) {
+        return bottom - (Math.min(val, yMax) / yMax) * plotH;
+      };
+
+      // Horizontal dashed gridlines & y-axis labels (minutes)
+      const yTicks = 4;
+      for (let t = 0; t <= yTicks; t++) {
+        const val = (yMax / yTicks) * t;
+        const y = yOf(val);
+        if (t > 0) {
+          svg.appendChild(svgEl('line', {
+            x1: left, y1: y, x2: right, y2: y,
+            class: 'gridline'
+          }));
+        }
+        svg.appendChild(svgEl('text', {
+          x: left - 10, y: y + 4,
+          'text-anchor': 'end',
+          class: 'tick-label'
+        }, `${Math.round(val)}m`));
+      }
+
+      // X-axis ticks
+      const xTicks = [10, 30, 60, 90, 120, 150, 180, 210, 240];
+      for (let k = 0; k < xTicks.length; k++) {
+        const xv = xTicks[k];
+        const x = xOf(xv);
+        svg.appendChild(svgEl('line', {
+          x1: x, y1: bottom, x2: x, y2: bottom + 5,
+          class: 'baseline'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: x, y: bottom + 20,
+          'text-anchor': 'middle',
+          class: 'tick-label'
+        }, `${xv}m`));
+      }
+
+      svg.appendChild(svgEl('text', {
+        x: left + plotW / 2, y: bottom + 42,
+        'text-anchor': 'middle',
+        class: 'tick-label'
+      }, `Checkpoint interval (minutes between state saves)`));
+
+      // Solid ink zero baseline
+      svg.appendChild(svgEl('line', {
+        x1: left, y1: bottom, x2: right, y2: bottom,
+        class: 'baseline'
+      }));
+
+      // Build polyline paths
+      let pathOverhead = ``;
+      let pathLoss = ``;
+      let pathTotal = ``;
+      for (let s = 0; s < samples.length; s++) {
+        const p = samples[s];
+        const cmd = s === 0 ? `M` : `L`;
+        const px = xOf(p.intervalMin).toFixed(1);
+        pathOverhead += `${cmd} ${px} ${yOf(p.overheadMin).toFixed(1)} `;
+        pathLoss += `${cmd} ${px} ${yOf(p.expectedLossMin).toFixed(1)} `;
+        pathTotal += `${cmd} ${px} ${yOf(p.combinedCostMin).toFixed(1)} `;
+      }
+
+      // Draw series
+      svg.appendChild(svgEl('path', { d: pathTotal, class: 'series-total' }));
+      svg.appendChild(svgEl('path', { d: pathLoss, class: 'series-compare' }));
+      svg.appendChild(svgEl('path', { d: pathOverhead, class: 'series-story' }));
+
+      // Direct end-of-line labels on the right margin (Figure Treatment #1)
+      const lastSample = samples[samples.length - 1];
+      const yEndTotal = yOf(lastSample.combinedCostMin);
+      const yEndLoss = yOf(lastSample.expectedLossMin);
+      const yEndOverhead = yOf(lastSample.overheadMin);
+
+      // Prevent vertical label collision on right edge
+      const labelPositions = [
+        { key: 'total', y: yEndTotal, text: `Combined cost`, cls: 'label-ink', dotCls: 'series-total-end' },
+        { key: 'loss', y: yEndLoss, text: `Expected lost work`, cls: 'label-compare', dotCls: 'series-compare-end' },
+        { key: 'overhead', y: yEndOverhead, text: `Write overhead`, cls: 'label-story', dotCls: 'series-story-end' }
+      ];
+      labelPositions.sort(function (a, b) { return a.y - b.y; });
+      for (let idx = 1; idx < labelPositions.length; idx++) {
+        if (labelPositions[idx].y - labelPositions[idx - 1].y < 16) {
+          labelPositions[idx].y = labelPositions[idx - 1].y + 16;
+        }
+      }
+
+      for (let lp = 0; lp < labelPositions.length; lp++) {
+        const item = labelPositions[lp];
+        const rawY = item.key === 'total' ? yEndTotal : (item.key === 'loss' ? yEndLoss : yEndOverhead);
+        svg.appendChild(svgEl('circle', {
+          cx: right, cy: rawY, r: 4,
+          class: item.dotCls
+        }));
+        svg.appendChild(svgEl('text', {
+          x: right + 10, y: item.y + 4,
+          'text-anchor': 'start',
+          class: item.cls
+        }, item.text));
+      }
+
+      // Mark optimal interval on combined cost curve
+      const optI = computeOptimalInterval(durHr, writeMin, dis);
+      const optPt = computeTradeoffPoint(optI, durHr, writeMin, dis);
+      const optX = xOf(optI);
+      const optY = yOf(optPt.combinedCostMin);
+
+      svg.appendChild(svgEl('circle', {
+        cx: optX, cy: optY, r: 5,
+        style: 'fill: var(--background); stroke: var(--on-surface); stroke-width: 2.5;'
+      }));
+      const optPlaceBelow = optY < top + 56;
+      const optLineEndY = optPlaceBelow ? Math.min(bottom - 20, optY + 28) : Math.max(top + 22, optY - 28);
+      const optTextY = optPlaceBelow ? optLineEndY + 14 : optLineEndY - 6;
+      svg.appendChild(svgEl('line', {
+        x1: optX, y1: optPlaceBelow ? optY + 7 : optY - 7, x2: optX, y2: optLineEndY,
+        style: 'stroke: var(--on-surface); stroke-width: 1;'
+      }));
+      svg.appendChild(svgEl('text', {
+        x: optX, y: optTextY,
+        'text-anchor': optI < 50 ? 'start' : (optI > 200 ? 'end' : 'middle'),
+        class: 'label-ink'
+      }, `Balanced optimum (~${optI}m)`));
+
+      // Current selected interval crosshair & value dots
+      const curPt = computeTradeoffPoint(selInt, durHr, writeMin, dis);
+      const curX = xOf(selInt);
+
+      svg.appendChild(svgEl('line', {
+        x1: curX, y1: top, x2: curX, y2: bottom,
+        style: 'stroke: var(--on-surface); stroke-width: 1.5;'
+      }));
+      svg.appendChild(svgEl('text', {
+        x: curX, y: top - 10,
+        'text-anchor': selInt < 35 ? 'start' : (selInt > 210 ? 'end' : 'middle'),
+        class: 'label-ink'
+      }, `Selected: ${selInt}m`));
+
+      svg.appendChild(svgEl('circle', {
+        cx: curX, cy: yOf(curPt.overheadMin), r: 5,
+        style: 'fill: var(--data-1); stroke: var(--background); stroke-width: 2;'
+      }));
+      svg.appendChild(svgEl('circle', {
+        cx: curX, cy: yOf(curPt.expectedLossMin), r: 5,
+        style: 'fill: var(--data-2); stroke: var(--background); stroke-width: 2;'
+      }));
+      svg.appendChild(svgEl('circle', {
+        cx: curX, cy: yOf(curPt.combinedCostMin), r: 5,
+        style: 'fill: var(--on-surface); stroke: var(--background); stroke-width: 2;'
+      }));
+
+      updateTradeoffStats(curPt, optI, durHr);
+    }
+
+    function updateTradeoffStats(curPt, optI, durHr) {
+      const saveCountEl = document.getElementById('stat-save-count');
+      const saveNoteEl = document.getElementById('stat-save-note');
+      const overheadEl = document.getElementById('stat-overhead-time');
+      const overheadPctEl = document.getElementById('stat-overhead-pct');
+      const overheadBar = document.querySelector('#stat-overhead-bar > span');
+
+      const worstEl = document.getElementById('stat-worst-loss');
+      const avgEl = document.getElementById('stat-avg-loss');
+      const lossBar = document.querySelector('#stat-loss-bar > span');
+
+      const combinedEl = document.getElementById('stat-combined-cost');
+      const optHintEl = document.getElementById('stat-optimal-hint');
+      const badgeEl = document.getElementById('regime-badge');
+
+      if (saveCountEl) saveCountEl.textContent = String(curPt.saveCount);
+      if (saveNoteEl) saveNoteEl.textContent = `1 save every ${curPt.intervalMin} min`;
+
+      if (overheadEl) overheadEl.textContent = formatDuration(curPt.overheadMin);
+      if (overheadPctEl) overheadPctEl.textContent = `${curPt.overheadPct.toFixed(1)}% of ${durHr}-hr compute time`;
+      if (overheadBar) overheadBar.style.width = `${clampNum(curPt.overheadPct * 2, 3, 100).toFixed(0)}%`;
+
+      if (worstEl) worstEl.textContent = formatDuration(curPt.worstLossMin);
+      if (avgEl) avgEl.textContent = `Expected loss (${tradeoffState.disruptions} failure${tradeoffState.disruptions > 1 ? 's' : ''}): ${formatDuration(curPt.expectedLossMin)}`;
+      if (lossBar) {
+        const lossPctOf240 = clampNum((curPt.worstLossMin / 240) * 100, 3, 100);
+        lossBar.style.width = `${lossPctOf240.toFixed(0)}%`;
+      }
+
+      if (combinedEl) combinedEl.textContent = formatDuration(curPt.combinedCostMin);
+      if (optHintEl) optHintEl.textContent = `Balanced optimum for settings: ~${optI} min`;
+
+      // Update regime badge & preset active state
+      const ratio = curPt.intervalMin / Math.max(10, optI);
+      if (badgeEl) {
+        if (ratio < 0.55) {
+          badgeEl.textContent = `Too Frequent · High Storage Overhead`;
+          badgeEl.className = `regime-chip is-story`;
+        } else if (ratio > 1.65) {
+          badgeEl.textContent = `Too Rare · High Failure Risk`;
+          badgeEl.className = `regime-chip is-compare`;
+        } else {
+          badgeEl.textContent = `Balanced Sweet Spot`;
+          badgeEl.className = `regime-chip is-good`;
+        }
+      }
+
+      const pFreq = document.getElementById('preset-frequent');
+      const pBal = document.getElementById('preset-balanced');
+      const pRare = document.getElementById('preset-rare');
+      if (pFreq) pFreq.classList.toggle('is-active', curPt.intervalMin === 15);
+      if (pBal) pBal.classList.toggle('is-active', curPt.intervalMin === 90);
+      if (pRare) pRare.classList.toggle('is-active', curPt.intervalMin === 240);
+    }
+
+    /* =========================================================================
+       INITIALIZATION & SCROLL REVEAL
+       ========================================================================= */
+    function initScrollReveals() {
+      const items = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        for (let i = 0; i < items.length; i++) {
+          items[i].classList.add('is-visible');
+        }
+        return;
+      }
+      const observer = new IntersectionObserver(function (entries, obs) {
+        for (let i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            entries[i].target.classList.add('is-visible');
+            obs.unobserve(entries[i].target);
+          }
+        }
+      }, { threshold: 0.1 });
+
+      for (let j = 0; j < items.length; j++) {
+        observer.observe(items[j]);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      renderTimeline();
+      renderTradeoffChart();
+      initScrollReveals();
+    });
+  </script>
+</body>
+</html>

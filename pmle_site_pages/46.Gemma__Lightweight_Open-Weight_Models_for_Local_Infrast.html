@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Gemma: Lightweight Open-Weight Models for Local Infrastructure</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Shared semantic & state tokens */
+      --positive: #198038;
+      --positive-container: #defbe6;
+      --warning: #8e6a00;
+      --warning-bar: #f1c21b;
+      --warning-container: #fcf4d6;
+      --error-container: #fff1f1;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.4rem + 3.6vw, 4.25rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.375rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    h1.headline {
+      font-size: var(--display-size);
+      max-width: 18ch;
+    }
+
+    h2.headline {
+      font-size: var(--headline-size);
+      max-width: 26ch;
+    }
+
+    h3 {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    p {
+      margin: 0;
+      max-width: 65ch;
+      color: var(--on-surface);
+    }
+
+    .lede {
+      font-size: var(--subhead-size);
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+    }
+
+    .helper {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+    }
+
+    /* Carbon Layers */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background-color: var(--surface-container-high);
+    }
+
+    .key-tile {
+      box-shadow: inset 0 -2px 0 var(--primary);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    /* Masthead / Opening */
+    .masthead {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm) var(--space-md);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-md);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+
+    .tag.neutral {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .tag.positive {
+      background-color: var(--positive-container);
+      color: var(--on-surface);
+    }
+
+    .tag.warning {
+      background-color: var(--warning-container);
+      color: var(--on-surface);
+    }
+
+    /* Summary Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .summary-tile {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      background-color: var(--surface-container);
+    }
+
+    .summary-value {
+      font-family: var(--font-label);
+      font-weight: 400;
+      font-size: 1.375rem;
+      line-height: 1.25;
+      color: var(--on-surface);
+    }
+
+    /* Narrative Asymmetric Section Grids */
+    .narrative-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .split-layout.reverse {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+
+    .prose-col {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .callout-strip {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      box-shadow: inset 3px 0 0 var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .callout-strip.positive {
+      box-shadow: inset 3px 0 0 var(--positive);
+    }
+
+    .callout-strip.warning {
+      box-shadow: inset 3px 0 0 var(--warning-bar);
+    }
+
+    .callout-strip.error {
+      box-shadow: inset 3px 0 0 var(--error);
+    }
+
+    /* Interactive Tabs & Buttons (Carbon) */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      box-shadow: inset 0 -2px 0 transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .tab-btn:hover {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      box-shadow: inset 0 -2px 0 var(--primary);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .btn-secondary:hover {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-ghost {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .btn-ghost:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .btn-toggle {
+      background-color: var(--background);
+      color: var(--on-surface);
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+    }
+    .btn-toggle:hover {
+      background-color: var(--surface-container);
+    }
+    .btn-toggle.is-selected {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 600;
+      box-shadow: inset 0 -2px 0 var(--primary);
+    }
+
+    /* Comparison Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background-color: var(--background);
+    }
+
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    table.carbon-table thead th {
+      background-color: var(--surface-container-high);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface);
+      border-bottom: var(--rule);
+    }
+
+    table.carbon-table tbody td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      font-size: 0.9375rem;
+      transition: background-color var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+
+    table.carbon-table tbody tr:nth-child(even) td {
+      background-color: var(--surface-container-low);
+    }
+
+    table.carbon-table tbody tr.row-focus td {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    table.carbon-table td.dim-col,
+    table.carbon-table th.dim-col {
+      opacity: 0.45;
+    }
+
+    table.carbon-table td.active-col {
+      box-shadow: inset 2px 0 0 var(--primary);
+    }
+
+    /* Interactive Visualizations & Diagrams */
+    .viz-panel {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .viz-canvas-box {
+      background-color: var(--background);
+      padding: var(--space-md);
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+
+    .svg-responsive {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Control groups with always-visible labels */
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+    }
+
+    .segmented-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-xs);
+    }
+
+    /* Fine-tuning Stepper */
+    .stepper-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .step-nav {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .step-item {
+      appearance: none;
+      border: 0;
+      border-radius: 0;
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      min-height: 56px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      box-shadow: inset 2px 0 0 transparent;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .step-item:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .step-item.is-active {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+
+    .step-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--on-surface);
+    }
+
+    /* Decision Evaluator */
+    .evaluator-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .verdict-panel {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      box-shadow: inset 0 -2px 0 var(--primary);
+    }
+
+    .rationale-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .rationale-list li {
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+      font-size: 0.9375rem;
+      display: flex;
+      gap: var(--space-sm);
+      align-items: flex-start;
+    }
+
+    .rationale-list li:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      margin-top: var(--space-sm);
+      flex-shrink: 0;
+      background-color: var(--primary);
+    }
+    .status-dot.positive { background-color: var(--positive); }
+    .status-dot.warning { background-color: var(--warning-bar); }
+
+    /* Packet animation indicator */
+    @keyframes packetSlide {
+      0% { transform: translateX(0); opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateX(var(--travel-x, 120px)); opacity: 0; }
+    }
+
+    .packet-anim {
+      animation: packetSlide 1.4s var(--ease-in-out) forwards;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Footer */
+    footer.source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Container queries for component adaptation */
+    .card-wrapper {
+      container-type: inline-size;
+    }
+    @container (max-width: 440px) {
+      .segmented-pair {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Mobile page layout shift */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-sm) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .split-layout,
+      .split-layout.reverse,
+      .stepper-layout,
+      .evaluator-grid {
+        grid-template-columns: 1fr;
+      }
+      .layer,
+      .viz-panel,
+      .verdict-panel {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Opening Masthead -->
+    <header class="masthead">
+      <div class="masthead-meta">
+        <span class="label">Architecture Brief · Open-Weight Deployment</span>
+        <span class="tag">Gemma Model Family</span>
+      </div>
+      <h1 class="headline">Run AI on your <strong>own infrastructure</strong> with Gemma</h1>
+      <p class="lede">
+        Unlike Gemini—which operates as a fully managed service—Gemma is a family of lightweight, open-weight models built to be downloaded, hosted on your own setup, and fine-tuned at low cost.
+      </p>
+
+      <div class="card-grid" aria-label="Core architectural pillars">
+        <article class="summary-tile key-tile">
+          <span class="label">01 · Model Architecture</span>
+          <div class="summary-value">Lightweight Open Weights</div>
+          <p class="helper">Downloadable weights designed specifically for local deployment on your own hardware.</p>
+        </article>
+        <article class="summary-tile">
+          <span class="label">02 · Cost Structure</span>
+          <div class="summary-value">No Constant API Calls</div>
+          <p class="helper">Built for cost-effective projects where recurring calls to a larger model do not make sense.</p>
+        </article>
+        <article class="summary-tile">
+          <span class="label">03 · Data Residency</span>
+          <div class="summary-value">100% On-Premises</div>
+          <p class="helper">Keeps data strictly inside your environment—nothing ever gets sent to an external service.</p>
+        </article>
+        <article class="summary-tile">
+          <span class="label">04 · Behavioral Control</span>
+          <div class="summary-value">Accessible Fine-Tuning</div>
+          <p class="helper">Smaller and open, making it easier and cheaper to adjust to your specific data.</p>
+        </article>
+      </div>
+    </header>
+
+    <!-- Section 1: Managed vs Local Open-Weight -->
+    <section class="narrative-section reveal" aria-labelledby="sec1-title">
+      <div class="section-head">
+        <span class="label">01 · Ownership &amp; Deployment Model</span>
+        <h2 id="sec1-title" class="headline">Unlike fully managed Gemini, Gemma <strong>lives inside your setup</strong></h2>
+      </div>
+
+      <div class="split-layout">
+        <div class="prose-col">
+          <p>
+            When teams evaluate Google’s model ecosystem, the fundamental split is not just model capability—it is where the weights live and who operates the runtime.
+          </p>
+          <p>
+            <strong>Gemini</strong> is fully managed by Google. You send requests over the network to an external service and pay for API calls to a larger managed model.
+          </p>
+          <p>
+            <strong>Gemma</strong> takes the opposite architectural path. As a family of lightweight, open-weight models, Gemma is engineered to be downloaded directly and deployed on your own infrastructure—giving engineering teams full custody of execution.
+          </p>
+          <div class="callout-strip">
+            <span class="label">Core Architectural Distinction</span>
+            <p class="helper">Gemma is specifically built for local deployments: you bring the infrastructure, download the weights, and run inference directly within your own environment.</p>
+          </div>
+        </div>
+
+        <div class="viz-panel">
+          <div class="tab-bar" role="tablist" aria-label="Comparison view mode">
+            <button type="button" role="tab" aria-selected="true" id="cmp-tab-both" class="tab-btn is-active" onclick="setCompareFocus('both')">
+              Compare Side-by-Side
+            </button>
+            <button type="button" role="tab" aria-selected="false" id="cmp-tab-gemma" class="tab-btn" onclick="setCompareFocus('gemma')">
+              Focus: Gemma (Local)
+            </button>
+            <button type="button" role="tab" aria-selected="false" id="cmp-tab-gemini" class="tab-btn" onclick="setCompareFocus('gemini')">
+              Focus: Gemini (Managed)
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="carbon-table" aria-label="Architectural comparison between Gemma and Gemini">
+              <thead>
+                <tr>
+                  <th scope="col">Dimension</th>
+                  <th scope="col" id="col-head-gemma">Gemma (Open-Weight)</th>
+                  <th scope="col" id="col-head-gemini">Gemini (Managed)</th>
+                </tr>
+              </thead>
+              <tbody id="compare-tbody">
+                <tr>
+                  <td><strong>Weight Access</strong></td>
+                  <td data-col="gemma">Downloadable open-weight family</td>
+                  <td data-col="gemini">Proprietary, hosted by Google</td>
+                </tr>
+                <tr>
+                  <td><strong>Deployment Target</strong></td>
+                  <td data-col="gemma">Your own infrastructure / local setup</td>
+                  <td data-col="gemini">Fully managed Google infrastructure</td>
+                </tr>
+                <tr>
+                  <td><strong>Cost Mechanism</strong></td>
+                  <td data-col="gemma">Run locally without constant API call fees</td>
+                  <td data-col="gemini">Per-call API billing to a larger model</td>
+                </tr>
+                <tr>
+                  <td><strong>Data Boundary</strong></td>
+                  <td data-col="gemma">Fully on-premises; zero external transfer</td>
+                  <td data-col="gemini">Requests sent to external service</td>
+                </tr>
+                <tr>
+                  <td><strong>Customization</strong></td>
+                  <td data-col="gemma">Supports low-cost fine-tuning on your data</td>
+                  <td data-col="gemini">Managed configuration boundaries</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p id="compare-caption" class="helper">
+            Showing both architectural models side by side. Select a model tab above to isolate its operational profile.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Cost Structure -->
+    <section class="narrative-section reveal" aria-labelledby="sec2-title">
+      <div class="section-head">
+        <span class="label">02 · Project Economics</span>
+        <h2 id="sec2-title" class="headline">Local execution avoids paying for <strong>constant API calls</strong></h2>
+      </div>
+
+      <div class="split-layout reverse">
+        <div class="viz-panel card-wrapper">
+          <div class="legend-row" aria-label="Chart legend">
+            <span class="legend-item"><span class="swatch" style="background-color: var(--data-1);"></span>Gemma on Your Own Setup (Fixed Local Posture)</span>
+            <span class="legend-item"><span class="swatch" style="background-color: var(--data-context);"></span>Constant API Calls to Larger Managed Model</span>
+          </div>
+
+          <div class="viz-canvas-box" style="min-height: 300px;">
+            <svg id="cost-svg" class="svg-responsive" viewBox="0 0 600 280" role="img" aria-label="Conceptual cost trajectory comparing Gemma local deployment with constant API calls">
+              <!-- Horizontal Gridlines -->
+              <line x1="60" y1="40" x2="560" y2="40" stroke="var(--outline-variant)" stroke-width="1" />
+              <line x1="60" y1="100" x2="560" y2="100" stroke="var(--outline-variant)" stroke-width="1" />
+              <line x1="60" y1="160" x2="560" y2="160" stroke="var(--outline-variant)" stroke-width="1" />
+              <!-- Baseline at zero -->
+              <line x1="60" y1="220" x2="560" y2="220" stroke="var(--outline)" stroke-width="1.5" />
+
+              <!-- Operating Zone Highlight -->
+              <rect id="cost-zone-rect" x="390" y="30" width="170" height="190" fill="var(--primary-container)" opacity="0.45" />
+
+              <!-- Axis Labels -->
+              <text x="60" y="246" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">OCCASIONAL REQUESTS</text>
+              <text x="275" y="246" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">MODERATE</text>
+              <text x="455" y="246" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">CONSTANT CALLS</text>
+              <text x="14" y="135" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)" transform="rotate(-90 14 135)">RELATIVE API SPEND</text>
+
+              <!-- Managed API Line (linear growth with constant API calls) -->
+              <polyline points="60,208 230,152 400,96 560,42" fill="none" stroke="var(--data-context)" stroke-width="2" stroke-dasharray="6 4" />
+              <text x="415" y="56" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">Managed API Calls</text>
+
+              <!-- Gemma Local Line (flat marginal API cost on own setup) -->
+              <polyline points="60,168 230,168 400,168 560,168" fill="none" stroke="var(--data-1)" stroke-width="2.5" />
+              <text x="415" y="158" font-family="var(--font-label)" font-size="11" fill="var(--primary)" font-weight="600">Gemma (Own Setup)</text>
+
+              <!-- Active Marker Dot -->
+              <circle id="cost-dot-managed" cx="480" cy="69" r="5" fill="var(--data-context)" />
+              <circle id="cost-dot-gemma" cx="480" cy="168" r="6" fill="var(--data-1)" />
+            </svg>
+          </div>
+
+          <div class="control-grid">
+            <div class="field-group">
+              <span class="field-label">Select Workload Frequency</span>
+              <div class="btn-row">
+                <button type="button" id="freq-low" class="btn btn-toggle" onclick="setWorkloadFrequency('low')">Occasional</button>
+                <button type="button" id="freq-med" class="btn btn-toggle" onclick="setWorkloadFrequency('med')">Moderate</button>
+                <button type="button" id="freq-high" class="btn btn-toggle is-selected" onclick="setWorkloadFrequency('high')">Constant</button>
+              </div>
+            </div>
+            <div class="callout-strip" id="cost-readout">
+              <span class="label">Operating Posture: Constant Volume</span>
+              <p id="cost-readout-text" class="helper">When a project requires continuous requests, avoiding constant API calls to a larger model makes local Gemma deployment highly cost-effective.</p>
+            </div>
+          </div>
+          <span class="label">Note: Conceptual non-monetary cost structure derived from local vs. per-call API deployment model.</span>
+        </div>
+
+        <div class="prose-col">
+          <p>
+            Larger managed models excel when accessed selectively, but projects that send a continuous stream of prompts quickly accumulate API call costs.
+          </p>
+          <p>
+            Because Gemma is lightweight enough to run on your own setup, it shifts inference out of metered external API billing and onto infrastructure you already control. For cost-effective projects, that architectural difference determines whether high-frequency automation stays economically viable.
+          </p>
+          <div class="layer">
+            <span class="label">Why Lightweight Matters</span>
+            <p class="helper" style="margin-top: var(--space-xs);">
+              A heavyweight model demands heavy compute or continuous API spend. Because Gemma is compact by design, teams can host it directly on modest local setups without paying per-request fees.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Zero-Egress Data Residency -->
+    <section class="narrative-section reveal" aria-labelledby="sec3-title">
+      <div class="section-head">
+        <span class="label">03 · Privacy &amp; Data Residency</span>
+        <h2 id="sec3-title" class="headline">On-premises execution ensures <strong>nothing leaves your infrastructure</strong></h2>
+      </div>
+
+      <div class="split-layout">
+        <div class="prose-col">
+          <p>
+            In regulated environments, internal security policies, legal mandates, or client contracts often forbid sending raw data outside your network perimeter.
+          </p>
+          <p>
+            Running Gemma fully on-premises resolves this constraint at the architectural level. Because the open weights reside inside your environment, prompts and proprietary context never travel to an external service.
+          </p>
+          <div class="field-group">
+            <span class="field-label">Compliance Requirement Toggle</span>
+            <div class="btn-row">
+              <button type="button" id="residency-strict" class="btn btn-toggle is-selected" onclick="setResidencyMode(true)">Data Must Stay On-Premises</button>
+              <button type="button" id="residency-open" class="btn btn-toggle" onclick="setResidencyMode(false)">External Transfer Permitted</button>
+            </div>
+          </div>
+          <div id="residency-callout" class="callout-strip positive">
+            <span class="label" id="residency-callout-label">Compliance Result · Satisfied by Gemma</span>
+            <p id="residency-callout-text" class="helper">
+              With strict residency active, only a local open-weight deployment guarantees zero external service calls.
+            </p>
+          </div>
+        </div>
+
+        <div class="viz-panel">
+          <div class="btn-row" style="justify-content: space-between; align-items: center;">
+            <div class="tab-bar" role="tablist" aria-label="Data flow path selector" style="border-bottom: 0;">
+              <button type="button" role="tab" aria-selected="true" id="flow-tab-gemma" class="tab-btn is-active" onclick="setFlowMode('gemma')">
+                Gemma On-Premises Path
+              </button>
+              <button type="button" role="tab" aria-selected="false" id="flow-tab-managed" class="tab-btn" onclick="setFlowMode('managed')">
+                Managed External API Path
+              </button>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="triggerPacketTrace()">
+              Trace Request Flow
+            </button>
+          </div>
+
+          <div class="viz-canvas-box" style="min-height: 270px;">
+            <svg id="boundary-svg" class="svg-responsive" viewBox="0 0 640 240" role="img" aria-label="Data boundary diagram showing internal infrastructure perimeter versus external service">
+              <!-- Internal Infrastructure Perimeter -->
+              <rect x="20" y="20" width="380" height="200" fill="var(--surface-container-low)" stroke="var(--on-surface)" stroke-width="1.5" />
+              <text x="34" y="42" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">YOUR INFRASTRUCTURE PERIMETER (ON-PREMISES)</text>
+
+              <!-- Network Boundary Line -->
+              <line x1="420" y1="16" x2="420" y2="224" stroke="var(--error)" stroke-width="2" stroke-dasharray="5 5" />
+              <text x="428" y="34" font-family="var(--font-label)" font-size="10" fill="var(--error)" font-weight="600">EGRESS BOUNDARY</text>
+
+              <!-- Node 1: Internal App / Data -->
+              <rect x="40" y="88" width="130" height="72" fill="var(--background)" stroke="var(--outline)" stroke-width="1" />
+              <text x="52" y="114" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">INTERNAL DATA</text>
+              <text x="52" y="136" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Local App</text>
+
+              <!-- Node 2: Local Gemma Weights -->
+              <rect id="node-gemma-box" x="235" y="88" width="145" height="72" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="2" />
+              <text x="248" y="114" font-family="var(--font-label)" font-size="10" fill="var(--on-primary-container)">OPEN WEIGHTS</text>
+              <text x="248" y="136" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-primary-container)">Gemma Runtime</text>
+
+              <!-- Node 3: External Service -->
+              <rect id="node-ext-box" x="455" y="88" width="160" height="72" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" opacity="0.45" />
+              <text x="468" y="114" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">EXTERNAL SERVICE</text>
+              <text x="468" y="136" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface-variant)">Managed API</text>
+
+              <!-- Local Connection Path -->
+              <line id="path-local" x1="170" y1="124" x2="235" y2="124" stroke="var(--primary)" stroke-width="2.5" />
+              <!-- External Connection Path -->
+              <line id="path-external" x1="170" y1="124" x2="455" y2="124" stroke="var(--outline-variant)" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.3" />
+
+              <!-- Animated Trace Marker -->
+              <rect id="trace-packet" x="155" y="118" width="14" height="12" fill="var(--primary)" opacity="0" />
+
+              <!-- Status Footer in SVG -->
+              <text id="svg-flow-status" x="34" y="202" font-family="var(--font-label)" font-size="11" fill="var(--positive)" font-weight="600">STATUS: ZERO EXTERNAL EGRESS — ALL DATA STAYS INSIDE YOUR ENVIRONMENT</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Fine-Tuning & Controlled Deployments -->
+    <section class="narrative-section reveal" aria-labelledby="sec4-title">
+      <div class="section-head">
+        <span class="label">04 · Customization &amp; Governance</span>
+        <h2 id="sec4-title" class="headline">Smaller, open weights enable <strong>low-cost fine-tuning</strong> and controlled behavior</h2>
+      </div>
+
+      <p>
+        Deploying locally is only half the advantage. Because Gemma is both smaller and open-weight, engineering teams can adjust the model directly to their own domain data—delivering predictable, controlled behavior without the expense of adapting massive systems.
+      </p>
+
+      <div class="stepper-layout">
+        <div class="step-nav" role="tablist" aria-label="Fine-tuning lifecycle stages">
+          <button type="button" role="tab" aria-selected="true" id="stage-btn-0" class="step-item is-active" onclick="selectFineTuneStage(0)">
+            <span class="label">Stage 01 · Acquire</span>
+            <span class="step-title">Download Lightweight Weights</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" id="stage-btn-1" class="step-item" onclick="selectFineTuneStage(1)">
+            <span class="label">Stage 02 · Adapt</span>
+            <span class="step-title">Fine-Tune on Specific Data</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" id="stage-btn-2" class="step-item" onclick="selectFineTuneStage(2)">
+            <span class="label">Stage 03 · Operate</span>
+            <span class="step-title">Controlled Local Deployment</span>
+          </button>
+        </div>
+
+        <div class="viz-panel" id="stage-detail-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-sm);">
+            <span class="label" id="stage-kicker">Stage 01 · Lightweight Open Foundation</span>
+            <span class="tag" id="stage-tag">Open-Weight</span>
+          </div>
+          <h3 id="stage-heading">Start from a compact open-weight baseline</h3>
+          <p id="stage-body">
+            Unlike closed managed models where weights remain inaccessible, Gemma provides downloadable open weights sized for local infrastructure—giving your team a direct starting point under your own control.
+          </p>
+          <div class="layer" style="background-color: var(--background); border-top: var(--rule);">
+            <span class="label">Operational Benefit</span>
+            <p id="stage-benefit" class="helper" style="margin-top: var(--space-xs);">
+              Eliminates external dependency for runtime execution and prepares the model for direct weight adjustments.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Interactive Deployment Fit Evaluator -->
+    <section class="narrative-section reveal" aria-labelledby="sec5-title">
+      <div class="section-head">
+        <span class="label">05 · Decision Evaluator</span>
+        <h2 id="sec5-title" class="headline">Test whether <strong>Gemma fits your project constraints</strong></h2>
+      </div>
+
+      <p>
+        Configure your project’s operational requirements below. Every evaluation rule maps directly to the architectural strengths of local open-weight models versus fully managed cloud services.
+      </p>
+
+      <div class="btn-row">
+        <span class="label" style="align-self: center; margin-right: var(--space-xs);">Quick Scenarios:</span>
+        <button type="button" class="btn btn-ghost" onclick="applyPreset('compliance')">Strict Data Residency</button>
+        <button type="button" class="btn btn-ghost" onclick="applyPreset('highvol')">High-Frequency Pipeline</button>
+        <button type="button" class="btn btn-ghost" onclick="applyPreset('managed')">Zero-Ops Prototype</button>
+        <button type="button" class="btn btn-secondary" onclick="resetEvaluator()">Reset Defaults</button>
+      </div>
+
+      <div class="evaluator-grid">
+        <div class="viz-panel card-wrapper">
+          <div class="field-group">
+            <span class="field-label">1. Data Residency Requirement</span>
+            <div class="segmented-pair">
+              <button type="button" id="eval-res-local" class="btn btn-toggle is-selected" onclick="setEvalOption('residency', 'local')">Must stay on-premises</button>
+              <button type="button" id="eval-res-ext" class="btn btn-toggle" onclick="setEvalOption('residency', 'external')">External API allowed</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">2. Expected Request Volume</span>
+            <div class="segmented-pair">
+              <button type="button" id="eval-vol-const" class="btn btn-toggle is-selected" onclick="setEvalOption('volume', 'constant')">Constant API calls</button>
+              <button type="button" id="eval-vol-occ" class="btn btn-toggle" onclick="setEvalOption('volume', 'occasional')">Occasional calls</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">3. Model Adaptation &amp; Control</span>
+            <div class="segmented-pair">
+              <button type="button" id="eval-tune-yes" class="btn btn-toggle is-selected" onclick="setEvalOption('tuning', 'custom')">Fine-tune on specific data</button>
+              <button type="button" id="eval-tune-no" class="btn btn-toggle" onclick="setEvalOption('tuning', 'general')">General managed behavior</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">4. Infrastructure Readiness</span>
+            <div class="segmented-pair">
+              <button type="button" id="eval-infra-own" class="btn btn-toggle is-selected" onclick="setEvalOption('infra', 'own')">Own setup available</button>
+              <button type="button" id="eval-infra-managed" class="btn btn-toggle" onclick="setEvalOption('infra', 'managed')">Prefer fully managed</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="verdict-panel" id="verdict-panel" aria-live="polite">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-sm);">
+            <span class="label">Architectural Recommendation</span>
+            <span class="tag positive" id="verdict-tag">Gemma Strongly Recommended</span>
+          </div>
+          <h3 id="verdict-heading">Deploy Gemma on your own infrastructure</h3>
+          <p id="verdict-summary" class="helper">
+            All four criteria point directly to a lightweight, open-weight deployment.
+          </p>
+          <ul class="rationale-list" id="verdict-reasons"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Source Attribution -->
+    <footer class="source-footer">
+      <span class="label">Source Attribution</span>
+      <p class="helper">
+        Grounded in excerpts from <em>46_gemma.md</em> (“46. Gemma”, video time range 03:02:17–03:03:42). Conceptual cost curve illustrates non-monetary architectural differences between fixed local infrastructure and per-call managed API usage.
+      </p>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const STAGE_DATA = [
+      {
+        kicker: `Stage 01 · Lightweight Open Foundation`,
+        tag: `Open-Weight`,
+        heading: `Start from a compact open-weight baseline`,
+        body: `Unlike closed managed models where weights remain inaccessible, Gemma provides downloadable open weights sized for local infrastructure—giving your team a direct starting point under your own control.`,
+        benefit: `Eliminates external dependency for runtime execution and prepares the model for direct weight adjustments.`
+      },
+      {
+        kicker: `Stage 02 · Low-Cost Domain Adaptation`,
+        tag: `Fine-Tuning`,
+        heading: `Adjust the model to your specific data more easily`,
+        body: `Because Gemma is smaller and open, adapting its weights to your domain dataset requires far less overhead than customizing a massive model—keeping fine-tuning accessible for cost-effective projects.`,
+        benefit: `Turns a general lightweight model into a specialized asset calibrated to your internal workflows and terminology.`
+      },
+      {
+        kicker: `Stage 03 · Controlled Production Behavior`,
+        tag: `Controlled Deployment`,
+        heading: `Operate predictable behavior inside your own setup`,
+        body: `Once fine-tuned, the adjusted weights deploy directly onto your own infrastructure. Your team governs model versions, runtime rules, and output consistency without external service changes.`,
+        benefit: `Delivers controlled deployments over how the model behaves while preserving strict on-premises data boundaries.`
+      }
+    ];
+
+    let appState = {
+      compareFocus: `both`,
+      workloadFreq: `high`,
+      residencyStrict: true,
+      flowMode: `gemma`,
+      fineTuneStage: 0,
+      evalOptions: {
+        residency: `local`,
+        volume: `constant`,
+        tuning: `custom`,
+        infra: `own`
+      }
+    };
+
+    function persistAppState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        window.notebookAppApi.setAppState(appState).catch(function() {});
+      }
+    }
+
+    function setCompareFocus(mode) {
+      appState.compareFocus = mode;
+      const tabs = [`both`, `gemma`, `gemini`];
+      tabs.forEach(function(t) {
+        const btn = document.getElementById(`cmp-tab-` + t);
+        if (btn) {
+          const active = t === mode;
+          btn.classList.toggle(`is-active`, active);
+          btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+        }
+      });
+
+      const tbody = document.getElementById(`compare-tbody`);
+      const gemmaHead = document.getElementById(`col-head-gemma`);
+      const geminiHead = document.getElementById(`col-head-gemini`);
+      const caption = document.getElementById(`compare-caption`);
+
+      if (gemmaHead && geminiHead) {
+        gemmaHead.classList.toggle(`dim-col`, mode === `gemini`);
+        geminiHead.classList.toggle(`dim-col`, mode === `gemma`);
+      }
+
+      if (tbody) {
+        const gemmaCells = tbody.querySelectorAll(`td[data-col="gemma"]`);
+        const geminiCells = tbody.querySelectorAll(`td[data-col="gemini"]`);
+        gemmaCells.forEach(function(td) {
+          td.classList.toggle(`dim-col`, mode === `gemini`);
+          td.classList.toggle(`active-col`, mode === `gemma`);
+        });
+        geminiCells.forEach(function(td) {
+          td.classList.toggle(`dim-col`, mode === `gemma`);
+          td.classList.toggle(`active-col`, mode === `gemini`);
+        });
+      }
+
+      if (caption) {
+        if (mode === `gemma`) {
+          caption.textContent = `Highlighting Gemma: lightweight open weights built to download, run locally, keep data on-premises, and fine-tune at low cost.`;
+        } else if (mode === `gemini`) {
+          caption.textContent = `Highlighting Gemini: fully managed by Google, accessed via external API calls to a larger managed model.`;
+        } else {
+          caption.textContent = `Showing both architectural models side by side. Select a model tab above to isolate its operational profile.`;
+        }
+      }
+      persistAppState();
+    }
+
+    function setWorkloadFrequency(freq) {
+      appState.workloadFreq = freq;
+      [`low`, `med`, `high`].forEach(function(key) {
+        const btn = document.getElementById(`freq-` + key);
+        if (btn) btn.classList.toggle(`is-selected`, key === freq);
+      });
+
+      const zoneRect = document.getElementById(`cost-zone-rect`);
+      const dotManaged = document.getElementById(`cost-dot-managed`);
+      const dotGemma = document.getElementById(`cost-dot-gemma`);
+      const readout = document.getElementById(`cost-readout`);
+      const readoutText = document.getElementById(`cost-readout-text`);
+
+      if (freq === `low`) {
+        if (zoneRect) { zoneRect.setAttribute(`x`, `60`); zoneRect.setAttribute(`width`, `150`); }
+        if (dotManaged) { dotManaged.setAttribute(`cx`, `120`); dotManaged.setAttribute(`cy`, `188`); }
+        if (dotGemma) { dotGemma.setAttribute(`cx`, `120`); dotGemma.setAttribute(`cy`, `168`); }
+        if (readout) {
+          const lbl = readout.querySelector(`.label`);
+          if (lbl) lbl.textContent = `Operating Posture: Occasional Requests`;
+        }
+        if (readoutText) {
+          readoutText.textContent = `With infrequent requests, per-call API usage stays low; provisioning your own infrastructure is optional unless privacy or fine-tuning requires it.`;
+        }
+      } else if (freq === `med`) {
+        if (zoneRect) { zoneRect.setAttribute(`x`, `225`); zoneRect.setAttribute(`width`, `150`); }
+        if (dotManaged) { dotManaged.setAttribute(`cx`, `300`); dotManaged.setAttribute(`cy`, `129`); }
+        if (dotGemma) { dotGemma.setAttribute(`cx`, `300`); dotGemma.setAttribute(`cy`, `168`); }
+        if (readout) {
+          const lbl = readout.querySelector(`.label`);
+          if (lbl) lbl.textContent = `Operating Posture: Moderate Volume`;
+        }
+        if (readoutText) {
+          readoutText.textContent = `As recurring requests grow, running a lightweight open-weight model on your own setup begins outperforming per-call billing.`;
+        }
+      } else {
+        if (zoneRect) { zoneRect.setAttribute(`x`, `390`); zoneRect.setAttribute(`width`, `170`); }
+        if (dotManaged) { dotManaged.setAttribute(`cx`, `480`); dotManaged.setAttribute(`cy`, `69`); }
+        if (dotGemma) { dotGemma.setAttribute(`cx`, `480`); dotGemma.setAttribute(`cy`, `168`); }
+        if (readout) {
+          const lbl = readout.querySelector(`.label`);
+          if (lbl) lbl.textContent = `Operating Posture: Constant Volume`;
+        }
+        if (readoutText) {
+          readoutText.textContent = `When a project requires continuous requests, avoiding constant API calls to a larger model makes local Gemma deployment highly cost-effective.`;
+        }
+      }
+      persistAppState();
+    }
+
+    function updateBoundaryVisuals() {
+      const strict = appState.residencyStrict;
+      const mode = appState.flowMode;
+
+      const btnStrict = document.getElementById(`residency-strict`);
+      const btnOpen = document.getElementById(`residency-open`);
+      if (btnStrict) btnStrict.classList.toggle(`is-selected`, strict);
+      if (btnOpen) btnOpen.classList.toggle(`is-selected`, !strict);
+
+      const tabGemma = document.getElementById(`flow-tab-gemma`);
+      const tabManaged = document.getElementById(`flow-tab-managed`);
+      if (tabGemma) {
+        tabGemma.classList.toggle(`is-active`, mode === `gemma`);
+        tabGemma.setAttribute(`aria-selected`, mode === `gemma` ? `true` : `false`);
+      }
+      if (tabManaged) {
+        tabManaged.classList.toggle(`is-active`, mode === `managed`);
+        tabManaged.setAttribute(`aria-selected`, mode === `managed` ? `true` : `false`);
+      }
+
+      const callout = document.getElementById(`residency-callout`);
+      const calloutLbl = document.getElementById(`residency-callout-label`);
+      const calloutTxt = document.getElementById(`residency-callout-text`);
+
+      const gemmaBox = document.getElementById(`node-gemma-box`);
+      const extBox = document.getElementById(`node-ext-box`);
+      const pathLocal = document.getElementById(`path-local`);
+      const pathExt = document.getElementById(`path-external`);
+      const svgStatus = document.getElementById(`svg-flow-status`);
+
+      if (mode === `gemma`) {
+        if (gemmaBox) gemmaBox.setAttribute(`opacity`, `1`);
+        if (extBox) {
+          extBox.setAttribute(`opacity`, `0.4`);
+          extBox.setAttribute(`stroke`, `var(--outline-variant)`);
+          extBox.setAttribute(`fill`, `var(--surface-container)`);
+        }
+        if (pathLocal) pathLocal.setAttribute(`opacity`, `1`);
+        if (pathExt) pathExt.setAttribute(`opacity`, `0.2`);
+        if (svgStatus) {
+          svgStatus.textContent = `STATUS: ZERO EXTERNAL EGRESS — ALL DATA STAYS INSIDE YOUR ENVIRONMENT`;
+          svgStatus.setAttribute(`fill`, `var(--positive)`);
+        }
+        if (callout && calloutLbl && calloutTxt) {
+          callout.className = `callout-strip positive`;
+          calloutLbl.textContent = strict ? `Compliance Result · Satisfied by Gemma` : `Privacy Posture · On-Premises Isolation`;
+          calloutTxt.textContent = `Nothing ever gets sent to an external service because Gemma runs fully on-premises within your own infrastructure.`;
+        }
+      } else {
+        if (gemmaBox) gemmaBox.setAttribute(`opacity`, `0.35`);
+        if (extBox) {
+          extBox.setAttribute(`opacity`, `1`);
+          extBox.setAttribute(`stroke`, strict ? `var(--error)` : `var(--primary)`);
+          extBox.setAttribute(`fill`, strict ? `var(--error-container)` : `var(--primary-container)`);
+        }
+        if (pathLocal) pathLocal.setAttribute(`opacity`, `0.2`);
+        if (pathExt) {
+          pathExt.setAttribute(`opacity`, `1`);
+          pathExt.setAttribute(`stroke`, strict ? `var(--error)` : `var(--primary)`);
+        }
+        if (svgStatus) {
+          svgStatus.textContent = strict
+            ? `ALERT: DATA CROSSES EGRESS BOUNDARY TO EXTERNAL SERVICE (VIOLATES ON-PREMISES RULE)`
+            : `STATUS: REQUEST ROUTED TO EXTERNAL MANAGED API SERVICE`;
+          svgStatus.setAttribute(`fill`, strict ? `var(--error)` : `var(--on-surface-variant)`);
+        }
+        if (callout && calloutLbl && calloutTxt) {
+          callout.className = strict ? `callout-strip error` : `callout-strip`;
+          calloutLbl.textContent = strict ? `Compliance Conflict · External Transfer Blocked` : `Managed Flow · External Service Permitted`;
+          calloutTxt.textContent = strict
+            ? `When requirements prevent data from leaving your infrastructure, sending requests to a managed external API violates policy—an open-weight model is required.`
+            : `External transfer is permitted here, so a fully managed API remains an architectural option.`;
+        }
+      }
+    }
+
+    function setResidencyMode(isStrict) {
+      appState.residencyStrict = isStrict;
+      updateBoundaryVisuals();
+      persistAppState();
+    }
+
+    function setFlowMode(mode) {
+      appState.flowMode = mode;
+      updateBoundaryVisuals();
+      persistAppState();
+    }
+
+    function triggerPacketTrace() {
+      const packet = document.getElementById(`trace-packet`);
+      if (!packet) return;
+      packet.classList.remove(`packet-anim`);
+      void packet.offsetWidth;
+      if (appState.flowMode === `gemma`) {
+        packet.style.setProperty(`--travel-x`, `85px`);
+        packet.setAttribute(`fill`, `var(--primary)`);
+      } else {
+        packet.style.setProperty(`--travel-x`, `300px`);
+        packet.setAttribute(`fill`, appState.residencyStrict ? `var(--error)` : `var(--primary)`);
+      }
+      packet.classList.add(`packet-anim`);
+    }
+
+    function selectFineTuneStage(index) {
+      if (index < 0 || index >= STAGE_DATA.length) return;
+      appState.fineTuneStage = index;
+
+      [0, 1, 2].forEach(function(i) {
+        const btn = document.getElementById(`stage-btn-` + i);
+        if (btn) {
+          const active = i === index;
+          btn.classList.toggle(`is-active`, active);
+          btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+        }
+      });
+
+      const data = STAGE_DATA[index];
+      const kicker = document.getElementById(`stage-kicker`);
+      const tag = document.getElementById(`stage-tag`);
+      const heading = document.getElementById(`stage-heading`);
+      const body = document.getElementById(`stage-body`);
+      const benefit = document.getElementById(`stage-benefit`);
+
+      if (kicker) kicker.textContent = data.kicker;
+      if (tag) tag.textContent = data.tag;
+      if (heading) heading.textContent = data.heading;
+      if (body) body.textContent = data.body;
+      if (benefit) benefit.textContent = data.benefit;
+
+      persistAppState();
+    }
+
+    function renderEvaluator() {
+      const opts = appState.evalOptions;
+
+      const pairs = [
+        [`eval-res-local`, opts.residency === `local`],
+        [`eval-res-ext`, opts.residency === `external`],
+        [`eval-vol-const`, opts.volume === `constant`],
+        [`eval-vol-occ`, opts.volume === `occasional`],
+        [`eval-tune-yes`, opts.tuning === `custom`],
+        [`eval-tune-no`, opts.tuning === `general`],
+        [`eval-infra-own`, opts.infra === `own`],
+        [`eval-infra-managed`, opts.infra === `managed`]
+      ];
+
+      pairs.forEach(function(pair) {
+        const el = document.getElementById(pair[0]);
+        if (el) el.classList.toggle(`is-selected`, pair[1]);
+      });
+
+      const tag = document.getElementById(`verdict-tag`);
+      const heading = document.getElementById(`verdict-heading`);
+      const summary = document.getElementById(`verdict-summary`);
+      const reasonsEl = document.getElementById(`verdict-reasons`);
+      const panel = document.getElementById(`verdict-panel`);
+
+      let gemmaScore = 0;
+      const reasons = [];
+
+      if (opts.residency === `local`) {
+        gemmaScore += 2;
+        reasons.push({
+          type: `positive`,
+          text: `Strict data residency: Gemma runs fully on-premises, ensuring nothing ever gets sent to an external service.`
+        });
+      } else {
+        reasons.push({
+          type: `neutral`,
+          text: `External transfer allowed: Both local Gemma and managed Gemini satisfy your network boundary.`
+        });
+      }
+
+      if (opts.volume === `constant`) {
+        gemmaScore += 1;
+        reasons.push({
+          type: `positive`,
+          text: `Constant request volume: Hosting Gemma locally avoids paying for constant API calls to a larger model.`
+        });
+      } else {
+        reasons.push({
+          type: `neutral`,
+          text: `Occasional requests: Per-call API pricing is less burdensome when call volume remains low.`
+        });
+      }
+
+      if (opts.tuning === `custom`) {
+        gemmaScore += 1;
+        reasons.push({
+          type: `positive`,
+          text: `Specific data adaptation: Because Gemma is smaller and open, you can fine-tune it at low cost for controlled behavior.`
+        });
+      } else {
+        reasons.push({
+          type: `neutral`,
+          text: `General out-of-the-box use: No weight-level fine-tuning is required for this workload.`
+        });
+      }
+
+      if (opts.infra === `own`) {
+        gemmaScore += 1;
+        reasons.push({
+          type: `positive`,
+          text: `Infrastructure ready: You have your own setup ready to download and run local open-weight models.`
+        });
+      } else {
+        reasons.push({
+          type: `warning`,
+          text: `Managed preference: Gemini is fully managed by Google, whereas Gemma requires deploying onto your own setup.`
+        });
+      }
+
+      if (tag && heading && summary && panel) {
+        if (opts.residency === `local` || gemmaScore >= 3) {
+          tag.className = `tag positive`;
+          tag.textContent = `Gemma Recommended`;
+          heading.textContent = `Deploy Gemma on your own infrastructure`;
+          panel.style.boxShadow = `inset 0 -2px 0 var(--positive)`;
+          summary.textContent = opts.infra === `managed` && opts.residency === `local`
+            ? `Even if you prefer managed ops, strict on-premises data rules require an open-weight local deployment like Gemma.`
+            : `Your constraints match Gemma’s design: local execution, low-cost fine-tuning, and cost-effective operation without constant API calls.`;
+        } else if (gemmaScore >= 1) {
+          tag.className = `tag warning`;
+          tag.textContent = `Mixed Fit · Weigh Setup`;
+          heading.textContent = `Compare local Gemma vs. managed Gemini`;
+          panel.style.boxShadow = `inset 0 -2px 0 var(--warning-bar)`;
+          summary.textContent = `Only part of your workload demands open weights. Choose Gemma if cost control or fine-tuning outweighs managed convenience.`;
+        } else {
+          tag.className = `tag neutral`;
+          tag.textContent = `Managed Gemini Fits`;
+          heading.textContent = `Fully managed Gemini aligns with your priorities`;
+          panel.style.boxShadow = `inset 0 -2px 0 var(--primary)`;
+          summary.textContent = `With occasional calls, no local residency lock, and a preference for managed ops, Gemini’s fully managed service avoids setup overhead.`;
+        }
+      }
+
+      if (reasonsEl) {
+        reasonsEl.innerHTML = reasons.map(function(r) {
+          const dotClass = r.type === `positive` ? `status-dot positive` : (r.type === `warning` ? `status-dot warning` : `status-dot`);
+          return `<li><span class="${dotClass}" aria-hidden="true"></span><span>${r.text}</span></li>`;
+        }).join(``);
+      }
+    }
+
+    function setEvalOption(field, value) {
+      appState.evalOptions[field] = value;
+      renderEvaluator();
+      persistAppState();
+    }
+
+    function applyPreset(preset) {
+      if (preset === `compliance`) {
+        appState.evalOptions = { residency: `local`, volume: `constant`, tuning: `custom`, infra: `own` };
+      } else if (preset === `highvol`) {
+        appState.evalOptions = { residency: `external`, volume: `constant`, tuning: `custom`, infra: `own` };
+      } else if (preset === `managed`) {
+        appState.evalOptions = { residency: `external`, volume: `occasional`, tuning: `general`, infra: `managed` };
+      }
+      renderEvaluator();
+      persistAppState();
+    }
+
+    function resetEvaluator() {
+      appState.evalOptions = { residency: `local`, volume: `constant`, tuning: `custom`, infra: `own` };
+      renderEvaluator();
+      persistAppState();
+    }
+
+    function applyFullState() {
+      setCompareFocus(appState.compareFocus);
+      setWorkloadFrequency(appState.workloadFreq);
+      updateBoundaryVisuals();
+      selectFineTuneStage(appState.fineTuneStage);
+      renderEvaluator();
+    }
+
+    function initRevealObserver() {
+      const nodes = document.querySelectorAll(`.reveal`);
+      if (!(`IntersectionObserver` in window)) {
+        nodes.forEach(function(n) { n.classList.add(`is-visible`); });
+        return;
+      }
+      const observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add(`is-visible`);
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      nodes.forEach(function(n) { observer.observe(n); });
+    }
+
+    document.addEventListener(`DOMContentLoaded`, async function() {
+      initRevealObserver();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.compareFocus) appState.compareFocus = saved.compareFocus;
+            if (saved.workloadFreq) appState.workloadFreq = saved.workloadFreq;
+            if (typeof saved.residencyStrict === `boolean`) appState.residencyStrict = saved.residencyStrict;
+            if (saved.flowMode) appState.flowMode = saved.flowMode;
+            if (typeof saved.fineTuneStage === `number`) appState.fineTuneStage = saved.fineTuneStage;
+            if (saved.evalOptions && typeof saved.evalOptions === `object`) {
+              appState.evalOptions = Object.assign({}, appState.evalOptions, saved.evalOptions);
+            }
+          }
+        } catch (e) {}
+      }
+
+      applyFullState();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    });
+  </script>
+</body>
+</html>

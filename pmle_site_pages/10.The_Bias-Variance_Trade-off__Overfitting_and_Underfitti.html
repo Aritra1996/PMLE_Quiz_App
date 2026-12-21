@@ -1,0 +1,2286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>The Bias-Variance Trade-off: Overfitting and Underfitting</title>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/scrollama@3.2.0/build/scrollama.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Figure style palette & surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+
+      /* Shared semantic & focus tokens */
+      --positive: #146c53;
+      --warning: #b43c0b;
+      --focus: #121212;
+      --positive-tint: color-mix(in srgb, var(--positive) 10%, var(--background));
+      --warning-tint: color-mix(in srgb, var(--warning) 10%, var(--background));
+      --error-tint: color-mix(in srgb, var(--error) 10%, var(--background));
+      --secondary-tint: color-mix(in srgb, var(--secondary) 10%, var(--background));
+      --tertiary-tint: color-mix(in srgb, var(--tertiary) 10%, var(--background));
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.5rem);
+      --subhead-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.45rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 var(--space-lg);
+      overflow-x: clip;
+    }
+    .wrap * { min-width: 0; }
+
+    .prose-col {
+      max-width: 65ch;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      color: var(--on-surface);
+      margin: 0;
+      letter-spacing: -0.025em;
+    }
+    h1 {
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.05;
+    }
+    h2 {
+      font-size: var(--headline-size);
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    h3 {
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    p {
+      margin: 0 0 var(--space-md);
+      max-width: 65ch;
+    }
+
+    .kicker {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin-bottom: var(--space-sm);
+    }
+
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 60ch;
+      margin: var(--space-md) 0 var(--space-lg);
+    }
+
+    /* Figure color-keyed prose highlights */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+
+    .figure-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+
+    .chart-sub, .source-note {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    /* Hero */
+    .hero {
+      padding: var(--space-2xl) 0 var(--space-xl);
+      border-bottom: var(--ink-rule);
+    }
+
+    .definition-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xl);
+      margin-top: var(--space-xl);
+    }
+
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+    }
+
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    .stat-label--bias { color: var(--tertiary); }
+    .stat-label--var { color: var(--secondary); }
+    .stat-label--pos { color: var(--positive); }
+
+    .stat-big {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.75rem);
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+      line-height: 1.15;
+    }
+
+    .stat-desc {
+      margin-top: var(--space-xs);
+      font-size: 0.98rem;
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+    }
+
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-sm);
+    }
+
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      width: 0;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .stat-bar--bias > span { background: var(--data-1); }
+    .stat-bar--var > span { background: var(--data-2); }
+
+    /* Section spacing */
+    .section {
+      padding: var(--space-2xl) 0;
+      border-bottom: var(--hairline);
+    }
+    .section-head {
+      margin-bottom: var(--space-xl);
+    }
+    .section-head p {
+      margin-top: var(--space-sm);
+      color: var(--on-surface-variant);
+    }
+
+    /* ══ PIN CORE — sticky scrollytelling mechanism ══════════════════════════ */
+    .scrolly-section {
+      padding: var(--space-xl) 0 var(--space-2xl);
+      border-bottom: var(--hairline);
+    }
+    .scrolly {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .scrolly-graphic {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: grid;
+      align-content: center;
+      margin: 0;
+      padding: var(--space-md) 0;
+    }
+    .steps {
+      padding: 28vh 0;
+    }
+    .step {
+      min-height: 68vh;
+      display: grid;
+      align-content: center;
+    }
+    @media (max-width: 820px) {
+      .scrolly { grid-template-columns: 1fr; gap: var(--space-md); }
+      .scrolly-graphic { height: auto; min-height: 52vh; padding: var(--space-sm) 0; background: var(--background); z-index: 2; border-bottom: var(--hairline); }
+      .steps { padding: 6vh 0 10vh; }
+      .step { min-height: 52vh; }
+    }
+    /* ══ end PIN CORE ════════════════════════════════════════════════════════ */
+
+    .step-card {
+      background: var(--surface-container-low);
+      border-left: 2px solid var(--outline-variant);
+      padding: var(--space-lg);
+      opacity: 0.45;
+      transform: translateY(8px);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    }
+    .step.is-active .step-card {
+      opacity: 1;
+      transform: none;
+      border-left-color: var(--on-surface);
+    }
+    .step-idx {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .step-card h3 {
+      margin-bottom: var(--space-sm);
+    }
+    .step-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Chart SVG styling (Figure rules) */
+    .chart-frame {
+      width: 100%;
+    }
+    .chart-header {
+      margin-bottom: var(--space-sm);
+    }
+    .svg-box {
+      width: 100%;
+      min-height: 300px;
+    }
+    .svg-box svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .gridline {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      stroke-dasharray: var(--grid-dash);
+    }
+    .baseline {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+    }
+    .axis-tick {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+    }
+    .series-context {
+      stroke: var(--data-context);
+      stroke-width: var(--context-stroke);
+      fill: none;
+    }
+    .series-compare {
+      stroke: var(--data-2);
+      stroke-width: var(--compare-stroke);
+      fill: none;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .series-story {
+      stroke: var(--data-1);
+      stroke-width: var(--story-stroke);
+      fill: none;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .series-total {
+      stroke: var(--on-surface);
+      stroke-width: 2.5px;
+      fill: none;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .series-story-end { fill: var(--data-1); }
+    .series-compare-end { fill: var(--data-2); }
+    .series-total-end { fill: var(--on-surface); }
+
+    .label-story {
+      fill: var(--tertiary);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .label-compare {
+      fill: var(--secondary);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .label-ink {
+      fill: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .label-muted {
+      fill: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 11px;
+    }
+
+    .scrolly-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    .draw-anim {
+      transition: stroke-dashoffset var(--dur-long) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+
+    /* Interactive Controls */
+    .control-bar {
+      background: var(--surface-container-low);
+      border-top: var(--ink-rule);
+      border-bottom: var(--hairline);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(220px, 1.4fr) auto auto;
+      gap: var(--space-lg);
+      align-items: end;
+      margin-bottom: var(--space-xl);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .control-label strong {
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      min-height: 44px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9rem;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container);
+      border-color: var(--on-surface);
+    }
+    .btn:active:not(:disabled) {
+      background: var(--primary-container);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn--primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn--primary:hover:not(:disabled) {
+      background: var(--on-surface-variant);
+      border-color: var(--on-surface-variant);
+    }
+
+    .btn--tab {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      background: var(--surface-container);
+      border-color: var(--outline-variant);
+      color: var(--on-surface-variant);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md);
+    }
+    .btn--tab[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .toggle-check {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-check input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Lab twin charts */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .lab-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+
+    .regime-pill {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+    }
+    .regime-pill--under {
+      background: var(--tertiary-tint);
+      color: var(--tertiary);
+    }
+    .regime-pill--opt {
+      background: var(--positive-tint);
+      color: var(--positive);
+    }
+    .regime-pill--over {
+      background: var(--secondary-tint);
+      color: var(--secondary);
+    }
+
+    /* Remedies Comparison Table / Columns */
+    .remedy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-2xl);
+      margin-bottom: var(--space-2xl);
+    }
+    .remedy-col {
+      border-top: 2px solid var(--on-surface);
+      padding-top: var(--space-md);
+    }
+    .remedy-col--bias { border-top-color: var(--data-1); }
+    .remedy-col--var { border-top-color: var(--data-2); }
+
+    .remedy-list {
+      list-style: none;
+      margin: var(--space-lg) 0 0;
+      padding: 0;
+    }
+    .remedy-list li {
+      padding: var(--space-md) 0;
+      border-top: var(--hairline);
+    }
+    .remedy-list li:last-child {
+      border-bottom: var(--hairline);
+    }
+    .remedy-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.05rem;
+      color: var(--on-surface);
+      margin-bottom: var(--space-xs);
+    }
+    .remedy-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-right: var(--space-sm);
+    }
+    .remedy-copy {
+      margin: 0;
+      font-size: 0.98rem;
+      color: var(--on-surface-variant);
+      line-height: 1.55;
+    }
+
+    /* Section 3 Interactive 4-Lever Bench */
+    .bench-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .bench-controls {
+      background: var(--surface-container-low);
+      border-top: var(--ink-rule);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .lever-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .lever-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .bench-visual {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .bench-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .bench-guidance {
+      border-left: 2px solid var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.98rem;
+      color: var(--on-surface);
+      background: var(--surface-container-low);
+    }
+
+    /* Diagnostic Self-Check */
+    .quiz-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      margin-bottom: var(--space-xl);
+    }
+    .quiz-score-box {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xl);
+    }
+    .case-item {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .case-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .case-prompt {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+    .case-step-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .case-choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .choice-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-align: left;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .choice-btn:hover {
+      border-color: var(--on-surface);
+      background: var(--surface-container-low);
+    }
+    .choice-btn.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .choice-btn.is-correct {
+      background: var(--positive-tint);
+      color: var(--positive);
+      border-color: var(--positive);
+    }
+    .choice-btn.is-wrong {
+      background: var(--error-tint);
+      color: var(--error);
+      border-color: var(--error);
+    }
+    .case-feedback {
+      font-size: 0.95rem;
+      line-height: 1.5;
+      padding: var(--space-sm) var(--space-md);
+      border-left: 2px solid var(--outline-variant);
+      background: var(--surface-container-low);
+    }
+    .case-feedback--ok {
+      border-left-color: var(--positive);
+      color: var(--positive);
+      background: var(--positive-tint);
+    }
+    .case-feedback--err {
+      border-left-color: var(--error);
+      color: var(--error);
+      background: var(--error-tint);
+    }
+
+    /* Footer */
+    .footer {
+      padding: var(--space-xl) 0 var(--space-2xl);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 960px) {
+      .lab-grid, .bench-wrap { grid-template-columns: 1fr; }
+      .control-bar { grid-template-columns: 1fr; align-items: stretch; }
+      .lab-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 0 var(--space-md); }
+      .definition-strip,
+      .remedy-grid,
+      .quiz-grid,
+      .scrolly-stats,
+      .bench-stats {
+        grid-template-columns: 1fr;
+      }
+      .lab-stats { grid-template-columns: 1fr; }
+      .lever-buttons { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Hero / Thesis -->
+    <header class="hero">
+      <span class="kicker">Machine Learning Fundamentals · Lecture 10 (45:00–52:26)</span>
+      <h1>The Bias–Variance Trade-off</h1>
+      <p class="deck">
+        Every machine learning model walks a tightrope between two opposing sources of error: systematic assumptions that miss the pattern, and excessive flexibility that memorizes training noise.
+      </p>
+
+      <div class="definition-strip">
+        <div class="stat">
+          <div class="stat-label stat-label--bias">Bias · Systematic Error</div>
+          <div class="stat-big">Underfitting</div>
+          <p class="stat-desc">
+            How much a model’s average predictions differ from the true values. When <span class="hl-1">bias</span> is high, the model is too simple to capture what is really happening in the data.
+          </p>
+        </div>
+        <div class="stat">
+          <div class="stat-label stat-label--var">Variance · Sample Sensitivity</div>
+          <div class="stat-big">Overfitting</div>
+          <p class="stat-desc">
+            How sensitive a model is to training on different samples of data. When <span class="hl-2">variance</span> is high, the model tunes so tightly to training quirks that it fails to generalize.
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Sticky Scrollytelling Walkthrough of the U-Curve -->
+    <section class="scrolly-section" aria-labelledby="scrolly-heading">
+      <div class="section-head prose-col">
+        <span class="kicker">Part 1 · Reading the Trade-off</span>
+        <h2 id="scrolly-heading">Moving Left to Right Across Model Complexity</h2>
+        <p>
+          Reducing one source of error almost always increases the other. Scroll through the five stages below to see how bias and variance combine into the classic U-shaped total error curve.
+        </p>
+      </div>
+
+      <div class="scrolly">
+        <figure class="scrolly-graphic">
+          <div class="chart-frame">
+            <div class="chart-header">
+              <div class="chart-title">Error Decomposition Across Model Complexity</div>
+              <div class="chart-sub">Vertical axis: prediction error · Horizontal axis: simple to complex models</div>
+            </div>
+            <div class="svg-box" id="scrolly-svg-wrap" style="min-height: 310px;">
+              <svg id="scrolly-svg" viewBox="0 0 640 330" role="img" aria-label="Bias-variance trade-off chart showing bias falling, variance rising, and total error forming a U-shape">
+                <!-- Horizontal dashed gridlines -->
+                <line class="gridline" x1="56" y1="50" x2="544" y2="50" />
+                <line class="gridline" x1="56" y1="115" x2="544" y2="115" />
+                <line class="gridline" x1="56" y1="180" x2="544" y2="180" />
+                <line class="gridline" x1="56" y1="245" x2="544" y2="245" />
+
+                <!-- Solid ink baseline -->
+                <line class="baseline" x1="56" y1="280" x2="544" y2="280" />
+
+                <!-- Axis labels -->
+                <text class="axis-tick" x="48" y="54" text-anchor="end">High</text>
+                <text class="axis-tick" x="48" y="184" text-anchor="end">Med</text>
+                <text class="axis-tick" x="48" y="284" text-anchor="end">0</text>
+                <text class="axis-tick" x="56" y="302" text-anchor="start">Simple models</text>
+                <text class="axis-tick" x="300" y="302" text-anchor="middle">Model complexity →</text>
+                <text class="axis-tick" x="544" y="302" text-anchor="end">Complex models</text>
+
+                <!-- Zone shading / indicators (subtle hairline guides) -->
+                <g id="scrolly-zones" opacity="0">
+                  <text class="label-story" x="120" y="320" text-anchor="middle">UNDERFITTING</text>
+                  <text class="label-ink" x="300" y="320" text-anchor="middle">SWEET SPOT</text>
+                  <text class="label-compare" x="485" y="320" text-anchor="middle">OVERFITTING</text>
+                </g>
+
+                <!-- Optimal complexity vertical dotted line -->
+                <g id="scrolly-opt-group" opacity="0">
+                  <line id="scrolly-opt-line" x1="300" y1="36" x2="300" y2="280" stroke="var(--on-surface)" stroke-width="1.5" stroke-dasharray="4 4" />
+                  <text class="label-ink" x="300" y="26" text-anchor="middle">Optimal Complexity</text>
+                  <circle id="scrolly-opt-dot" cx="300" cy="176" r="5" fill="var(--on-surface)" />
+                </g>
+
+                <!-- Curves -->
+                <path id="scrolly-bias-path" class="series-story draw-anim" d="" />
+                <circle id="scrolly-bias-dot" class="series-story-end" cx="536" cy="264" r="4.5" opacity="0" />
+                <text id="scrolly-bias-label" class="label-story" x="544" y="268" opacity="0">Bias</text>
+
+                <path id="scrolly-var-path" class="series-compare draw-anim" d="" />
+                <circle id="scrolly-var-dot" class="series-compare-end" cx="536" cy="87" r="4.5" opacity="0" />
+                <text id="scrolly-var-label" class="label-compare" x="544" y="91" opacity="0">Variance</text>
+
+                <path id="scrolly-total-path" class="series-total draw-anim" d="" />
+                <circle id="scrolly-total-dot" class="series-total-end" cx="536" cy="131" r="4.5" opacity="0" />
+                <text id="scrolly-total-label" class="label-ink" x="544" y="135" opacity="0">Total Error</text>
+
+                <!-- Callout annotation -->
+                <g id="scrolly-callout" opacity="0">
+                  <line id="scrolly-callout-line" x1="120" y1="78" x2="120" y2="45" stroke="var(--on-surface)" stroke-width="1" />
+                  <text id="scrolly-callout-text" class="label-muted" x="125" y="42">Strong assumptions miss patterns</text>
+                </g>
+              </svg>
+            </div>
+            <div class="scrolly-stats">
+              <div class="stat">
+                <div class="stat-label stat-label--bias">Bias Level</div>
+                <div class="stat-big" id="scrolly-stat-bias">High</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label stat-label--var">Variance Level</div>
+                <div class="stat-big" id="scrolly-stat-var">—</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Active Focus</div>
+                <div class="stat-big" id="scrolly-stat-focus">Left Edge</div>
+              </div>
+            </div>
+            <div class="source-note" style="margin-top: var(--space-sm);">
+              Diagram follows the lecture walkthrough: total error = bias + variance.
+            </div>
+          </div>
+        </figure>
+
+        <div class="steps" id="steps"></div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Empirical Resampling Lab -->
+    <section class="section" aria-labelledby="lab-heading">
+      <div class="section-head prose-col">
+        <span class="kicker">Part 2 · Interactive Simulation</span>
+        <h2 id="lab-heading">See What Bias and Variance Look Like on Real Samples</h2>
+        <p>
+          Why does a simple model stay steady across datasets while a complex model swings wildly? Adjust model complexity below and draw new training samples. Eight faint gray curves show how the same model architecture behaves when trained on eight different random samples from the exact same underlying truth.
+        </p>
+      </div>
+
+      <div class="control-bar">
+        <div class="control-group">
+          <label class="control-label" for="complexity-slider">
+            <span>Model Complexity (Polynomial Degree)</span>
+            <strong class="figure-value" id="complexity-readout">Degree 3 · Balanced</strong>
+          </label>
+          <input type="range" id="complexity-slider" min="1" max="10" step="1" value="3" oninput="handleComplexitySlider(this.value)">
+        </div>
+
+        <div class="btn-row" role="group" aria-label="Complexity presets">
+          <button type="button" class="btn btn--tab" id="preset-under" onclick="setComplexityPreset(1)" aria-pressed="false">Simple (1)</button>
+          <button type="button" class="btn btn--tab" id="preset-opt" onclick="setComplexityPreset(3)" aria-pressed="true">Sweet Spot (3)</button>
+          <button type="button" class="btn btn--tab" id="preset-over" onclick="setComplexityPreset(10)" aria-pressed="false">Complex (10)</button>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn--primary" onclick="resampleDatasets()">Draw New Training Sample</button>
+          <label class="toggle-check">
+            <input type="checkbox" id="toggle-envelope" checked onchange="toggleEnvelope(this.checked)">
+            <span>8 sample fits (variance)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="lab-grid">
+        <div class="chart-frame">
+          <div class="chart-header">
+            <div class="chart-title">Model Predictions Across Training Samples</div>
+            <div class="chart-sub">
+              Dashed ink: true pattern · <span class="hl-1">Orange: average prediction (bias gap)</span> · <span class="hl-2">Blue: active sample fit</span> · Gray: 7 other samples
+            </div>
+          </div>
+          <div class="svg-box" style="min-height: 320px;">
+            <svg id="fit-svg" viewBox="0 0 600 330" role="img" aria-label="Interactive scatter plot showing fitted polynomial curves across multiple training samples"></svg>
+          </div>
+          <div class="source-note">
+            Each sample draws n = 14 noisy observations around the same true curve.
+          </div>
+        </div>
+
+        <div class="chart-frame">
+          <div class="chart-header">
+            <div class="chart-title">Measured Error vs. Complexity</div>
+            <div class="chart-sub">Empirical Bias², Variance, and Total Error across degrees 1–10</div>
+          </div>
+          <div class="svg-box" style="min-height: 320px;">
+            <svg id="curve-svg" viewBox="0 0 460 330" role="img" aria-label="Empirical bias-variance trade-off curve for degrees 1 to 10"></svg>
+          </div>
+          <div class="source-note">
+            Crosshair tracks the currently selected degree.
+          </div>
+        </div>
+      </div>
+
+      <div class="lab-stats">
+        <div class="stat">
+          <div class="stat-label stat-label--bias">Bias² (Systematic Gap)</div>
+          <div class="stat-big figure-value" id="lab-bias-val">0.008</div>
+          <div class="stat-bar stat-bar--bias"><span id="lab-bias-bar" style="width: 10%;"></span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label stat-label--var">Variance (Sample Spread)</div>
+          <div class="stat-big figure-value" id="lab-var-val">0.032</div>
+          <div class="stat-bar stat-bar--var"><span id="lab-var-bar" style="width: 18%;"></span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Total Error (Bias² + Var)</div>
+          <div class="stat-big figure-value" id="lab-total-val">0.040</div>
+          <div class="stat-desc" id="lab-opt-note">Near minimum error</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Diagnosed Regime</div>
+          <div style="margin-top: var(--space-xs);">
+            <span class="regime-pill regime-pill--opt" id="lab-regime-pill">Optimal Sweet Spot</span>
+          </div>
+          <div class="stat-desc" id="lab-regime-desc">Captures the underlying curve without chasing sample noise.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Remedies for Underfitting vs Overfitting + Interactive Tuning Bench -->
+    <section class="section" aria-labelledby="remedy-heading">
+      <div class="section-head prose-col">
+        <span class="kicker">Part 3 · Practical Remedies</span>
+        <h2 id="remedy-heading">Three Fixes for Underfitting, Four Fixes for Overfitting</h2>
+        <p>
+          Navigating the trade-off means knowing which levers push complexity up when a model is too constrained, and which levers pull it back when a model begins memorizing training data. Notice how the two toolkits mirror each other directly.
+        </p>
+      </div>
+
+      <div class="remedy-grid">
+        <div class="remedy-col remedy-col--bias">
+          <div class="stat-label stat-label--bias">When Bias Is High · Underfitting</div>
+          <h3>Increase Capacity &amp; Richness</h3>
+          <ol class="remedy-list">
+            <li>
+              <div class="remedy-title"><span class="remedy-num">01</span>Increase Model Complexity</div>
+              <p class="remedy-copy">Add more layers to a neural network, increase neurons per layer, or choose a more sophisticated classical model with greater representational capacity.</p>
+            </li>
+            <li>
+              <div class="remedy-title"><span class="remedy-num">02</span>Reduce Regularization or Dropout</div>
+              <p class="remedy-copy">Turn down constraints that hold the model back—decrease L2 regularization strength, lower dropout rates, or remove unnecessary penalties.</p>
+            </li>
+            <li>
+              <div class="remedy-title"><span class="remedy-num">03</span>Add Features &amp; Engineer Representations</div>
+              <p class="remedy-copy">Give the model richer information by including additional relevant input features, creating polynomial or interaction terms, or applying domain knowledge.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="remedy-col remedy-col--var">
+          <div class="stat-label stat-label--var">When Variance Is High · Overfitting</div>
+          <h3>Constrain Capacity &amp; Memorization</h3>
+          <ol class="remedy-list">
+            <li>
+              <div class="remedy-title"><span class="remedy-num">01</span>Choose a Simpler Architecture</div>
+              <p class="remedy-copy">Reduce capacity using fewer layers, fewer neurons per layer, or simpler model types so the model must focus on dominant patterns rather than memorizing every detail.</p>
+            </li>
+            <li>
+              <div class="remedy-title"><span class="remedy-num">02</span>Apply Feature Pruning or Selection</div>
+              <p class="remedy-copy">Remove irrelevant or redundant input features to lower dimensionality and make it harder for the model to latch onto spurious correlations.</p>
+            </li>
+            <li>
+              <div class="remedy-title"><span class="remedy-num">03</span>Increase Regularization (L2)</div>
+              <p class="remedy-copy">Turn up L2 regularization to penalize large weights, creating pressure against complexity and pushing the model toward simpler, generalizable solutions.</p>
+            </li>
+            <li>
+              <div class="remedy-title"><span class="remedy-num">04</span>Apply Dropout</div>
+              <p class="remedy-copy">Randomly deactivate neurons during training so the model cannot rely too heavily on specific units and instead learns robust, distributed representations.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Interactive 4-Lever Model Configuration Bench -->
+      <div class="section-head prose-col" style="margin-bottom: var(--space-lg);">
+        <h3>Interactive Model Tuning Bench</h3>
+        <p>
+          Adjust the four levers described in the lecture—network depth, input feature grid, L2 weight penalty, and neuron dropout—to observe how they jointly shift bias and variance risk.
+        </p>
+      </div>
+
+      <div class="bench-wrap">
+        <div class="bench-controls">
+          <div class="btn-row" role="group" aria-label="Configuration presets">
+            <button type="button" class="btn btn--tab" onclick="applyBenchPreset('underfit')">Load Underfitting Setup</button>
+            <button type="button" class="btn btn--tab" onclick="applyBenchPreset('balanced')">Load Balanced Setup</button>
+            <button type="button" class="btn btn--tab" onclick="applyBenchPreset('overfit')">Load Overfitting Setup</button>
+          </div>
+
+          <div class="lever-row">
+            <div class="control-label">
+              <span>1. Architecture Capacity</span>
+              <strong id="bench-arch-label">Balanced (2×4)</strong>
+            </div>
+            <div class="lever-buttons" role="group" aria-label="Architecture capacity">
+              <button type="button" class="btn btn--tab" data-lever="arch" data-val="simple" onclick="setBenchLever('arch','simple')" aria-pressed="false">Simple (1×3)</button>
+              <button type="button" class="btn btn--tab" data-lever="arch" data-val="balanced" onclick="setBenchLever('arch','balanced')" aria-pressed="true">Balanced (2×4)</button>
+              <button type="button" class="btn btn--tab" data-lever="arch" data-val="deep" onclick="setBenchLever('arch','deep')" aria-pressed="false">Deep (3×6)</button>
+            </div>
+          </div>
+
+          <div class="lever-row">
+            <div class="control-label">
+              <span>2. Input Feature Grid</span>
+              <strong id="bench-feat-label">Standard (6)</strong>
+            </div>
+            <div class="lever-buttons" role="group" aria-label="Input features">
+              <button type="button" class="btn btn--tab" data-lever="feat" data-val="pruned" onclick="setBenchLever('feat','pruned')" aria-pressed="false">Pruned (3)</button>
+              <button type="button" class="btn btn--tab" data-lever="feat" data-val="standard" onclick="setBenchLever('feat','standard')" aria-pressed="true">Standard (6)</button>
+              <button type="button" class="btn btn--tab" data-lever="feat" data-val="poly" onclick="setBenchLever('feat','poly')" aria-pressed="false">Engineered (10)</button>
+            </div>
+          </div>
+
+          <div class="lever-row">
+            <div class="control-label">
+              <span>3. L2 Regularization Strength</span>
+              <strong id="bench-reg-label">Moderate</strong>
+            </div>
+            <div class="lever-buttons" role="group" aria-label="L2 regularization strength">
+              <button type="button" class="btn btn--tab" data-lever="reg" data-val="low" onclick="setBenchLever('reg','low')" aria-pressed="false">Low (0.0)</button>
+              <button type="button" class="btn btn--tab" data-lever="reg" data-val="mid" onclick="setBenchLever('reg','mid')" aria-pressed="true">Moderate (0.5)</button>
+              <button type="button" class="btn btn--tab" data-lever="reg" data-val="high" onclick="setBenchLever('reg','high')" aria-pressed="false">High (1.0)</button>
+            </div>
+          </div>
+
+          <div class="lever-row">
+            <div class="control-label">
+              <span>4. Dropout Rate (Deactivated Neurons)</span>
+              <strong id="bench-drop-label">20% Active Mask</strong>
+            </div>
+            <div class="lever-buttons" role="group" aria-label="Dropout rate">
+              <button type="button" class="btn btn--tab" data-lever="drop" data-val="0" onclick="setBenchLever('drop','0')" aria-pressed="false">0% (Off)</button>
+              <button type="button" class="btn btn--tab" data-lever="drop" data-val="0.2" onclick="setBenchLever('drop','0.2')" aria-pressed="true">20% Drop</button>
+              <button type="button" class="btn btn--tab" data-lever="drop" data-val="0.5" onclick="setBenchLever('drop','0.5')" aria-pressed="false">50% Drop</button>
+            </div>
+          </div>
+
+          <div>
+            <button type="button" class="btn" onclick="resampleDropoutMask()">Resample Dropout Mask</button>
+          </div>
+        </div>
+
+        <div class="bench-visual">
+          <div class="chart-frame">
+            <div class="chart-header">
+              <div class="chart-title">Feature Grid &amp; Network Architecture Schematic</div>
+              <div class="chart-sub" id="bench-svg-sub">Solid weights: active · Dashed gray neurons: deactivated by dropout</div>
+            </div>
+            <div class="svg-box" style="min-height: 270px;">
+              <svg id="bench-svg" viewBox="0 0 580 270" role="img" aria-label="Schematic of input feature grid and neural network layers with active and dropout-deactivated neurons"></svg>
+            </div>
+          </div>
+
+          <div class="bench-stats">
+            <div class="stat">
+              <div class="stat-label stat-label--bias">Bias Risk</div>
+              <div class="stat-big figure-value" id="bench-bias-val">28%</div>
+              <div class="stat-bar stat-bar--bias"><span id="bench-bias-bar" style="width: 28%;"></span></div>
+            </div>
+            <div class="stat">
+              <div class="stat-label stat-label--var">Variance Risk</div>
+              <div class="stat-big figure-value" id="bench-var-val">30%</div>
+              <div class="stat-bar stat-bar--var"><span id="bench-var-bar" style="width: 30%;"></span></div>
+            </div>
+            <div class="stat">
+              <div class="stat-label">Balance State</div>
+              <div style="margin-top: var(--space-xs);">
+                <span class="regime-pill regime-pill--opt" id="bench-regime-pill">Balanced Sweet Spot</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bench-guidance" id="bench-guidance">
+            Moderate capacity, standard features, and light regularization keep both systematic error and memorization pressure in check.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Diagnostic Self-Check -->
+    <section class="section" aria-labelledby="quiz-heading">
+      <div class="quiz-header">
+        <div class="prose-col">
+          <span class="kicker">Part 4 · Diagnostic Self-Check</span>
+          <h2 id="quiz-heading">Diagnose the Failure Mode and Pick the Remedy</h2>
+          <p style="margin-bottom: 0; color: var(--on-surface-variant);">
+            For each scenario, identify whether the symptom indicates high bias (underfitting) or high variance (overfitting), then select the matching remedy.
+          </p>
+        </div>
+        <div class="quiz-score-box">
+          <div class="stat" style="min-width: 140px;">
+            <div class="stat-label">Score</div>
+            <div class="stat-big figure-value" id="quiz-score">0 / 4</div>
+          </div>
+          <button type="button" class="btn" id="quiz-reset-btn" onclick="resetQuiz(this)">Reset Check</button>
+        </div>
+      </div>
+
+      <div class="quiz-grid" id="quiz-grid"></div>
+    </section>
+
+    <footer class="footer">
+      <div class="source-note">
+        Source: Lecture 10 — “Bias-Variance Trade-off, Overfitting, and Underfitting” (time range 45:00–52:26). All interactive charts, polynomial resampling fits, and network schematics are self-contained mathematical models built to illustrate the concepts presented in the lecture.
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /* ═══════════════════════════════════════════════════════════════════════════
+       SECTION 1: STICKY SCROLLYTELLING U-CURVE WALKTHROUGH
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const STEPS = [
+      {
+        title: `Simple models suffer from high bias`,
+        body: `Starting on the left with simple models, <span class="hl-1">bias is high</span>. Simple models make strong assumptions about the data and miss important patterns, producing systematic errors across predictions.`,
+        statBias: `High`,
+        statVar: `—`,
+        statFocus: `Underfitting`
+      },
+      {
+        title: `Simple models stay consistent across samples`,
+        body: `Yet notice that on the left, <span class="hl-2">variance is low</span>. Because simple models lack flexibility, they give consistent predictions and are barely influenced by quirks in any particular training sample.`,
+        statBias: `High`,
+        statVar: `Low`,
+        statFocus: `Consistency`
+      },
+      {
+        title: `Moving right trades bias for variance`,
+        body: `As complexity increases, flexible models capture intricate patterns and <span class="hl-1">bias drops</span>. Simultaneously, <span class="hl-2">variance rises</span> because complex models react sensitively to the specific training examples they see.`,
+        statBias: `Falling`,
+        statVar: `Rising`,
+        statFocus: `Trade-off`
+      },
+      {
+        title: `Total error forms a U-shape with a sweet spot`,
+        body: `Summing <span class="hl-1">bias</span> and <span class="hl-2">variance</span> yields the black <strong>Total Error</strong> curve. At the bottom of this U—marked by the dotted line—sits <strong>optimal model complexity</strong>, where combined error is minimized.`,
+        statBias: `Balanced`,
+        statVar: `Balanced`,
+        statFocus: `Sweet Spot`
+      },
+      {
+        title: `The fundamental challenge of machine learning`,
+        body: `Develop models complex enough to capture underlying patterns—reducing <span class="hl-1">bias</span>—yet simple enough to generalize reliably to new, unseen data—reducing <span class="hl-2">variance</span>.`,
+        statBias: `Minimized`,
+        statVar: `Controlled`,
+        statFocus: `Generalization`
+      }
+    ];
+
+    const scrollyState = { biasLen: 0, varLen: 0, totalLen: 0 };
+
+    function buildScrollyGraphic() {
+      const biasPath = document.getElementById('scrolly-bias-path');
+      const varPath = document.getElementById('scrolly-var-path');
+      const totalPath = document.getElementById('scrolly-total-path');
+      if (!biasPath || !varPath || !totalPath) return;
+
+      const x0 = 66, x1 = 536, yBase = 280, yScale = 230;
+      const ptsBias = [], ptsVar = [], ptsTotal = [];
+      let minTotalY = Infinity, minTotalX = 300;
+      let endYb = 0, endYv = 0, endYt = 0;
+
+      for (let k = 0; k <= 60; k++) {
+        const t = k / 60; // 0 (simple) to 1 (complex)
+        const x = x0 + t * (x1 - x0);
+        // Smooth pedagogical decomposition
+        const bias = 0.84 * Math.exp(-3.4 * t) + 0.04;
+        const variance = 0.04 + 0.80 * Math.pow(t, 2.35);
+        const total = 0.56 * bias + 0.56 * variance + 0.14;
+
+        const yb = yBase - bias * yScale;
+        const yv = yBase - variance * yScale;
+        const yt = yBase - total * yScale;
+
+        ptsBias.push(`${k === 0 ? 'M' : 'L'}${x.toFixed(1)},${yb.toFixed(1)}`);
+        ptsVar.push(`${k === 0 ? 'M' : 'L'}${x.toFixed(1)},${yv.toFixed(1)}`);
+        ptsTotal.push(`${k === 0 ? 'M' : 'L'}${x.toFixed(1)},${yt.toFixed(1)}`);
+
+        if (k === 60) {
+          endYb = yb; endYv = yv; endYt = yt;
+        }
+        if (yt > 0 && total < minTotalY) {
+          minTotalY = total;
+          minTotalX = x;
+        }
+      }
+
+      biasPath.setAttribute('d', ptsBias.join(' '));
+      varPath.setAttribute('d', ptsVar.join(' '));
+      totalPath.setAttribute('d', ptsTotal.join(' '));
+
+      // Align end dots and direct labels to exact computed endpoints
+      const setEnd = (dotId, lblId, yVal) => {
+        const dot = document.getElementById(dotId);
+        const lbl = document.getElementById(lblId);
+        if (dot) { dot.setAttribute('cx', x1.toFixed(1)); dot.setAttribute('cy', yVal.toFixed(1)); }
+        if (lbl) { lbl.setAttribute('x', (x1 + 8).toFixed(1)); lbl.setAttribute('y', (yVal + 4).toFixed(1)); }
+      };
+      setEnd('scrolly-bias-dot', 'scrolly-bias-label', endYb);
+      setEnd('scrolly-var-dot', 'scrolly-var-label', endYv);
+      setEnd('scrolly-total-dot', 'scrolly-total-label', endYt);
+
+      // Align optimal marker to curve minimum
+      const optLine = document.getElementById('scrolly-opt-line');
+      const optDot = document.getElementById('scrolly-opt-dot');
+      if (optLine && optDot) {
+        const minYCoord = yBase - minTotalY * yScale;
+        optLine.setAttribute('x1', minTotalX.toFixed(1));
+        optLine.setAttribute('x2', minTotalX.toFixed(1));
+        optDot.setAttribute('cx', minTotalX.toFixed(1));
+        optDot.setAttribute('cy', minYCoord.toFixed(1));
+        const optText = document.querySelector('#scrolly-opt-group text');
+        if (optText) optText.setAttribute('x', minTotalX.toFixed(1));
+        const sweetZone = document.querySelector('#scrolly-zones text:nth-child(2)');
+        if (sweetZone) sweetZone.setAttribute('x', minTotalX.toFixed(1));
+      }
+
+      // Measure path lengths for stroke-dashoffset draws
+      scrollyState.biasLen = biasPath.getTotalLength ? biasPath.getTotalLength() : 600;
+      scrollyState.varLen = varPath.getTotalLength ? varPath.getTotalLength() : 600;
+      scrollyState.totalLen = totalPath.getTotalLength ? totalPath.getTotalLength() : 600;
+
+      [
+        [biasPath, scrollyState.biasLen],
+        [varPath, scrollyState.varLen],
+        [totalPath, scrollyState.totalLen]
+      ].forEach(([el, len]) => {
+        el.style.strokeDasharray = `${len}`;
+        el.style.strokeDashoffset = `${len}`;
+      });
+    }
+
+    function setElOpacity(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute('opacity', String(val));
+    }
+
+    function renderScrollyGraphic(i) {
+      const step = STEPS[i];
+      if (!step) return;
+
+      const biasPath = document.getElementById('scrolly-bias-path');
+      const varPath = document.getElementById('scrolly-var-path');
+      const totalPath = document.getElementById('scrolly-total-path');
+      const calloutLine = document.getElementById('scrolly-callout-line');
+      const calloutText = document.getElementById('scrolly-callout-text');
+
+      if (!biasPath || !varPath || !totalPath) return;
+
+      // Update stat blocks
+      const sb = document.getElementById('scrolly-stat-bias');
+      const sv = document.getElementById('scrolly-stat-var');
+      const sf = document.getElementById('scrolly-stat-focus');
+      if (sb) sb.textContent = step.statBias;
+      if (sv) sv.textContent = step.statVar;
+      if (sf) sf.textContent = step.statFocus;
+
+      if (i === 0) {
+        // Beat 0: Show left portion of Bias curve
+        biasPath.style.strokeDashoffset = `${scrollyState.biasLen * 0.62}`;
+        varPath.style.strokeDashoffset = `${scrollyState.varLen}`;
+        totalPath.style.strokeDashoffset = `${scrollyState.totalLen}`;
+        setElOpacity('scrolly-bias-dot', 0);
+        setElOpacity('scrolly-bias-label', 0);
+        setElOpacity('scrolly-var-dot', 0);
+        setElOpacity('scrolly-var-label', 0);
+        setElOpacity('scrolly-total-dot', 0);
+        setElOpacity('scrolly-total-label', 0);
+        setElOpacity('scrolly-opt-group', 0);
+        setElOpacity('scrolly-zones', 0);
+        if (calloutLine && calloutText) {
+          calloutLine.setAttribute('x1', '105'); calloutLine.setAttribute('y1', '118');
+          calloutLine.setAttribute('x2', '105'); calloutLine.setAttribute('y2', '70');
+          calloutText.setAttribute('x', '112'); calloutText.setAttribute('y', '68');
+          calloutText.textContent = `High bias: strong assumptions miss patterns`;
+          setElOpacity('scrolly-callout', 1);
+        }
+      } else if (i === 1) {
+        // Beat 1: Keep left Bias, reveal left Variance (low)
+        biasPath.style.strokeDashoffset = `${scrollyState.biasLen * 0.58}`;
+        varPath.style.strokeDashoffset = `${scrollyState.varLen * 0.62}`;
+        totalPath.style.strokeDashoffset = `${scrollyState.totalLen}`;
+        setElOpacity('scrolly-bias-dot', 0);
+        setElOpacity('scrolly-bias-label', 0);
+        setElOpacity('scrolly-var-dot', 0);
+        setElOpacity('scrolly-var-label', 0);
+        setElOpacity('scrolly-total-dot', 0);
+        setElOpacity('scrolly-total-label', 0);
+        setElOpacity('scrolly-opt-group', 0);
+        setElOpacity('scrolly-zones', 0);
+        if (calloutLine && calloutText) {
+          calloutLine.setAttribute('x1', '125'); calloutLine.setAttribute('y1', '268');
+          calloutLine.setAttribute('x2', '125'); calloutLine.setAttribute('y2', '224');
+          calloutText.setAttribute('x', '132'); calloutText.setAttribute('y', '222');
+          calloutText.textContent = `Low variance: consistent across training samples`;
+          setElOpacity('scrolly-callout', 1);
+        }
+      } else if (i === 2) {
+        // Beat 2: Draw full Bias and full Variance curves
+        biasPath.style.strokeDashoffset = '0';
+        varPath.style.strokeDashoffset = '0';
+        totalPath.style.strokeDashoffset = `${scrollyState.totalLen}`;
+        setElOpacity('scrolly-bias-dot', 1);
+        setElOpacity('scrolly-bias-label', 1);
+        setElOpacity('scrolly-var-dot', 1);
+        setElOpacity('scrolly-var-label', 1);
+        setElOpacity('scrolly-total-dot', 0);
+        setElOpacity('scrolly-total-label', 0);
+        setElOpacity('scrolly-opt-group', 0);
+        setElOpacity('scrolly-zones', 0);
+        if (calloutLine && calloutText) {
+          calloutLine.setAttribute('x1', '455'); calloutLine.setAttribute('y1', '145');
+          calloutLine.setAttribute('x2', '420'); calloutLine.setAttribute('y2', '118');
+          calloutText.setAttribute('x', '255'); calloutText.setAttribute('y', '114');
+          calloutText.textContent = `Complex models memorize training quirks`;
+          setElOpacity('scrolly-callout', 1);
+        }
+      } else if (i === 3) {
+        // Beat 3: Draw Total Error U-curve + Optimal Complexity line
+        biasPath.style.strokeDashoffset = '0';
+        varPath.style.strokeDashoffset = '0';
+        totalPath.style.strokeDashoffset = '0';
+        setElOpacity('scrolly-bias-dot', 1);
+        setElOpacity('scrolly-bias-label', 1);
+        setElOpacity('scrolly-var-dot', 1);
+        setElOpacity('scrolly-var-label', 1);
+        setElOpacity('scrolly-total-dot', 1);
+        setElOpacity('scrolly-total-label', 1);
+        setElOpacity('scrolly-opt-group', 1);
+        setElOpacity('scrolly-zones', 0);
+        setElOpacity('scrolly-callout', 0);
+      } else {
+        // Beat 4: Full annotated frame with zone markers
+        biasPath.style.strokeDashoffset = '0';
+        varPath.style.strokeDashoffset = '0';
+        totalPath.style.strokeDashoffset = '0';
+        setElOpacity('scrolly-bias-dot', 1);
+        setElOpacity('scrolly-bias-label', 1);
+        setElOpacity('scrolly-var-dot', 1);
+        setElOpacity('scrolly-var-label', 1);
+        setElOpacity('scrolly-total-dot', 1);
+        setElOpacity('scrolly-total-label', 1);
+        setElOpacity('scrolly-opt-group', 1);
+        setElOpacity('scrolly-zones', 1);
+        setElOpacity('scrolly-callout', 0);
+      }
+    }
+
+    function initScrolly() {
+      const stepsEl = document.getElementById('steps');
+      if (!stepsEl) return;
+
+      STEPS.forEach((s, i) => {
+        stepsEl.insertAdjacentHTML(
+          'beforeend',
+          `<div class="step" data-step="${i}"><div class="step-card">` +
+          `<div class="step-idx">Stage ${i + 1} of ${STEPS.length}</div>` +
+          `<h3>${s.title}</h3><p>${s.body}</p></div></div>`
+        );
+      });
+
+      buildScrollyGraphic();
+      renderScrollyGraphic(0);
+
+      const nodes = document.querySelectorAll('.scrolly .step');
+      function activate(i) {
+        nodes.forEach(n => n.classList.remove('is-active'));
+        if (nodes[i]) nodes[i].classList.add('is-active');
+        renderScrollyGraphic(i);
+      }
+      if (nodes[0]) nodes[0].classList.add('is-active');
+
+      if (window.scrollama) {
+        const sc = window.scrollama();
+        sc.setup({ step: '.scrolly .step', offset: 0.55 }).onStepEnter(({ index }) => activate(index));
+        window.addEventListener('resize', sc.resize);
+      } else {
+        const io = new IntersectionObserver(
+          (entries) => entries.forEach(e => {
+            if (e.isIntersecting) activate(Number(e.target.dataset.step));
+          }),
+          { rootMargin: '-45% 0px -45% 0px', threshold: 0 }
+        );
+        nodes.forEach(n => io.observe(n));
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       SECTION 2: EMPIRICAL POLYNOMIAL RESAMPLING LAB (LEGENDRE RIDGE OLS)
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const LAB = {
+      degree: 3,
+      showEnvelope: true,
+      seed: 4207,
+      numSamples: 8,
+      nPoints: 14,
+      samples: [],
+      fitsByDegree: {},   // degree -> array of weight vectors (length numSamples)
+      metricsByDegree: [] // degree 1..10 -> { degree, bias2, variance, total }
+    };
+
+    function makeRng(seed) {
+      let s = seed >>> 0;
+      return function() {
+        s = (1664525 * s + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function gaussianRand(rng) {
+      const u1 = Math.max(1e-7, rng());
+      const u2 = rng();
+      return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    }
+
+    function trueFunc(x) {
+      return 0.56 * Math.sin(2.55 * x) + 0.16 * x * x - 0.08;
+    }
+
+    function legendreBasis(x, maxDeg) {
+      const P = [1];
+      if (maxDeg >= 1) P.push(x);
+      for (let k = 2; k <= maxDeg; k++) {
+        P.push(((2 * k - 1) * x * P[k - 1] - (k - 1) * P[k - 2]) / k);
+      }
+      return P;
+    }
+
+    function solveLinearSystem(A, b) {
+      const n = b.length;
+      const M = A.map((row, idx) => row.slice().concat([b[idx]]));
+      for (let col = 0; col < n; col++) {
+        let pivot = col;
+        for (let r = col + 1; r < n; r++) {
+          if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
+        }
+        const tmp = M[col]; M[col] = M[pivot]; M[pivot] = tmp;
+        const denom = Math.abs(M[col][col]) < 1e-12 ? 1e-12 : M[col][col];
+        for (let r = col + 1; r < n; r++) {
+          const factor = M[r][col] / denom;
+          for (let c = col; c <= n; c++) M[r][c] -= factor * M[col][c];
+        }
+      }
+      const x = new Array(n).fill(0);
+      for (let i = n - 1; i >= 0; i--) {
+        let sum = M[i][n];
+        for (let j = i + 1; j < n; j++) sum -= M[i][j] * x[j];
+        x[i] = sum / (Math.abs(M[i][i]) < 1e-12 ? 1e-12 : M[i][i]);
+      }
+      return x;
+    }
+
+    function fitLegendre(points, degree) {
+      const dim = degree + 1;
+      const XtX = Array.from({ length: dim }, () => new Array(dim).fill(0));
+      const Xty = new Array(dim).fill(0);
+      const ridge = 1e-4;
+
+      for (let p = 0; p < points.length; p++) {
+        const phi = legendreBasis(points[p].x, degree);
+        const y = points[p].y;
+        for (let i = 0; i < dim; i++) {
+          Xty[i] += phi[i] * y;
+          for (let j = 0; j < dim; j++) XtX[i][j] += phi[i] * phi[j];
+        }
+      }
+      for (let i = 0; i < dim; i++) XtX[i][i] += ridge;
+      return solveLinearSystem(XtX, Xty);
+    }
+
+    function evalLegendre(weights, x) {
+      const phi = legendreBasis(x, weights.length - 1);
+      let y = 0;
+      for (let i = 0; i < weights.length; i++) y += weights[i] * phi[i];
+      return y;
+    }
+
+    function generateLabSimulation() {
+      const rng = makeRng(LAB.seed);
+      LAB.samples = [];
+
+      for (let s = 0; s < LAB.numSamples; s++) {
+        const pts = [];
+        for (let i = 0; i < LAB.nPoints; i++) {
+          const base = -0.9 + (1.8 * i) / (LAB.nPoints - 1);
+          const jitter = (rng() - 0.5) * 0.08;
+          const x = Math.max(-0.94, Math.min(0.94, base + jitter));
+          const y = trueFunc(x) + gaussianRand(rng) * 0.23;
+          pts.push({ x, y });
+        }
+        LAB.samples.push(pts);
+      }
+
+      LAB.fitsByDegree = {};
+      LAB.metricsByDegree = [];
+
+      const evalGrid = [];
+      for (let g = 0; g <= 50; g++) {
+        evalGrid.push(-0.85 + (1.7 * g) / 50);
+      }
+
+      for (let d = 1; d <= 10; d++) {
+        const fits = LAB.samples.map(pts => fitLegendre(pts, d));
+        LAB.fitsByDegree[d] = fits;
+
+        let sumBias2 = 0;
+        let sumVar = 0;
+        for (let g = 0; g < evalGrid.length; g++) {
+          const xg = evalGrid[g];
+          const preds = fits.map(w => evalLegendre(w, xg));
+          const meanPred = preds.reduce((a, b) => a + b, 0) / preds.length;
+          const errBias = meanPred - trueFunc(xg);
+          sumBias2 += errBias * errBias;
+          const varAtX = preds.reduce((acc, p) => acc + (p - meanPred) * (p - meanPred), 0) / preds.length;
+          sumVar += varAtX;
+        }
+        const bias2 = sumBias2 / evalGrid.length;
+        const variance = sumVar / evalGrid.length;
+        LAB.metricsByDegree.push({
+          degree: d,
+          bias2,
+          variance,
+          total: bias2 + variance
+        });
+      }
+    }
+
+    function renderLabCharts() {
+      const fitSvg = document.getElementById('fit-svg');
+      const curveSvg = document.getElementById('curve-svg');
+      if (!fitSvg || !curveSvg) return;
+
+      const d = LAB.degree;
+      const fits = LAB.fitsByDegree[d];
+      const activePts = LAB.samples[0];
+      if (!fits || !activePts) return;
+
+      // 1. Render Left Scatter & Curves SVG (600x330)
+      const xL = 48, xR = 576, yT = 24, yB = 290;
+      const mapX = (x) => xL + ((x + 1) / 2) * (xR - xL);
+      const mapY = (y) => {
+        const clamped = Math.max(-1.45, Math.min(1.45, y));
+        return yB - ((clamped + 1.45) / 2.9) * (yB - yT);
+      };
+
+      const xs = [];
+      for (let i = 0; i <= 80; i++) xs.push(-0.95 + (1.9 * i) / 80);
+
+      let fitHtml = `
+        <line class="gridline" x1="${xL}" y1="${mapY(1.0).toFixed(1)}" x2="${xR}" y2="${mapY(1.0).toFixed(1)}" />
+        <line class="gridline" x1="${xL}" y1="${mapY(0.5).toFixed(1)}" x2="${xR}" y2="${mapY(0.5).toFixed(1)}" />
+        <line class="baseline" x1="${xL}" y1="${mapY(0).toFixed(1)}" x2="${xR}" y2="${mapY(0).toFixed(1)}" />
+        <line class="gridline" x1="${xL}" y1="${mapY(-0.5).toFixed(1)}" x2="${xR}" y2="${mapY(-0.5).toFixed(1)}" />
+        <line class="gridline" x1="${xL}" y1="${mapY(-1.0).toFixed(1)}" x2="${xR}" y2="${mapY(-1.0).toFixed(1)}" />
+        <text class="axis-tick" x="${xL - 8}" y="${(mapY(1.0) + 4).toFixed(1)}" text-anchor="end">+1.0</text>
+        <text class="axis-tick" x="${xL - 8}" y="${(mapY(0) + 4).toFixed(1)}" text-anchor="end">0.0</text>
+        <text class="axis-tick" x="${xL - 8}" y="${(mapY(-1.0) + 4).toFixed(1)}" text-anchor="end">-1.0</text>
+        <text class="axis-tick" x="${xL}" y="314" text-anchor="start">Input x = -1</text>
+        <text class="axis-tick" x="${xR}" y="314" text-anchor="end">x = +1</text>
+      `;
+
+      // Gray context sample fits (samples 1..7)
+      if (LAB.showEnvelope) {
+        for (let s = 1; s < fits.length; s++) {
+          const pathD = xs.map((x, idx) =>
+            `${idx === 0 ? 'M' : 'L'}${mapX(x).toFixed(1)},${mapY(evalLegendre(fits[s], x)).toFixed(1)}`
+          ).join(' ');
+          fitHtml += `<path class="series-context" d="${pathD}" />`;
+        }
+      }
+
+      // True underlying curve (dashed ink)
+      const trueD = xs.map((x, idx) =>
+        `${idx === 0 ? 'M' : 'L'}${mapX(x).toFixed(1)},${mapY(trueFunc(x)).toFixed(1)}`
+      ).join(' ');
+      fitHtml += `<path d="${trueD}" fill="none" stroke="var(--on-surface)" stroke-width="1.6" stroke-dasharray="5 4" />`;
+
+      // Average prediction curve across 8 samples (orange story series)
+      const meanD = xs.map((x, idx) => {
+        let avg = 0;
+        for (let s = 0; s < fits.length; s++) avg += evalLegendre(fits[s], x);
+        avg /= fits.length;
+        return `${idx === 0 ? 'M' : 'L'}${mapX(x).toFixed(1)},${mapY(avg).toFixed(1)}`;
+      }).join(' ');
+      fitHtml += `<path class="series-story" d="${meanD}" />`;
+
+      // Active sample fit (blue comparison series)
+      const activeD = xs.map((x, idx) =>
+        `${idx === 0 ? 'M' : 'L'}${mapX(x).toFixed(1)},${mapY(evalLegendre(fits[0], x)).toFixed(1)}`
+      ).join(' ');
+      fitHtml += `<path class="series-compare" d="${activeD}" />`;
+
+      // Active sample scatter points
+      activePts.forEach(pt => {
+        fitHtml += `<circle cx="${mapX(pt.x).toFixed(1)}" cy="${mapY(pt.y).toFixed(1)}" r="4" fill="var(--background)" stroke="var(--on-surface)" stroke-width="1.8" />`;
+      });
+
+      // Direct inline end labels
+      let lastMeanY = 0;
+      for (let s = 0; s < fits.length; s++) lastMeanY += evalLegendre(fits[s], 0.95);
+      lastMeanY = mapY(lastMeanY / fits.length);
+      fitHtml += `<text class="label-ink" x="${(xL + 8).toFixed(1)}" y="${(yT + 14).toFixed(1)}">True pattern (dashed)</text>`;
+      if (LAB.showEnvelope) {
+        fitHtml += `<text class="label-muted" x="${(xL + 8).toFixed(1)}" y="${(yT + 30).toFixed(1)}">Gray: 7 other sample fits</text>`;
+      }
+      fitHtml += `<circle class="series-story-end" cx="${mapX(0.95).toFixed(1)}" cy="${lastMeanY.toFixed(1)}" r="4" />`;
+      fitHtml += `<text class="label-story" x="${(mapX(0.95) - 6).toFixed(1)}" y="${Math.max(yT + 12, lastMeanY - 10).toFixed(1)}" text-anchor="end">Avg fit</text>`;
+
+      fitSvg.innerHTML = fitHtml;
+
+      // 2. Render Right Empirical U-Curve SVG (460x330)
+      const cxL = 44, cxR = 404, cyT = 26, cyB = 282;
+      const maxErr = Math.max(0.28, ...LAB.metricsByDegree.map(m => m.total)) * 1.1;
+      const mapDegX = (deg) => cxL + ((deg - 1) / 9) * (cxR - cxL);
+      const mapErrY = (err) => cyB - (Math.min(maxErr, err) / maxErr) * (cyB - cyT);
+
+      let minMetric = LAB.metricsByDegree[0];
+      LAB.metricsByDegree.forEach(m => { if (m.total < minMetric.total) minMetric = m; });
+
+      let curveHtml = `
+        <line class="gridline" x1="${cxL}" y1="${mapErrY(maxErr * 0.75).toFixed(1)}" x2="${cxR}" y2="${mapErrY(maxErr * 0.75).toFixed(1)}" />
+        <line class="gridline" x1="${cxL}" y1="${mapErrY(maxErr * 0.5).toFixed(1)}" x2="${cxR}" y2="${mapErrY(maxErr * 0.5).toFixed(1)}" />
+        <line class="gridline" x1="${cxL}" y1="${mapErrY(maxErr * 0.25).toFixed(1)}" x2="${cxR}" y2="${mapErrY(maxErr * 0.25).toFixed(1)}" />
+        <line class="baseline" x1="${cxL}" y1="${cyB}" x2="${cxR}" y2="${cyB}" />
+        <text class="axis-tick" x="${cxL - 6}" y="${(mapErrY(maxErr * 0.5) + 4).toFixed(1)}" text-anchor="end">${(maxErr * 0.5).toFixed(2)}</text>
+        <text class="axis-tick" x="${cxL - 6}" y="${cyB + 4}" text-anchor="end">0</text>
+      `;
+
+      for (let deg = 1; deg <= 10; deg++) {
+        curveHtml += `<text class="axis-tick" x="${mapDegX(deg).toFixed(1)}" y="302" text-anchor="middle">${deg}</text>`;
+      }
+      curveHtml += `<text class="axis-tick" x="${((cxL + cxR) / 2).toFixed(1)}" y="320" text-anchor="middle">Polynomial Degree (Complexity)</text>`;
+
+      // Optimal dotted line
+      const optX = mapDegX(minMetric.degree);
+      curveHtml += `<line x1="${optX.toFixed(1)}" y1="${cyT}" x2="${optX.toFixed(1)}" y2="${cyB}" stroke="var(--outline)" stroke-width="1" stroke-dasharray="3 3" />`;
+      curveHtml += `<text class="label-muted" x="${optX.toFixed(1)}" y="18" text-anchor="middle">Min (${minMetric.degree})</text>`;
+
+      const biasPts = LAB.metricsByDegree.map((m, i) => `${i === 0 ? 'M' : 'L'}${mapDegX(m.degree).toFixed(1)},${mapErrY(m.bias2).toFixed(1)}`).join(' ');
+      const varPts = LAB.metricsByDegree.map((m, i) => `${i === 0 ? 'M' : 'L'}${mapDegX(m.degree).toFixed(1)},${mapErrY(m.variance).toFixed(1)}`).join(' ');
+      const totPts = LAB.metricsByDegree.map((m, i) => `${i === 0 ? 'M' : 'L'}${mapDegX(m.degree).toFixed(1)},${mapErrY(m.total).toFixed(1)}`).join(' ');
+
+      curveHtml += `<path class="series-story" d="${biasPts}" />`;
+      curveHtml += `<path class="series-compare" d="${varPts}" />`;
+      curveHtml += `<path class="series-total" d="${totPts}" />`;
+
+      // Direct end labels with collision separation
+      const lastM = LAB.metricsByDegree[LAB.metricsByDegree.length - 1];
+      const lblBiasY = mapErrY(lastM.bias2) + 4;
+      let lblTotY = mapErrY(lastM.total) + 4;
+      let lblVarY = mapErrY(lastM.variance) + 4;
+      if (Math.abs(lblVarY - lblTotY) < 14) {
+        lblTotY = Math.max(cyT + 8, lblTotY - 7);
+        lblVarY = lblTotY + 14;
+      }
+      curveHtml += `<text class="label-story" x="${cxR + 8}" y="${lblBiasY.toFixed(1)}">Bias²</text>`;
+      curveHtml += `<text class="label-compare" x="${cxR + 8}" y="${lblVarY.toFixed(1)}">Var</text>`;
+      curveHtml += `<text class="label-ink" x="${cxR + 8}" y="${lblTotY.toFixed(1)}">Total</text>`;
+
+      // Active degree crosshair
+      const curM = LAB.metricsByDegree[d - 1];
+      const curX = mapDegX(d);
+      curveHtml += `<line x1="${curX.toFixed(1)}" y1="${cyT}" x2="${curX.toFixed(1)}" y2="${cyB}" stroke="var(--on-surface)" stroke-width="1.5" />`;
+      curveHtml += `<circle cx="${curX.toFixed(1)}" cy="${mapErrY(curM.bias2).toFixed(1)}" r="4.5" fill="var(--data-1)" stroke="var(--background)" stroke-width="1.5" />`;
+      curveHtml += `<circle cx="${curX.toFixed(1)}" cy="${mapErrY(curM.variance).toFixed(1)}" r="4.5" fill="var(--data-2)" stroke="var(--background)" stroke-width="1.5" />`;
+      curveHtml += `<circle cx="${curX.toFixed(1)}" cy="${mapErrY(curM.total).toFixed(1)}" r="5" fill="var(--on-surface)" stroke="var(--background)" stroke-width="1.5" />`;
+
+      curveSvg.innerHTML = curveHtml;
+
+      // 3. Update Lab Stat Blocks & Controls
+      const biasValEl = document.getElementById('lab-bias-val');
+      const varValEl = document.getElementById('lab-var-val');
+      const totalValEl = document.getElementById('lab-total-val');
+      const biasBarEl = document.getElementById('lab-bias-bar');
+      const varBarEl = document.getElementById('lab-var-bar');
+      const optNoteEl = document.getElementById('lab-opt-note');
+      const regimePill = document.getElementById('lab-regime-pill');
+      const regimeDesc = document.getElementById('lab-regime-desc');
+      const readout = document.getElementById('complexity-readout');
+
+      if (biasValEl) biasValEl.textContent = curM.bias2.toFixed(3);
+      if (varValEl) varValEl.textContent = curM.variance.toFixed(3);
+      if (totalValEl) totalValEl.textContent = curM.total.toFixed(3);
+      if (biasBarEl) biasBarEl.style.width = `${Math.min(100, (curM.bias2 / maxErr) * 100).toFixed(0)}%`;
+      if (varBarEl) varBarEl.style.width = `${Math.min(100, (curM.variance / maxErr) * 100).toFixed(0)}%`;
+
+      if (optNoteEl) {
+        optNoteEl.textContent = d === minMetric.degree
+          ? `Minimum total error in this run`
+          : `Lowest error at Degree ${minMetric.degree} (${minMetric.total.toFixed(3)})`;
+      }
+
+      let regimeText = `Balanced`;
+      let pillClass = `regime-pill regime-pill--opt`;
+      let descText = `Captures the true curve closely while keeping sample-to-sample spread controlled.`;
+      if (d <= 2) {
+        regimeText = `Underfitting (High Bias)`;
+        pillClass = `regime-pill regime-pill--under`;
+        descText = `All 8 sample fits stay tightly bunched (low variance), yet their average systematically misses the curved truth.`;
+      } else if (d >= 7) {
+        regimeText = `Overfitting (High Variance)`;
+        pillClass = `regime-pill regime-pill--over`;
+        descText = `The average prediction tracks the truth, but individual sample fits swing wildly to chase noisy points.`;
+      } else {
+        regimeText = `Optimal Sweet Spot`;
+      }
+
+      if (regimePill) {
+        regimePill.className = pillClass;
+        regimePill.textContent = regimeText;
+      }
+      if (regimeDesc) regimeDesc.textContent = descText;
+      if (readout) readout.textContent = `Degree ${d} · ${regimeText.split(' ')[0]}`;
+
+      // Preset button pressed states
+      const pUnder = document.getElementById('preset-under');
+      const pOpt = document.getElementById('preset-opt');
+      const pOver = document.getElementById('preset-over');
+      if (pUnder) pUnder.setAttribute('aria-pressed', String(d === 1));
+      if (pOpt) pOpt.setAttribute('aria-pressed', String(d === 3));
+      if (pOver) pOver.setAttribute('aria-pressed', String(d === 10));
+    }
+
+    function handleComplexitySlider(val) {
+      LAB.degree = Math.max(1, Math.min(10, parseInt(val, 10) || 3));
+      renderLabCharts();
+    }
+
+    function setComplexityPreset(deg) {
+      LAB.degree = deg;
+      const slider = document.getElementById('complexity-slider');
+      if (slider) slider.value = String(deg);
+      renderLabCharts();
+    }
+
+    function resampleDatasets() {
+      LAB.seed += 137;
+      generateLabSimulation();
+      renderLabCharts();
+    }
+
+    function toggleEnvelope(checked) {
+      LAB.showEnvelope = Boolean(checked);
+      renderLabCharts();
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       SECTION 3: INTERACTIVE 4-LEVER MODEL TUNING BENCH
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const BENCH = {
+      arch: 'balanced',   // simple (1x3), balanced (2x4), deep (3x6)
+      feat: 'standard',   // pruned (3), standard (6), poly (10)
+      reg: 'mid',         // low, mid, high
+      drop: '0.2',        // 0, 0.2, 0.5
+      maskSeed: 91
+    };
+
+    function setBenchLever(lever, val) {
+      BENCH[lever] = val;
+      updateBenchUI();
+    }
+
+    function applyBenchPreset(preset) {
+      if (preset === 'underfit') {
+        BENCH.arch = 'simple';
+        BENCH.feat = 'pruned';
+        BENCH.reg = 'high';
+        BENCH.drop = '0.5';
+      } else if (preset === 'balanced') {
+        BENCH.arch = 'balanced';
+        BENCH.feat = 'standard';
+        BENCH.reg = 'mid';
+        BENCH.drop = '0.2';
+      } else {
+        BENCH.arch = 'deep';
+        BENCH.feat = 'poly';
+        BENCH.reg = 'low';
+        BENCH.drop = '0';
+      }
+      updateBenchUI();
+    }
+
+    function resampleDropoutMask() {
+      BENCH.maskSeed += 29;
+      updateBenchUI();
+    }
+
+    function updateBenchUI() {
+      // Update button aria-pressed states
+      document.querySelectorAll('[data-lever]').forEach(btn => {
+        const l = btn.getAttribute('data-lever');
+        const v = btn.getAttribute('data-val');
+        btn.setAttribute('aria-pressed', String(BENCH[l] === v));
+      });
+
+      const archNames = { simple: `Simple (1×3)`, balanced: `Balanced (2×4)`, deep: `Deep (3×6)` };
+      const featNames = { pruned: `Pruned (3)`, standard: `Standard (6)`, poly: `Engineered (10)` };
+      const regNames = { low: `Low (0.0)`, mid: `Moderate (0.5)`, high: `High (1.0)` };
+      const dropNames = { '0': `0% (Off)`, '0.2': `20% Deactivated`, '0.5': `50% Deactivated` };
+
+      const al = document.getElementById('bench-arch-label');
+      const fl = document.getElementById('bench-feat-label');
+      const rl = document.getElementById('bench-reg-label');
+      const dl = document.getElementById('bench-drop-label');
+      if (al) al.textContent = archNames[BENCH.arch];
+      if (fl) fl.textContent = featNames[BENCH.feat];
+      if (rl) rl.textContent = regNames[BENCH.reg];
+      if (dl) dl.textContent = dropNames[BENCH.drop];
+
+      // Compute effective complexity score (0..100) from the 4 levers
+      const archScore = BENCH.arch === 'simple' ? 16 : BENCH.arch === 'balanced' ? 46 : 82;
+      const featScore = BENCH.feat === 'pruned' ? -10 : BENCH.feat === 'standard' ? 6 : 22;
+      const regPenalty = BENCH.reg === 'low' ? 10 : BENCH.reg === 'mid' ? -8 : -26;
+      const dropPenalty = BENCH.drop === '0' ? 8 : BENCH.drop === '0.2' ? -6 : -22;
+
+      const rawCap = Math.max(4, Math.min(98, archScore + featScore + regPenalty + dropPenalty));
+
+      // Bias decreases as effective capacity rises; Variance increases as effective capacity rises
+      const biasRisk = Math.round(Math.max(8, Math.min(92, 92 * Math.exp(-0.025 * rawCap))));
+      const varRisk = Math.round(Math.max(8, Math.min(92, 8 + 0.85 * Math.pow(rawCap / 100, 1.55) * 95)));
+
+      const bvEl = document.getElementById('bench-bias-val');
+      const vvEl = document.getElementById('bench-var-val');
+      const bbEl = document.getElementById('bench-bias-bar');
+      const vbEl = document.getElementById('bench-var-bar');
+      const pillEl = document.getElementById('bench-regime-pill');
+      const guideEl = document.getElementById('bench-guidance');
+
+      if (bvEl) bvEl.textContent = `${biasRisk}%`;
+      if (vvEl) vvEl.textContent = `${varRisk}%`;
+      if (bbEl) bbEl.style.width = `${biasRisk}%`;
+      if (vbEl) vbEl.style.width = `${varRisk}%`;
+
+      let regimeLabel = `Balanced Sweet Spot`;
+      let pillClass = `regime-pill regime-pill--opt`;
+      let guideText = `Capacity, features, and regularization are aligned: the model can capture meaningful patterns without memorizing training noise.`;
+
+      if (biasRisk - varRisk >= 18) {
+        regimeLabel = `Underfitting Risk`;
+        pillClass = `regime-pill regime-pill--under`;
+        const hints = [];
+        if (BENCH.arch === 'simple') hints.push(`increase architecture complexity`);
+        if (BENCH.reg === 'high' || BENCH.drop === '0.5') hints.push(`reduce L2 regularization or dropout`);
+        if (BENCH.feat === 'pruned') hints.push(`add richer or polynomial features`);
+        guideText = `High bias dominates—the model is overly constrained. Try to ${hints.join(' or ') || 'increase effective capacity'}.`;
+      } else if (varRisk - biasRisk >= 18) {
+        regimeLabel = `Overfitting Risk`;
+        pillClass = `regime-pill regime-pill--over`;
+        const hints = [];
+        if (BENCH.arch === 'deep') hints.push(`simplify the architecture`);
+        if (BENCH.feat === 'poly') hints.push(`prune redundant features`);
+        if (BENCH.reg === 'low') hints.push(`increase L2 regularization`);
+        if (BENCH.drop === '0') hints.push(`apply dropout`);
+        guideText = `High variance dominates—the model has excess freedom to memorize training quirks. Consider: ${hints.join(', ') || 'adding constraints'}.`;
+      }
+
+      if (pillEl) {
+        pillEl.className = pillClass;
+        pillEl.textContent = regimeLabel;
+      }
+      if (guideEl) guideEl.textContent = guideText;
+
+      renderBenchSvg();
+    }
+
+    function renderBenchSvg() {
+      const svg = document.getElementById('bench-svg');
+      if (!svg) return;
+
+      const rng = makeRng(BENCH.maskSeed);
+      const dropRate = parseFloat(BENCH.drop);
+
+      // Feature grid on left (10 total slots; active count = 3, 6, or 10)
+      const activeFeats = BENCH.feat === 'pruned' ? 3 : BENCH.feat === 'standard' ? 6 : 10;
+      let html = `
+        <text class="label-muted" x="16" y="20">INPUT FEATURES (${activeFeats}/10)</text>
+      `;
+
+      for (let i = 0; i < 10; i++) {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const fx = 18 + col * 38;
+        const fy = 36 + row * 40;
+        const isActive = i < activeFeats;
+        const isPoly = i >= 6;
+        const fill = !isActive
+          ? 'var(--surface-container-low)'
+          : isPoly
+            ? 'var(--secondary-tint)'
+            : 'var(--surface-container)';
+        const stroke = !isActive
+          ? 'var(--outline-variant)'
+          : isPoly
+            ? 'var(--secondary)'
+            : 'var(--on-surface)';
+        html += `<rect x="${fx}" y="${fy}" width="30" height="28" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? 1.5 : 1}" ${isActive ? '' : 'stroke-dasharray="3 2"'} />`;
+        html += `<text class="axis-tick" x="${fx + 15}" y="${fy + 18}" text-anchor="middle" fill="${isActive ? 'var(--on-surface)' : 'var(--outline)'}">${isPoly ? 'x²' : `f${i + 1}`}</text>`;
+      }
+
+      // Build network layers
+      const hiddenSpec = BENCH.arch === 'simple' ? [3] : BENCH.arch === 'balanced' ? [4, 4] : [6, 6, 6];
+      const inputCount = BENCH.feat === 'pruned' ? 3 : BENCH.feat === 'standard' ? 5 : 6;
+      const layers = [inputCount, ...hiddenSpec, 1];
+      const layerXs = [];
+      const startX = 165, endX = 540;
+      for (let l = 0; l < layers.length; l++) {
+        layerXs.push(startX + (l / (layers.length - 1)) * (endX - startX));
+      }
+
+      html += `<text class="label-muted" x="${startX}" y="20">NEURAL ARCHITECTURE (${hiddenSpec.length} HIDDEN)</text>`;
+
+      // Compute node positions & dropout state
+      const nodeGrid = layers.map((count, lIdx) => {
+        const nodes = [];
+        const span = Math.min(200, count * 34);
+        const topY = 142 - span / 2;
+        const stepY = count === 1 ? 0 : span / (count - 1);
+        for (let n = 0; n < count; n++) {
+          const isHidden = lIdx > 0 && lIdx < layers.length - 1;
+          const dropped = isHidden && rng() < dropRate;
+          nodes.push({
+            x: layerXs[lIdx],
+            y: count === 1 ? 142 : topY + n * stepY,
+            dropped,
+            isHidden,
+            isOutput: lIdx === layers.length - 1
+          });
+        }
+        return nodes;
+      });
+
+      // Guarantee at least 1 active neuron per hidden layer when dropout < 1
+      nodeGrid.forEach(layer => {
+        if (layer[0] && layer[0].isHidden && layer.every(n => n.dropped)) {
+          layer[0].dropped = false;
+        }
+      });
+
+      // Draw connections from active feature grid tiles to input layer
+      for (let i = 0; i < activeFeats; i++) {
+        const row = Math.floor(i / 2);
+        const col = i % 2;
+        const fx = 18 + col * 38 + 30;
+        const fy = 36 + row * 40 + 14;
+        const target = nodeGrid[0][i % nodeGrid[0].length];
+        const lineStroke = i >= 6 ? 'var(--secondary)' : 'var(--outline-variant)';
+        html += `<line x1="${fx}" y1="${fy}" x2="${target.x}" y2="${target.y}" stroke="${lineStroke}" stroke-width="1" opacity="0.7" />`;
+      }
+
+      // Draw network edges with L2 weight styling
+      const edgeWidth = BENCH.reg === 'low' ? 1.8 : BENCH.reg === 'mid' ? 1.15 : 0.7;
+      const edgeStroke = BENCH.reg === 'low' ? 'var(--on-surface)' : BENCH.reg === 'mid' ? 'var(--on-surface-variant)' : 'var(--data-context)';
+      const edgeOpacity = BENCH.reg === 'low' ? 0.55 : BENCH.reg === 'mid' ? 0.45 : 0.55;
+
+      for (let l = 0; l < nodeGrid.length - 1; l++) {
+        const fromL = nodeGrid[l];
+        const toL = nodeGrid[l + 1];
+        for (let a = 0; a < fromL.length; a++) {
+          for (let b = 0; b < toL.length; b++) {
+            const activeEdge = !fromL[a].dropped && !toL[b].dropped;
+            if (!activeEdge) {
+              html += `<line x1="${fromL[a].x}" y1="${fromL[a].y}" x2="${toL[b].x}" y2="${toL[b].y}" stroke="var(--outline-variant)" stroke-width="0.6" stroke-dasharray="2 3" opacity="0.5" />`;
+            } else {
+              html += `<line x1="${fromL[a].x}" y1="${fromL[a].y}" x2="${toL[b].x}" y2="${toL[b].y}" stroke="${edgeStroke}" stroke-width="${edgeWidth}" opacity="${edgeOpacity}" />`;
+            }
+          }
+        }
+      }
+
+      // Draw nodes
+      nodeGrid.forEach((layer, lIdx) => {
+        layer.forEach(node => {
+          if (node.dropped) {
+            html += `<circle cx="${node.x.toFixed(1)}" cy="${node.y.toFixed(1)}" r="10" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="1.2" stroke-dasharray="3 2" />`;
+            html += `<line x1="${(node.x - 4).toFixed(1)}" y1="${(node.y - 4).toFixed(1)}" x2="${(node.x + 4).toFixed(1)}" y2="${(node.y + 4).toFixed(1)}" stroke="var(--outline)" stroke-width="1.2" />`;
+          } else {
+            const fill = node.isOutput ? 'var(--primary)' : lIdx === 0 ? 'var(--surface-container)' : 'var(--background)';
+            const stroke = node.isOutput ? 'var(--primary)' : 'var(--on-surface)';
+            html += `<circle cx="${node.x.toFixed(1)}" cy="${node.y.toFixed(1)}" r="10" fill="${fill}" stroke="${stroke}" stroke-width="1.8" />`;
+          }
+        });
+      });
+
+      html += `<text class="label-ink" x="${endX}" y="172" text-anchor="middle">ŷ</text>`;
+      html += `<text class="label-muted" x="${((startX + endX) / 2).toFixed(1)}" y="260" text-anchor="middle">L2 weight pressure: ${BENCH.reg.toUpperCase()} · Dropout: ${Math.round(dropRate * 100)}%</text>`;
+
+      svg.innerHTML = html;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       SECTION 4: DIAGNOSTIC SELF-CHECK
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const QUIZ_CASES = [
+      {
+        id: `c1`,
+        tag: `Case 01 · Linear Trend`,
+        prompt: `A simple model predicts consistent values across different training samples, yet misses the curved relationship in both training and unseen data.`,
+        correctDiag: `bias`,
+        remedies: [
+          { key: `a`, label: `Increase complexity or add polynomial features` },
+          { key: `b`, label: `Apply 50% dropout to deactivate neurons` },
+          { key: `c`, label: `Increase L2 regularization strength` }
+        ],
+        correctRemedy: `a`,
+        explain: `Consistent predictions across samples (low variance) paired with systematic errors on the true curve point to high bias (underfitting). Adding capacity or polynomial/interaction features helps capture the pattern.`
+      },
+      {
+        id: `c2`,
+        tag: `Case 02 · Sample Sensitivity`,
+        prompt: `A deep neural network matches its training examples closely, but its predictions swing wildly whenever it is retrained on a fresh sample of data.`,
+        correctDiag: `var`,
+        remedies: [
+          { key: `a`, label: `Remove regularization constraints` },
+          { key: `b`, label: `Add more layers and neurons per layer` },
+          { key: `c`, label: `Apply dropout, raise L2 penalty, or simplify architecture` }
+        ],
+        correctRemedy: `c`,
+        explain: `High sensitivity to the specific training sample indicates high variance (overfitting). Dropout, stronger L2 regularization, feature pruning, or a simpler architecture curb memorization.`
+      },
+      {
+        id: `c3`,
+        tag: `Case 03 · Over-Constrained Network`,
+        prompt: `A model has strong L2 regularization and a high dropout rate enabled, and fails to learn key underlying relationships even when given ample capacity.`,
+        correctDiag: `bias`,
+        remedies: [
+          { key: `a`, label: `Reduce L2 regularization and lower dropout` },
+          { key: `b`, label: `Prune away relevant input features` },
+          { key: `c`, label: `Switch to an even simpler model type` }
+        ],
+        correctRemedy: `a`,
+        explain: `Excessive regularization and dropout prevent the model from using its capacity, causing underfitting (high bias). Dialing down those constraints frees the model to learn the signal.`
+      },
+      {
+        id: `c4`,
+        tag: `Case 04 · Redundant Feature Grid`,
+        prompt: `A model is trained on many redundant and irrelevant input columns and latches onto accidental correlations that vanish on unseen test data.`,
+        correctDiag: `var`,
+        remedies: [
+          { key: `a`, label: `Engineer extra interaction features` },
+          { key: `b`, label: `Use feature pruning or selection to cut dimensionality` },
+          { key: `c`, label: `Turn down L2 regularization` }
+        ],
+        correctRemedy: `b`,
+        explain: `Memorizing spurious correlations across noisy dimensions is overfitting (high variance). Feature pruning/selection removes irrelevant columns and makes memorization harder.`
+      }
+    ];
+
+    const quizAnswers = {};
+
+    function renderQuiz() {
+      const grid = document.getElementById('quiz-grid');
+      if (!grid) return;
+
+      grid.innerHTML = QUIZ_CASES.map((c, idx) => {
+        const ans = quizAnswers[c.id] || { diag: null, remedy: null };
+        const bothChosen = Boolean(ans.diag && ans.remedy);
+        const isAllCorrect = ans.diag === c.correctDiag && ans.remedy === c.correctRemedy;
+
+        const diagClass = (val) => {
+          if (!bothChosen) return ans.diag === val ? 'choice-btn is-selected' : 'choice-btn';
+          if (val === c.correctDiag) return 'choice-btn is-correct';
+          return ans.diag === val ? 'choice-btn is-wrong' : 'choice-btn';
+        };
+
+        const remClass = (val) => {
+          if (!bothChosen) return ans.remedy === val ? 'choice-btn is-selected' : 'choice-btn';
+          if (val === c.correctRemedy) return 'choice-btn is-correct';
+          return ans.remedy === val ? 'choice-btn is-wrong' : 'choice-btn';
+        };
+
+        let feedbackHtml = '';
+        if (bothChosen) {
+          feedbackHtml = `<div class="case-feedback ${isAllCorrect ? 'case-feedback--ok' : 'case-feedback--err'}">
+            <strong>${isAllCorrect ? 'Accurate diagnosis.' : 'Revisit the diagnosis.'}</strong> ${c.explain}
+          </div>`;
+        }
+
+        return `
+          <article class="case-item">
+            <div class="case-meta">${c.tag}</div>
+            <p class="case-prompt">${c.prompt}</p>
+            <div>
+              <div class="case-step-label">1. Diagnose the error source</div>
+              <div class="case-choices">
+                <button type="button" class="${diagClass('bias')}" onclick="pickQuizDiag('${c.id}','bias')">High Bias (Underfitting)</button>
+                <button type="button" class="${diagClass('var')}" onclick="pickQuizDiag('${c.id}','var')">High Variance (Overfitting)</button>
+              </div>
+            </div>
+            <div>
+              <div class="case-step-label">2. Select the matching remedy</div>
+              <div class="case-choices">
+                ${c.remedies.map(r => `<button type="button" class="${remClass(r.key)}" onclick="pickQuizRemedy('${c.id}','${r.key}')">${r.label}</button>`).join('')}
+              </div>
+            </div>
+            ${feedbackHtml}
+          </article>
+        `;
+      }).join('');
+
+      let score = 0;
+      QUIZ_CASES.forEach(c => {
+        const a = quizAnswers[c.id];
+        if (a && a.diag === c.correctDiag && a.remedy === c.correctRemedy) score++;
+      });
+      const scoreEl = document.getElementById('quiz-score');
+      if (scoreEl) scoreEl.textContent = `${score} / ${QUIZ_CASES.length}`;
+    }
+
+    function pickQuizDiag(caseId, diag) {
+      if (!quizAnswers[caseId]) quizAnswers[caseId] = { diag: null, remedy: null };
+      quizAnswers[caseId].diag = diag;
+      const resetBtn = document.getElementById('quiz-reset-btn');
+      if (resetBtn) {
+        resetBtn.dataset.armed = 'false';
+        resetBtn.textContent = 'Reset Check';
+      }
+      renderQuiz();
+    }
+
+    function pickQuizRemedy(caseId, rem) {
+      if (!quizAnswers[caseId]) quizAnswers[caseId] = { diag: null, remedy: null };
+      quizAnswers[caseId].remedy = rem;
+      const resetBtn = document.getElementById('quiz-reset-btn');
+      if (resetBtn) {
+        resetBtn.dataset.armed = 'false';
+        resetBtn.textContent = 'Reset Check';
+      }
+      renderQuiz();
+    }
+
+    function resetQuiz(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = 'Click again to reset';
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = 'Reset Check';
+      Object.keys(quizAnswers).forEach(k => delete quizAnswers[k]);
+      renderQuiz();
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       BOOT
+       ═══════════════════════════════════════════════════════════════════════════ */
+    initScrolly();
+    generateLabSimulation();
+    renderLabCharts();
+    updateBenchUI();
+    renderQuiz();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>CPUs, GPUs, and TPUs for Machine Learning</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --primary-hover: #0043ce;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar: 3px solid var(--primary);
+      --state-bar-success: 3px solid var(--tertiary);
+      --state-bar-warn: 3px solid var(--warning);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #8a6200;
+      --focus: var(--primary);
+
+      /* Type scale -- Narrative */
+      --display-size: clamp(2.35rem, 1.4rem + 3.4vw, 3.85rem);
+      --headline-size: clamp(1.625rem, 1.15rem + 1.8vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.98rem + 0.18vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1160px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: 0;
+      color: var(--on-surface);
+      margin: var(--space-sm) 0 var(--space-md);
+      max-width: 24ch;
+    }
+    .display-title strong { font-weight: 600; }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0 0;
+      max-width: 34ch;
+    }
+    .headline strong { font-weight: 600; }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs);
+    }
+
+    .lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0 0 var(--space-xl);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface);
+    }
+
+    .caption {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin: var(--space-xs) 0;
+    }
+
+    .mono-inline {
+      font-family: var(--font-label);
+      font-size: 0.9em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Tags (24px pill, blue 20 fill, gray 100 text) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Flat gray layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    /* Hero summary tiles */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .metric-tile {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-bottom: 2px solid transparent;
+    }
+    .metric-tile.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .metric-tile-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+
+    /* Section layout */
+    .narrative-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .split-grid-equal {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Buttons (Carbon square corners, left-aligned label, 44px+ touch target) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+
+    /* Tabs (Carbon plain text over gray 20 baseline, 2px blue bottom indicator) */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      border-bottom: var(--rule);
+      margin-bottom: var(--space-lg);
+    }
+
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: -1px;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Interactive 1: Compute Execution Visualizer */
+    .sim-shell {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+    }
+
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .arch-card {
+      background: var(--background);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      border-bottom: 2px solid transparent;
+      transition: border-color var(--dur-short) var(--ease-out);
+    }
+    .arch-card.is-optimal {
+      border-bottom: var(--indicator);
+    }
+
+    .arch-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .schematic-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      min-height: 172px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* CPU cores schematic */
+    .cpu-cores-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .cpu-core-cell {
+      height: 36px;
+      background: var(--surface-container-high);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      transition: background-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .cpu-core-cell.is-active {
+      background: var(--data-1);
+      color: var(--on-primary);
+    }
+    .cpu-core-cell.is-busy-slow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* GPU micro-cores schematic */
+    .gpu-cores-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .gpu-core-cell {
+      height: 14px;
+      background: var(--surface-container-high);
+      transition: background-color var(--dur-short) var(--ease-out),
+                  opacity var(--dur-short) var(--ease-out);
+    }
+    .gpu-core-cell.is-active {
+      background: var(--data-2);
+    }
+    .gpu-core-cell.is-idle {
+      background: var(--surface-container-high);
+    }
+
+    /* TPU systolic schematic */
+    .tpu-pipeline {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: stretch;
+      height: 92px;
+    }
+    .tpu-hbm {
+      background: var(--surface-container-high);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      letter-spacing: 0.08em;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out);
+    }
+    .tpu-hbm.is-active {
+      background: var(--data-3);
+      color: var(--on-primary);
+    }
+    .tpu-mxu {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .tpu-cell {
+      background: var(--surface-container-high);
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .tpu-cell.is-active {
+      background: var(--data-3);
+    }
+
+    .sim-status-line {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Notification / Insight strip */
+    .notice-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--state-bar);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .notice-strip.is-success {
+      border-left: var(--state-bar-success);
+    }
+    .notice-strip.is-warn {
+      border-left: var(--state-bar-warn);
+    }
+
+    /* Interactive 2: CPU Sequential Pipeline Stepper */
+    .pipeline-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border-top: var(--rule);
+    }
+    .pipeline-step-btn {
+      width: 100%;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--rule);
+      border-left: 2px solid transparent;
+      padding: var(--space-md);
+      min-height: 48px;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .pipeline-step-btn:hover {
+      background: var(--surface-container);
+    }
+    .pipeline-step-btn.is-active {
+      background: var(--surface-container);
+      border-left: var(--indicator);
+    }
+
+    .pipeline-detail {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    /* Interactive 3: NVIDIA GPU Tiers */
+    .tier-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .tier-btn {
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .tier-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .tier-btn.is-active {
+      background: var(--background);
+      border-bottom: var(--indicator);
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+    }
+
+    .tier-bar-track {
+      height: 8px;
+      background: var(--surface-container-high);
+      width: 100%;
+      margin-top: var(--space-xs);
+    }
+    .tier-bar-fill {
+      height: 100%;
+      background: var(--data-2);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .tier-bar-fill.is-cost {
+      background: var(--data-3);
+    }
+
+    /* Interactive 4: TPU Generations & Tradeoff */
+    .tpu-gen-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-xs);
+      margin-bottom: var(--space-md);
+    }
+    .tpu-gen-btn {
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-md) var(--space-sm);
+      min-height: 48px;
+      cursor: pointer;
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .tpu-gen-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .tpu-gen-btn.is-active {
+      background: var(--background);
+      border-bottom: var(--indicator);
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+    }
+
+    /* Carbon Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .carbon-table tbody tr:nth-child(even) td {
+      background: var(--surface-container);
+    }
+    .carbon-table .num-col {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Interactive 5: GCP Workload Selector Form */
+    .selector-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .carbon-select {
+      height: 44px;
+      width: 100%;
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      cursor: pointer;
+    }
+    .carbon-select:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .result-card {
+      background: var(--background);
+      padding: var(--space-lg);
+      border-left: var(--state-bar);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .result-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--rule);
+    }
+
+    /* Container query adaptation for inner cards */
+    .card-wrapper {
+      container-type: inline-size;
+    }
+    @container (max-width: 480px) {
+      .result-meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* SVG chart styling (token-driven) */
+    .svg-chart {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .svg-gridline {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+    }
+    .svg-baseline {
+      stroke: var(--outline);
+      stroke-width: 1;
+    }
+    .svg-label {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+    }
+    .svg-label-strong {
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+      fill: var(--on-surface);
+    }
+    .svg-bar-gpu {
+      fill: var(--data-2);
+    }
+    .svg-bar-active {
+      fill: var(--data-1);
+    }
+    .svg-bar-muted {
+      fill: var(--surface-container-high);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Responsive layout shifts */
+    @media (max-width: 900px) {
+      .sim-grid {
+        grid-template-columns: 1fr;
+      }
+      .split-grid,
+      .split-grid-equal,
+      .selector-panel {
+        grid-template-columns: 1fr;
+      }
+      .tier-selector-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .tpu-gen-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .tier-selector-grid {
+        grid-template-columns: 1fr;
+      }
+      .pipeline-step-btn {
+        grid-template-columns: 44px minmax(0, 1fr);
+      }
+      .pipeline-step-btn .tag {
+        grid-column: 2;
+        justify-self: start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- Opening Header -->
+    <header>
+      <p class="label">ML Compute Architecture · GCP Hardware Selection</p>
+      <h1 class="display-title">Choosing between <strong>CPUs, GPUs, and TPUs</strong> for machine learning</h1>
+      <p class="lede">
+        General-purpose sequential cores, massively parallel graphics engines, and purpose-built tensor silicon solve different computational bottlenecks. Match the processor architecture—and its cloud tier—to your workload.
+      </p>
+
+      <div class="summary-strip" aria-label="Architecture overview">
+        <article class="metric-tile is-primary">
+          <p class="label">CPU · Sequential Generalist</p>
+          <p class="key-value">2–64 cores</p>
+          <p class="caption">Methodical, task-switching cores built for complex branching logic, data prep, and classical ML.</p>
+          <div class="metric-tile-meta">
+            <span class="caption">Example maker: Intel</span>
+            <span class="tag">GCP Base Instances</span>
+          </div>
+        </article>
+
+        <article class="metric-tile">
+          <p class="label">GPU · Parallel Workhorse</p>
+          <p class="key-value">1,000s of cores</p>
+          <p class="caption">Smaller, simpler cores built for simultaneous matrix multiplication and deep learning training.</p>
+          <div class="metric-tile-meta">
+            <span class="caption">Example maker: NVIDIA</span>
+            <span class="tag tag-neutral">T4 · V100 · A100 · H100</span>
+          </div>
+        </article>
+
+        <article class="metric-tile">
+          <p class="label">TPU · Tensor Specialist</p>
+          <p class="key-value">Purpose-built</p>
+          <p class="caption">Specialized matrix units and high-bandwidth memory built from the ground up for tensors.</p>
+          <div class="metric-tile-meta">
+            <span class="caption">Maker: Google</span>
+            <span class="tag tag-neutral">B4 – TPU 7X</span>
+          </div>
+        </article>
+      </div>
+    </header>
+
+    <!-- Section 1: Interactive Compute Execution Visualizer -->
+    <section class="narrative-section" aria-labelledby="sec-arch-heading">
+      <div class="section-head">
+        <p class="label">01 · Architectural Execution</p>
+        <h2 class="headline" id="sec-arch-heading">One kitchen, three strategies: <strong>sequential mastery vs. parallel scale vs. tensor flow</strong></h2>
+      </div>
+
+      <p class="prose">
+        Picture the difference between a few expert chefs in a kitchen and hundreds of line cooks chopping vegetables at the same time. A CPU relies on a handful of versatile, independent chefs who switch recipes and make branching decisions rapidly. A GPU deploys hundreds of line cooks executing the exact same cut simultaneously across a mountain of ingredients. A TPU goes a step further: it replaces the general kitchen with an assembly line engineered solely for repetitive tensor math.
+      </p>
+
+      <div class="sim-shell" role="region" aria-label="Interactive processor execution simulator">
+        <div class="sim-header">
+          <div>
+            <p class="label">Interactive Execution Model</p>
+            <h3 class="subhead">Test how each architecture handles three ML workloads</h3>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="sim-pulse-btn" onclick="triggerSimPulse()">Step Execution</button>
+          </div>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="Select machine learning workload">
+          <button type="button" role="tab" aria-selected="true" class="tab-btn is-active" id="tab-prep" onclick="selectWorkload('prep')">
+            Data Cleaning &amp; Classical ML
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-cnn" onclick="selectWorkload('cnn')">
+            CNN Image Batch Training
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" id="tab-llm" onclick="selectWorkload('llm')">
+            Large Transformer (TensorFlow)
+          </button>
+        </div>
+
+        <div class="sim-grid">
+          <!-- CPU Card -->
+          <div class="arch-card" id="sim-card-cpu">
+            <div class="arch-card-head">
+              <div>
+                <p class="label">Processor 01</p>
+                <h4 class="subhead">CPU (8–16 Core View)</h4>
+              </div>
+              <span class="tag" id="sim-badge-cpu">Optimal Fit</span>
+            </div>
+            <div class="schematic-box">
+              <div class="cpu-cores-grid" id="cpu-grid" aria-hidden="true"></div>
+              <div class="sim-status-line">
+                <span id="cpu-op-label">OP: BRANCH &amp; PARSE</span>
+                <span id="cpu-step-counter">STEP 1/4</span>
+              </div>
+            </div>
+            <p class="caption" id="sim-desc-cpu"></p>
+          </div>
+
+          <!-- GPU Card -->
+          <div class="arch-card" id="sim-card-gpu">
+            <div class="arch-card-head">
+              <div>
+                <p class="label">Processor 02</p>
+                <h4 class="subhead">GPU (Parallel Core Array)</h4>
+              </div>
+              <span class="tag tag-neutral" id="sim-badge-gpu">Underutilized</span>
+            </div>
+            <div class="schematic-box">
+              <div class="gpu-cores-grid" id="gpu-grid" aria-hidden="true"></div>
+              <div class="sim-status-line">
+                <span id="gpu-op-label">OP: PARALLEL MATRIX</span>
+                <span id="gpu-util-label">LOW PARALLELISM</span>
+              </div>
+            </div>
+            <p class="caption" id="sim-desc-gpu"></p>
+          </div>
+
+          <!-- TPU Card -->
+          <div class="arch-card" id="sim-card-tpu">
+            <div class="arch-card-head">
+              <div>
+                <p class="label">Processor 03</p>
+                <h4 class="subhead">TPU (HBM + Matrix Unit)</h4>
+              </div>
+              <span class="tag tag-neutral" id="sim-badge-tpu">Mismatch</span>
+            </div>
+            <div class="schematic-box">
+              <div class="tpu-pipeline" aria-hidden="true">
+                <div class="tpu-hbm" id="tpu-hbm-block">HBM</div>
+                <div class="tpu-mxu" id="tpu-mxu-grid"></div>
+              </div>
+              <div class="sim-status-line">
+                <span id="tpu-op-label">OP: TENSOR FLOW</span>
+                <span id="tpu-util-label">SPECIALIZED SILICON</span>
+              </div>
+            </div>
+            <p class="caption" id="sim-desc-tpu"></p>
+          </div>
+        </div>
+
+        <div class="notice-strip" id="sim-takeaway" style="margin-top: var(--space-md);">
+          <p class="label">Architectural Takeaway</p>
+          <p class="caption" id="sim-takeaway-text"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: CPUs -->
+    <section class="narrative-section" aria-labelledby="sec-cpu-heading">
+      <div class="section-head">
+        <p class="label">02 · Central Processing Units</p>
+        <h2 class="headline" id="sec-cpu-heading">CPUs excel at <strong>complex branching logic</strong> before deep learning begins</h2>
+      </div>
+
+      <div class="split-grid">
+        <div>
+          <p class="prose">
+            CPUs are general-purpose processors built for sequential processing—executing tasks one after another in a methodical order. Most CPU architectures pack between <span class="mono-inline">2</span> and <span class="mono-inline">64</span> powerful cores, and each core is engineered to switch rapidly between unrelated operations and evaluate complex conditional logic.
+          </p>
+          <p class="prose">
+            That flexibility makes CPUs indispensable for pre-training workflows: data pre-processing, feature engineering, and cleaning messy datasets. When training classical machine learning algorithms—such as <strong>linear regression</strong>, <strong>decision trees</strong>, or <strong>support vector machines (SVMs)</strong>—computations depend on varied control paths rather than massive matrix multiplication. On GCP, CPU-based instances offer the most cost-effective foundation for smaller datasets and traditional models.
+          </p>
+          <div class="notice-strip">
+            <p class="label">Key Distinction</p>
+            <p class="caption">Every operation in a data-cleaning pipeline can depend on the output of the previous step—precisely where sequential branching beats parallel brute force.</p>
+          </div>
+        </div>
+
+        <div>
+          <p class="label" style="margin-bottom: var(--space-sm);">Interactive Pipeline · Step through a CPU-bound workflow</p>
+          <div class="pipeline-steps" role="list">
+            <button type="button" class="pipeline-step-btn is-active" id="pipe-btn-0" onclick="selectPipelineStep(0)">
+              <span class="mono-inline">01</span>
+              <span><strong>Parse raw text files</strong> — irregular delimiters and mixed encodings</span>
+              <span class="tag">Sequential</span>
+            </button>
+            <button type="button" class="pipeline-step-btn" id="pipe-btn-1" onclick="selectPipelineStep(1)">
+              <span class="mono-inline">02</span>
+              <span><strong>Handle missing values</strong> — conditional imputation by column type</span>
+              <span class="tag tag-neutral">Branching</span>
+            </button>
+            <button type="button" class="pipeline-step-btn" id="pipe-btn-2" onclick="selectPipelineStep(2)">
+              <span class="mono-inline">03</span>
+              <span><strong>Transform types &amp; apply business rules</strong> — dependent validation logic</span>
+              <span class="tag tag-neutral">Rule Tree</span>
+            </button>
+            <button type="button" class="pipeline-step-btn" id="pipe-btn-3" onclick="selectPipelineStep(3)">
+              <span class="mono-inline">04</span>
+              <span><strong>Train classical ML model</strong> — linear regression, decision trees, or SVM</span>
+              <span class="tag tag-neutral">Low Matrix Load</span>
+            </button>
+          </div>
+
+          <div class="pipeline-detail" id="pipeline-detail-box" aria-live="polite">
+            <p class="label" id="pipe-detail-kicker">Step 01 · Sequential I/O &amp; Parsing</p>
+            <h3 class="subhead" id="pipe-detail-title">Irregular text records require rapid context switching</h3>
+            <p class="caption" id="pipe-detail-body"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: GPUs & NVIDIA Tiers -->
+    <section class="narrative-section" aria-labelledby="sec-gpu-heading">
+      <div class="section-head">
+        <p class="label">03 · Graphics Processing Units</p>
+        <h2 class="headline" id="sec-gpu-heading">GPUs bring <strong>thousands of simpler cores</strong> to parallel matrix math</h2>
+      </div>
+
+      <p class="prose">
+        GPUs began as graphics processors built to render thousands of pixels simultaneously for smooth real-time visuals. Where a CPU might have <span class="mono-inline">8</span> or <span class="mono-inline">16</span> powerful cores, a modern GPU packs thousands of smaller, simpler cores. Individually they are less capable than a CPU core, but collectively they process massive batches of identical, independent calculations at once.
+      </p>
+      <p class="prose">
+        Deep learning training is dominated by repetitive matrix multiplications. Passing a batch of images through a convolutional neural network (CNN), for example, applies the exact same convolution across different regions of every image in parallel—dramatically cutting training time on GCP compared to CPU-only instances.
+      </p>
+
+      <div class="layer" role="region" aria-label="NVIDIA GPU tier explorer">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-md); margin-bottom: var(--space-md);">
+          <div>
+            <p class="label">GCP GPU Accelerators · NVIDIA Portfolio</p>
+            <h3 class="subhead">Compare cost efficiency against training scale across four tiers</h3>
+          </div>
+          <span class="tag">Select a tier to inspect</span>
+        </div>
+
+        <div class="tier-selector-grid">
+          <button type="button" class="tier-btn is-active" id="tier-btn-t4" onclick="selectGpuTier('t4')">
+            <span class="label">Tier 01 · Entry</span>
+            <span class="subhead" style="margin:0;">Tesla T4</span>
+            <span class="caption">Cost &amp; power efficiency</span>
+          </button>
+          <button type="button" class="tier-btn" id="tier-btn-v100" onclick="selectGpuTier('v100')">
+            <span class="label">Tier 02 · Cluster</span>
+            <span class="subhead" style="margin:0;">V100</span>
+            <span class="caption">Multi-GPU training</span>
+          </button>
+          <button type="button" class="tier-btn" id="tier-btn-a100" onclick="selectGpuTier('a100')">
+            <span class="label">Tier 03 · Scale</span>
+            <span class="subhead" style="margin:0;">A100</span>
+            <span class="caption">Large-scale training</span>
+          </button>
+          <button type="button" class="tier-btn" id="tier-btn-h100" onclick="selectGpuTier('h100')">
+            <span class="label">Tier 04 · Flagship</span>
+            <span class="subhead" style="margin:0;">H100</span>
+            <span class="caption">Maximum model demand</span>
+          </button>
+        </div>
+
+        <div class="split-grid-equal">
+          <div style="background: var(--background); padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md);">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: var(--rule); padding-bottom: var(--space-sm);">
+              <h4 class="subhead" id="gpu-tier-name" style="margin:0;">NVIDIA Tesla T4</h4>
+              <span class="tag" id="gpu-tier-tag">Inference &amp; Small Models</span>
+            </div>
+            <p class="caption" id="gpu-tier-summary" style="color: var(--on-surface); font-size: 0.9375rem;"></p>
+            <div>
+              <div style="display: flex; justify-content: space-between;">
+                <span class="label">Relative Training Throughput</span>
+                <span class="label" id="gpu-perf-label">Modest</span>
+              </div>
+              <div class="tier-bar-track">
+                <div class="tier-bar-fill" id="gpu-perf-bar" style="width: 28%;"></div>
+              </div>
+            </div>
+            <div>
+              <div style="display: flex; justify-content: space-between;">
+                <span class="label">Cost &amp; Power Efficiency Priority</span>
+                <span class="label" id="gpu-cost-label">Highest</span>
+              </div>
+              <div class="tier-bar-track">
+                <div class="tier-bar-fill is-cost" id="gpu-cost-bar" style="width: 92%;"></div>
+              </div>
+            </div>
+            <div class="notice-strip" id="gpu-tier-guidance">
+              <p class="label">When to pick this tier</p>
+              <p class="caption" id="gpu-tier-when"></p>
+            </div>
+          </div>
+
+          <div style="background: var(--background); padding: var(--space-lg);">
+            <p class="label">Qualitative Positioning</p>
+            <h4 class="subhead">Training performance progression across NVIDIA tiers</h4>
+            <svg class="svg-chart" viewBox="0 0 420 220" role="img" aria-label="Relative training performance ranking from Tesla T4 to V100, A100, and H100">
+              <line x1="56" y1="30" x2="400" y2="30" class="svg-gridline" />
+              <line x1="56" y1="75" x2="400" y2="75" class="svg-gridline" />
+              <line x1="56" y1="120" x2="400" y2="120" class="svg-gridline" />
+              <line x1="56" y1="165" x2="400" y2="165" class="svg-baseline" />
+
+              <text x="8" y="34" class="svg-label">Peak</text>
+              <text x="8" y="79" class="svg-label">High</text>
+              <text x="8" y="124" class="svg-label">Mid</text>
+              <text x="8" y="169" class="svg-label">Base</text>
+
+              <rect id="svg-bar-t4" x="80" y="122" width="52" height="43" class="svg-bar-active" />
+              <rect id="svg-bar-v100" x="164" y="92" width="52" height="73" class="svg-bar-muted" />
+              <rect id="svg-bar-a100" x="248" y="60" width="52" height="105" class="svg-bar-muted" />
+              <rect id="svg-bar-h100" x="332" y="28" width="52" height="137" class="svg-bar-muted" />
+
+              <text x="106" y="186" text-anchor="middle" class="svg-label-strong">T4</text>
+              <text x="190" y="186" text-anchor="middle" class="svg-label-strong">V100</text>
+              <text x="274" y="186" text-anchor="middle" class="svg-label-strong">A100</text>
+              <text x="358" y="186" text-anchor="middle" class="svg-label-strong">H100</text>
+
+              <text x="106" y="204" text-anchor="middle" class="svg-label">Cost-first</text>
+              <text x="190" y="204" text-anchor="middle" class="svg-label">Cluster</text>
+              <text x="274" y="204" text-anchor="middle" class="svg-label">Large-scale</text>
+              <text x="358" y="204" text-anchor="middle" class="svg-label">Demanding</text>
+            </svg>
+            <p class="caption" style="margin-top: var(--space-sm);">
+              Relative ordering reflects source tier guidance (cost efficiency vs. training scale), not synthetic benchmark figures.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: TPUs & Generations -->
+    <section class="narrative-section" aria-labelledby="sec-tpu-heading">
+      <div class="section-head">
+        <p class="label">04 · Tensor Processing Units</p>
+        <h2 class="headline" id="sec-tpu-heading">Google TPUs are <strong>purpose-built for tensors</strong>, with a framework trade-off</h2>
+      </div>
+
+      <p class="prose">
+        Unlike CPUs and GPUs—which were adapted from general computing and graphics rendering—TPUs were designed by Google from the ground up exclusively for machine learning. Because deep learning repeats a narrow set of tensor operations, TPUs pair specialized matrix multiplication units with high-bandwidth memory engineered specifically around ML data access patterns.
+      </p>
+      <p class="prose">
+        When training large language models or transformer architectures with millions of parameters, moving vast tensors efficiently between memory and compute becomes critical. TPUs excel here, especially when using <strong>TensorFlow</strong>, which Google tuned TPUs to accelerate. Still, GPUs remain sufficient—or even preferred—for many large deep learning projects that need multi-framework flexibility or cannot fully saturate specialized TPU silicon.
+      </p>
+
+      <div class="layer" role="region" aria-label="Google TPU generations and tradeoff">
+        <p class="label" style="margin-bottom: var(--space-xs);">Google TPU Generations</p>
+        <h3 class="subhead" style="margin-bottom: var(--space-md);">Successive generations trade budget against model scale</h3>
+
+        <div class="tpu-gen-row">
+          <button type="button" class="tpu-gen-btn is-active" id="tpu-btn-b4" onclick="selectTpuGen('b4')">B4</button>
+          <button type="button" class="tpu-gen-btn" id="tpu-btn-b5e" onclick="selectTpuGen('b5e')">B5E</button>
+          <button type="button" class="tpu-gen-btn" id="tpu-btn-b5p" onclick="selectTpuGen('b5p')">B5P</button>
+          <button type="button" class="tpu-gen-btn" id="tpu-btn-b6e" onclick="selectTpuGen('b6e')">B6E</button>
+          <button type="button" class="tpu-gen-btn" id="tpu-btn-7x" onclick="selectTpuGen('7x')">TPU 7X</button>
+        </div>
+
+        <div class="split-grid-equal">
+          <div style="background: var(--background); padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: var(--rule); padding-bottom: var(--space-sm);">
+              <h4 class="subhead" id="tpu-gen-title" style="margin:0;">TPU Generation B4</h4>
+              <span class="tag" id="tpu-gen-badge">Foundational Generation</span>
+            </div>
+            <p class="caption" id="tpu-gen-desc" style="color: var(--on-surface); font-size: 0.9375rem;"></p>
+            <div class="notice-strip is-success" style="margin-top: var(--space-xs);">
+              <p class="label">Selection Principle</p>
+              <p class="caption" id="tpu-gen-principle">Choosing a TPU generation comes down to the scale of the model and the training budget available.</p>
+            </div>
+          </div>
+
+          <div style="background: var(--background); padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-sm);">
+            <p class="label">TPU vs. High-End GPU</p>
+            <h4 class="subhead" style="margin-bottom: var(--space-xs);">Practical trade-off in production</h4>
+            <div style="border-top: var(--rule); padding-top: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-sm);">
+              <div>
+                <p class="label">Origin &amp; Silicon</p>
+                <p class="caption">TPUs are purpose-built for ML matrix &amp; tensor patterns; GPUs were adapted from parallel pixel rendering.</p>
+              </div>
+              <div style="border-top: var(--rule); padding-top: var(--space-sm);">
+                <p class="label">Framework Ecosystem</p>
+                <p class="caption">TPUs are specifically optimized for TensorFlow; GPUs are preferred when you need flexibility across multiple ML frameworks.</p>
+              </div>
+              <div style="border-top: var(--rule); padding-top: var(--space-sm);">
+                <p class="label">Workload Utilization</p>
+                <p class="caption">If a job does not fully utilize specialized TPU capabilities, a GPU cluster is often sufficient or more practical.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Comparison Table & Interactive GCP Workload Matcher -->
+    <section class="narrative-section" aria-labelledby="sec-match-heading">
+      <div class="section-head">
+        <p class="label">05 · Reference Matrix &amp; Workload Selector</p>
+        <h2 class="headline" id="sec-match-heading">Match your <strong>workload, framework, and budget</strong> to GCP hardware</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>CPU (e.g., Intel)</th>
+              <th>GPU (e.g., NVIDIA)</th>
+              <th>TPU (Google)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Core Philosophy</strong></td>
+              <td>Sequential general-purpose processing</td>
+              <td>Parallel processing of similar tasks</td>
+              <td>Purpose-built ML tensor acceleration</td>
+            </tr>
+            <tr>
+              <td><strong>Core Count &amp; Design</strong></td>
+              <td><span class="mono-inline">2–64</span> powerful cores; complex branching</td>
+              <td><span class="mono-inline">1,000s</span> of smaller, simpler cores</td>
+              <td>Matrix multiplication units + HBM system</td>
+            </tr>
+            <tr>
+              <td><strong>Primary Origin</strong></td>
+              <td>General computing</td>
+              <td>Real-time graphics pixel rendering</td>
+              <td>Designed from the ground up for ML</td>
+            </tr>
+            <tr>
+              <td><strong>Best-Fit ML Tasks</strong></td>
+              <td>Data prep, feature engineering, linear regression, decision trees, SVMs</td>
+              <td>Deep learning training, CNNs, computer vision, inference</td>
+              <td>Large-scale deep networks, transformers, LLMs (millions of parameters)</td>
+            </tr>
+            <tr>
+              <td><strong>Cloud Tiers / Versions</strong></td>
+              <td>Cost-effective standard GCP instances</td>
+              <td>Tesla T4, V100, A100, H100</td>
+              <td>B4, B5E, B5P, B6E, TPU 7X</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="selector-panel" role="region" aria-label="Interactive GCP processor selector">
+        <div class="form-stack">
+          <div>
+            <p class="label">Interactive Decision Tool</p>
+            <h3 class="subhead">Configure your GCP ML workload</h3>
+          </div>
+
+          <div class="btn-row" aria-label="Load preset scenario">
+            <button type="button" class="btn btn-secondary" onclick="applyPreset('etl')">Preset: Tabular &amp; SVM</button>
+            <button type="button" class="btn btn-secondary" onclick="applyPreset('vision')">Preset: Multi-GPU CNN</button>
+            <button type="button" class="btn btn-secondary" onclick="applyPreset('llm')">Preset: TensorFlow LLM</button>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="sel-workload">1. Primary Workload Type</label>
+            <select class="carbon-select" id="sel-workload" onchange="updateMatcher()">
+              <option value="prep">Data cleaning, parsing &amp; feature engineering</option>
+              <option value="classical">Classical ML (linear regression, decision trees, SVM)</option>
+              <option value="inference">Model inference or smaller neural networks</option>
+              <option value="cv">Computer vision / CNN deep learning training</option>
+              <option value="large-dl">Large-scale neural network training</option>
+              <option value="transformer">Massive transformer / LLM (millions of parameters)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="sel-framework">2. Framework &amp; Flexibility</label>
+            <select class="carbon-select" id="sel-framework" onchange="updateMatcher()">
+              <option value="tabular">Standard Python / classical ML stack</option>
+              <option value="multi">Need cross-framework flexibility</option>
+              <option value="tf">TensorFlow-first Google ML stack</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="sel-budget">3. Scale &amp; Cost Posture</label>
+            <select class="carbon-select" id="sel-budget" onchange="updateMatcher()">
+              <option value="cost">Prioritize cost &amp; power efficiency (no unused headroom)</option>
+              <option value="cluster">Multi-GPU / balanced scale training</option>
+              <option value="max">Maximum performance justified by model scale</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card-wrapper">
+          <div class="result-card" id="matcher-result" aria-live="polite">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+              <p class="label">Recommended Architecture</p>
+              <span class="tag" id="match-badge">Optimal Match</span>
+            </div>
+            <h4 class="headline" id="match-title" style="margin:0;"><strong>CPU-Based</strong> GCP Instance</h4>
+            <p class="prose" id="match-reason" style="margin:0; font-size: 0.9375rem;"></p>
+
+            <div class="result-meta-grid">
+              <div>
+                <p class="label">Suggested Tier / Generation</p>
+                <p class="subhead" id="match-tier" style="margin: var(--space-xs) 0 0;">Standard CPU (2–64 cores)</p>
+              </div>
+              <div>
+                <p class="label">Practical Alternative / Caveat</p>
+                <p class="caption" id="match-caveat" style="margin-top: var(--space-xs); color: var(--on-surface);"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer Source Credit -->
+    <footer class="source-footer">
+      <p class="label">Source Attribution</p>
+      <p class="caption">
+        Grounded in lecture material "13. CPUs, GPUs, and TPUs" (56:19–1:05:33), detailing sequential CPU workloads, parallel NVIDIA GPU tiers (Tesla T4, V100, A100, H100), and Google TPU architectures and generations (B4, B5E, B5P, B6E, TPU 7X) on Google Cloud Platform.
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    // Grounded data stores using template literals
+    const WORKLOADS = {
+      prep: {
+        cpu: {
+          badge: `Optimal Fit`,
+          badgeClass: `tag`,
+          optimal: true,
+          op: `OP: BRANCH & PARSE`,
+          desc: `Powerful cores handle irregular text parsing, missing values, business rules, and decision trees sequentially without stalling on data dependencies.`
+        },
+        gpu: {
+          badge: `Underutilized`,
+          badgeClass: `tag tag-neutral`,
+          optimal: false,
+          op: `OP: BRANCH STALL`,
+          util: `LOW PARALLELISM`,
+          desc: `Thousands of simple cores cannot efficiently accelerate branching logic where each step depends on the previous result.`
+        },
+        tpu: {
+          badge: `Mismatch`,
+          badgeClass: `tag tag-neutral`,
+          optimal: false,
+          op: `OP: IDLE MATRIX`,
+          util: `NO TENSOR BATCH`,
+          desc: `Purpose-built matrix multiplication units sit idle when the task involves varied business rules rather than repetitive tensor math.`
+        },
+        takeaway: `Use CPU-based instances on GCP for pre-training data prep, feature engineering, and classical models like linear regression, decision trees, or SVMs.`
+      },
+      cnn: {
+        cpu: {
+          badge: `Bottlenecked`,
+          badgeClass: `tag tag-neutral`,
+          optimal: false,
+          op: `OP: SEQUENTIAL LOOP`,
+          desc: `A handful of cores must step through thousands of matrix multiplications one slice at a time, lengthening training time.`
+        },
+        gpu: {
+          badge: `Optimal Fit`,
+          badgeClass: `tag`,
+          optimal: true,
+          op: `OP: PARALLEL CONV2D`,
+          util: `ALL CORES ACTIVE`,
+          desc: `Applies the same convolution across batches of images simultaneously—turning thousands of simpler cores into massive throughput.`
+        },
+        tpu: {
+          badge: `Viable (TF)`,
+          badgeClass: `tag tag-neutral`,
+          optimal: false,
+          op: `OP: MATRIX PIPELINE`,
+          util: `HIGH IF TENSORFLOW`,
+          desc: `Handles large matrix math well, though GPUs remain sufficient or preferred when cross-framework flexibility matters.`
+        },
+        takeaway: `GPUs dramatically cut training time for deep learning and computer vision tasks by running identical independent calculations across thousands of cores in parallel.`
+      },
+      llm: {
+        cpu: {
+          badge: `Too Slow`,
+          badgeClass: `tag tag-neutral`,
+          optimal: false,
+          op: `OP: MEMORY BOUND`,
+          desc: `Sequential execution across 2–64 cores is overwhelmed by millions of parameters and massive repetitive tensor operations.`
+        },
+        gpu: {
+          badge: `Strong (Flexible)`,
+          badgeClass: `tag tag-neutral`,
+          optimal: false,
+          op: `OP: MULTI-GPU CLUSTER`,
+          util: `HIGH PARALLELISM`,
+          desc: `Multi-GPU clusters (V100, A100, H100) deliver high scale and remain preferred when using diverse frameworks.`
+        },
+        tpu: {
+          badge: `Optimal Fit`,
+          badgeClass: `tag`,
+          optimal: true,
+          op: `OP: HBM -> MXU`,
+          util: `SUSTAINED TENSOR FLOW`,
+          desc: `Dedicated matrix multiplication units and high-bandwidth memory move vast TensorFlow tensor flows cleanly at large transformer scale.`
+        },
+        takeaway: `For massive transformers and LLMs—especially in TensorFlow—TPUs match the specialized memory and matrix flow, while high-end GPUs remain preferred for multi-framework flexibility.`
+      }
+    };
+
+    const PIPELINE_STEPS = [
+      {
+        kicker: `Step 01 · Sequential I/O & Parsing`,
+        title: `Irregular text records require rapid context switching`,
+        body: `Reading raw text files involves variable line lengths, malformed delimiters, and string-to-number conversions. Each CPU core rapidly switches operations to clean records as they arrive.`
+      },
+      {
+        kicker: `Step 02 · Data-Dependent Branching`,
+        title: `Missing values trigger conditional logic paths`,
+        body: `Deciding whether to drop a row, fill a median, or flag an outlier depends directly on the value encountered. CPUs are specifically optimized for this complex branching logic.`
+      },
+      {
+        kicker: `Step 03 · Business Rules & Feature Engineering`,
+        title: `Transformations depend on prior step outcomes`,
+        body: `Applying business rules and transforming data types cannot be split into thousands of identical math slices because step N+1 relies on the decision made in step N.`
+      },
+      {
+        kicker: `Step 04 · Classical ML Training`,
+        title: `Linear regression, decision trees, and SVMs favor varied logic`,
+        body: `Unlike deep neural networks, classical algorithms do not rely on massive parallel matrix multiplication. On GCP, CPU instances keep training cost-effective for smaller datasets.`
+      }
+    ];
+
+    const GPU_TIERS = {
+      t4: {
+        name: `NVIDIA Tesla T4`,
+        tag: `Cost & Power Efficiency`,
+        summary: `Prioritizes cost efficiency and lower power consumption over raw training performance.`,
+        perfLabel: `Entry GPU`,
+        perfWidth: `28%`,
+        costLabel: `Highest Efficiency`,
+        costWidth: `92%`,
+        when: `Ideal when running inference or training smaller models without paying for extra compute headroom you will not use.`
+      },
+      v100: {
+        name: `NVIDIA V100`,
+        tag: `Multi-GPU Cluster`,
+        summary: `Delivers higher training performance than the Tesla T4 and scales cleanly across multi-GPU clusters.`,
+        perfLabel: `Higher Training`,
+        perfWidth: `52%`,
+        costLabel: `Balanced Cluster`,
+        costWidth: `68%`,
+        when: `Choose when stepping up from single-node experiments into distributed multi-GPU cluster training.`
+      },
+      a100: {
+        name: `NVIDIA A100`,
+        tag: `Large-Scale Training`,
+        summary: `Pushes training performance significantly past both the T4 and V100 for demanding neural network jobs.`,
+        perfLabel: `High Scale`,
+        perfWidth: `76%`,
+        costLabel: `Scale-Oriented`,
+        costWidth: `46%`,
+        when: `Well suited for large-scale deep learning workloads where T4 or V100 throughput becomes a bottleneck.`
+      },
+      h100: {
+        name: `NVIDIA H100`,
+        tag: `Flagship Performance`,
+        summary: `Delivers the highest training performance in the lineup for the largest and most demanding models.`,
+        perfLabel: `Maximum Tier`,
+        perfWidth: `100%`,
+        costLabel: `Premium Cost`,
+        costWidth: `25%`,
+        when: `Reach for the H100 when training the largest, most demanding models where the extra cost is justified by job scale.`
+      }
+    };
+
+    const TPU_GENS = {
+      b4: {
+        title: `TPU Generation B4`,
+        badge: `Generation 1 of 5 Listed`,
+        desc: `Represents Google's earlier generation in this lineage of purpose-built ML silicon, pairing specialized matrix multiplication units with tensor-focused memory architecture.`,
+        principle: `Appropriate when TensorFlow model scale benefits from dedicated tensor units under a tighter training budget.`
+      },
+      b5e: {
+        title: `TPU Generation B5E`,
+        badge: `Generation 2 of 5 Listed`,
+        desc: `Advances performance and efficiency over B4 for large-scale deep neural network workloads where memory-to-compute tensor movement drives cost.`,
+        principle: `Balances improved efficiency against moderate-to-large deep learning training budgets.`
+      },
+      b5p: {
+        title: `TPU Generation B5P`,
+        badge: `Generation 3 of 5 Listed`,
+        desc: `Builds further performance headroom within the B5 family for heavier TensorFlow training jobs with millions of parameters.`,
+        principle: `Suited for larger transformer and neural network runs requiring higher throughput than B5E.`
+      },
+      b6e: {
+        title: `TPU Generation B6E`,
+        badge: `Generation 4 of 5 Listed`,
+        desc: `Delivers next-step gains in performance and efficiency designed to sustain larger model scales and deeper parameter counts.`,
+        principle: `Picked when model size and iteration speed justify moving beyond fifth-generation capacity.`
+      },
+      '7x': {
+        title: `TPU 7X`,
+        badge: `Top Generation Listed`,
+        desc: `Brings the highest generation performance and efficiency in this progression for Google's most computationally intensive ML workloads.`,
+        principle: `Reserved for massive language models and transformer architectures where scale justifies top-tier dedicated silicon.`
+      }
+    };
+
+    let currentWorkload = 'prep';
+    let simPhase = 0;
+
+    function buildSimGrids() {
+      const cpuGrid = document.getElementById('cpu-grid');
+      if (cpuGrid) {
+        cpuGrid.innerHTML = '';
+        for (let i = 1; i <= 8; i++) {
+          const cell = document.createElement('div');
+          cell.className = 'cpu-core-cell';
+          cell.id = `cpu-core-${i}`;
+          cell.textContent = `C${i}`;
+          cpuGrid.appendChild(cell);
+        }
+      }
+
+      const gpuGrid = document.getElementById('gpu-grid');
+      if (gpuGrid) {
+        gpuGrid.innerHTML = '';
+        for (let i = 0; i < 48; i++) {
+          const cell = document.createElement('div');
+          cell.className = 'gpu-core-cell';
+          cell.id = `gpu-core-${i}`;
+          gpuGrid.appendChild(cell);
+        }
+      }
+
+      const tpuGrid = document.getElementById('tpu-mxu-grid');
+      if (tpuGrid) {
+        tpuGrid.innerHTML = '';
+        for (let i = 0; i < 24; i++) {
+          const cell = document.createElement('div');
+          cell.className = 'tpu-cell';
+          cell.id = `tpu-cell-${i}`;
+          tpuGrid.appendChild(cell);
+        }
+      }
+    }
+
+    function renderSimVisuals() {
+      const data = WORKLOADS[currentWorkload];
+      if (!data) return;
+
+      // Update cards, badges, text
+      const processors = ['cpu', 'gpu', 'tpu'];
+      for (let i = 0; i < processors.length; i++) {
+        const p = processors[i];
+        const card = document.getElementById(`sim-card-${p}`);
+        const badge = document.getElementById(`sim-badge-${p}`);
+        const desc = document.getElementById(`sim-desc-${p}`);
+        const op = document.getElementById(`${p}-op-label`);
+        const info = data[p];
+
+        if (card) {
+          card.classList.toggle('is-optimal', Boolean(info.optimal));
+        }
+        if (badge) {
+          badge.textContent = info.badge;
+          badge.className = info.badgeClass;
+        }
+        if (desc) desc.textContent = info.desc;
+        if (op) op.textContent = info.op;
+      }
+
+      const gpuUtil = document.getElementById('gpu-util-label');
+      if (gpuUtil) gpuUtil.textContent = data.gpu.util;
+      const tpuUtil = document.getElementById('tpu-util-label');
+      if (tpuUtil) tpuUtil.textContent = data.tpu.util;
+
+      const takeaway = document.getElementById('sim-takeaway-text');
+      if (takeaway) takeaway.textContent = data.takeaway;
+
+      const stepCounter = document.getElementById('cpu-step-counter');
+      if (stepCounter) stepCounter.textContent = `STEP ${(simPhase % 4) + 1}/4`;
+
+      // Animate CPU cores
+      for (let c = 1; c <= 8; c++) {
+        const cell = document.getElementById(`cpu-core-${c}`);
+        if (!cell) continue;
+        cell.classList.remove('is-active', 'is-busy-slow');
+        if (currentWorkload === 'prep') {
+          if (c === ((simPhase % 4) * 2 + 1) || c === ((simPhase % 4) * 2 + 2)) {
+            cell.classList.add('is-active');
+          }
+        } else {
+          if (c <= ((simPhase % 4) + 1) * 2) {
+            cell.classList.add('is-busy-slow');
+          }
+        }
+      }
+
+      // Animate GPU cores
+      for (let g = 0; g < 48; g++) {
+        const cell = document.getElementById(`gpu-core-${g}`);
+        if (!cell) continue;
+        cell.classList.remove('is-active', 'is-idle');
+        if (currentWorkload === 'prep') {
+          if (g < 4 && (g % 4 === simPhase % 4)) {
+            cell.classList.add('is-active');
+          } else {
+            cell.classList.add('is-idle');
+          }
+        } else {
+          // Sweeping parallel wave across nearly all cores
+          const wave = (Math.floor(g / 12) + simPhase) % 4;
+          if (wave !== 3 || currentWorkload === 'cnn') {
+            cell.classList.add('is-active');
+          }
+        }
+      }
+
+      // Animate TPU HBM + MXU
+      const hbm = document.getElementById('tpu-hbm-block');
+      if (hbm) {
+        hbm.classList.toggle('is-active', currentWorkload !== 'prep');
+      }
+      for (let t = 0; t < 24; t++) {
+        const cell = document.getElementById(`tpu-cell-${t}`);
+        if (!cell) continue;
+        cell.classList.remove('is-active');
+        if (currentWorkload === 'llm') {
+          cell.classList.add('is-active');
+        } else if (currentWorkload === 'cnn') {
+          if ((t % 6) <= (simPhase % 4) + 2) {
+            cell.classList.add('is-active');
+          }
+        }
+      }
+    }
+
+    function selectWorkload(key) {
+      if (!WORKLOADS[key]) return;
+      currentWorkload = key;
+      simPhase = 0;
+
+      const tabs = ['prep', 'cnn', 'llm'];
+      for (let i = 0; i < tabs.length; i++) {
+        const k = tabs[i];
+        const btn = document.getElementById(`tab-${k}`);
+        if (btn) {
+          const active = (k === key);
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+      }
+      renderSimVisuals();
+    }
+
+    function triggerSimPulse() {
+      simPhase = (simPhase + 1) % 4;
+      renderSimVisuals();
+    }
+
+    function selectPipelineStep(idx) {
+      const step = PIPELINE_STEPS[idx];
+      if (!step) return;
+
+      for (let i = 0; i < PIPELINE_STEPS.length; i++) {
+        const btn = document.getElementById(`pipe-btn-${i}`);
+        if (btn) btn.classList.toggle('is-active', i === idx);
+      }
+
+      const kicker = document.getElementById('pipe-detail-kicker');
+      const title = document.getElementById('pipe-detail-title');
+      const body = document.getElementById('pipe-detail-body');
+      if (kicker) kicker.textContent = step.kicker;
+      if (title) title.textContent = step.title;
+      if (body) body.textContent = step.body;
+    }
+
+    function selectGpuTier(key) {
+      const tier = GPU_TIERS[key];
+      if (!tier) return;
+
+      const keys = ['t4', 'v100', 'a100', 'h100'];
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const btn = document.getElementById(`tier-btn-${k}`);
+        if (btn) btn.classList.toggle('is-active', k === key);
+
+        const bar = document.getElementById(`svg-bar-${k}`);
+        if (bar) {
+          bar.setAttribute('class', k === key ? 'svg-bar-active' : 'svg-bar-muted');
+        }
+      }
+
+      const nameEl = document.getElementById('gpu-tier-name');
+      const tagEl = document.getElementById('gpu-tier-tag');
+      const sumEl = document.getElementById('gpu-tier-summary');
+      const perfLbl = document.getElementById('gpu-perf-label');
+      const perfBar = document.getElementById('gpu-perf-bar');
+      const costLbl = document.getElementById('gpu-cost-label');
+      const costBar = document.getElementById('gpu-cost-bar');
+      const whenEl = document.getElementById('gpu-tier-when');
+
+      if (nameEl) nameEl.textContent = tier.name;
+      if (tagEl) tagEl.textContent = tier.tag;
+      if (sumEl) sumEl.textContent = tier.summary;
+      if (perfLbl) perfLbl.textContent = tier.perfLabel;
+      if (perfBar) perfBar.style.width = tier.perfWidth;
+      if (costLbl) costLbl.textContent = tier.costLabel;
+      if (costBar) costBar.style.width = tier.costWidth;
+      if (whenEl) whenEl.textContent = tier.when;
+    }
+
+    function selectTpuGen(key) {
+      const gen = TPU_GENS[key];
+      if (!gen) return;
+
+      const keys = ['b4', 'b5e', 'b5p', 'b6e', '7x'];
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const btn = document.getElementById(`tpu-btn-${k}`);
+        if (btn) btn.classList.toggle('is-active', k === key);
+      }
+
+      const titleEl = document.getElementById('tpu-gen-title');
+      const badgeEl = document.getElementById('tpu-gen-badge');
+      const descEl = document.getElementById('tpu-gen-desc');
+      const prinEl = document.getElementById('tpu-gen-principle');
+
+      if (titleEl) titleEl.textContent = gen.title;
+      if (badgeEl) badgeEl.textContent = gen.badge;
+      if (descEl) descEl.textContent = gen.desc;
+      if (prinEl) prinEl.textContent = gen.principle;
+    }
+
+    function applyPreset(presetKey) {
+      const w = document.getElementById('sel-workload');
+      const f = document.getElementById('sel-framework');
+      const b = document.getElementById('sel-budget');
+      if (!w || !f || !b) return;
+
+      if (presetKey === 'etl') {
+        w.value = 'classical';
+        f.value = 'tabular';
+        b.value = 'cost';
+      } else if (presetKey === 'vision') {
+        w.value = 'cv';
+        f.value = 'multi';
+        b.value = 'cluster';
+      } else if (presetKey === 'llm') {
+        w.value = 'transformer';
+        f.value = 'tf';
+        b.value = 'max';
+      }
+      updateMatcher();
+    }
+
+    function updateMatcher() {
+      const wEl = document.getElementById('sel-workload');
+      const fEl = document.getElementById('sel-framework');
+      const bEl = document.getElementById('sel-budget');
+      if (!wEl || !fEl || !bEl) return;
+
+      const workload = wEl.value;
+      const framework = fEl.value;
+      const budget = bEl.value;
+
+      let titleHtml = `<strong>CPU-Based</strong> GCP Instance`;
+      let badge = `Sequential Fit`;
+      let tier = `Standard CPU (2–64 cores, e.g., Intel)`;
+      let reason = ``;
+      let caveat = ``;
+
+      if (workload === 'prep' || workload === 'classical') {
+        titleHtml = `<strong>CPU-Based</strong> GCP Instance`;
+        badge = `Cost-Effective Base`;
+        tier = `Standard CPU (2–64 powerful cores)`;
+        reason = `Data cleaning, business rules, feature engineering, and classical models (linear regression, decision trees, SVMs) rely on sequential branching logic rather than parallel matrix multiplication.`;
+        caveat = `Moving to a GPU or TPU adds cost without accelerating sequential, step-dependent operations.`;
+      } else if (workload === 'inference') {
+        titleHtml = `<strong>GPU-Accelerated</strong> Instance`;
+        badge = `Efficiency Pick`;
+        tier = `NVIDIA Tesla T4`;
+        reason = `The Tesla T4 prioritizes cost efficiency and lower power consumption over raw training speed, avoiding wasted headroom on inference or smaller models.`;
+        caveat = `Step up to V100 or A100 only if model scale shifts into heavy multi-node training.`;
+      } else if (workload === 'cv') {
+        titleHtml = `<strong>GPU-Accelerated</strong> Instance`;
+        badge = `Parallel Matrix Fit`;
+        if (budget === 'cost') {
+          tier = `NVIDIA Tesla T4 (small batches) or V100`;
+        } else if (budget === 'cluster') {
+          tier = `NVIDIA V100 Multi-GPU Cluster`;
+        } else {
+          tier = `NVIDIA A100 / H100`;
+        }
+        reason = `Computer vision and CNN training apply identical convolutions across batches of images in parallel—where thousands of simpler GPU cores dramatically outperform CPUs.`;
+        caveat = framework === 'tf'
+          ? `TensorFlow models can also run on TPUs if scale saturates specialized matrix units.`
+          : `GPUs are preferred when maintaining flexibility across different ML frameworks.`;
+      } else if (workload === 'large-dl') {
+        if (framework === 'tf' && budget !== 'cost') {
+          titleHtml = `<strong>TPU-Accelerated</strong> Instance`;
+          badge = `TensorFlow Match`;
+          tier = budget === 'max' ? `Google TPU B6E or TPU 7X` : `Google TPU B4 / B5E / B5P`;
+          reason = `Google optimized TPUs specifically for TensorFlow, combining matrix multiplication units with high-bandwidth memory for repetitive deep learning tensor flows.`;
+          caveat = `If the workload does not fully saturate TPU capabilities, GPUs (A100/H100) remain a practical alternative.`;
+        } else {
+          titleHtml = `<strong>GPU-Accelerated</strong> Instance`;
+          badge = `Framework Flexible`;
+          tier = budget === 'max' ? `NVIDIA H100` : (budget === 'cluster' ? `NVIDIA A100 / V100` : `NVIDIA V100`);
+          reason = `High-end GPUs deliver substantial parallel throughput for large-scale deep learning while preserving flexibility across different ML frameworks.`;
+          caveat = `Consider Google TPUs if your stack standardizes on TensorFlow and scales to massive parameter counts.`;
+        }
+      } else if (workload === 'transformer') {
+        if (framework === 'multi') {
+          titleHtml = `<strong>GPU Cluster</strong> (High-End Tier)`;
+          badge = `Multi-Framework Pick`;
+          tier = budget === 'max' ? `NVIDIA H100` : `NVIDIA A100`;
+          reason = `Even at massive transformer scale, GPUs remain sufficient or preferred when you require flexibility across frameworks or your workload does not fully utilize TPU specialization.`;
+          caveat = `Switch to TPU B5P, B6E, or TPU 7X if you standardize on TensorFlow for maximum tensor memory efficiency.`;
+        } else {
+          titleHtml = `<strong>Google TPU</strong> Instance`;
+          badge = `Purpose-Built Scale`;
+          tier = budget === 'max' ? `TPU B6E or TPU 7X` : (budget === 'cluster' ? `TPU B5E / B5P` : `TPU B4 / B5E`);
+          reason = `Transformers and LLMs with millions of parameters move massive tensors continuously. TPUs pair specialized matrix multiplication units with high-bandwidth memory built specifically for TensorFlow.`;
+          caveat = `Choose the specific TPU generation (B4 through TPU 7X) by balancing model scale against your training budget.`;
+        }
+      }
+
+      const titleEl = document.getElementById('match-title');
+      const badgeEl = document.getElementById('match-badge');
+      const tierEl = document.getElementById('match-tier');
+      const reasonEl = document.getElementById('match-reason');
+      const caveatEl = document.getElementById('match-caveat');
+
+      if (titleEl) titleEl.innerHTML = titleHtml;
+      if (badgeEl) badgeEl.textContent = badge;
+      if (tierEl) tierEl.textContent = tier;
+      if (reasonEl) reasonEl.textContent = reason;
+      if (caveatEl) caveatEl.textContent = caveat;
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      buildSimGrids();
+      selectWorkload('prep');
+      selectPipelineStep(0);
+      selectGpuTier('t4');
+      selectTpuGen('b4');
+      updateMatcher();
+    });
+  </script>
+</body>
+</html>

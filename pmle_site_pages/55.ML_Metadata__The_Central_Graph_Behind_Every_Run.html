@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>ML Metadata: The Central Graph Behind Every Run</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Carbon style tokens */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --primary-hover: #0353e9;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --error-container: #fff1f1;
+      --on-error: #ffffff;
+
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-tertiary: 3px solid var(--tertiary);
+      --indicator-error: 3px solid var(--error);
+      --indicator-info: 3px solid var(--primary);
+      --node-stroke-muted: 1px solid var(--outline);
+      --node-stroke-active: 2px solid var(--primary);
+
+      /* 2. Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* 3. Narrative type scale */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* 4. Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* 5. Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--on-surface-variant);
+      margin: 0;
+      display: block;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .display-title strong {
+      font-weight: 600;
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-heading strong {
+      font-weight: 600;
+    }
+
+    .sub-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose-measure {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose-measure + .prose-measure {
+      margin-top: var(--space-md);
+    }
+    .lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0;
+    }
+
+    /* Header & Section framing */
+    .hero-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      border-radius: var(--rounded-full);
+    }
+    .tag-neutral {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Carbon flat gray layers & metric tiles */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background-color: var(--surface-container-high);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .metric-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .metric-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Narrative sections */
+    .narrative-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      padding-top: var(--space-md);
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Two-column asymmetric splits */
+    .asymmetric-split {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Carbon tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: left;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Carbon buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      outline: 1px solid var(--primary);
+      outline-offset: -1px;
+    }
+    .btn-secondary:hover {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+    }
+    .btn-ghost:hover {
+      background-color: var(--surface-container);
+    }
+    .btn[disabled] {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Interactive Architecture Diagram */
+    .arch-wrapper {
+      container-type: inline-size;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .arch-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-md);
+      align-items: stretch;
+    }
+    .diagram-canvas {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .diagram-svg {
+      width: 100%;
+      height: auto;
+      min-height: 360px;
+      display: block;
+    }
+
+    /* SVG interactive node styling */
+    .svg-node {
+      cursor: pointer;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .svg-node-box {
+      fill: var(--background);
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      transition: fill var(--dur-micro) var(--ease-out), stroke var(--dur-micro) var(--ease-out);
+    }
+    .svg-node-hub {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .svg-node:hover .svg-node-box {
+      fill: var(--surface-container-high);
+      stroke: var(--on-surface);
+    }
+    .svg-node.is-selected .svg-node-box {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .svg-node.is-dimmed {
+      opacity: 0.28;
+    }
+    .svg-node-title {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .svg-node-sub {
+      font-family: var(--font-label);
+      font-size: 10px;
+      fill: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .svg-col-label {
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 500;
+      fill: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+    }
+    .svg-edge {
+      fill: none;
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      transition: stroke var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+    .svg-edge.is-highlighted {
+      stroke: var(--primary);
+      stroke-width: 2.5;
+    }
+    .svg-edge.is-api {
+      stroke-dasharray: 5 3;
+    }
+    .svg-edge.is-dimmed {
+      opacity: 0.2;
+    }
+
+    /* Inspector panel */
+    .inspector-panel {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      border-left: var(--indicator);
+    }
+    .inspector-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .inspector-list > li {
+      padding: var(--space-sm) 0;
+      border-top: var(--rule);
+      font-size: 0.9375rem;
+    }
+    .inspector-list > li:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+    .mono-kv {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      background-color: var(--background);
+      padding: var(--space-sm);
+      border-left: var(--indicator);
+      overflow-x: auto;
+      margin: 0;
+      line-height: 1.5;
+      color: var(--on-surface);
+    }
+
+    /* Lineage Stepper */
+    .stepper-controls {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .step-btn {
+      appearance: none;
+      border: 0;
+      border-bottom: 2px solid var(--outline-variant);
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .step-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+    .step-btn.is-active {
+      background-color: var(--primary-container);
+      border-bottom: var(--indicator);
+    }
+    .step-btn-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .step-btn.is-active .step-btn-num {
+      color: var(--on-primary-container);
+    }
+    .step-btn-title {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .lineage-stage {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .graph-chain {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .graph-node-card {
+      background-color: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 2px solid var(--outline);
+      flex: 1 1 130px;
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .graph-node-card.is-reached {
+      border-left: var(--indicator);
+    }
+    .graph-node-card.is-current {
+      background-color: var(--primary-container);
+      border-left: var(--indicator);
+    }
+    .graph-node-card.is-pending {
+      opacity: 0.5;
+    }
+    .graph-arrow {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      flex: 0 0 auto;
+    }
+
+    /* Mode toggle for Auto vs API */
+    .mode-switch {
+      display: inline-flex;
+      background-color: var(--surface-container);
+      padding: var(--space-xs);
+      gap: var(--space-xs);
+    }
+    .mode-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      padding: var(--space-xs) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+    }
+    .mode-btn.is-active {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Three Lenses View */
+    .lens-shell {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .shared-record-bar {
+      background-color: var(--background);
+      padding: var(--space-md);
+      border-left: var(--indicator);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    /* Carbon Data Table */
+    .data-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background-color: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody tr {
+      background-color: var(--background);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+    .carbon-table tbody tr.is-selected-row {
+      background-color: var(--primary-container);
+    }
+    .carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      color: var(--on-surface);
+      vertical-align: top;
+    }
+    .carbon-table .num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Notification banner (Carbon 3px left bar) */
+    .notification {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--indicator-info);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .notification-success {
+      background-color: var(--tertiary-container);
+      border-left: var(--indicator-tertiary);
+    }
+    .notification-error {
+      background-color: var(--error-container);
+      border-left: var(--indicator-error);
+    }
+
+    /* Scenario Check */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .quiz-card {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .quiz-opt {
+      appearance: none;
+      border: 0;
+      border-left: 2px solid var(--outline-variant);
+      background-color: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      background-color: var(--surface-container-high);
+    }
+    .quiz-opt.is-correct {
+      background-color: var(--tertiary-container);
+      border-left: var(--indicator-tertiary);
+      font-weight: 600;
+    }
+    .quiz-opt.is-wrong {
+      background-color: var(--error-container);
+      border-left: var(--indicator-error);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Reveal animation */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    /* Container & Responsive rules */
+    @container (max-width: 760px) {
+      .arch-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-sm) var(--space-2xl);
+        gap: var(--space-lg);
+      }
+      .asymmetric-split,
+      .lineage-stage {
+        grid-template-columns: 1fr;
+      }
+      .stepper-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Hero Header -->
+    <header class="hero-header">
+      <div class="meta-strip">
+        <span class="label">Architecture Explainer &bull; Lecture Unit 55</span>
+        <span class="tag">Graph Metadata Store</span>
+        <span class="tag tag-neutral">03:27:36 &ndash; 03:30:30</span>
+      </div>
+      <h1 class="display-title">ML Metadata: <strong>The Central Graph Behind Every Run</strong></h1>
+      <p class="lede">
+        If Asian platform ML metadata looks redundant beside the Experiments UI and Model Registry UI, that is because it operates one layer beneath them. It is the shared graph database that keeps every dataset, training job, model artifact, and deployment connected and traceable.
+      </p>
+
+      <div class="kpi-grid" aria-label="Core architecture summary">
+        <div class="metric-tile key-tile">
+          <span class="label">Central Store</span>
+          <span class="key-value">1 Graph</span>
+          <p class="helper-text">Single source of truth preserving relationships across your ML workflow.</p>
+        </div>
+        <div class="metric-tile">
+          <span class="label">Automatic Writers</span>
+          <span class="key-value">3 Services</span>
+          <p class="helper-text">Custom training, AutoML, and pipelines log run metadata in the background.</p>
+        </div>
+        <div class="metric-tile">
+          <span class="label">Console Readers</span>
+          <span class="key-value">3 UIs</span>
+          <p class="helper-text">Experiments, Model Registry, and ML Metadata UIs read the same backend.</p>
+        </div>
+        <div class="metric-tile">
+          <span class="label">Direct Access</span>
+          <span class="key-value">1 API</span>
+          <p class="helper-text">Metadata API lets scripts and pipeline components read and write directly.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Interactive Architecture Schematic -->
+    <section class="narrative-section reveal-section" aria-labelledby="sec-arch-title">
+      <div class="section-head">
+        <span class="label">01 &bull; System Architecture</span>
+        <h2 id="sec-arch-title" class="section-heading">One central database, <strong>seven connected touchpoints</strong></h2>
+      </div>
+
+      <p class="prose-measure">
+        In the center of the Asian platform workflow sits the <strong>ML metadata store</strong>. Rather than storing flat log files, it structures datasets, training jobs, model artifacts, and deployments as a <strong>graph</strong> so lineage between elements stays intact. Filter the paths below or select any node in the diagram to inspect what it writes or reads.
+      </p>
+
+      <div class="arch-wrapper">
+        <div class="tab-bar" role="tablist" aria-label="Filter architecture data paths">
+          <button type="button" class="tab-btn is-active" id="path-btn-all" role="tab" aria-selected="true" onclick="setArchFilter('all')">All Connections</button>
+          <button type="button" class="tab-btn" id="path-btn-write" role="tab" aria-selected="false" onclick="setArchFilter('write')">1. Background Writers</button>
+          <button type="button" class="tab-btn" id="path-btn-read" role="tab" aria-selected="false" onclick="setArchFilter('read')">2. Console Readers</button>
+          <button type="button" class="tab-btn" id="path-btn-api" role="tab" aria-selected="false" onclick="setArchFilter('api')">3. Programmatic API</button>
+        </div>
+
+        <div class="arch-grid">
+          <div class="diagram-canvas">
+            <span class="label">Interactive Schematic &mdash; Select any node to inspect</span>
+            <svg class="diagram-svg" viewBox="0 0 760 400" role="img" aria-label="Interactive architecture diagram showing writers feeding the central ML metadata store, which serves three console UIs and the Metadata API">
+              <defs>
+                <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 8 5 L 0 9 z" fill="var(--outline)" />
+                </marker>
+                <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 8 5 L 0 9 z" fill="var(--primary)" />
+                </marker>
+              </defs>
+
+              <!-- Column Headers -->
+              <text x="20" y="24" class="svg-col-label">Writers (Log Metadata)</text>
+              <text x="380" y="24" text-anchor="middle" class="svg-col-label">Central Backend</text>
+              <text x="740" y="24" text-anchor="end" class="svg-col-label">Console UIs (Read)</text>
+
+              <!-- Edges: Writers -> Store -->
+              <path id="edge-custom" class="svg-edge" d="M 190 85 L 285 155" marker-end="url(#arrow-muted)" />
+              <path id="edge-automl" class="svg-edge" d="M 190 175 L 285 175" marker-end="url(#arrow-muted)" />
+              <path id="edge-pipelines" class="svg-edge" d="M 190 265 L 285 195" marker-end="url(#arrow-muted)" />
+
+              <!-- Edges: Store -> Readers -->
+              <path id="edge-experiments" class="svg-edge" d="M 475 155 L 570 85" marker-end="url(#arrow-muted)" />
+              <path id="edge-registry" class="svg-edge" d="M 475 175 L 570 175" marker-end="url(#arrow-muted)" />
+              <path id="edge-metadata-ui" class="svg-edge" d="M 475 195 L 570 265" marker-end="url(#arrow-muted)" />
+
+              <!-- Edge: Metadata API <-> Store -->
+              <path id="edge-api" class="svg-edge is-api" d="M 380 295 L 380 232" marker-start="url(#arrow-muted)" marker-end="url(#arrow-muted)" />
+
+              <!-- Writer Nodes -->
+              <g id="node-custom" class="svg-node" tabindex="0" role="button" aria-label="Custom Training" onclick="selectArchNode('custom')" onkeydown="handleNodeKey(event, 'custom')">
+                <rect x="20" y="55" width="170" height="60" class="svg-node-box" />
+                <text x="34" y="80" class="svg-node-title">Custom Training</text>
+                <text x="34" y="99" class="svg-node-sub">Logs manual runs</text>
+              </g>
+
+              <g id="node-automl" class="svg-node" tabindex="0" role="button" aria-label="AutoML" onclick="selectArchNode('automl')" onkeydown="handleNodeKey(event, 'automl')">
+                <rect x="20" y="145" width="170" height="60" class="svg-node-box" />
+                <text x="34" y="170" class="svg-node-title">AutoML</text>
+                <text x="34" y="189" class="svg-node-sub">Logs automated runs</text>
+              </g>
+
+              <g id="node-pipelines" class="svg-node" tabindex="0" role="button" aria-label="Asian Platform Pipelines" onclick="selectArchNode('pipelines')" onkeydown="handleNodeKey(event, 'pipelines')">
+                <rect x="20" y="235" width="170" height="60" class="svg-node-box" />
+                <text x="34" y="260" class="svg-node-title">Pipelines</text>
+                <text x="34" y="279" class="svg-node-sub">Orchestrated steps</text>
+              </g>
+
+              <!-- Central Store Hub -->
+              <g id="node-store" class="svg-node is-selected" tabindex="0" role="button" aria-label="ML Metadata Store" onclick="selectArchNode('store')" onkeydown="handleNodeKey(event, 'store')">
+                <rect x="285" y="115" width="190" height="115" class="svg-node-box svg-node-hub" />
+                <text x="380" y="150" text-anchor="middle" class="svg-node-title">ML Metadata Store</text>
+                <text x="380" y="172" text-anchor="middle" class="svg-node-sub">Graph Database</text>
+                <text x="380" y="192" text-anchor="middle" class="svg-node-sub">Single Source of Truth</text>
+                <text x="380" y="212" text-anchor="middle" class="svg-node-sub">Datasets &bull; Jobs &bull; Models</text>
+              </g>
+
+              <!-- Reader UI Nodes -->
+              <g id="node-experiments" class="svg-node" tabindex="0" role="button" aria-label="Experiments UI" onclick="selectArchNode('experiments')" onkeydown="handleNodeKey(event, 'experiments')">
+                <rect x="570" y="55" width="170" height="60" class="svg-node-box" />
+                <text x="584" y="80" class="svg-node-title">Experiments UI</text>
+                <text x="584" y="99" class="svg-node-sub">Compare runs</text>
+              </g>
+
+              <g id="node-registry" class="svg-node" tabindex="0" role="button" aria-label="Model Registry UI" onclick="selectArchNode('registry')" onkeydown="handleNodeKey(event, 'registry')">
+                <rect x="570" y="145" width="170" height="60" class="svg-node-box" />
+                <text x="584" y="170" class="svg-node-title">Model Registry UI</text>
+                <text x="584" y="189" class="svg-node-sub">Versions &amp; stages</text>
+              </g>
+
+              <g id="node-metadata-ui" class="svg-node" tabindex="0" role="button" aria-label="ML Metadata UI" onclick="selectArchNode('metadata-ui')" onkeydown="handleNodeKey(event, 'metadata-ui')">
+                <rect x="570" y="235" width="170" height="60" class="svg-node-box" />
+                <text x="584" y="260" class="svg-node-title">ML Metadata UI</text>
+                <text x="584" y="279" class="svg-node-sub">Raw graph lineage</text>
+              </g>
+
+              <!-- Metadata API Node -->
+              <g id="node-api" class="svg-node" tabindex="0" role="button" aria-label="Metadata API" onclick="selectArchNode('api')" onkeydown="handleNodeKey(event, 'api')">
+                <rect x="260" y="295" width="240" height="72" class="svg-node-box" />
+                <text x="380" y="324" text-anchor="middle" class="svg-node-title">Metadata API</text>
+                <text x="380" y="344" text-anchor="middle" class="svg-node-sub">Direct Query &amp; Write (Scripts / Components)</text>
+              </g>
+            </svg>
+          </div>
+
+          <aside class="inspector-panel" aria-live="polite">
+            <div>
+              <span id="insp-role" class="label">Central Graph Store</span>
+              <h3 id="insp-title" class="sub-heading">ML Metadata Store</h3>
+            </div>
+            <p id="insp-desc" class="helper-text">
+              Central database capturing all metadata across your ML workflow—datasets, training jobs, model artifacts, and deployments—organized as a graph so relationships remain traceable.
+            </p>
+            <div>
+              <span class="label">Key Responsibilities</span>
+              <ul id="insp-bullets" class="inspector-list">
+                <li>Stores entities as interconnected graph nodes and edges.</li>
+                <li>Receives background logs from training and pipeline runs.</li>
+                <li>Serves the same single source of truth to all console UIs.</li>
+              </ul>
+            </div>
+            <div>
+              <span class="label">Metadata Snapshot</span>
+              <pre id="insp-code" class="mono-kv">entities: [dataset, training_job, model_artifact, deployment]
+structure: directed_lineage_graph
+access: background_writers + 3_ui_readers + metadata_api</pre>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: How Metadata Is Written & Preserved as a Graph -->
+    <section class="narrative-section reveal-section" aria-labelledby="sec-write-title">
+      <div class="section-head">
+        <span class="label">02 &bull; Ingestion &amp; Lineage Graph</span>
+        <h2 id="sec-write-title" class="section-heading">Metadata is logged automatically&mdash;<strong>or written via API</strong></h2>
+      </div>
+
+      <div class="asymmetric-split">
+        <div>
+          <p class="prose-measure">
+            Metadata does not appear on its own. Whether you launch a manual job with <strong>Custom Training</strong>, run <strong>AutoML</strong>, or orchestrate a multi-step flow with <strong>Asian platform pipelines</strong>, the platform writes metadata into the store in the background: hyperparameters used, accuracy scores, and which dataset version was involved.
+          </p>
+          <p class="prose-measure">
+            When you need programmatic control inside a pipeline component or custom training script, you reach for the <strong>Metadata API</strong> to query existing lineage or write custom metadata directly. Step through the illustrative workflow below to watch the graph assemble.
+          </p>
+        </div>
+        <div class="layer">
+          <span class="label">Recording Mode</span>
+          <p class="helper-text" style="margin: var(--space-xs) 0 var(--space-sm);">Compare background logging against direct script calls.</p>
+          <div class="mode-switch" role="group" aria-label="Choose metadata logging mode">
+            <button type="button" class="mode-btn is-active" id="mode-auto" onclick="setWriteMode('auto')">Background Service</button>
+            <button type="button" class="mode-btn" id="mode-api" onclick="setWriteMode('api')">Metadata API</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stepper-controls" role="group" aria-label="Workflow lineage stages">
+        <button type="button" class="step-btn is-active" id="step-btn-0" onclick="setLineageStep(0)">
+          <span class="step-btn-num">Stage 01</span>
+          <span class="step-btn-title">Dataset Version</span>
+        </button>
+        <button type="button" class="step-btn" id="step-btn-1" onclick="setLineageStep(1)">
+          <span class="step-btn-num">Stage 02</span>
+          <span class="step-btn-title">Training Job</span>
+        </button>
+        <button type="button" class="step-btn" id="step-btn-2" onclick="setLineageStep(2)">
+          <span class="step-btn-num">Stage 03</span>
+          <span class="step-btn-title">Model Artifact</span>
+        </button>
+        <button type="button" class="step-btn" id="step-btn-3" onclick="setLineageStep(3)">
+          <span class="step-btn-num">Stage 04</span>
+          <span class="step-btn-title">Deployment</span>
+        </button>
+      </div>
+
+      <div class="lineage-stage" aria-live="polite">
+        <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <span class="label">Illustrative Lineage Graph (Preserved Relationships)</span>
+          <div class="graph-chain">
+            <div class="graph-node-card is-current" id="gnode-0">
+              <span class="label">Dataset</span>
+              <strong style="font-size: 0.9375rem;">churn_v2</strong>
+            </div>
+            <span class="graph-arrow" aria-hidden="true">&rarr;</span>
+            <div class="graph-node-card is-pending" id="gnode-1">
+              <span class="label">Training Job</span>
+              <strong style="font-size: 0.9375rem;">run_14</strong>
+            </div>
+            <span class="graph-arrow" aria-hidden="true">&rarr;</span>
+            <div class="graph-node-card is-pending" id="gnode-2">
+              <span class="label">Artifact</span>
+              <strong style="font-size: 0.9375rem;">model_v3</strong>
+            </div>
+            <span class="graph-arrow" aria-hidden="true">&rarr;</span>
+            <div class="graph-node-card is-pending" id="gnode-3">
+              <span class="label">Deployment</span>
+              <strong style="font-size: 0.9375rem;">prod_ep</strong>
+            </div>
+          </div>
+          <p id="lineage-explain" class="prose-measure">
+            The dataset artifact is registered with an explicit version identifier so every downstream training run can point back to the exact data slice used.
+          </p>
+        </div>
+
+        <div class="layer" style="display: flex; flex-direction: column; gap: var(--space-sm);">
+          <span id="lineage-source-label" class="label">Logged in background by Pipelines / AutoML</span>
+          <pre id="lineage-payload" class="mono-kv">node_type: Dataset
+id: "churn_v2"
+source: "managed_dataset_registry"
+relation_out: "input_to -> run_14"</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: One Store, Three Lenses (Not Redundant) -->
+    <section class="narrative-section reveal-section" aria-labelledby="sec-lenses-title">
+      <div class="section-head">
+        <span class="label">03 &bull; Why It Is Not Redundant</span>
+        <h2 id="sec-lenses-title" class="section-heading">Three console UIs reading <strong>one shared source of truth</strong></h2>
+      </div>
+
+      <p class="prose-measure">
+        Because you already see metrics in the <strong>Experiments UI</strong> and versions in the <strong>Model Registry UI</strong>, ML metadata can seem redundant at first glance. In reality, it does not replace either tool. It is the shared backend that feeds them both—and the <strong>ML Metadata UI</strong> lets you inspect the raw technical graph directly. Switch lenses below to see how all three views render the exact same underlying workflow.
+      </p>
+
+      <div class="tab-bar" role="tablist" aria-label="Switch console UI lens">
+        <button type="button" class="tab-btn is-active" id="lens-tab-experiments" role="tab" aria-selected="true" onclick="setLens('experiments')">Experiments UI</button>
+        <button type="button" class="tab-btn" id="lens-tab-registry" role="tab" aria-selected="false" onclick="setLens('registry')">Model Registry UI</button>
+        <button type="button" class="tab-btn" id="lens-tab-metadata" role="tab" aria-selected="false" onclick="setLens('metadata')">ML Metadata UI</button>
+      </div>
+
+      <div class="lens-shell" aria-live="polite">
+        <div class="shared-record-bar">
+          <div>
+            <span class="label">Shared Underlying Graph Record (Illustrative)</span>
+            <strong id="lens-focus-summary">Selected Run: run_14 &bull; Dataset: churn_v2 &bull; Accuracy: 0.942 &bull; Model: model_v3 (Production)</strong>
+          </div>
+          <span class="tag">Same Backend Data</span>
+        </div>
+
+        <p id="lens-caption" class="helper-text">
+          Pulls metadata from the store for side-by-side comparisons of different training runs, helping you evaluate performance and decide which tweaks to promote.
+        </p>
+
+        <div id="lens-content">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Reference Matrix & Concept Check -->
+    <section class="narrative-section reveal-section" aria-labelledby="sec-matrix-title">
+      <div class="section-head">
+        <span class="label">04 &bull; Component Reference &amp; Check</span>
+        <h2 id="sec-matrix-title" class="section-heading">Which tool to use <strong>for each task</strong></h2>
+      </div>
+
+      <div class="data-table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Role</th>
+              <th>Primary Purpose</th>
+              <th>Key Metadata Touched</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>ML Metadata Store</strong></td>
+              <td>Central Graph DB</td>
+              <td>Single source of truth preserving relationships across the ML lifecycle</td>
+              <td>Datasets, training jobs, model artifacts, deployments</td>
+            </tr>
+            <tr>
+              <td><strong>Custom Training / AutoML / Pipelines</strong></td>
+              <td>Background Writers</td>
+              <td>Automatically record training activity during manual or orchestrated runs</td>
+              <td>Hyperparameters, accuracy scores, dataset version</td>
+            </tr>
+            <tr>
+              <td><strong>Experiments UI</strong></td>
+              <td>Console Reader</td>
+              <td>Side-by-side comparison of training runs to choose tweaks worth promoting</td>
+              <td>Run hyperparameters, accuracy scores, comparisons</td>
+            </tr>
+            <tr>
+              <td><strong>Model Registry UI</strong></td>
+              <td>Console Reader</td>
+              <td>Track model lifecycle, promotion readiness, and lineage</td>
+              <td>Model versions, deployment stages, lineage links</td>
+            </tr>
+            <tr>
+              <td><strong>ML Metadata UI</strong></td>
+              <td>Console Reader</td>
+              <td>Explore raw metadata directly in a technical console view</td>
+              <td>End-to-end graph flow from dataset to deployment</td>
+            </tr>
+            <tr>
+              <td><strong>Metadata API</strong></td>
+              <td>Programmatic Read/Write</td>
+              <td>Query and write metadata directly inside scripts or pipeline components</td>
+              <td>Custom attributes, artifacts, execution lineage queries</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section-head" style="margin-top: var(--space-md);">
+        <span class="label">Quick Check</span>
+        <h3 class="sub-heading">Apply the architecture to four real scenarios</h3>
+      </div>
+
+      <div class="quiz-grid" id="quiz-container">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <span class="label">Source Attribution</span>
+      <p class="helper-text">
+        Grounded in lecture excerpt &ldquo;55. ML Metadata&rdquo; (55_ml_metadata.md, timestamps 03:27:36 &ndash; 03:30:30). Sample run IDs, hyperparameters, and accuracy numbers in interactive walkthroughs are illustrative examples demonstrating the described metadata fields.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    const ARCH_NODES = {
+      store: {
+        role: `Central Graph Store`,
+        title: `ML Metadata Store`,
+        desc: `Central database capturing all metadata related to your machine learning workflow. It organizes entities as a graph so relationships remain preserved and traceable.`,
+        bullets: [
+          `Captures datasets, training jobs, model artifacts, and deployments.`,
+          `Preserves lineage edges between inputs, runs, models, and endpoints.`,
+          `Acts as the shared single source of truth beneath all console UIs.`
+        ],
+        code: `entities: [dataset, training_job, model_artifact, deployment]\nstructure: directed_lineage_graph\naccess: background_writers + 3_ui_readers + metadata_api`
+      },
+      custom: {
+        role: `Background Writer`,
+        title: `Custom Training`,
+        desc: `When you train a model manually with custom code, the platform logs run metadata into the store in the background without replacing your training script.`,
+        bullets: [
+          `Records hyperparameters used during the manual job.`,
+          `Logs resulting evaluation metrics such as accuracy scores.`,
+          `Links the training execution to the dataset version involved.`
+        ],
+        code: `writer: "custom_training"\nlogged_fields: [hyperparameters, accuracy_scores, dataset_version]\ndestination: ml_metadata_store`
+      },
+      automl: {
+        role: `Background Writer`,
+        title: `AutoML`,
+        desc: `Automated model training jobs write run metadata directly into the central ML metadata store so automated trials remain comparable and traceable.`,
+        bullets: [
+          `Automatically captures candidate model parameters and scores.`,
+          `Records the exact dataset version fed into the AutoML search.`,
+          `Feeds results straight to Experiments UI and Model Registry UI.`
+        ],
+        code: `writer: "automl"\nlogged_fields: [hyperparameters, accuracy_scores, dataset_version]\ndestination: ml_metadata_store`
+      },
+      pipelines: {
+        role: `Background Writer`,
+        title: `Asian Platform Pipelines`,
+        desc: `Orchestrated multi-step workflows log execution metadata for each pipeline step automatically in the background.`,
+        bullets: [
+          `Tracks how datasets flow across orchestrated components.`,
+          `Preserves step-by-step inputs, outputs, and produced artifacts.`,
+          `Supports custom component logging via the Metadata API.`
+        ],
+        code: `writer: "asian_platform_pipelines"\nlogged_fields: [step_executions, artifacts, dataset_version]\ndestination: ml_metadata_store`
+      },
+      experiments: {
+        role: `Console Reader`,
+        title: `Experiments UI`,
+        desc: `Reads metadata from the central store to present side-by-side comparisons of different training runs so you can evaluate performance and promote tweaks.`,
+        bullets: [
+          `Pulls hyperparameters and accuracy scores from the shared store.`,
+          `Enables side-by-side evaluation across multiple training runs.`,
+          `Helps identify which model tweaks are worth promoting.`
+        ],
+        code: `reader: "experiments_ui"\nreads_from: ml_metadata_store\nfocus: side_by_side_run_comparison`
+      },
+      registry: {
+        role: `Console Reader`,
+        title: `Model Registry UI`,
+        desc: `Reads the exact same underlying metadata store to manage model versions, deployment stages, and model lineage.`,
+        bullets: [
+          `Tracks numbered model versions produced by training runs.`,
+          `Displays deployment stages such as staging or production.`,
+          `Surfaces lineage back to the run and dataset that created each version.`
+        ],
+        code: `reader: "model_registry_ui"\nreads_from: ml_metadata_store\nfocus: model_versions + deployment_stages + lineage`
+      },
+      'metadata-ui': {
+        role: `Console Reader`,
+        title: `ML Metadata UI`,
+        desc: `The technical console view where you explore the raw metadata directly—tracing how a dataset flowed through training, which model it produced, and where it got deployed.`,
+        bullets: [
+          `Exposes the raw graph nodes and edges in the Asian platform console.`,
+          `Answers end-to-end technical lineage questions in one place.`,
+          `Does not replace other UIs; exposes their shared backend directly.`
+        ],
+        code: `reader: "ml_metadata_ui"\nreads_from: ml_metadata_store\nfocus: raw_technical_graph_lineage`
+      },
+      api: {
+        role: `Programmatic Interface`,
+        title: `Asian Platform Metadata API`,
+        desc: `Provides programmatic read and write access to the metadata store—the interface you reach for inside pipeline components or custom training scripts.`,
+        bullets: [
+          `Queries existing artifacts, runs, and lineage graphs from code.`,
+          `Writes custom metadata directly during script or component execution.`,
+          `Bridges bespoke engineering logic with the central graph store.`
+        ],
+        code: `interface: "asian_platform_metadata_api"\noperations: [query_metadata, write_metadata]\nused_in: [pipeline_components, custom_training_scripts]`
+      }
+    };
+
+    const LINEAGE_STEPS = [
+      {
+        explain: `Stage 1 registers the input dataset version in the graph. Downstream training jobs link directly to this version node so data provenance is never lost.`,
+        autoLabel: `Logged in background by Pipelines / AutoML`,
+        apiLabel: `Written directly via Metadata API inside data component`,
+        autoCode: `node_type: Dataset\nid: "churn_v2"\nlogged_by: "pipeline_orchestrator"\nedge_out: "consumed_by -> run_14"`,
+        apiCode: `# Inside custom pipeline component\nmetadata_api.write_artifact(\n  type="Dataset", id="churn_v2",\n  tags={"split": "train_eval"}\n)`
+      },
+      {
+        explain: `Stage 2 records the training execution with hyperparameters used, accuracy scores, and the edge pointing back to dataset churn_v2.`,
+        autoLabel: `Logged in background by Custom Training / AutoML`,
+        apiLabel: `Written directly via Metadata API inside training script`,
+        autoCode: `node_type: TrainingJob\nid: "run_14"\nhyperparameters: { lr: 0.001, depth: 6 }\naccuracy: 0.942\nedge_in: "churn_v2 -> run_14"`,
+        apiCode: `# Inside custom training script\nmetadata_api.write_execution(\n  job_id="run_14",\n  params={"lr": 0.001, "depth": 6},\n  metrics={"accuracy": 0.942}\n)`
+      },
+      {
+        explain: `Stage 3 captures the resulting model artifact produced by run_14, preserving the exact lineage from dataset through training.`,
+        autoLabel: `Logged in background by Training Service`,
+        apiLabel: `Queried & linked via Metadata API after evaluation`,
+        autoCode: `node_type: ModelArtifact\nid: "model_v3"\nproduced_by: "run_14"\nedge_in: "run_14 -> model_v3"\nready_for: "model_registry"`,
+        apiCode: `# Query lineage & register artifact\nlineage = metadata_api.query(run="run_14")\nmetadata_api.write_artifact(\n  type="ModelArtifact", id="model_v3"\n)`
+      },
+      {
+        explain: `Stage 4 appends the deployment node, completing the traceable path from churn_v2 to the live endpoint—readable across all three UIs.`,
+        autoLabel: `Logged in background upon deployment`,
+        apiLabel: `Updated via Metadata API from deployment pipeline step`,
+        autoCode: `node_type: Deployment\nid: "prod_ep"\nstage: "production"\nmodel_version: "model_v3"\nfull_path: "churn_v2 -> run_14 -> model_v3 -> prod_ep"`,
+        apiCode: `# Record deployment stage programmatically\nmetadata_api.write_deployment(\n  model_id="model_v3",\n  endpoint="prod_ep", stage="production"\n)`
+      }
+    ];
+
+    const QUIZ_ITEMS = [
+      {
+        id: `q1`,
+        prompt: `You ran four training iterations with different learning rates and want a side-by-side comparison to decide which tweak to promote.`,
+        options: [
+          `Experiments UI`,
+          `ML Metadata UI`,
+          `Metadata API`
+        ],
+        correct: 0,
+        rationale: `The Experiments UI pulls run metadata from the store specifically for side-by-side comparisons of training runs and evaluating tweaks.`
+      },
+      {
+        id: `q2`,
+        prompt: `Inside a custom training script, your team needs to programmatically query prior artifact IDs and write a custom evaluation metric into the store.`,
+        options: [
+          `Model Registry UI`,
+          `Metadata API`,
+          `AutoML`
+        ],
+        correct: 1,
+        rationale: `The Asian platform metadata API is built for programmatic querying and writing inside custom training scripts or pipeline components.`
+      },
+      {
+        id: `q3`,
+        prompt: `An auditor asks for the raw technical trace showing which exact dataset version flowed through training into a deployed model.`,
+        options: [
+          `ML Metadata UI`,
+          `Experiments UI`,
+          `Custom Training`
+        ],
+        correct: 0,
+        rationale: `The ML Metadata UI in the console exposes the raw metadata graph directly so you can inspect technical end-to-end lineage.`
+      },
+      {
+        id: `q4`,
+        prompt: `You need to check whether model_v3 is currently in staging or production and verify its version history.`,
+        options: [
+          `Model Registry UI`,
+          `Pipelines`,
+          `Experiments UI`
+        ],
+        correct: 0,
+        rationale: `The Model Registry UI reads the shared metadata store to track model versions, deployment stages, and lineage.`
+      }
+    ];
+
+    let currentArchFilter = 'all';
+    let currentLineageStep = 0;
+    let currentWriteMode = 'auto';
+    let selectedRunId = 'run_14';
+
+    const RUN_RECORDS = {
+      run_12: { dataset: `churn_v1`, lr: `0.005`, depth: `4`, acc: `0.891`, model: `model_v1`, stage: `Archived` },
+      run_13: { dataset: `churn_v2`, lr: `0.003`, depth: `6`, acc: `0.918`, model: `model_v2`, stage: `Staging` },
+      run_14: { dataset: `churn_v2`, lr: `0.001`, depth: `6`, acc: `0.942`, model: `model_v3`, stage: `Production` }
+    };
+
+    function setArchFilter(filter) {
+      currentArchFilter = filter;
+      const tabs = ['all', 'write', 'read', 'api'];
+      tabs.forEach(function (t) {
+        const btn = document.getElementById('path-btn-' + t);
+        if (btn) {
+          const active = t === filter;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+      });
+
+      const nodeGroups = {
+        all: ['custom', 'automl', 'pipelines', 'store', 'experiments', 'registry', 'metadata-ui', 'api'],
+        write: ['custom', 'automl', 'pipelines', 'store'],
+        read: ['store', 'experiments', 'registry', 'metadata-ui'],
+        api: ['store', 'api']
+      };
+      const edgeGroups = {
+        all: ['custom', 'automl', 'pipelines', 'experiments', 'registry', 'metadata-ui', 'api'],
+        write: ['custom', 'automl', 'pipelines'],
+        read: ['experiments', 'registry', 'metadata-ui'],
+        api: ['api']
+      };
+
+      const activeNodes = nodeGroups[filter] || nodeGroups.all;
+      const activeEdges = edgeGroups[filter] || edgeGroups.all;
+
+      Object.keys(ARCH_NODES).forEach(function (id) {
+        const el = document.getElementById('node-' + id);
+        if (el) {
+          el.classList.toggle('is-dimmed', activeNodes.indexOf(id) === -1);
+        }
+      });
+
+      ['custom', 'automl', 'pipelines', 'experiments', 'registry', 'metadata-ui', 'api'].forEach(function (eid) {
+        const edge = document.getElementById('edge-' + eid);
+        if (edge) {
+          const isMatch = activeEdges.indexOf(eid) !== -1;
+          edge.classList.toggle('is-dimmed', !isMatch);
+          edge.classList.toggle('is-highlighted', filter !== 'all' && isMatch);
+          const marker = (filter !== 'all' && isMatch) ? 'url(#arrow-active)' : 'url(#arrow-muted)';
+          edge.setAttribute('marker-end', marker);
+          if (eid === 'api') {
+            edge.setAttribute('marker-start', marker);
+          }
+        }
+      });
+
+      if (filter === 'write') selectArchNode('custom');
+      else if (filter === 'read') selectArchNode('experiments');
+      else if (filter === 'api') selectArchNode('api');
+      else selectArchNode('store');
+    }
+
+    function selectArchNode(nodeId) {
+      const data = ARCH_NODES[nodeId];
+      if (!data) return;
+
+      Object.keys(ARCH_NODES).forEach(function (id) {
+        const el = document.getElementById('node-' + id);
+        if (el) el.classList.toggle('is-selected', id === nodeId);
+      });
+
+      const roleEl = document.getElementById('insp-role');
+      const titleEl = document.getElementById('insp-title');
+      const descEl = document.getElementById('insp-desc');
+      const bulletsEl = document.getElementById('insp-bullets');
+      const codeEl = document.getElementById('insp-code');
+
+      if (roleEl) roleEl.textContent = data.role;
+      if (titleEl) titleEl.textContent = data.title;
+      if (descEl) descEl.textContent = data.desc;
+      if (codeEl) codeEl.textContent = data.code;
+      if (bulletsEl) {
+        bulletsEl.innerHTML = data.bullets.map(function (b) {
+          return `<li>${b}</li>`;
+        }).join('');
+      }
+    }
+
+    function handleNodeKey(event, nodeId) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectArchNode(nodeId);
+      }
+    }
+
+    function setLineageStep(stepIdx) {
+      currentLineageStep = stepIdx;
+      renderLineage();
+    }
+
+    function setWriteMode(mode) {
+      currentWriteMode = mode;
+      const autoBtn = document.getElementById('mode-auto');
+      const apiBtn = document.getElementById('mode-api');
+      if (autoBtn) autoBtn.classList.toggle('is-active', mode === 'auto');
+      if (apiBtn) apiBtn.classList.toggle('is-active', mode === 'api');
+      renderLineage();
+    }
+
+    function renderLineage() {
+      const step = LINEAGE_STEPS[currentLineageStep];
+      if (!step) return;
+
+      for (let i = 0; i < 4; i++) {
+        const btn = document.getElementById('step-btn-' + i);
+        if (btn) btn.classList.toggle('is-active', i === currentLineageStep);
+
+        const gnode = document.getElementById('gnode-' + i);
+        if (gnode) {
+          gnode.classList.toggle('is-current', i === currentLineageStep);
+          gnode.classList.toggle('is-reached', i < currentLineageStep);
+          gnode.classList.toggle('is-pending', i > currentLineageStep);
+        }
+      }
+
+      const explainEl = document.getElementById('lineage-explain');
+      const srcEl = document.getElementById('lineage-source-label');
+      const payloadEl = document.getElementById('lineage-payload');
+
+      if (explainEl) explainEl.textContent = step.explain;
+      if (srcEl) srcEl.textContent = currentWriteMode === 'auto' ? step.autoLabel : step.apiLabel;
+      if (payloadEl) payloadEl.textContent = currentWriteMode === 'auto' ? step.autoCode : step.apiCode;
+    }
+
+    function selectRunRecord(runId) {
+      if (!RUN_RECORDS[runId]) return;
+      selectedRunId = runId;
+      const r = RUN_RECORDS[runId];
+      const summary = document.getElementById('lens-focus-summary');
+      if (summary) {
+        summary.textContent = `Selected Run: ${runId} \u2022 Dataset: ${r.dataset} \u2022 Accuracy: ${r.acc} \u2022 Model: ${r.model} (${r.stage})`;
+      }
+      const activeTab = document.querySelector('#lens-tab-experiments.is-active, #lens-tab-registry.is-active, #lens-tab-metadata.is-active');
+      if (activeTab && activeTab.id === 'lens-tab-registry') setLens('registry');
+      else if (activeTab && activeTab.id === 'lens-tab-metadata') setLens('metadata');
+      else setLens('experiments');
+    }
+
+    function setLens(lens) {
+      ['experiments', 'registry', 'metadata'].forEach(function (name) {
+        const btn = document.getElementById('lens-tab-' + name);
+        if (btn) {
+          const active = name === lens;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+      });
+
+      const captionEl = document.getElementById('lens-caption');
+      const contentEl = document.getElementById('lens-content');
+      if (!captionEl || !contentEl) return;
+
+      const r = RUN_RECORDS[selectedRunId];
+
+      if (lens === 'experiments') {
+        captionEl.textContent = `Experiments UI pulls training metadata from the store to show side-by-side comparisons of runs, making it easier to evaluate performance and promote tweaks. Select any row to inspect across views.`;
+        contentEl.innerHTML = `
+          <div class="data-table-wrap">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th>Run ID</th>
+                  <th>Dataset Version</th>
+                  <th class="num">Learning Rate</th>
+                  <th class="num">Max Depth</th>
+                  <th class="num">Accuracy</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${Object.keys(RUN_RECORDS).map(function (id) {
+                  const row = RUN_RECORDS[id];
+                  const selClass = id === selectedRunId ? 'is-selected-row' : '';
+                  return `<tr class="${selClass}">
+                    <td><strong>${id}</strong></td>
+                    <td>${row.dataset}</td>
+                    <td class="num">${row.lr}</td>
+                    <td class="num">${row.depth}</td>
+                    <td class="num">${row.acc}</td>
+                    <td><button type="button" class="btn btn-ghost" style="min-height: 36px; padding: var(--space-xs) var(--space-sm);" onclick="selectRunRecord('${id}')">${id === selectedRunId ? 'Selected' : 'Inspect'}</button></td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (lens === 'registry') {
+        captionEl.textContent = `Model Registry UI reads the exact same store to track model versions, deployment stages, and lineage back to the training run.`;
+        contentEl.innerHTML = `
+          <div class="data-table-wrap">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th>Model Version</th>
+                  <th>Source Run</th>
+                  <th>Deployment Stage</th>
+                  <th class="num">Verified Accuracy</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${Object.keys(RUN_RECORDS).map(function (id) {
+                  const row = RUN_RECORDS[id];
+                  const selClass = id === selectedRunId ? 'is-selected-row' : '';
+                  return `<tr class="${selClass}">
+                    <td><strong>${row.model}</strong></td>
+                    <td>${id} (${row.dataset})</td>
+                    <td><span class="tag ${row.stage === 'Production' ? '' : 'tag-neutral'}">${row.stage}</span></td>
+                    <td class="num">${row.acc}</td>
+                    <td><button type="button" class="btn btn-ghost" style="min-height: 36px; padding: var(--space-xs) var(--space-sm);" onclick="selectRunRecord('${id}')">${id === selectedRunId ? 'Selected' : 'Inspect'}</button></td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        captionEl.textContent = `ML Metadata UI opens the technical graph directly inside the console—showing how ${r.dataset} flowed through ${selectedRunId}, produced ${r.model}, and reached ${r.stage}.`;
+        contentEl.innerHTML = `
+          <div class="asymmetric-split">
+            <pre class="mono-kv">GRAPH TRACE FOR ${selectedRunId.toUpperCase()}
+----------------------------------------
+[Dataset]       ${r.dataset}
+   |--(used_by)--> [TrainingJob] ${selectedRunId}
+                      params: { lr: ${r.lr}, depth: ${r.depth} }
+                      score:  { accuracy: ${r.acc} }
+   |--(produced)--> [ModelArtifact] ${r.model}
+   |--(deployed)--> [Deployment] stage=${r.stage}</pre>
+            <div class="notification">
+              <span class="label">Technical Graph View</span>
+              <p class="helper-text" style="color: var(--on-surface);">
+                Notice how nothing is duplicated: the accuracy score (${r.acc}) shown in Experiments UI and the stage (${r.stage}) shown in Model Registry UI both point to this single connected graph in the ML Metadata Store.
+              </p>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      if (!container) return;
+
+      container.innerHTML = QUIZ_ITEMS.map(function (q, qIdx) {
+        return `
+          <div class="quiz-card" id="quiz-card-${q.id}">
+            <div>
+              <span class="label">Scenario 0${qIdx + 1}</span>
+              <p style="margin: var(--space-xs) 0 0; font-weight: 500;">${q.prompt}</p>
+            </div>
+            <div class="quiz-options">
+              ${q.options.map(function (opt, oIdx) {
+                return `<button type="button" class="quiz-opt" id="qopt-${q.id}-${oIdx}" onclick="answerQuiz('${q.id}', ${oIdx})">${opt}</button>`;
+              }).join('')}
+            </div>
+            <div id="qfb-${q.id}"></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function answerQuiz(qId, optIdx) {
+      const q = QUIZ_ITEMS.find(function (item) { return item.id === qId; });
+      if (!q) return;
+
+      q.options.forEach(function (_, idx) {
+        const btn = document.getElementById(`qopt-${qId}-${idx}`);
+        if (btn) {
+          btn.classList.remove('is-correct', 'is-wrong');
+          if (idx === optIdx) {
+            btn.classList.add(idx === q.correct ? 'is-correct' : 'is-wrong');
+          }
+          if (idx === q.correct && optIdx !== q.correct) {
+            btn.classList.add('is-correct');
+          }
+        }
+      });
+
+      const fb = document.getElementById(`qfb-${qId}`);
+      if (fb) {
+        const isRight = optIdx === q.correct;
+        fb.innerHTML = `
+          <div class="notification ${isRight ? 'notification-success' : 'notification-error'}">
+            <span class="label">${isRight ? 'Correct' : 'Try Reviewing the Role'}</span>
+            <p class="helper-text" style="color: var(--on-surface);">${q.rationale}</p>
+          </div>
+        `;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      setArchFilter('all');
+      renderLineage();
+      setLens('experiments');
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>

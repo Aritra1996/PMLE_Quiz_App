@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Sensitive Data Protection on Google Cloud</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --error-container: #fff1f1;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-2-container: #f6f2ff;
+      --data-3: #005d5d;
+      --data-3-container: #d9fbfb;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-width: 3px;
+
+      /* Shared tokens */
+      --positive: #198038;
+      --warning: #8a5d00;
+      --warning-container: #fcf4d6;
+      --focus: var(--primary);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.35rem, 1.5rem + 3.4vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.25rem + 1.6vw, 2.25rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      font-weight: 400;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4, p { margin: 0; }
+
+    .display-headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+    .display-headline strong {
+      font-weight: 600;
+    }
+
+    .section-headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+    .section-headline strong {
+      font-weight: 600;
+    }
+
+    .small-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+    }
+
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--on-surface-variant);
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+
+    /* Section structure & hairline rules */
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .hero-header {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .hero-lede {
+      font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+    }
+
+    /* Carbon flat gray layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    /* Summary tiles */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .metric-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .metric-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .metric-tile .tile-figure {
+      font-family: var(--font-label);
+      font-weight: 400;
+      font-size: 1.25rem;
+      color: var(--on-surface);
+      padding: var(--space-xs) 0;
+    }
+
+    /* Notification / Callout strip */
+    .callout-strip {
+      background: var(--surface-container);
+      border-left: var(--state-bar-width) solid var(--primary);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .callout-strip.state-positive {
+      border-left-color: var(--tertiary);
+    }
+    .callout-strip.state-error {
+      border-left-color: var(--error);
+    }
+    .callout-strip.state-warning {
+      border-left-color: var(--warning);
+    }
+
+    /* Tags (only rounded element) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      white-space: nowrap;
+    }
+    .tag.tag-phi {
+      background: var(--data-2-container);
+      color: var(--on-surface);
+    }
+    .tag.tag-deid {
+      background: var(--data-3-container);
+      color: var(--on-surface);
+    }
+    .tag.tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Buttons (square corners, left-aligned label, Carbon proportions) */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      border-radius: 0;
+      border: 1px solid transparent;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+
+    /* Carbon Tabs (horizontal baseline + 2px blue indicator) */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .capability-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .capability-io {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .io-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .mono-snippet {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-wrap: break-word;
+    }
+
+    /* Interactive InfoType & Redaction Lab */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .lab-controls {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .control-group {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .carbon-select {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      background-color: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      height: 44px;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .detector-list {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .detector-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .detector-item:hover {
+      background: var(--surface-container-high);
+    }
+
+    .detector-check-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .detector-check-wrap input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .detector-name {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+    }
+
+    .mode-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .mode-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      text-align: left;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-left: 2px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .mode-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .mode-btn.is-active {
+      border-left: var(--indicator);
+      font-weight: 600;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .lab-output {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .payload-viewer {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .payload-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+
+    .payload-body {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      line-height: 1.75;
+      color: var(--on-surface);
+      white-space: pre-wrap;
+      overflow-wrap: break-word;
+    }
+
+    /* Inline span tokens inside payload */
+    .tok-pii {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: 0.125rem 0.25rem;
+      border-bottom: 2px solid var(--primary);
+    }
+    .tok-phi {
+      background: var(--data-2-container);
+      color: var(--on-surface);
+      padding: 0.125rem 0.25rem;
+      border-bottom: 2px solid var(--data-2);
+    }
+    .tok-redacted {
+      background: var(--on-surface);
+      color: var(--background);
+      padding: 0.125rem 0.375rem;
+    }
+    .tok-deid {
+      background: var(--data-3-container);
+      color: var(--on-surface);
+      padding: 0.125rem 0.25rem;
+      border-bottom: 2px solid var(--data-3);
+    }
+
+    /* Carbon Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule);
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .carbon-table td.mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+    .carbon-table td.num-cell,
+    .carbon-table th.num-cell {
+      text-align: right;
+      font-family: var(--font-label);
+    }
+
+    /* Architecture / Pipeline Explorer */
+    .arch-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .arch-diagram-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .arch-node-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .arch-chip-btn {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .arch-chip-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .arch-chip-btn.is-active {
+      border-bottom: var(--indicator);
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .arch-svg-wrap {
+      background: var(--background);
+      padding: var(--space-md);
+      min-height: 310px;
+      display: grid;
+      align-items: center;
+    }
+
+    .arch-detail-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      border-left: var(--indicator);
+    }
+
+    .arch-meta-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .arch-meta-row {
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Knowledge Check */
+    .quiz-grid {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .quiz-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-option-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      text-align: left;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-left: var(--state-bar-width) solid transparent;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-option-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .quiz-option-btn.is-correct {
+      border-left-color: var(--tertiary);
+      background: var(--tertiary-container);
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+    .quiz-option-btn.is-wrong {
+      border-left-color: var(--error);
+      background: var(--error-container);
+      color: var(--on-surface);
+    }
+
+    .quiz-feedback {
+      display: none;
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-left: var(--state-bar-width) solid var(--outline);
+      font-size: 0.9375rem;
+    }
+    .quiz-feedback.is-visible {
+      display: block;
+    }
+    .quiz-feedback.is-correct {
+      border-left-color: var(--tertiary);
+    }
+    .quiz-feedback.is-wrong {
+      border-left-color: var(--error);
+    }
+
+    /* Footer */
+    .page-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Container queries for component-level adaptation */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 560px) {
+      .capability-panel { grid-template-columns: 1fr; }
+    }
+
+    /* Page-level responsive breakpoints */
+    @media (max-width: 880px) {
+      .lab-grid { grid-template-columns: 1fr; }
+      .arch-layout { grid-template-columns: 1fr; }
+      .capability-panel { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- OPENING HEADER -->
+    <header class="hero-header">
+      <div class="mono-label">Google Cloud Platform · Data Security Architecture</div>
+      <h1 class="display-headline">Sensitive Data <strong>Protection</strong></h1>
+      <p class="hero-lede">
+        Google Cloud’s dedicated service for discovering, classifying, and protecting sensitive data—identifying PII and PHI across storage buckets, analytical tables, and streaming pipelines while retaining the <strong>Cloud Data Loss Prevention (DLP) API</strong> under the hood.
+      </p>
+
+      <div class="summary-grid" aria-label="Core service overview">
+        <div class="metric-tile key-tile">
+          <span class="mono-label">API Identifier</span>
+          <div class="tile-figure">DLP API</div>
+          <span class="helper-text">Enable and call as Cloud Data Loss Prevention API</span>
+        </div>
+        <div class="metric-tile">
+          <span class="mono-label">Automated Actions</span>
+          <div class="tile-figure">4 Stages</div>
+          <span class="helper-text">Recognize, risk analysis, redact, de-identify</span>
+        </div>
+        <div class="metric-tile">
+          <span class="mono-label">Protected Classes</span>
+          <div class="tile-figure">PII &amp; PHI</div>
+          <span class="helper-text">Personal identity and protected health records</span>
+        </div>
+        <div class="metric-tile">
+          <span class="mono-label">Compliance Scope</span>
+          <div class="tile-figure">GDPR &amp; HIPAA</div>
+          <span class="helper-text">Supports privacy and data protection standards</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: CORE CAPABILITIES -->
+    <section class="section-block card-wrapper" aria-labelledby="sec-capabilities-title">
+      <div class="section-head">
+        <span class="mono-label">01 · Automated Protection Lifecycle</span>
+        <h2 id="sec-capabilities-title" class="section-headline">
+          Four automated actions <strong>prevent accidental exposure</strong> before data spreads
+        </h2>
+      </div>
+
+      <p class="prose">
+        Managing sensitive information across cloud workloads requires more than perimeter access controls. Sensitive Data Protection automates the lifecycle of finding and securing high-risk values—supporting both personally identifiable information (PII) and protected health information (PHI) so teams can align with regulatory frameworks such as GDPR and HIPAA.
+      </p>
+
+      <div class="tab-bar" role="tablist" aria-label="Sensitive Data Protection automated actions">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" id="cap-tab-recognize" onclick="selectCapability('recognize')">
+          01 Recognize
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="cap-tab-risk" onclick="selectCapability('risk')">
+          02 Risk Analysis
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="cap-tab-redact" onclick="selectCapability('redact')">
+          03 Redact
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="cap-tab-deidentify" onclick="selectCapability('deidentify')">
+          04 De-identify
+        </button>
+      </div>
+
+      <div class="capability-panel" id="capability-panel" role="tabpanel" aria-live="polite">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- SECTION 2: INFOTYPES & REDACTION LAB -->
+    <section class="section-block" aria-labelledby="sec-infotypes-title">
+      <div class="section-head">
+        <span class="mono-label">02 · InfoTypes &amp; Inspection Sandbox</span>
+        <h2 id="sec-infotypes-title" class="section-headline">
+          InfoTypes tell every scan <strong>which sensitive categories to detect</strong>
+        </h2>
+      </div>
+
+      <p class="prose">
+        Rather than scanning blindly, you configure Sensitive Data Protection using <strong>information types</strong>—known as <strong>infoTypes</strong>. Each infoType acts as a specialized detector for one category of sensitive data, such as a person’s name, an email address, or an ID number. Choosing the right infoTypes focuses each scan on the PII and PHI that matter for your workload.
+      </p>
+
+      <div class="lab-grid">
+        <div class="lab-controls">
+          <div class="control-group">
+            <label for="lab-source-select" class="field-label">Sample GCP Workload</label>
+            <select id="lab-source-select" class="carbon-select" onchange="changeLabSource(this.value)">
+              <option value="rest">Cloud Storage / BigQuery (Data at Rest)</option>
+              <option value="motion">Pub/Sub / Dataflow (Data in Motion)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <span class="field-label">Active InfoType Detectors</span>
+            <div class="detector-list" id="detector-list">
+              <label class="detector-item" for="chk-name">
+                <span class="detector-check-wrap">
+                  <input type="checkbox" id="chk-name" checked onchange="toggleDetector('PERSON_NAME', this.checked)">
+                  <span class="detector-name">PERSON_NAME</span>
+                </span>
+                <span class="tag">PII</span>
+              </label>
+
+              <label class="detector-item" for="chk-email">
+                <span class="detector-check-wrap">
+                  <input type="checkbox" id="chk-email" checked onchange="toggleDetector('EMAIL_ADDRESS', this.checked)">
+                  <span class="detector-name">EMAIL_ADDRESS</span>
+                </span>
+                <span class="tag">PII</span>
+              </label>
+
+              <label class="detector-item" for="chk-id">
+                <span class="detector-check-wrap">
+                  <input type="checkbox" id="chk-id" checked onchange="toggleDetector('ID_NUMBER', this.checked)">
+                  <span class="detector-name">ID_NUMBER</span>
+                </span>
+                <span class="tag">PII</span>
+              </label>
+
+              <label class="detector-item" for="chk-phi">
+                <span class="detector-check-wrap">
+                  <input type="checkbox" id="chk-phi" checked onchange="toggleDetector('HEALTH_PHI', this.checked)">
+                  <span class="detector-name">HEALTH_PHI</span>
+                </span>
+                <span class="tag tag-phi">PHI</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="field-label">Protection Action</span>
+            <div class="mode-group" role="group" aria-label="Protection action mode">
+              <button type="button" class="mode-btn is-active" id="mode-inspect" onclick="setLabMode('inspect')">
+                <span>Inspect &amp; Classify</span>
+                <span class="mono-label">Tag</span>
+              </button>
+              <button type="button" class="mode-btn" id="mode-redact" onclick="setLabMode('redact')">
+                <span>Redact Matches</span>
+                <span class="mono-label">Mask</span>
+              </button>
+              <button type="button" class="mode-btn" id="mode-deidentify" onclick="setLabMode('deidentify')">
+                <span>De-identify Record</span>
+                <span class="mono-label">Token</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-output">
+          <div class="payload-viewer">
+            <div class="payload-header">
+              <div>
+                <span class="mono-label" id="lab-surface-label">Data at Rest · Cloud Storage / BigQuery</span>
+              </div>
+              <div>
+                <span class="tag" id="lab-findings-badge">4 Findings Detected</span>
+              </div>
+            </div>
+            <div class="payload-body" id="lab-payload-body" aria-live="polite"></div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="carbon-table" aria-label="Detected infoType findings">
+              <thead>
+                <tr>
+                  <th>InfoType Detector</th>
+                  <th>Class</th>
+                  <th>Original Match</th>
+                  <th>Output State</th>
+                </tr>
+              </thead>
+              <tbody id="lab-findings-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: DATA AT REST & DATA IN MOTION ARCHITECTURE -->
+    <section class="section-block" aria-labelledby="sec-architecture-title">
+      <div class="section-head">
+        <span class="mono-label">03 · GCP Integration &amp; Standalone Architecture</span>
+        <h2 id="sec-architecture-title" class="section-headline">
+          Inspect data sitting in <strong>buckets and tables</strong> or moving through <strong>streaming pipelines</strong>
+        </h2>
+      </div>
+
+      <p class="prose">
+        Sensitive Data Protection adapts to how your architecture handles data. It connects natively to GCP storage and analytics services for data at rest, plugs into streaming pipelines for data in motion, and can also run as a standalone API for custom applications. Select any integration point below to examine its data state and protection behavior.
+      </p>
+
+      <div class="arch-layout">
+        <div class="arch-diagram-box">
+          <div class="arch-node-buttons" role="group" aria-label="Select GCP integration point">
+            <button type="button" class="arch-chip-btn is-active" id="arch-btn-gcs" onclick="selectArchNode('gcs')">Cloud Storage</button>
+            <button type="button" class="arch-chip-btn" id="arch-btn-bq" onclick="selectArchNode('bq')">BigQuery</button>
+            <button type="button" class="arch-chip-btn" id="arch-btn-dataflow" onclick="selectArchNode('dataflow')">Dataflow</button>
+            <button type="button" class="arch-chip-btn" id="arch-btn-pubsub" onclick="selectArchNode('pubsub')">Pub/Sub</button>
+            <button type="button" class="arch-chip-btn" id="arch-btn-api" onclick="selectArchNode('api')">Standalone API</button>
+          </div>
+
+          <div class="arch-svg-wrap">
+            <svg viewBox="0 0 680 310" width="100%" height="100%" role="img" aria-label="Sensitive Data Protection architecture schematic connecting Cloud Storage, BigQuery, Dataflow, Pub/Sub, and Standalone API to the DLP API engine">
+              <!-- Connectors -->
+              <path id="path-gcs" d="M 190 42 L 265 42 L 265 135 L 305 135" fill="none" stroke="var(--primary)" stroke-width="2.5" />
+              <path id="path-bq" d="M 190 100 L 250 100 L 250 145 L 305 145" fill="none" stroke="var(--outline)" stroke-width="1.5" />
+              <path id="path-dataflow" d="M 190 160 L 305 160" fill="none" stroke="var(--outline)" stroke-width="1.5" />
+              <path id="path-pubsub" d="M 190 220 L 250 220 L 250 175 L 305 175" fill="none" stroke="var(--outline)" stroke-width="1.5" />
+              <path id="path-api" d="M 190 278 L 265 278 L 265 185 L 305 185" fill="none" stroke="var(--outline)" stroke-width="1.5" />
+
+              <!-- Output arrows -->
+              <line x1="490" y1="138" x2="530" y2="105" stroke="var(--outline)" stroke-width="1.5" />
+              <line x1="490" y1="172" x2="530" y2="205" stroke="var(--outline)" stroke-width="1.5" />
+
+              <!-- Source Group Labels -->
+              <text x="16" y="16" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)" letter-spacing="1">DATA SOURCES</text>
+              <text x="530" y="55" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)" letter-spacing="1">OUTCOMES</text>
+
+              <!-- Source Nodes (clickable via JS) -->
+              <g id="svg-node-gcs" style="cursor:pointer;" onclick="selectArchNode('gcs')">
+                <rect x="16" y="22" width="174" height="40" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="2" />
+                <text x="28" y="40" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Cloud Storage</text>
+                <text x="28" y="54" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">DATA AT REST · BUCKETS</text>
+              </g>
+
+              <g id="svg-node-bq" style="cursor:pointer;" onclick="selectArchNode('bq')">
+                <rect x="16" y="80" width="174" height="40" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+                <text x="28" y="98" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">BigQuery</text>
+                <text x="28" y="112" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">DATA AT REST · TABLES</text>
+              </g>
+
+              <g id="svg-node-dataflow" style="cursor:pointer;" onclick="selectArchNode('dataflow')">
+                <rect x="16" y="140" width="174" height="40" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+                <text x="28" y="158" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Dataflow</text>
+                <text x="28" y="172" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">DATA IN MOTION · PIPELINES</text>
+              </g>
+
+              <g id="svg-node-pubsub" style="cursor:pointer;" onclick="selectArchNode('pubsub')">
+                <rect x="16" y="200" width="174" height="40" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+                <text x="28" y="218" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Pub/Sub</text>
+                <text x="28" y="232" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">DATA IN MOTION · STREAMS</text>
+              </g>
+
+              <g id="svg-node-api" style="cursor:pointer;" onclick="selectArchNode('api')">
+                <rect x="16" y="258" width="174" height="40" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+                <text x="28" y="276" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Standalone API</text>
+                <text x="28" y="290" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">DIRECT APPLICATION CALLS</text>
+              </g>
+
+              <!-- Center Engine -->
+              <rect x="305" y="102" width="185" height="108" fill="var(--on-surface)" />
+              <rect x="305" y="206" width="185" height="4" fill="var(--primary)" />
+              <text x="321" y="128" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--primary-container)" letter-spacing="0.8">PROTECTION ENGINE</text>
+              <text x="321" y="152" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600" fill="var(--background)">Sensitive Data</text>
+              <text x="321" y="170" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600" fill="var(--background)">Protection</text>
+              <text x="321" y="192" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--outline-variant)">CLOUD DLP API</text>
+
+              <!-- Outcomes -->
+              <rect x="530" y="72" width="134" height="62" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+              <text x="542" y="94" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">PROTECTED</text>
+              <text x="542" y="114" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">PII &amp; PHI</text>
+
+              <rect x="530" y="174" width="134" height="62" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+              <text x="542" y="196" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">ALIGNMENT</text>
+              <text x="542" y="216" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">GDPR &amp; HIPAA</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="arch-detail-panel" id="arch-detail-panel" aria-live="polite">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: THE API NAMING RULE & COMPLIANCE ALIGNMENT -->
+    <section class="section-block" aria-labelledby="sec-naming-title">
+      <div class="section-head">
+        <span class="mono-label">04 · Operational Reference</span>
+        <h2 id="sec-naming-title" class="section-headline">
+          Product branding changed, but the <strong>Cloud Data Loss Prevention API</strong> kept its original name
+        </h2>
+      </div>
+
+      <p class="prose">
+        One operational detail trips up engineers setting up Sensitive Data Protection for the first time: the product was previously named <strong>Data Loss Prevention</strong>. When Google Cloud updated the product name to Sensitive Data Protection, the underlying API was never renamed. In both GCP project enablement and application code, you still reference the <strong>Cloud Data Loss Prevention API</strong> (or <strong>DLP API</strong>).
+      </p>
+
+      <div class="callout-strip state-warning">
+        <span class="mono-label">Project &amp; Code Naming Rule</span>
+        <p class="prose">
+          Look for <strong>Cloud Data Loss Prevention API (DLP API)</strong> when enabling the service in a GCP project or calling its endpoints from your code—not a separate “Sensitive Data Protection API.”
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table" aria-label="Sensitive Data Protection vs Cloud DLP API reference">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Current Product Context</th>
+              <th>API &amp; Code Context</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Official Name</strong></td>
+              <td>Sensitive Data Protection</td>
+              <td class="mono-cell">Cloud Data Loss Prevention API (DLP API)</td>
+            </tr>
+            <tr>
+              <td><strong>Usage Scope</strong></td>
+              <td>Console workflows &amp; managed GCP integrations</td>
+              <td>Enabling in a GCP project or calling from application code</td>
+            </tr>
+            <tr>
+              <td><strong>Supported Data States</strong></td>
+              <td>Cloud Storage, BigQuery, Dataflow, Pub/Sub</td>
+              <td>Integrated services or standalone API calls</td>
+            </tr>
+            <tr>
+              <td><strong>Regulatory Alignment</strong></td>
+              <td>GDPR, HIPAA, and privacy standards</td>
+              <td>Automated discovery, risk analysis, redaction, de-identification</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 5: KNOWLEDGE CHECK -->
+    <section class="section-block" aria-labelledby="sec-check-title">
+      <div class="section-head">
+        <span class="mono-label">05 · Architecture Verification</span>
+        <h2 id="sec-check-title" class="section-headline">
+          Verify the <strong>three core concepts</strong> before enabling a scan
+        </h2>
+      </div>
+
+      <div class="quiz-grid" id="quiz-grid">
+        <article class="quiz-card" data-q="0">
+          <span class="mono-label">Question 01 · Detection Configuration</span>
+          <h3 class="small-heading">How do you specify which categories of sensitive data (such as names, emails, or ID numbers) a scan should detect?</h3>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(0, 0, this)">By selecting infoTypes (information types) that act as detectors for each category</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(0, 1, this)">By enabling only Pub/Sub streams for every bucket</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(0, 2, this)">By renaming the underlying API inside your project IAM policy</button>
+          </div>
+          <div class="quiz-feedback" id="quiz-fb-0" aria-live="polite"></div>
+        </article>
+
+        <article class="quiz-card" data-q="1">
+          <span class="mono-label">Question 02 · Service Coverage</span>
+          <h3 class="small-heading">Which pairing correctly maps GCP services to data at rest vs. data in motion?</h3>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(1, 0, this)">Data at rest: Dataflow &amp; Pub/Sub · Data in motion: Cloud Storage &amp; BigQuery</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(1, 1, this)">Data at rest: Cloud Storage &amp; BigQuery · Data in motion: Dataflow &amp; Pub/Sub</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(1, 2, this)">Sensitive Data Protection only inspects data at rest in Cloud Storage</button>
+          </div>
+          <div class="quiz-feedback" id="quiz-fb-1" aria-live="polite"></div>
+        </article>
+
+        <article class="quiz-card" data-q="2">
+          <span class="mono-label">Question 03 · API Enablement</span>
+          <h3 class="small-heading">Which API name must you enable in a GCP project or call from code to use Sensitive Data Protection?</h3>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(2, 0, this)">Sensitive Data Governance API</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(2, 1, this)">Cloud Privacy Compliance API</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(2, 2, this)">Cloud Data Loss Prevention API (DLP API)</button>
+          </div>
+          <div class="quiz-feedback" id="quiz-fb-2" aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span class="helper-text">Source: Excerpts from "33. Sensitive Data Protection" (02:19:50–02:22:26).</span>
+      <span class="mono-label">GCP · Sensitive Data Protection (DLP API)</span>
+    </footer>
+  </main>
+
+  <script>
+    const CAPABILITIES = {
+      recognize: {
+        label: `01 · Recognize Sensitive Data`,
+        title: `Discover and classify PII and PHI across workloads`,
+        summary: `Sensitive Data Protection scans structured and unstructured records using chosen infoType detectors to pinpoint personally identifiable information (PII) and protected health information (PHI) before accidental exposure occurs.`,
+        compliance: `Establishes data inventory visibility required for GDPR and HIPAA privacy governance.`,
+        inputLabel: `Unclassified Input Record`,
+        inputText: `Patient Elena Vance (elena.vance@example.com, ID 849-22-104) reported acute migraine symptoms.`,
+        outputLabel: `Classification Findings`,
+        outputText: `PERSON_NAME [PII] · EMAIL_ADDRESS [PII] · ID_NUMBER [PII] · HEALTH_PHI [PHI]`
+      },
+      risk: {
+        label: `02 · Perform Risk Analysis`,
+        title: `Evaluate exposure risk before sharing or analyzing datasets`,
+        summary: `Beyond locating individual matches, Sensitive Data Protection performs risk analysis on your datasets so teams can quantify how likely records are to expose identities or sensitive attributes when combined.`,
+        compliance: `Supports formal privacy assessments and safer analytics in BigQuery and Cloud Storage.`,
+        inputLabel: `Dataset Exposure Question`,
+        inputText: `Can quasi-identifiers in a Cloud Storage export or BigQuery table re-identify individuals?`,
+        outputLabel: `Risk Analysis Output`,
+        outputText: `Identifies high-risk columns and flags PII/PHI combinations requiring redaction or de-identification.`
+      },
+      redact: {
+        label: `03 · Redact Sensitive Data`,
+        title: `Remove or mask sensitive spans across storage and pipelines`,
+        summary: `When raw values must not persist downstream, scans automatically redact matched PII and PHI spans across Cloud Storage, BigQuery, Dataflow, and Pub/Sub—or inside standalone API payloads.`,
+        compliance: `Prevents accidental exposure or misuse of sensitive customer and patient values.`,
+        inputLabel: `Incoming Pipeline Payload`,
+        inputText: `Contact Elena Vance at elena.vance@example.com (ID 849-22-104) regarding acute migraine follow-up.`,
+        outputLabel: `Redacted Output`,
+        outputText: `Contact [PERSON_NAME] at [EMAIL_ADDRESS] (ID [ID_NUMBER]) regarding [HEALTH_PHI] follow-up.`
+      },
+      deidentify: {
+        label: `04 · De-identify Data`,
+        title: `Preserve analytical utility while stripping direct identity`,
+        summary: `De-identification transforms recognized PII and PHI into safe surrogates or tokenized representations so teams can run analytics, testing, or machine learning without exposing underlying personal or health data.`,
+        compliance: `Balances data utility with strict GDPR and HIPAA data minimization standards.`,
+        inputLabel: `Original BigQuery Row`,
+        inputText: `Name: Elena Vance | Email: elena.vance@example.com | ID: 849-22-104 | Note: acute migraine`,
+        outputLabel: `De-identified Row`,
+        outputText: `Name: SUBJ_A91 | Email: user_04f@redacted.invalid | ID: TOK-9041 | Note: [CATEGORY_NEURO]`
+      }
+    };
+
+    const LAB_SAMPLES = {
+      rest: {
+        surfaceLabel: `Data at Rest · Cloud Storage / BigQuery`,
+        segments: [
+          { text: `{\n  "source": "bigquery.patient_intake_export",\n  "patient_name": "` },
+          { detector: `PERSON_NAME`, cls: `PII`, original: `Elena Vance`, redacted: `[REDACTED]`, deid: `SUBJ_8841` },
+          { text: `",\n  "contact_email": "` },
+          { detector: `EMAIL_ADDRESS`, cls: `PII`, original: `elena.vance@example.com`, redacted: `[REDACTED]`, deid: `tok_e81c@masked.example` },
+          { text: `",\n  "member_id": "` },
+          { detector: `ID_NUMBER`, cls: `PII`, original: `849-22-1041`, redacted: `[REDACTED]`, deid: `ID-TOKEN-4490` },
+          { text: `",\n  "clinical_note": "` },
+          { detector: `HEALTH_PHI`, cls: `PHI`, original: `Diagnosed Type-2 Diabetes; insulin Rx`, redacted: `[REDACTED]`, deid: `[PHI_CLINICAL_TOKEN_02]` },
+          { text: `"\n}` }
+        ]
+      },
+      motion: {
+        surfaceLabel: `Data in Motion · Pub/Sub / Dataflow`,
+        segments: [
+          { text: `event_stream=pubsub.triage_events | pipeline=dataflow-ingest\nreporter="` },
+          { detector: `PERSON_NAME`, cls: `PII`, original: `Marcus Chen`, redacted: `[REDACTED]`, deid: `SUBJ_3092` },
+          { text: `" reply_to="` },
+          { detector: `EMAIL_ADDRESS`, cls: `PII`, original: `m.chen@clinic-portal.example`, redacted: `[REDACTED]`, deid: `tok_m30@masked.example` },
+          { text: `" national_id="` },
+          { detector: `ID_NUMBER`, cls: `PII`, original: `NAT-774-902`, redacted: `[REDACTED]`, deid: `ID-TOKEN-7712` },
+          { text: `"\npayload="Follow-up required for ` },
+          { detector: `HEALTH_PHI`, cls: `PHI`, original: `hypertension and beta-blocker dosage`, redacted: `[REDACTED]`, deid: `[PHI_CARDIO_TOKEN_07]` },
+          { text: `"` }
+        ]
+      }
+    };
+
+    const ARCH_NODES = {
+      gcs: {
+        badge: `Data at Rest`,
+        title: `Cloud Storage`,
+        role: `Object buckets holding unstructured files, exports, and logs`,
+        mechanism: `Sensitive Data Protection scans objects sitting inside Cloud Storage buckets using your selected infoTypes to discover PII/PHI, assess risk, and produce redacted or de-identified outputs.`,
+        actions: `Inspect · Risk Analysis · Redact · De-identify`,
+        apiNote: `Configured through Sensitive Data Protection jobs backed by the Cloud Data Loss Prevention (DLP) API.`
+      },
+      bq: {
+        badge: `Data at Rest`,
+        title: `BigQuery`,
+        role: `Analytical tables and warehouse columns`,
+        mechanism: `Scans inspect structured BigQuery tables to classify sensitive columns, evaluate re-identification risk, and apply redaction or de-identification before analysts query the data.`,
+        actions: `Inspect · Risk Analysis · De-identify`,
+        apiNote: `Helps align warehouse datasets with GDPR and HIPAA access and privacy controls.`
+      },
+      dataflow: {
+        badge: `Data in Motion`,
+        title: `Dataflow`,
+        role: `Batch and streaming data processing pipelines`,
+        mechanism: `As records move through Dataflow pipelines, Sensitive Data Protection inspects and redacts or de-identifies sensitive fields in flight before data lands in downstream sinks.`,
+        actions: `Inspect · Redact · De-identify`,
+        apiNote: `Prevents accidental exposure by sanitizing records mid-pipeline.`
+      },
+      pubsub: {
+        badge: `Data in Motion`,
+        title: `Pub/Sub`,
+        role: `Real-time event messaging streams`,
+        mechanism: `Messages moving through Pub/Sub topics can be inspected and sanitized continuously so downstream subscribers never receive raw PII or PHI.`,
+        actions: `Inspect · Redact · De-identify`,
+        apiNote: `Ideal for protecting high-velocity telemetry, support events, and clinical streams.`
+      },
+      api: {
+        badge: `Standalone Service`,
+        title: `Standalone API`,
+        role: `Direct application and microservice integration`,
+        mechanism: `Beyond native GCP connectors, teams can call the Cloud Data Loss Prevention API (DLP API) directly from custom code to inspect, redact, or de-identify arbitrary payloads on demand.`,
+        actions: `Inspect · Risk Analysis · Redact · De-identify`,
+        apiNote: `Always enable and invoke it under its original name: Cloud Data Loss Prevention API (DLP API).`
+      }
+    };
+
+    const QUIZ_DATA = [
+      {
+        correct: 0,
+        correctMsg: `Correct. InfoTypes (information types) are detectors for individual data categories—such as a person's name, email address, or ID number—and you choose the ones relevant to your scan.`,
+        wrongMsg: `Not quite. You tell Sensitive Data Protection what to look for using infoTypes (information types), each acting as a detector for a specific category of data.`
+      },
+      {
+        correct: 1,
+        correctMsg: `Correct. Cloud Storage buckets and BigQuery tables hold data at rest, while Dataflow pipelines and Pub/Sub streams carry data in motion.`,
+        wrongMsg: `Check the data state: Cloud Storage and BigQuery store data at rest, whereas Dataflow and Pub/Sub move data through streaming pipelines (data in motion).`
+      },
+      {
+        correct: 2,
+        correctMsg: `Correct. Even though the product was renamed to Sensitive Data Protection, the API kept its original name: Cloud Data Loss Prevention API (DLP API).`,
+        wrongMsg: `Watch out for the naming quirk: the underlying API was never renamed, so you still enable and call the Cloud Data Loss Prevention API (DLP API).`
+      }
+    ];
+
+    let labState = {
+      source: 'rest',
+      mode: 'inspect',
+      detectors: {
+        PERSON_NAME: true,
+        EMAIL_ADDRESS: true,
+        ID_NUMBER: true,
+        HEALTH_PHI: true
+      }
+    };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function selectCapability(key) {
+      const data = CAPABILITIES[key];
+      if (!data) return;
+
+      const tabKeys = ['recognize', 'risk', 'redact', 'deidentify'];
+      tabKeys.forEach(function (k) {
+        const btn = document.getElementById('cap-tab-' + k);
+        if (!btn) return;
+        const active = k === key;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+
+      const panel = document.getElementById('capability-panel');
+      if (!panel) return;
+      panel.innerHTML = `
+        <div class="layer" style="display:grid; gap: var(--space-md);">
+          <span class="mono-label">${escapeHtml(data.label)}</span>
+          <h3 class="small-heading">${escapeHtml(data.title)}</h3>
+          <p class="prose">${escapeHtml(data.summary)}</p>
+          <div class="callout-strip state-positive">
+            <span class="mono-label">Compliance &amp; Security Impact</span>
+            <span class="helper-text" style="color: var(--on-surface);">${escapeHtml(data.compliance)}</span>
+          </div>
+        </div>
+        <div class="capability-io">
+          <div class="io-box">
+            <span class="mono-label">${escapeHtml(data.inputLabel)}</span>
+            <div class="mono-snippet">${escapeHtml(data.inputText)}</div>
+          </div>
+          <div class="io-box" style="border-left: var(--indicator);">
+            <span class="mono-label">${escapeHtml(data.outputLabel)}</span>
+            <div class="mono-snippet">${escapeHtml(data.outputText)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function changeLabSource(sourceKey) {
+      if (!LAB_SAMPLES[sourceKey]) return;
+      labState.source = sourceKey;
+      renderLab();
+    }
+
+    function toggleDetector(detectorKey, isChecked) {
+      labState.detectors[detectorKey] = Boolean(isChecked);
+      renderLab();
+    }
+
+    function setLabMode(modeKey) {
+      labState.mode = modeKey;
+      ['inspect', 'redact', 'deidentify'].forEach(function (m) {
+        const btn = document.getElementById('mode-' + m);
+        if (btn) btn.classList.toggle('is-active', m === modeKey);
+      });
+      renderLab();
+    }
+
+    function renderLab() {
+      const sample = LAB_SAMPLES[labState.source];
+      if (!sample) return;
+
+      const surfaceEl = document.getElementById('lab-surface-label');
+      if (surfaceEl) surfaceEl.textContent = sample.surfaceLabel;
+
+      const bodyEl = document.getElementById('lab-payload-body');
+      const tbodyEl = document.getElementById('lab-findings-tbody');
+      const badgeEl = document.getElementById('lab-findings-badge');
+      if (!bodyEl || !tbodyEl || !badgeEl) return;
+
+      let htmlOut = '';
+      let rowsHtml = '';
+      let matchCount = 0;
+
+      sample.segments.forEach(function (seg) {
+        if (!seg.detector) {
+          htmlOut += escapeHtml(seg.text);
+          return;
+        }
+
+        const isActive = Boolean(labState.detectors[seg.detector]);
+        if (!isActive) {
+          htmlOut += escapeHtml(seg.original);
+          return;
+        }
+
+        matchCount += 1;
+
+        if (labState.mode === 'inspect') {
+          const spanCls = seg.cls === 'PHI' ? 'tok-phi' : 'tok-pii';
+          htmlOut += `<span class="${spanCls}" title="${escapeHtml(seg.detector)} (${escapeHtml(seg.cls)})">${escapeHtml(seg.original)}</span>`;
+        } else if (labState.mode === 'redact') {
+          htmlOut += `<span class="tok-redacted">${escapeHtml(seg.redacted)}</span>`;
+        } else {
+          htmlOut += `<span class="tok-deid">${escapeHtml(seg.deid)}</span>`;
+        }
+
+        let outputCell = `Tagged as ${seg.detector}`;
+        if (labState.mode === 'redact') outputCell = seg.redacted;
+        if (labState.mode === 'deidentify') outputCell = seg.deid;
+
+        const tagClass = seg.cls === 'PHI' ? 'tag tag-phi' : 'tag';
+        rowsHtml += `
+          <tr>
+            <td class="mono-cell">${escapeHtml(seg.detector)}</td>
+            <td><span class="${tagClass}">${escapeHtml(seg.cls)}</span></td>
+            <td class="mono-cell">${escapeHtml(seg.original)}</td>
+            <td class="mono-cell">${escapeHtml(outputCell)}</td>
+          </tr>
+        `;
+      });
+
+      bodyEl.innerHTML = htmlOut;
+
+      if (matchCount === 0) {
+        badgeEl.textContent = `0 Findings Detected`;
+        badgeEl.className = `tag tag-neutral`;
+        tbodyEl.innerHTML = `
+          <tr>
+            <td colspan="4" class="helper-text">No infoType detectors are enabled. Select one or more detectors on the left to scan this payload.</td>
+          </tr>
+        `;
+      } else {
+        badgeEl.textContent = `${matchCount} Finding${matchCount === 1 ? '' : 's'} Detected`;
+        badgeEl.className = `tag`;
+        tbodyEl.innerHTML = rowsHtml;
+      }
+    }
+
+    function selectArchNode(nodeKey) {
+      const node = ARCH_NODES[nodeKey];
+      if (!node) return;
+
+      const allKeys = ['gcs', 'bq', 'dataflow', 'pubsub', 'api'];
+      allKeys.forEach(function (k) {
+        const chip = document.getElementById('arch-btn-' + k);
+        if (chip) chip.classList.toggle('is-active', k === nodeKey);
+
+        const path = document.getElementById('path-' + k);
+        if (path) {
+          path.setAttribute('stroke', k === nodeKey ? 'var(--primary)' : 'var(--outline)');
+          path.setAttribute('stroke-width', k === nodeKey ? '2.5' : '1.5');
+        }
+
+        const svgGroup = document.getElementById('svg-node-' + k);
+        if (svgGroup) {
+          const rect = svgGroup.querySelector('rect');
+          if (rect) {
+            rect.setAttribute('fill', k === nodeKey ? 'var(--primary-container)' : 'var(--surface-container)');
+            rect.setAttribute('stroke', k === nodeKey ? 'var(--primary)' : 'var(--outline-variant)');
+            rect.setAttribute('stroke-width', k === nodeKey ? '2' : '1');
+          }
+        }
+      });
+
+      const detail = document.getElementById('arch-detail-panel');
+      if (!detail) return;
+      detail.innerHTML = `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap: var(--space-sm); flex-wrap:wrap;">
+          <span class="mono-label">${escapeHtml(node.badge)}</span>
+          <span class="tag">${escapeHtml(node.title)}</span>
+        </div>
+        <h3 class="small-heading">${escapeHtml(node.role)}</h3>
+        <p class="prose">${escapeHtml(node.mechanism)}</p>
+        <div class="arch-meta-list">
+          <div class="arch-meta-row">
+            <span class="mono-label">Supported Operations</span>
+            <span class="mono-snippet">${escapeHtml(node.actions)}</span>
+          </div>
+          <div class="arch-meta-row">
+            <span class="mono-label">Operational Note</span>
+            <span class="helper-text" style="color: var(--on-surface);">${escapeHtml(node.apiNote)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function answerQuiz(qIndex, optIndex, btnEl) {
+      const qData = QUIZ_DATA[qIndex];
+      if (!qData || !btnEl) return;
+
+      const card = btnEl.closest('.quiz-card');
+      if (card) {
+        const allBtns = card.querySelectorAll('.quiz-option-btn');
+        allBtns.forEach(function (b) {
+          b.classList.remove('is-correct', 'is-wrong');
+        });
+      }
+
+      const isCorrect = optIndex === qData.correct;
+      btnEl.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
+
+      const fb = document.getElementById('quiz-fb-' + qIndex);
+      if (fb) {
+        fb.textContent = isCorrect ? qData.correctMsg : qData.wrongMsg;
+        fb.classList.remove('is-correct', 'is-wrong');
+        fb.classList.add('is-visible', isCorrect ? 'is-correct' : 'is-wrong');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      selectCapability('recognize');
+      renderLab();
+      selectArchNode('gcs');
+    });
+  </script>
+</body>
+</html>

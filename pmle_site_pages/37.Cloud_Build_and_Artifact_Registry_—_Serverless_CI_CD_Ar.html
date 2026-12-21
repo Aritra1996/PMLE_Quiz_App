@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Cloud Build and Artifact Registry — Serverless CI/CD Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --focus-ring: 2px solid var(--primary);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #8a6000;
+      --focus: var(--primary);
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.5rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.5rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography */
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface);
+    }
+    .display-title strong {
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.2;
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface);
+    }
+    .section-title strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Section framing */
+    .narrative-section {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    /* Carbon flat layers */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background-color: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    /* Hero layout */
+    .hero-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding-bottom: var(--space-lg);
+    }
+
+    .hero-lede {
+      font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0;
+    }
+
+    /* Key-figure tiles */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-bottom: 2px solid transparent;
+    }
+    .kpi-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.75rem);
+      font-weight: 400;
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+
+    /* Asymmetric split grid */
+    .split-7-5 {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-6-6 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Carbon buttons & controls */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background-color: var(--surface-container);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-ghost:hover {
+      background-color: var(--surface-container);
+    }
+
+    .btn[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Carbon inputs & selects */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .carbon-select {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      background-color: var(--surface-container);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      min-height: 44px;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      cursor: pointer;
+    }
+
+    /* Carbon tabs / stage selector */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-sm);
+    }
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      margin-bottom: -1px;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background-color: var(--surface-container);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Carbon tags (only elements with --rounded-full) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Carbon notification strip */
+    .notice {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+    .notice.is-positive {
+      border-left-color: var(--positive);
+    }
+    .notice.is-warning {
+      border-left-color: var(--warning);
+    }
+    .notice.is-error {
+      border-left-color: var(--error);
+    }
+    .notice-icon {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--primary);
+    }
+    .notice.is-positive .notice-icon { color: var(--positive); }
+    .notice.is-warning .notice-icon { color: var(--warning); }
+    .notice.is-error .notice-icon { color: var(--error); }
+
+    /* Pipeline SVG schematic */
+    .schematic-wrap {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .schematic-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .svg-node-group {
+      cursor: pointer;
+    }
+    .svg-node-rect {
+      transition: fill var(--dur-micro) var(--ease-out),
+                  stroke var(--dur-micro) var(--ease-out);
+    }
+    .svg-node-group:hover .svg-node-rect {
+      fill: var(--surface-container-high);
+    }
+
+    /* Vertical nav list (Carbon left indicator) */
+    .step-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .step-item {
+      background: transparent;
+      border: 0;
+      border-top: var(--rule);
+      border-left: 2px solid transparent;
+      padding: var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .step-item:last-child {
+      border-bottom: var(--rule);
+    }
+    .step-item:hover {
+      background-color: var(--surface-container-high);
+    }
+    .step-item.is-active {
+      background-color: var(--background);
+      border-left: var(--indicator);
+    }
+
+    /* Carbon data tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    .carbon-table th {
+      background-color: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      font-size: 0.9375rem;
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+    .carbon-table tbody tr.is-selected {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .table-row-btn {
+      cursor: pointer;
+    }
+    .table-row-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    /* Containerized step cards */
+    .container-grid {
+      container-type: inline-size;
+    }
+    .step-pipeline-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    @container (max-width: 640px) {
+      .step-pipeline-cards {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .step-card {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      border-top: 2px solid var(--outline);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      cursor: pointer;
+      text-align: left;
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .step-card:hover {
+      background-color: var(--surface-container-high);
+    }
+    .step-card.is-active {
+      border-top: var(--indicator);
+      background-color: var(--background);
+      box-shadow: var(--shadow-1);
+    }
+
+    /* List separators */
+    .ruled-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .ruled-list > li {
+      padding: var(--space-sm) 0;
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-md);
+      align-items: baseline;
+    }
+    .ruled-list > li + li {
+      border-top: var(--rule);
+    }
+
+    /* Quiz choices */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .quiz-card {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .quiz-opt {
+      background-color: var(--background);
+      border: var(--rule);
+      border-left: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      background-color: var(--surface-container-high);
+    }
+    .quiz-opt.is-chosen {
+      border-left: var(--indicator);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 600;
+    }
+    .quiz-opt.is-correct {
+      border-left: 3px solid var(--positive);
+    }
+    .quiz-opt.is-wrong {
+      border-left: 3px solid var(--error);
+    }
+
+    /* Reveal animation */
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .split-7-5, .split-5-7, .split-6-6 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .kpi-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .btn {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal-item {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- OPENING HEADER & THESIS -->
+    <header class="hero-block">
+      <div>
+        <p class="mono-label">GCP CI/CD Architecture · Module 37 (02:27:41–02:30:04)</p>
+        <h1 class="display-title">
+          Serverless delivery from <strong>code push to governed artifact</strong>
+        </h1>
+        <p class="hero-lede">
+          Cloud Build automates building, testing, and deploying application code without any underlying server infrastructure to manage. Artifact Registry pairs with it as GCP’s central, perimeter-protected repository for packages and Docker container images.
+        </p>
+      </div>
+
+      <div class="kpi-grid" aria-label="Core architectural summary">
+        <div class="kpi-tile is-indicated">
+          <span class="mono-label">01 · Execution Model</span>
+          <span class="kpi-value">Serverless</span>
+          <p class="helper-text">Fully managed CI/CD with zero host infrastructure to provision or patch.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">02 · Pipeline Trigger</span>
+          <span class="kpi-value">VCS Push</span>
+          <p class="helper-text">Automated builds, tests, and deployments fire whenever changes land in version control.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">03 · Storage Standard</span>
+          <span class="kpi-value">Artifact Registry</span>
+          <p class="helper-text">Central GCP hub replacing Container Registry with expanded package formats.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="mono-label">04 · Pull Boundary</span>
+          <span class="kpi-value">VPC-SC</span>
+          <p class="helper-text">Artifacts can only be pulled from inside your defined VPC Service Controls perimeter.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: INTERACTIVE PIPELINE WALKTHROUGH -->
+    <section class="narrative-section reveal-item" aria-labelledby="sec1-heading">
+      <div class="section-head">
+        <p class="mono-label">Section 01 · End-to-End Lifecycle</p>
+        <h2 id="sec1-heading" class="section-title">
+          Cloud Build and Artifact Registry connect <strong>commits directly to downstream workloads</strong>
+        </h2>
+      </div>
+
+      <p class="prose">
+        Rather than stitching together manual scripts and scattered output servers, Cloud Build and Artifact Registry form a single automated spine. Push a change to version control, execute custom tasks inside containerized build steps, store the resulting image or package centrally, and let downstream systems—such as an agent platform training job—pull that verified output within a strict security perimeter.
+      </p>
+
+      <div class="split-7-5">
+        <!-- Interactive Pipeline Schematic -->
+        <div class="schematic-wrap">
+          <div class="btn-row" style="justify-content: space-between; align-items: end;">
+            <div class="field-group">
+              <label for="vcs-select" class="field-label">Version Control Source</label>
+              <select id="vcs-select" class="carbon-select" onchange="onVcsChange(this.value)">
+                <option value="github">GitHub (Active Integration)</option>
+                <option value="bitbucket">Bitbucket (Active Integration)</option>
+                <option value="csr">Cloud Source Repositories (Being Deprecated)</option>
+              </select>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" onclick="stepPipeline(-1)" id="btn-prev-stage">
+                <i data-lucide="arrow-left" width="16" height="16" aria-hidden="true"></i>
+                <span>Previous</span>
+              </button>
+              <button type="button" class="btn btn-primary" onclick="stepPipeline(1)" id="btn-next-stage">
+                <span>Next stage</span>
+                <i data-lucide="arrow-right" width="16" height="16" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <svg id="pipeline-svg" class="schematic-svg" viewBox="0 0 760 270" role="img" aria-label="Interactive five-stage CI/CD pipeline from version control through Cloud Build and Artifact Registry to a perimeter-guarded training job">
+            <!-- Perimeter Boundary Box around Stages 4 and 5 -->
+            <rect id="svg-perimeter-box" x="424" y="22" width="320" height="224" fill="var(--background)" stroke="var(--primary)" stroke-width="2" stroke-dasharray="6 4"></rect>
+            <text x="436" y="42" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)" letter-spacing="1">VPC SERVICE CONTROLS PERIMETER</text>
+
+            <!-- Connector lines -->
+            <line id="conn-1-2" x1="138" y1="128" x2="164" y2="128" stroke="var(--outline)" stroke-width="2"></line>
+            <line id="conn-2-3" x1="280" y1="128" x2="306" y2="128" stroke="var(--outline)" stroke-width="2"></line>
+            <line id="conn-3-4" x1="422" y1="128" x2="444" y2="128" stroke="var(--outline)" stroke-width="2"></line>
+            <line id="conn-4-5" x1="572" y1="128" x2="598" y2="128" stroke="var(--outline)" stroke-width="2"></line>
+
+            <!-- Stage 1: VCS -->
+            <g class="svg-node-group" onclick="selectPipelineStage(0)" tabindex="0" role="button" aria-label="Stage 1: Version Control Push" onkeydown="handleSvgKey(event, 0)">
+              <rect id="node-rect-0" class="svg-node-rect" x="14" y="84" width="124" height="88" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+              <rect id="node-bar-0" x="14" y="170" width="124" height="3" fill="var(--primary)"></rect>
+              <text x="24" y="106" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">01 · TRIGGER</text>
+              <text id="svg-vcs-title" x="24" y="128" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">GitHub</text>
+              <text x="24" y="148" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Push commit</text>
+            </g>
+
+            <!-- Stage 2: Cloud Build Trigger -->
+            <g class="svg-node-group" onclick="selectPipelineStage(1)" tabindex="0" role="button" aria-label="Stage 2: Cloud Build Serverless Runner" onkeydown="handleSvgKey(event, 1)">
+              <rect id="node-rect-1" class="svg-node-rect" x="164" y="84" width="116" height="88" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+              <rect id="node-bar-1" x="164" y="170" width="116" height="3" fill="transparent"></rect>
+              <text x="174" y="106" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">02 · CI/CD</text>
+              <text x="174" y="128" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Cloud Build</text>
+              <text x="174" y="148" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Serverless pipeline</text>
+            </g>
+
+            <!-- Stage 3: Containerized Steps -->
+            <g class="svg-node-group" onclick="selectPipelineStage(2)" tabindex="0" role="button" aria-label="Stage 3: Containerized Build Steps" onkeydown="handleSvgKey(event, 2)">
+              <rect id="node-rect-2" class="svg-node-rect" x="306" y="84" width="116" height="88" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+              <rect id="node-bar-2" x="306" y="170" width="116" height="3" fill="transparent"></rect>
+              <text x="316" y="106" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">03 · TASKS</text>
+              <text x="316" y="128" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Custom Steps</text>
+              <text x="316" y="148" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Build &amp; test tools</text>
+            </g>
+
+            <!-- Stage 4: Artifact Registry -->
+            <g class="svg-node-group" onclick="selectPipelineStage(3)" tabindex="0" role="button" aria-label="Stage 4: Artifact Registry Storage" onkeydown="handleSvgKey(event, 3)">
+              <rect id="node-rect-3" class="svg-node-rect" x="444" y="84" width="128" height="88" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+              <rect id="node-bar-3" x="444" y="170" width="128" height="3" fill="transparent"></rect>
+              <text x="454" y="106" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">04 · STORE</text>
+              <text x="454" y="128" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Artifact Registry</text>
+              <text x="454" y="148" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Images &amp; packages</text>
+            </g>
+
+            <!-- Stage 5: Downstream Pull -->
+            <g class="svg-node-group" onclick="selectPipelineStage(4)" tabindex="0" role="button" aria-label="Stage 5: Downstream Pull Workload" onkeydown="handleSvgKey(event, 4)">
+              <rect id="node-rect-4" class="svg-node-rect" x="598" y="84" width="130" height="88" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+              <rect id="node-bar-4" x="598" y="170" width="130" height="3" fill="transparent"></rect>
+              <text x="608" y="106" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">05 · PULL</text>
+              <text x="608" y="128" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Training Job</text>
+              <text id="svg-pull-status" x="608" y="148" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--positive)">Inside perimeter</text>
+            </g>
+
+            <!-- Legend / Caption inside SVG -->
+            <text x="14" y="230" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)">CLICK ANY STAGE NODE TO INSPECT ITS ROLE IN THE PIPELINE</text>
+          </svg>
+
+          <!-- Dynamic VCS Deprecation / Status Notice -->
+          <div id="vcs-notice" class="notice" role="status" aria-live="polite">
+            <i data-lucide="git-branch" class="notice-icon" width="18" height="18" aria-hidden="true"></i>
+            <div>
+              <p class="subhead" style="font-size: 0.9375rem; margin-bottom: var(--space-xs);" id="vcs-notice-title">GitHub trigger connected</p>
+              <p class="helper-text" id="vcs-notice-body">Changes pushed to GitHub automatically trigger Cloud Build pipelines to build, test, and deploy your application.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Synchronized Stage Inspector -->
+        <div class="layer" id="stage-inspector" aria-live="polite">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+            <span class="mono-label" id="inspector-badge">Stage 01 of 05</span>
+            <span class="tag" id="inspector-tag">Version Control</span>
+          </div>
+          <h3 class="subhead" id="inspector-title">Code commit triggers automated delivery</h3>
+          <p class="prose" id="inspector-desc" style="font-size: 0.9375rem;">
+            Whenever developers push changes to a connected version control system—such as GitHub, Bitbucket, or Cloud Source Repositories—Cloud Build detects the event and initiates the pipeline automatically.
+          </p>
+
+          <div class="layer" style="margin-top: var(--space-md);">
+            <span class="mono-label">Key Architectural Detail</span>
+            <p class="helper-text" id="inspector-detail" style="margin-top: var(--space-xs); color: var(--on-surface);">
+              Eliminates manual build triggers so every commit passes through a repeatable verification path.
+            </p>
+          </div>
+
+          <div style="margin-top: var(--space-md);">
+            <span class="mono-label">Jump to Stage</span>
+            <div class="step-list" style="margin-top: var(--space-xs);" id="stage-nav-list">
+              <button type="button" class="step-item is-active" onclick="selectPipelineStage(0)" data-stage="0">
+                <span class="mono-label">01 · Version Control Push</span>
+              </button>
+              <button type="button" class="step-item" onclick="selectPipelineStage(1)" data-stage="1">
+                <span class="mono-label">02 · Cloud Build Serverless Pipeline</span>
+              </button>
+              <button type="button" class="step-item" onclick="selectPipelineStage(2)" data-stage="2">
+                <span class="mono-label">03 · Containerized Custom Steps</span>
+              </button>
+              <button type="button" class="step-item" onclick="selectPipelineStage(3)" data-stage="3">
+                <span class="mono-label">04 · Artifact Registry Push</span>
+              </button>
+              <button type="button" class="step-item" onclick="selectPipelineStage(4)" data-stage="4">
+                <span class="mono-label">05 · Perimeter-Guarded Image Pull</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: CLOUD BUILD DEEP DIVE -->
+    <section class="narrative-section reveal-item" aria-labelledby="sec2-heading">
+      <div class="section-head">
+        <p class="mono-label">Section 02 · Cloud Build</p>
+        <h2 id="sec2-heading" class="section-title">
+          Containerized build steps deliver <strong>custom workflows with zero server upkeep</strong>
+        </h2>
+      </div>
+
+      <div class="split-5-7">
+        <div>
+          <p class="prose">
+            Cloud Build is a fully managed, serverless Continuous Integration and Continuous Delivery (CI/CD) platform. Because no underlying build servers need to be provisioned, patched, or scaled by your team, engineering effort stays focused on application logic rather than build infrastructure.
+          </p>
+          <p class="prose">
+            When your workflow requires custom tasks—running a specialized linter, executing an integration suite, or packaging a model artifact—Cloud Build lets you define each custom build step using containerized tools. The result is repeatable automation, built-in scalability, fewer human errors, and faster time to market.
+          </p>
+
+          <div class="notice is-positive" style="margin-top: var(--space-lg);">
+            <i data-lucide="check-circle-2" class="notice-icon" width="18" height="18" aria-hidden="true"></i>
+            <div>
+              <p class="subhead" style="font-size: 0.9375rem; margin-bottom: var(--space-xs);">Measured Operational Gains</p>
+              <p class="helper-text">Automates building, testing, and deploying end-to-end—eliminating manual handoffs and reducing deployment errors.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Custom Containerized Steps Explorer -->
+        <div class="container-grid">
+          <div class="tab-bar" role="tablist" aria-label="Cloud Build mode comparison">
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" onclick="setBuildMode('steps')" id="tab-steps">
+              Containerized Build Steps
+            </button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" onclick="setBuildMode('vcs')" id="tab-vcs">
+              VCS Integrations (3)
+            </button>
+          </div>
+
+          <!-- Panel A: Containerized Steps -->
+          <div id="panel-steps" style="margin-top: var(--space-md); display: flex; flex-direction: column; gap: var(--space-md);">
+            <div class="step-pipeline-cards">
+              <button type="button" class="step-card is-active" onclick="selectBuildStep(0)" id="bstep-0">
+                <span class="mono-label">Step 01 · Test</span>
+                <strong style="font-size: 1rem;">Run Unit Tests</strong>
+                <span class="helper-text">Containerized test tool verifies incoming commit.</span>
+              </button>
+              <button type="button" class="step-card" onclick="selectBuildStep(1)" id="bstep-1">
+                <span class="mono-label">Step 02 · Build</span>
+                <strong style="font-size: 1rem;">Package &amp; Image</strong>
+                <span class="helper-text">Builds Docker container image or package output.</span>
+              </button>
+              <button type="button" class="step-card" onclick="selectBuildStep(2)" id="bstep-2">
+                <span class="mono-label">Step 03 · Deliver</span>
+                <strong style="font-size: 1rem;">Push &amp; Deploy</strong>
+                <span class="helper-text">Pushes straight to Artifact Registry or runtime.</span>
+              </button>
+            </div>
+
+            <div class="layer" id="bstep-detail">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+                <span class="mono-label" id="bstep-label">Containerized Tool · Step 01</span>
+                <span class="tag tag-neutral" id="bstep-tag">Serverless Execution</span>
+              </div>
+              <h3 class="subhead" style="margin-top: var(--space-xs);" id="bstep-heading">Isolated test execution on every push</h3>
+              <p class="helper-text" id="bstep-copy" style="color: var(--on-surface);">
+                Each custom step runs inside its own container image. You bring the exact toolchain your workflow requires without pre-installing dependencies on persistent build VMs.
+              </p>
+            </div>
+          </div>
+
+          <!-- Panel B: VCS Integrations -->
+          <div id="panel-vcs" style="margin-top: var(--space-md); display: none;">
+            <div class="table-wrap">
+              <table class="carbon-table">
+                <thead>
+                  <tr>
+                    <th>Platform</th>
+                    <th>Role in Cloud Build</th>
+                    <th>Lifecycle Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>GitHub</strong></td>
+                    <td>External Git hosting; push events fire automated Cloud Build triggers.</td>
+                    <td><span class="tag">Supported</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Bitbucket</strong></td>
+                    <td>External Git hosting; integrates seamlessly with automated pipelines.</td>
+                    <td><span class="tag">Supported</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>Cloud Source Repositories</strong></td>
+                    <td>GCP’s managed Git service for hosting source code inside Google Cloud.</td>
+                    <td><span class="tag tag-neutral" style="border: 1px solid var(--error);">Being Deprecated</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="notice is-warning" style="margin-top: var(--space-md);">
+              <i data-lucide="alert-triangle" class="notice-icon" width="18" height="18" aria-hidden="true"></i>
+              <div>
+                <p class="subhead" style="font-size: 0.9375rem; margin-bottom: var(--space-xs);">Deprecation Note: Cloud Source Repositories</p>
+                <p class="helper-text">While Cloud Build has historically integrated with Cloud Source Repositories, that managed Git service is being deprecated—favor GitHub or Bitbucket for new pipelines.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: ARTIFACT REGISTRY VS CONTAINER REGISTRY -->
+    <section class="narrative-section reveal-item" aria-labelledby="sec3-heading">
+      <div class="section-head">
+        <p class="mono-label">Section 03 · Artifact Registry</p>
+        <h2 id="sec3-heading" class="section-title">
+          One central hub replaces Container Registry with <strong>broader formats and finer access control</strong>
+        </h2>
+      </div>
+
+      <p class="prose">
+        Without a central repository, build outputs scatter across storage buckets and ad-hoc systems. Artifact Registry solves that fragmentation by giving teams a single managed destination for both Docker container images and software packages—and it is now the standard container registry on Google Cloud Platform.
+      </p>
+
+      <div class="split-7-5">
+        <!-- Comparison Table -->
+        <div>
+          <h3 class="subhead">Container Registry vs. Artifact Registry</h3>
+          <p class="helper-text" style="margin-bottom: var(--space-md);">Select any row to inspect what changed in GCP’s registry architecture.</p>
+          <div class="table-wrap">
+            <table class="carbon-table" id="registry-table">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>Container Registry (Prior)</th>
+                  <th>Artifact Registry (Current Standard)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="table-row-btn is-selected" onclick="selectComparisonRow(0)" id="cmp-row-0">
+                  <td><strong>GCP Status</strong></td>
+                  <td>Earlier container image registry</td>
+                  <td>Standard container registry in GCP now</td>
+                </tr>
+                <tr class="table-row-btn" onclick="selectComparisonRow(1)" id="cmp-row-1">
+                  <td><strong>Supported Formats</strong></td>
+                  <td>Docker container images</td>
+                  <td>Docker container images + more package formats</td>
+                </tr>
+                <tr class="table-row-btn" onclick="selectComparisonRow(2)" id="cmp-row-2">
+                  <td><strong>Access Control</strong></td>
+                  <td>Coarser registry-wide permissions</td>
+                  <td>Finer-grained access control per repository</td>
+                </tr>
+                <tr class="table-row-btn" onclick="selectComparisonRow(3)" id="cmp-row-3">
+                  <td><strong>Pipeline Integration</strong></td>
+                  <td>Manual or scripted pushes</td>
+                  <td>Direct push from Cloud Build; downstream pull by training jobs</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Repository Inspector -->
+        <div class="layer">
+          <span class="mono-label">Interactive Repository View</span>
+          <h3 class="subhead" style="margin-top: var(--space-xs);">Inspect central storage &amp; per-repo access</h3>
+          <div class="field-group" style="margin-top: var(--space-md);">
+            <label for="repo-select" class="field-label">Select Managed Repository</label>
+            <select id="repo-select" class="carbon-select" onchange="selectRepository(this.value)">
+              <option value="docker">prod-training-images (Docker Containers)</option>
+              <option value="packages">internal-sdk-packages (Language Packages)</option>
+              <option value="pipeline">ci-custom-builders (Build Step Tools)</option>
+            </select>
+          </div>
+
+          <ul class="ruled-list" style="margin-top: var(--space-md);" id="repo-details">
+            <li>
+              <span class="mono-label">Format</span>
+              <strong id="repo-format">Docker Container Images</strong>
+            </li>
+            <li>
+              <span class="mono-label">Push Principal</span>
+              <span id="repo-push">Cloud Build Pipeline</span>
+            </li>
+            <li>
+              <span class="mono-label">Pull Principal</span>
+              <span id="repo-pull">Agent Platform Training Job</span>
+            </li>
+            <li>
+              <span class="mono-label">Access Scope</span>
+              <span id="repo-acl">Per-repository IAM binding</span>
+            </li>
+          </ul>
+
+          <div class="layer" style="margin-top: var(--space-md);" id="cmp-detail-box">
+            <span class="mono-label">Selected Comparison Insight</span>
+            <p class="helper-text" id="cmp-detail-text" style="margin-top: var(--space-xs); color: var(--on-surface);">
+              Artifact Registry is now the standard container registry on GCP, expanding on Container Registry so teams store all build outputs in one managed location rather than across scattered systems.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: VPC SERVICE CONTROLS PERIMETER SIMULATOR -->
+    <section class="narrative-section reveal-item" aria-labelledby="sec4-heading">
+      <div class="section-head">
+        <p class="mono-label">Section 04 · Perimeter Security</p>
+        <h2 id="sec4-heading" class="section-title">
+          VPC Service Controls ensure artifacts are pulled <strong>only from inside your boundary</strong>
+        </h2>
+      </div>
+
+      <div class="split-6-6">
+        <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <p class="prose">
+            Centralizing every package and container image raises an essential security question: who can pull those artifacts later? Artifact Registry operates inside a <strong>VPC Service Controls</strong> perimeter, enforcing a network and service boundary around your stored build outputs.
+          </p>
+          <p class="prose">
+            Test how the perimeter behaves below. An authorized workload inside the boundary—such as your agent platform training job—pulls the container image seamlessly. Any pull request originating outside your defined boundary is blocked before data leaves the registry.
+          </p>
+
+          <div class="layer">
+            <span class="mono-label">Boundary Simulator Controls</span>
+            <div class="field-group" style="margin-top: var(--space-md);">
+              <label for="workload-select" class="field-label">Consumer Requesting Image Pull</label>
+              <select id="workload-select" class="carbon-select" onchange="updatePerimeterSim()">
+                <option value="inside-training">Agent Platform Training Job (Inside Perimeter)</option>
+                <option value="outside-client">External Compute Workload (Outside Perimeter)</option>
+              </select>
+            </div>
+
+            <div class="btn-row" style="margin-top: var(--space-md);">
+              <button type="button" class="btn btn-primary" onclick="togglePerimeterPolicy()" id="btn-toggle-vpcsc">
+                <i data-lucide="shield-check" width="16" height="16" aria-hidden="true"></i>
+                <span id="btn-vpcsc-label">VPC-SC Perimeter: Enforced</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="vpcsc-result-notice" class="notice is-positive" role="status" aria-live="polite">
+            <i data-lucide="shield-check" class="notice-icon" width="18" height="18" aria-hidden="true"></i>
+            <div>
+              <p class="subhead" style="font-size: 0.9375rem; margin-bottom: var(--space-xs);" id="vpcsc-result-title">Pull Allowed: Inside VPC Service Controls Perimeter</p>
+              <p class="helper-text" id="vpcsc-result-body">The agent platform training job sits within the defined perimeter boundary and pulls the container image stored by Cloud Build.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Boundary Diagram -->
+        <div class="schematic-wrap" style="justify-content: center;">
+          <span class="mono-label">Live Perimeter Enforcement View</span>
+          <svg viewBox="0 0 520 310" class="schematic-svg" role="img" aria-label="Diagram showing Artifact Registry inside a VPC Service Controls perimeter, allowing an internal training job to pull images while blocking external requests">
+            <!-- Perimeter Zone -->
+            <rect id="sim-zone-rect" x="16" y="18" width="318" height="274" fill="var(--background)" stroke="var(--primary)" stroke-width="2" stroke-dasharray="6 4"></rect>
+            <text id="sim-zone-label" x="28" y="40" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--on-surface-variant)">DEFINED VPC-SC PERIMETER (ENFORCED)</text>
+
+            <!-- Artifact Registry Box -->
+            <rect x="36" y="64" width="278" height="74" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+            <rect x="36" y="135" width="278" height="3" fill="var(--primary)"></rect>
+            <text x="50" y="88" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">CENTRAL HUB</text>
+            <text x="50" y="110" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600" fill="var(--on-surface)">Artifact Registry</text>
+            <text x="50" y="126" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Docker images &amp; multi-format packages</text>
+
+            <!-- Internal Training Job -->
+            <rect id="sim-internal-box" x="36" y="196" width="278" height="74" fill="var(--surface-container)" stroke="var(--positive)" stroke-width="2"></rect>
+            <text x="50" y="220" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">CONSUMER · INSIDE BOUNDARY</text>
+            <text x="50" y="242" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="var(--on-surface)">Agent Platform Training Job</text>
+            <text id="sim-internal-status" x="50" y="259" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--positive)">STATUS: PULL AUTHORIZED</text>
+
+            <!-- Internal Connection Line -->
+            <line id="sim-internal-line" x1="175" y1="138" x2="175" y2="196" stroke="var(--positive)" stroke-width="2"></line>
+
+            <!-- External Workload (Outside Perimeter) -->
+            <rect id="sim-external-box" x="364" y="64" width="142" height="140" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+            <text x="376" y="88" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">OUTSIDE BOUNDARY</text>
+            <text x="376" y="112" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="var(--on-surface)">External Client</text>
+            <text x="376" y="132" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Outside defined</text>
+            <text x="376" y="146" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">VPC-SC perimeter</text>
+            <text id="sim-external-status" x="376" y="184" font-family="IBM Plex Mono, monospace" font-size="11" fill="var(--error)">BLOCKED BY POLICY</text>
+
+            <!-- External Connection Line -->
+            <line id="sim-external-line" x1="314" y1="101" x2="364" y2="101" stroke="var(--error)" stroke-width="2" stroke-dasharray="4 3"></line>
+            <!-- Barrier Slash -->
+            <line id="sim-barrier-mark" x1="334" y1="86" x2="334" y2="116" stroke="var(--error)" stroke-width="3"></line>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: KNOWLEDGE CHECK -->
+    <section class="narrative-section reveal-item" aria-labelledby="sec5-heading">
+      <div class="section-head">
+        <p class="mono-label">Section 05 · Concept Verification</p>
+        <h2 id="sec5-heading" class="section-title">
+          Check your understanding of <strong>Cloud Build and Artifact Registry</strong>
+        </h2>
+      </div>
+
+      <div class="quiz-grid">
+        <div class="quiz-card" id="quiz-q0">
+          <span class="mono-label">Question 01 · CI/CD Architecture</span>
+          <h3 class="subhead" style="font-size: 1.0625rem;">How does Cloud Build run custom build tasks without requiring you to manage build servers?</h3>
+          <div class="quiz-options">
+            <button type="button" class="quiz-opt" onclick="answerQuiz(0, 0)">It runs custom build steps using containerized tools on a serverless platform.</button>
+            <button type="button" class="quiz-opt" onclick="answerQuiz(0, 1)">It requires provisioning dedicated Compute Engine VMs for each repository.</button>
+            <button type="button" class="quiz-opt" onclick="answerQuiz(0, 2)">It restricts builds to pre-set templates with no custom workflow steps.</button>
+          </div>
+          <p class="helper-text" id="quiz-fb-0" aria-live="polite">Select an option to verify.</p>
+        </div>
+
+        <div class="quiz-card" id="quiz-q1">
+          <span class="mono-label">Question 02 · Registry Evolution</span>
+          <h3 class="subhead" style="font-size: 1.0625rem;">How does Artifact Registry expand on GCP’s earlier Container Registry?</h3>
+          <div class="quiz-options">
+            <button type="button" class="quiz-opt" onclick="answerQuiz(1, 0)">It removes Docker support in favor of source code hosting.</button>
+            <button type="button" class="quiz-opt" onclick="answerQuiz(1, 1)">It adds support for more package formats and finer-grained per-repository access control.</button>
+            <button type="button" class="quiz-opt" onclick="answerQuiz(1, 2)">It scatters build outputs across separate storage systems for redundancy.</button>
+          </div>
+          <p class="helper-text" id="quiz-fb-1" aria-live="polite">Select an option to verify.</p>
+        </div>
+
+        <div class="quiz-card" id="quiz-q2">
+          <span class="mono-label">Question 03 · Boundary &amp; VCS Status</span>
+          <h3 class="subhead" style="font-size: 1.0625rem;">Which GCP feature restricts Artifact Registry pulls to a defined boundary, and which Git service is being deprecated?</h3>
+          <div class="quiz-options">
+            <button type="button" class="quiz-opt" onclick="answerQuiz(2, 0)">VPC Service Controls enforces the pull boundary; Cloud Source Repositories is being deprecated.</button>
+            <button type="button" class="quiz-opt" onclick="answerQuiz(2, 1)">Cloud Build triggers enforce the pull boundary; GitHub is being deprecated.</button>
+            <button type="button" class="quiz-opt" onclick="answerQuiz(2, 2)">Bitbucket enforces the pull boundary; Container Registry is now GCP’s newest standard.</button>
+          </div>
+          <p class="helper-text" id="quiz-fb-2" aria-live="polite">Select an option to verify.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOURCE FOOTER -->
+    <footer class="doc-footer">
+      <p class="helper-text">
+        Grounded in source material: <em>37. Cloud Build and Artifact Registry</em> (lecture segment 02:27:41–02:30:04).
+      </p>
+      <span class="mono-label">GCP CI/CD Reference · Interactive Narrative</span>
+    </footer>
+
+  </main>
+
+  <script>
+    const PIPELINE_STAGES = [
+      {
+        badge: `Stage 01 of 05`,
+        tag: `Version Control`,
+        title: `Code commit triggers automated delivery`,
+        desc: `Whenever developers push changes to a connected version control system—such as GitHub, Bitbucket, or Cloud Source Repositories—Cloud Build detects the event and initiates the pipeline automatically.`,
+        detail: `Eliminates manual build triggers so every commit passes through a repeatable verification path.`
+      },
+      {
+        badge: `Stage 02 of 05`,
+        tag: `Serverless CI/CD`,
+        title: `Cloud Build provisions a serverless pipeline`,
+        desc: `Cloud Build is a fully managed serverless CI/CD platform. It automates building, testing, and deploying without requiring you to manage or maintain any underlying infrastructure.`,
+        detail: `Brings automation, scalability, and reliability while reducing manual errors and accelerating time to market.`
+      },
+      {
+        badge: `Stage 03 of 05`,
+        tag: `Containerized Tools`,
+        title: `Custom build steps run in containers`,
+        desc: `Need specialized checks or packaging tasks? Cloud Build allows you to define custom build steps using containerized tools, adapting directly to your team's development workflow.`,
+        detail: `Each containerized step runs reproducibly, keeping workflow flexibility high without persistent host drift.`
+      },
+      {
+        badge: `Stage 04 of 05`,
+        tag: `Central Repository`,
+        title: `Outputs push straight into Artifact Registry`,
+        desc: `Instead of scattering build outputs across disparate systems, Cloud Build pushes packages and Docker container images directly into one central, managed Artifact Registry repository.`,
+        detail: `Expands on Container Registry with broader package format support and finer-grained access control per repository.`
+      },
+      {
+        badge: `Stage 05 of 05`,
+        tag: `VPC Service Controls`,
+        title: `Downstream training jobs pull inside the perimeter`,
+        desc: `Later in the lifecycle, a downstream consumer—such as an agent platform training job—pulls the verified container image from Artifact Registry inside your defined VPC Service Controls perimeter.`,
+        detail: `Artifacts can only be pulled from within the security boundary you define.`
+      }
+    ];
+
+    const VCS_INFO = {
+      github: {
+        shortLabel: `GitHub`,
+        noticeClass: `notice`,
+        icon: `git-branch`,
+        title: `GitHub trigger connected`,
+        body: `Changes pushed to GitHub automatically trigger Cloud Build pipelines to build, test, and deploy your application.`
+      },
+      bitbucket: {
+        shortLabel: `Bitbucket`,
+        noticeClass: `notice`,
+        icon: `git-branch`,
+        title: `Bitbucket trigger connected`,
+        body: `Bitbucket integrates seamlessly with Cloud Build so every code push fires your automated CI/CD pipeline.`
+      },
+      csr: {
+        shortLabel: `Cloud Source Repos`,
+        noticeClass: `notice is-warning`,
+        icon: `alert-triangle`,
+        title: `Cloud Source Repositories (Being Deprecated)`,
+        body: `Cloud Source Repositories was GCP's managed Git service and integrates with Cloud Build, but it is being deprecated—plan new pipelines around GitHub or Bitbucket.`
+      }
+    };
+
+    const BUILD_STEPS = [
+      {
+        label: `Containerized Tool · Step 01`,
+        tag: `Automated CI`,
+        heading: `Isolated test execution on every push`,
+        copy: `Each custom step runs inside its own container image. You bring the exact toolchain your workflow requires without pre-installing dependencies on persistent build VMs.`
+      },
+      {
+        label: `Containerized Tool · Step 02`,
+        tag: `Workflow Flexibility`,
+        heading: `Build Docker images or software packages`,
+        copy: `Custom containerized steps compile code, bundle dependencies, and produce clean Docker container images or multi-format packages ready for centralized storage.`
+      },
+      {
+        label: `Containerized Tool · Step 03`,
+        tag: `Continuous Delivery`,
+        heading: `Push directly into Artifact Registry`,
+        copy: `As part of the same pipeline, Cloud Build pushes the finished output straight into Artifact Registry so downstream deployments and agent platform training jobs can pull it reliably.`
+      }
+    ];
+
+    const REPOSITORIES = {
+      docker: {
+        format: `Docker Container Images`,
+        push: `Cloud Build Pipeline`,
+        pull: `Agent Platform Training Job`,
+        acl: `Per-repository IAM binding`
+      },
+      packages: {
+        format: `Expanded Multi-Format Packages`,
+        push: `Cloud Build & CI/CD Tools`,
+        pull: `Application & ML Workloads`,
+        acl: `Finer-grained per-repo permissions`
+      },
+      pipeline: {
+        format: `Containerized Build Tool Images`,
+        push: `Platform Engineering Pipeline`,
+        pull: `Cloud Build Custom Steps`,
+        acl: `Scoped read access per repository`
+      }
+    };
+
+    const COMPARISON_INSIGHTS = [
+      `Artifact Registry is now the standard container registry on GCP, expanding on Container Registry so teams store all build outputs in one managed location rather than across scattered systems.`,
+      `Beyond Docker container images, Artifact Registry adds support for more package formats—letting teams standardize both container and package storage in one central hub.`,
+      `Unlike coarser registry-wide models, Artifact Registry provides finer-grained access control per repository so teams can scope push and pull privileges cleanly.`,
+      `Cloud Build pushes its build output straight into Artifact Registry as part of the pipeline, and downstream workloads like an agent platform training job can pull that image later.`
+    ];
+
+    const QUIZ_ANSWERS = [
+      {
+        correct: 0,
+        okMsg: `Correct — Cloud Build is serverless and executes custom build steps inside containerized tools.`,
+        badMsg: `Not quite — Cloud Build is serverless (no dedicated VMs needed) and supports custom tasks via containerized build steps.`
+      },
+      {
+        correct: 1,
+        okMsg: `Correct — Artifact Registry adds support for more package formats and finer-grained access control per repository.`,
+        badMsg: `Check again — Artifact Registry expands on Container Registry with more package formats and finer-grained per-repository access control.`
+      },
+      {
+        correct: 0,
+        okMsg: `Correct — VPC Service Controls restricts pulls to your defined boundary, and Cloud Source Repositories is being deprecated.`,
+        badMsg: `Revisit Sections 1 & 4 — VPC Service Controls defines the pull boundary, while Cloud Source Repositories is the service being deprecated.`
+      }
+    ];
+
+    let currentStage = 0;
+    let perimeterEnforced = true;
+
+    function selectPipelineStage(index) {
+      if (index < 0 || index >= PIPELINE_STAGES.length) return;
+      currentStage = index;
+      const stage = PIPELINE_STAGES[index];
+
+      const badgeEl = document.getElementById('inspector-badge');
+      const tagEl = document.getElementById('inspector-tag');
+      const titleEl = document.getElementById('inspector-title');
+      const descEl = document.getElementById('inspector-desc');
+      const detailEl = document.getElementById('inspector-detail');
+
+      if (badgeEl) badgeEl.textContent = stage.badge;
+      if (tagEl) tagEl.textContent = stage.tag;
+      if (titleEl) titleEl.textContent = stage.title;
+      if (descEl) descEl.textContent = stage.desc;
+      if (detailEl) detailEl.textContent = stage.detail;
+
+      for (let i = 0; i < PIPELINE_STAGES.length; i++) {
+        const bar = document.getElementById(`node-bar-${i}`);
+        const rect = document.getElementById(`node-rect-${i}`);
+        if (bar) {
+          bar.setAttribute('fill', i === index ? 'var(--primary)' : 'transparent');
+        }
+        if (rect) {
+          rect.setAttribute('stroke', i === index ? 'var(--primary)' : 'var(--outline-variant)');
+          rect.setAttribute('stroke-width', i === index ? '2' : '1');
+        }
+      }
+
+      const navButtons = document.querySelectorAll('#stage-nav-list .step-item');
+      navButtons.forEach((btn) => {
+        const btnStage = Number(btn.getAttribute('data-stage'));
+        btn.classList.toggle('is-active', btnStage === index);
+      });
+
+      const prevBtn = document.getElementById('btn-prev-stage');
+      const nextBtn = document.getElementById('btn-next-stage');
+      if (prevBtn) prevBtn.disabled = index === 0;
+      if (nextBtn) nextBtn.disabled = index === PIPELINE_STAGES.length - 1;
+    }
+
+    function stepPipeline(delta) {
+      selectPipelineStage(currentStage + delta);
+    }
+
+    function handleSvgKey(event, idx) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectPipelineStage(idx);
+      }
+    }
+
+    function onVcsChange(val) {
+      const info = VCS_INFO[val] || VCS_INFO.github;
+      const svgVcs = document.getElementById('svg-vcs-title');
+      const notice = document.getElementById('vcs-notice');
+      const nTitle = document.getElementById('vcs-notice-title');
+      const nBody = document.getElementById('vcs-notice-body');
+
+      if (svgVcs) svgVcs.textContent = info.shortLabel;
+      if (notice) notice.className = info.noticeClass;
+      if (nTitle) nTitle.textContent = info.title;
+      if (nBody) nBody.textContent = info.body;
+    }
+
+    function setBuildMode(mode) {
+      const tabSteps = document.getElementById('tab-steps');
+      const tabVcs = document.getElementById('tab-vcs');
+      const panelSteps = document.getElementById('panel-steps');
+      const panelVcs = document.getElementById('panel-vcs');
+
+      const isSteps = mode === 'steps';
+      if (tabSteps) {
+        tabSteps.classList.toggle('is-active', isSteps);
+        tabSteps.setAttribute('aria-selected', String(isSteps));
+      }
+      if (tabVcs) {
+        tabVcs.classList.toggle('is-active', !isSteps);
+        tabVcs.setAttribute('aria-selected', String(!isSteps));
+      }
+      if (panelSteps) panelSteps.style.display = isSteps ? 'flex' : 'none';
+      if (panelVcs) panelVcs.style.display = isSteps ? 'none' : 'block';
+    }
+
+    function selectBuildStep(idx) {
+      const step = BUILD_STEPS[idx];
+      if (!step) return;
+
+      for (let i = 0; i < BUILD_STEPS.length; i++) {
+        const card = document.getElementById(`bstep-${i}`);
+        if (card) card.classList.toggle('is-active', i === idx);
+      }
+
+      const lbl = document.getElementById('bstep-label');
+      const tag = document.getElementById('bstep-tag');
+      const hd = document.getElementById('bstep-heading');
+      const cp = document.getElementById('bstep-copy');
+
+      if (lbl) lbl.textContent = step.label;
+      if (tag) tag.textContent = step.tag;
+      if (hd) hd.textContent = step.heading;
+      if (cp) cp.textContent = step.copy;
+    }
+
+    function selectComparisonRow(idx) {
+      for (let i = 0; i < COMPARISON_INSIGHTS.length; i++) {
+        const row = document.getElementById(`cmp-row-${i}`);
+        if (row) row.classList.toggle('is-selected', i === idx);
+      }
+      const txt = document.getElementById('cmp-detail-text');
+      if (txt && COMPARISON_INSIGHTS[idx]) {
+        txt.textContent = COMPARISON_INSIGHTS[idx];
+      }
+    }
+
+    function selectRepository(repoKey) {
+      const data = REPOSITORIES[repoKey] || REPOSITORIES.docker;
+      const fmt = document.getElementById('repo-format');
+      const push = document.getElementById('repo-push');
+      const pull = document.getElementById('repo-pull');
+      const acl = document.getElementById('repo-acl');
+
+      if (fmt) fmt.textContent = data.format;
+      if (push) push.textContent = data.push;
+      if (pull) pull.textContent = data.pull;
+      if (acl) acl.textContent = data.acl;
+    }
+
+    function togglePerimeterPolicy() {
+      perimeterEnforced = !perimeterEnforced;
+      updatePerimeterSim();
+    }
+
+    function updatePerimeterSim() {
+      const selectEl = document.getElementById('workload-select');
+      const workload = selectEl ? selectEl.value : 'inside-training';
+      const isInside = workload === 'inside-training';
+
+      const btnLabel = document.getElementById('btn-vpcsc-label');
+      const zoneRect = document.getElementById('sim-zone-rect');
+      const zoneLabel = document.getElementById('sim-zone-label');
+      const intBox = document.getElementById('sim-internal-box');
+      const extBox = document.getElementById('sim-external-box');
+      const extStatus = document.getElementById('sim-external-status');
+      const extLine = document.getElementById('sim-external-line');
+      const barrierMark = document.getElementById('sim-barrier-mark');
+      const notice = document.getElementById('vpcsc-result-notice');
+      const rTitle = document.getElementById('vpcsc-result-title');
+      const rBody = document.getElementById('vpcsc-result-body');
+
+      if (btnLabel) {
+        btnLabel.textContent = perimeterEnforced ? `VPC-SC Perimeter: Enforced` : `VPC-SC Perimeter: Disabled`;
+      }
+      if (zoneRect) {
+        zoneRect.setAttribute('stroke', perimeterEnforced ? 'var(--primary)' : 'var(--outline)');
+        zoneRect.setAttribute('stroke-dasharray', perimeterEnforced ? '6 4' : '2 6');
+      }
+      if (zoneLabel) {
+        zoneLabel.textContent = perimeterEnforced
+          ? `DEFINED VPC-SC PERIMETER (ENFORCED)`
+          : `VPC-SC PERIMETER (NOT ENFORCED)`;
+      }
+
+      if (intBox) {
+        intBox.setAttribute('stroke', isInside ? 'var(--positive)' : 'var(--outline-variant)');
+        intBox.setAttribute('stroke-width', isInside ? '2' : '1');
+      }
+
+      const externalAllowed = !perimeterEnforced;
+      if (extBox) {
+        extBox.setAttribute('stroke', !isInside ? (externalAllowed ? 'var(--warning)' : 'var(--error)') : 'var(--outline-variant)');
+        extBox.setAttribute('stroke-width', !isInside ? '2' : '1');
+      }
+      if (extStatus) {
+        extStatus.textContent = externalAllowed ? `EXPOSED (NO BOUNDARY)` : `BLOCKED BY POLICY`;
+        extStatus.setAttribute('fill', externalAllowed ? 'var(--warning)' : 'var(--error)');
+      }
+      if (extLine) {
+        extLine.setAttribute('stroke', externalAllowed ? 'var(--warning)' : 'var(--error)');
+      }
+      if (barrierMark) {
+        barrierMark.setAttribute('stroke', perimeterEnforced ? 'var(--error)' : 'transparent');
+      }
+
+      if (!notice || !rTitle || !rBody) return;
+
+      if (isInside) {
+        notice.className = `notice is-positive`;
+        rTitle.textContent = `Pull Allowed: Inside VPC Service Controls Perimeter`;
+        rBody.textContent = `The agent platform training job sits within the defined perimeter boundary and pulls the container image stored by Cloud Build.`;
+      } else if (perimeterEnforced) {
+        notice.className = `notice is-error`;
+        rTitle.textContent = `Pull Blocked: Request Originates Outside Perimeter`;
+        rBody.textContent = `Because Artifact Registry works inside your VPC Service Controls perimeter, workloads outside the boundary cannot pull stored images or packages.`;
+      } else {
+        notice.className = `notice is-warning`;
+        rTitle.textContent = `Warning: External Pull Unblocked Without VPC-SC`;
+        rBody.textContent = `With VPC Service Controls disabled, boundary protection is removed—re-enable the perimeter so artifacts can only be pulled from inside your defined boundary.`;
+      }
+    }
+
+    function answerQuiz(qIdx, optIdx) {
+      const card = document.getElementById(`quiz-q${qIdx}`);
+      const fb = document.getElementById(`quiz-fb-${qIdx}`);
+      const spec = QUIZ_ANSWERS[qIdx];
+      if (!card || !fb || !spec) return;
+
+      const btns = card.querySelectorAll('.quiz-opt');
+      btns.forEach((btn, i) => {
+        btn.classList.remove('is-chosen', 'is-correct', 'is-wrong');
+        if (i === optIdx) {
+          btn.classList.add('is-chosen');
+          btn.classList.add(i === spec.correct ? 'is-correct' : 'is-wrong');
+        }
+      });
+
+      if (optIdx === spec.correct) {
+        fb.textContent = spec.okMsg;
+        fb.style.color = 'var(--positive)';
+      } else {
+        fb.textContent = spec.badMsg;
+        fb.style.color = 'var(--error)';
+      }
+    }
+
+    function initPage() {
+      selectPipelineStage(0);
+      updatePerimeterSim();
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      const items = document.querySelectorAll('.reveal-item');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries, obs) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+
+        items.forEach((el) => observer.observe(el));
+      } else {
+        items.forEach((el) => el.classList.add('is-visible'));
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initPage);
+  </script>
+</body>
+</html>

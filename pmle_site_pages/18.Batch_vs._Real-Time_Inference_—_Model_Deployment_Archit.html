@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Batch vs. Real-Time Inference — Model Deployment Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js" defer></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Semantic & derived tokens */
+      --positive: #198038;
+      --warning: #8e6a00;
+      --focus: var(--primary);
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+      --batch-accent: var(--data-2);
+      --batch-tint: color-mix(in srgb, var(--data-2) 10%, var(--background));
+      --realtime-accent: var(--data-1);
+      --realtime-tint: color-mix(in srgb, var(--data-1) 10%, var(--background));
+      --tertiary-tint: color-mix(in srgb, var(--tertiary) 10%, var(--background));
+      --error-tint: color-mix(in srgb, var(--error) 10%, var(--background));
+      --warning-tint: color-mix(in srgb, var(--warning) 10%, var(--background));
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-batch: 2px solid var(--data-2);
+      --state-bar-blue: 3px solid var(--primary);
+      --state-bar-green: 3px solid var(--tertiary);
+      --state-bar-red: 3px solid var(--error);
+      --state-bar-purple: 3px solid var(--data-2);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.35rem, 1.4rem + 3.4vw, 4rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.4vw, 1.3125rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Carbon Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong { font-weight: 600; }
+
+    h1.headline { font-size: var(--display-size); }
+    h2.headline { font-size: var(--headline-size); }
+
+    h3.subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose-muted {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface-variant);
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header & Opening Section */
+    .hero {
+      display: grid;
+      gap: var(--space-lg);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm) var(--space-md);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+    }
+
+    .hero-lede {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 64ch;
+      margin: 0;
+    }
+
+    /* Opening 2-up summary tiles */
+    .summary-tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+    }
+
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    .summary-tile {
+      display: grid;
+      gap: var(--space-sm);
+      border-bottom: var(--indicator);
+    }
+    .summary-tile.is-batch {
+      border-bottom: var(--indicator-batch);
+    }
+
+    .tile-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .tile-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm) var(--space-md);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+
+    .mini-stat {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .mini-stat-val {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    /* Section framing */
+    .section {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    /* Carbon Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding-left: var(--space-sm);
+      padding-right: var(--space-sm);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+
+    .btn-active-toggle {
+      background: var(--on-surface);
+      color: var(--background);
+      border-color: var(--on-surface);
+    }
+    .btn-active-toggle:hover:not(:disabled) {
+      background: var(--on-surface-variant);
+      border-color: var(--on-surface-variant);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-sm);
+    }
+
+    /* Section 1: Dual Pipeline Simulator */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .pipeline-panel {
+      display: grid;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-top: var(--state-bar-purple);
+    }
+    .pipeline-panel.is-realtime {
+      border-top: var(--state-bar-blue);
+    }
+
+    .panel-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+    }
+
+    .svg-stage {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm);
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .svg-stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      min-height: 196px;
+    }
+
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .telemetry-cell {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 2px solid var(--outline-variant);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-val.is-positive { color: var(--tertiary); }
+    .telemetry-val.is-danger { color: var(--error); }
+    .telemetry-val.is-active { color: var(--primary); }
+
+    .event-log {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Select / Input Carbon styling */
+    .field {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .field-input, .field-select {
+      height: 44px;
+      background: var(--background);
+      color: var(--on-surface);
+      border: none;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      padding: 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      width: 100%;
+    }
+    .field-select {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+    .field-input-mono {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Section 2: Canonical Examples Stepper */
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: 0;
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .case-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+
+    .case-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .case-step-box {
+      background: var(--background);
+      padding: var(--space-md);
+      border-left: var(--state-bar-purple);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .case-step-box.is-realtime {
+      border-left: var(--state-bar-blue);
+    }
+
+    .notification {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--state-bar-blue);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .notification.is-error {
+      border-left: var(--state-bar-red);
+    }
+    .notification.is-success {
+      border-left: var(--state-bar-green);
+    }
+
+    /* Section 3: Comparison Table & Constraint Simulator */
+    .table-wrap {
+      overflow-x: auto;
+      border-bottom: var(--rule);
+    }
+
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    table.carbon-table tbody tr {
+      background: var(--background);
+      border-top: var(--rule);
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container-low);
+    }
+    table.carbon-table td {
+      padding: var(--space-md);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    table.carbon-table td.dim-cell {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+    }
+
+    /* Workload Explorer */
+    .explorer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .explorer-controls {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+      align-content: start;
+    }
+
+    .slider-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 128px;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    input[type="range"].carbon-range {
+      width: 100%;
+      height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .explorer-output {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .quadrant-stage {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      min-height: 290px;
+    }
+
+    .quadrant-stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      min-height: 250px;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      margin-bottom: var(--space-sm);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+    }
+    .swatch-realtime { background: var(--data-1); }
+    .swatch-batch { background: var(--data-2); }
+    .swatch-context { background: var(--data-context); }
+
+    /* Section 4: Decision Check */
+    .scenario-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .scenario-card {
+      background: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      border-left: 3px solid var(--outline-variant);
+    }
+    .scenario-card.is-correct {
+      border-left: var(--state-bar-green);
+    }
+    .scenario-card.is-wrong {
+      border-left: var(--state-bar-red);
+    }
+
+    .scenario-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+
+    .scenario-meta {
+      display: grid;
+      gap: var(--space-xs);
+      flex: 1 1 320px;
+    }
+
+    .scenario-feedback {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-top: var(--rule);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      display: none;
+    }
+    .scenario-feedback.is-visible {
+      display: block;
+    }
+
+    .score-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-bottom: var(--indicator);
+    }
+
+    /* Footer / Takeaway */
+    .takeaway-band {
+      background: var(--surface-container);
+      padding: var(--space-xl) var(--space-lg);
+      border-left: var(--state-bar-blue);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .source-note {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+    }
+
+    /* SVG animation helpers (GPU-safe transform & opacity) */
+    .svg-pulse {
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+
+    .packet-dot {
+      transition: transform var(--dur-long) var(--ease-out),
+                  opacity var(--dur-micro) var(--ease-out);
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 900px) {
+      .pipeline-grid,
+      .case-grid,
+      .explorer-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .slider-pair {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .telemetry-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Opening Thesis & Summary -->
+    <header class="hero">
+      <div class="hero-meta">
+        <span class="label">Model Deployment Architecture</span>
+        <span class="tag">Serving Predictions</span>
+      </div>
+      <h1 class="headline">Batch vs. <strong>Real-Time Inference</strong></h1>
+      <p class="hero-lede">
+        When you deploy a trained machine learning model, predictions are served in one of two ways: scheduled in bulk or computed live per request. Your choice comes down to business requirements and timing constraints.
+      </p>
+
+      <div class="summary-tiles">
+        <div class="layer summary-tile is-batch">
+          <div class="tile-header">
+            <span class="label">Approach 01 — Offline Inference</span>
+            <span class="tag">Latency Tolerant</span>
+          </div>
+          <h3 class="subhead">Batch Inference</h3>
+          <p class="prose-muted">
+            Processes thousands or millions of records at once on a scheduled interval, storing precomputed outputs in a database for later lookup.
+          </p>
+          <div class="tile-metrics">
+            <div class="mini-stat">
+              <span class="label">Response Window</span>
+              <span class="mini-stat-val">Minutes – Hours</span>
+            </div>
+            <div class="mini-stat">
+              <span class="label">Pattern</span>
+              <span class="mini-stat-val">High Vol / Low Freq</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer summary-tile">
+          <div class="tile-header">
+            <span class="label">Approach 02 — Online Inference</span>
+            <span class="tag">Instant Decision</span>
+          </div>
+          <h3 class="subhead">Real-Time Inference</h3>
+          <p class="prose-muted">
+            Handles one prediction request after another continuously via cloud API endpoints, returning decisions in milliseconds without a batch storage step.
+          </p>
+          <div class="tile-metrics">
+            <div class="mini-stat">
+              <span class="label">Response Window</span>
+              <span class="mini-stat-val">Milliseconds</span>
+            </div>
+            <div class="mini-stat">
+              <span class="label">Pattern</span>
+              <span class="mini-stat-val">Low Vol / High Freq</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Interactive Dual-Pipeline Simulator -->
+    <section class="section" aria-labelledby="sec-pipeline-heading">
+      <div class="section-head">
+        <span class="label">01 — Architecture in Motion</span>
+        <h2 id="sec-pipeline-heading" class="headline">Batch stores predictions ahead of time; <strong>real-time computes them on demand</strong></h2>
+        <p class="prose">
+          Run both pipelines below to compare how data moves. In batch inference, a clock schedule or upstream trigger initiates a bulk run on a batch server and writes results to a database. In real-time inference, incoming requests hit a cloud API endpoint and receive direct responses throughout the day.
+        </p>
+      </div>
+
+      <div class="pipeline-grid">
+        <!-- Batch Pipeline Panel -->
+        <div class="pipeline-panel">
+          <div class="panel-top">
+            <div>
+              <span class="label">Offline Pipeline</span>
+              <h3 class="subhead">Batch Server → Database</h3>
+            </div>
+            <div class="field" style="min-width: 190px;">
+              <label for="batch-preset-select" class="label">Dataset Volume</label>
+              <select id="batch-preset-select" class="field-select" onchange="updateBatchPreset(this.value)">
+                <option value="250000">250,000 records (Weekly)</option>
+                <option value="1200000">1,200,000 records (Monthly)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="svg-stage">
+            <svg viewBox="0 0 520 205" role="img" aria-label="Batch inference pipeline diagram showing schedule clock, large dataset input, batch server, and database storage">
+              <!-- Connection lines -->
+              <line x1="96" y1="88" x2="176" y2="88" stroke="var(--outline)" stroke-width="2" />
+              <polygon points="172,83 182,88 172,93" fill="var(--outline)" />
+              <line x1="292" y1="88" x2="366" y2="88" stroke="var(--outline)" stroke-width="2" />
+              <polygon points="362,83 372,88 362,93" fill="var(--outline)" />
+
+              <!-- Clock Trigger Badge above Batch Server -->
+              <g id="batch-svg-clock">
+                <circle cx="236" cy="28" r="14" fill="var(--background)" stroke="var(--data-2)" stroke-width="2" />
+                <line x1="236" y1="28" x2="236" y2="20" stroke="var(--data-2)" stroke-width="2" />
+                <line x1="236" y1="28" x2="242" y2="28" stroke="var(--data-2)" stroke-width="2" />
+                <line x1="236" y1="42" x2="236" y2="56" stroke="var(--data-2)" stroke-width="1.5" stroke-dasharray="3 2" />
+                <text x="256" y="32" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">SCHEDULE / TRIGGER</text>
+              </g>
+
+              <!-- Node 1: Large Dataset -->
+              <rect x="14" y="58" width="82" height="60" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5" />
+              <line x1="26" y1="74" x2="84" y2="74" stroke="var(--on-surface-variant)" stroke-width="2" />
+              <line x1="26" y1="86" x2="84" y2="86" stroke="var(--on-surface-variant)" stroke-width="2" />
+              <line x1="26" y1="98" x2="68" y2="98" stroke="var(--on-surface-variant)" stroke-width="2" />
+              <text x="55" y="136" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">LARGE DATASET</text>
+              <text id="batch-svg-vol" x="55" y="150" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">250k rows</text>
+
+              <!-- Node 2: Batch Server -->
+              <rect id="batch-svg-server" x="182" y="56" width="110" height="64" fill="var(--surface-container)" stroke="var(--data-2)" stroke-width="2" />
+              <text x="237" y="83" text-anchor="middle" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">Batch Server</text>
+              <text id="batch-svg-progress-text" x="237" y="102" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">IDLE</text>
+              <rect x="192" y="110" width="90" height="4" fill="var(--surface-container-high)" />
+              <rect id="batch-svg-bar" x="192" y="110" width="0" height="4" fill="var(--data-2)" />
+
+              <!-- Node 3: Database -->
+              <g id="batch-svg-db">
+                <ellipse cx="426" cy="64" rx="44" ry="10" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5" />
+                <path d="M382,64 L382,110 A44,10 0 0,0 470,110 L470,64" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5" />
+                <ellipse cx="426" cy="64" rx="44" ry="10" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-width="1.5" />
+                <text x="426" y="95" text-anchor="middle" font-family="var(--font-headline)" font-size="11" font-weight="600" fill="var(--on-surface)">Database</text>
+              </g>
+              <text x="426" y="136" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface)">PRECOMPUTED</text>
+              <text x="426" y="150" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">Read later on demand</text>
+
+              <!-- Moving packet indicator -->
+              <rect id="batch-packet" x="116" y="82" width="16" height="12" fill="var(--data-2)" opacity="0" />
+
+              <!-- Footer note in SVG -->
+              <text x="14" y="188" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">LATENCY TOLERANT · MINUTES TO HOURS · STORED FOR LATER USE</text>
+            </svg>
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-run-batch" type="button" class="btn btn-primary" onclick="triggerBatchRun()">
+              <span>Run scheduled batch job</span>
+              <i data-lucide="clock" aria-hidden="true"></i>
+            </button>
+            <button id="btn-read-db" type="button" class="btn btn-secondary" onclick="queryStoredScore()" disabled>
+              <span>Read stored score</span>
+              <i data-lucide="database" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="telemetry-strip">
+            <div class="telemetry-cell">
+              <span class="label">Pipeline Status</span>
+              <span id="batch-status" class="telemetry-val">Idle (Waiting for schedule)</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="label">Simulated Duration</span>
+              <span id="batch-duration" class="telemetry-val">0h 00m</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="label">Records Processed</span>
+              <span id="batch-processed" class="telemetry-val">0 / 250,000</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="label">Database Cache</span>
+              <span id="batch-db-state" class="telemetry-val">Stale (Last week)</span>
+            </div>
+          </div>
+
+          <div id="batch-log" class="event-log" aria-live="polite">
+            <span>Trigger a scheduled run to score the full customer base at once.</span>
+          </div>
+        </div>
+
+        <!-- Real-Time Pipeline Panel -->
+        <div class="pipeline-panel is-realtime">
+          <div class="panel-top">
+            <div>
+              <span class="label">Online Pipeline</span>
+              <h3 class="subhead">Request → Cloud API Endpoint</h3>
+            </div>
+            <div class="field" style="min-width: 190px;">
+              <label for="rt-risk-profile" class="label">Simulated Traffic</label>
+              <select id="rt-risk-profile" class="field-select" onchange="updateRealtimeProfile(this.value)">
+                <option value="normal">Normal Checkout Stream</option>
+                <option value="elevated">High-Risk Anomaly Burst</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="svg-stage">
+            <svg viewBox="0 0 520 205" role="img" aria-label="Real-time inference pipeline diagram showing individual request to cloud API endpoint and immediate response">
+              <!-- Request arrow (top) -->
+              <line x1="112" y1="74" x2="218" y2="74" stroke="var(--data-1)" stroke-width="2" />
+              <polygon points="214,69 224,74 214,79" fill="var(--data-1)" />
+              <text x="166" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">1 REQUEST</text>
+
+              <!-- Response arrow (bottom) -->
+              <line x1="224" y1="104" x2="118" y2="104" stroke="var(--tertiary)" stroke-width="2" />
+              <polygon points="122,99 112,104 122,109" fill="var(--tertiary)" />
+              <text x="166" y="122" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">INSTANT RESPONSE</text>
+
+              <!-- Node 1: Checkout / Caller -->
+              <rect x="18" y="54" width="94" height="68" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1.5" />
+              <text x="65" y="84" text-anchor="middle" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">Caller</text>
+              <text x="65" y="102" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">1 tx at a time</text>
+
+              <!-- Node 2: Cloud API Endpoint -->
+              <rect id="rt-svg-api" x="226" y="48" width="136" height="80" fill="var(--surface-container)" stroke="var(--data-1)" stroke-width="2" />
+              <text x="294" y="82" text-anchor="middle" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">Cloud API</text>
+              <text x="294" y="98" text-anchor="middle" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">Endpoint</text>
+              <text id="rt-svg-ms" x="294" y="117" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">READY</text>
+
+              <!-- Excluded Batch/Storage Callout -->
+              <rect x="386" y="56" width="118" height="64" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1.5" stroke-dasharray="4 3" />
+              <text x="445" y="82" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">NO BATCH</text>
+              <text x="445" y="96" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">OR STORAGE</text>
+              <text x="445" y="110" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">STEP</text>
+
+              <!-- Moving packet dot -->
+              <circle id="rt-packet-req" cx="122" cy="74" r="5" fill="var(--data-1)" opacity="0" />
+              <circle id="rt-packet-res" cx="216" cy="104" r="5" fill="var(--tertiary)" opacity="0" />
+
+              <!-- Footer note in SVG -->
+              <text x="18" y="188" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">MILLISECOND SCALE · CONTINUOUS REQUEST–RESPONSE CYCLES</text>
+            </svg>
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-send-tx" type="button" class="btn btn-primary" onclick="sendRealtimeRequest()">
+              <span>Send single request</span>
+              <i data-lucide="zap" aria-hidden="true"></i>
+            </button>
+            <button id="btn-toggle-stream" type="button" class="btn btn-secondary" onclick="toggleRealtimeStream()">
+              <span id="stream-btn-label">Start live stream</span>
+              <i data-lucide="activity" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="telemetry-strip">
+            <div class="telemetry-cell">
+              <span class="label">Endpoint Status</span>
+              <span id="rt-status" class="telemetry-val">Ready (Continuous)</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="label">Last Latency</span>
+              <span id="rt-latency" class="telemetry-val">— ms</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="label">Requests Served</span>
+              <span id="rt-count" class="telemetry-val">0</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="label">Last Decision</span>
+              <span id="rt-decision" class="telemetry-val">Waiting</span>
+            </div>
+          </div>
+
+          <div id="rt-log" class="event-log" aria-live="polite">
+            <span>Send an individual request to observe an immediate API decision.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Canonical Examples Walkthrough -->
+    <section class="section" aria-labelledby="sec-cases-heading">
+      <div class="section-head">
+        <span class="label">02 — Grounded Examples</span>
+        <h2 id="sec-cases-heading" class="headline">A weekly loan portfolio can wait overnight; <strong>a checkout swipe cannot</strong></h2>
+        <p class="prose">
+          Step through the two canonical deployments side by side—customer loan risk scoring and credit card fraud detection—to see how timing constraints shape every stage of the system.
+        </p>
+      </div>
+
+      <div>
+        <div class="tabs-bar" role="tablist" aria-label="Lifecycle Stages">
+          <button type="button" role="tab" aria-selected="true" class="tab-btn is-active" data-stage="0" onclick="selectLifecycleStage(0)">1. Trigger</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" data-stage="1" onclick="selectLifecycleStage(1)">2. Volume &amp; Frequency</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" data-stage="2" onclick="selectLifecycleStage(2)">3. Processing &amp; Storage</button>
+          <button type="button" role="tab" aria-selected="false" class="tab-btn" data-stage="3" onclick="selectLifecycleStage(3)">4. Business Impact</button>
+        </div>
+      </div>
+
+      <div class="case-grid">
+        <article class="case-card">
+          <div>
+            <span class="label">Batch Example</span>
+            <h3 class="subhead">Customer Loan Risk Scoring</h3>
+          </div>
+          <div class="case-step-box">
+            <span id="loan-step-label" class="label">Stage 1 — Trigger</span>
+            <p id="loan-step-text" class="prose">
+              Runs on a scheduled interval—for example, overnight every week or monthly—or when triggered by another upstream process or operator.
+            </p>
+          </div>
+        </article>
+
+        <article class="case-card">
+          <div>
+            <span class="label">Real-Time Example</span>
+            <h3 class="subhead">Credit Card Fraud Detection</h3>
+          </div>
+          <div class="case-step-box is-realtime">
+            <span id="fraud-step-label" class="label">Stage 1 — Trigger</span>
+            <p id="fraud-step-text" class="prose">
+              Triggered immediately when a customer swipes or taps a credit card at checkout, running continuously throughout the day.
+            </p>
+          </div>
+        </article>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-mismatch" type="button" class="btn btn-secondary" onclick="toggleMismatchAnalysis()">
+          <span>Inspect what breaks if you swap them</span>
+          <i data-lucide="alert-triangle" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="mismatch-panel" class="notification is-error" hidden>
+        <span class="label">Pattern Mismatch Failure Modes</span>
+        <p class="prose">
+          <strong>Using Batch for Checkout Fraud:</strong> Waiting hours for a nightly batch run means a fraudulent card swipe is approved at the register and only flagged after the customer has left the store.
+        </p>
+        <p class="prose">
+          <strong>Using Real-Time for Monthly Loan Audits:</strong> Evaluating millions of static customer records one by one through synchronous API requests adds unnecessary orchestration overhead when a single overnight batch job writes precomputed risk scores cleanly to a database.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3: Comparison Matrix & Constraint Explorer -->
+    <section class="section" aria-labelledby="sec-explorer-heading">
+      <div class="section-head">
+        <span class="label">03 — Operational Dimensions</span>
+        <h2 id="sec-explorer-heading" class="headline">Volume, frequency, and latency tolerance <strong>pull in opposite directions</strong></h2>
+        <p class="prose">
+          Every model deployment balances four operational properties. Review the structural differences below, then adjust the workload parameters to see where your own timing and scale constraints land.
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">Batch Inference (Offline)</th>
+              <th scope="col">Real-Time Inference (Online)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="dim-cell">Trigger</td>
+              <td>Scheduled processing interval (clock) or external process / human trigger</td>
+              <td>Continuous incoming API requests throughout the day</td>
+            </tr>
+            <tr>
+              <td class="dim-cell">Volume</td>
+              <td>Large volumes: many thousands or millions of records all at once</td>
+              <td>Low volume per call: one prediction request after another</td>
+            </tr>
+            <tr>
+              <td class="dim-cell">Frequency</td>
+              <td>Low frequency (e.g., overnight weekly or monthly runs)</td>
+              <td>High frequency: rapid, continuous request–response cycles</td>
+            </tr>
+            <tr>
+              <td class="dim-cell">Latency</td>
+              <td>Latency tolerant: can take minutes or even hours to complete</td>
+              <td>Millisecond-scale response times required immediately</td>
+            </tr>
+            <tr>
+              <td class="dim-cell">Output Handling</td>
+              <td>Stored in a database so other systems can read precomputed scores later</td>
+              <td>Returned directly via API response; no batch or storage step</td>
+            </tr>
+            <tr>
+              <td class="dim-cell">Example</td>
+              <td>Weekly or monthly customer loan default risk scoring</td>
+              <td>Credit card fraud check at the checkout terminal</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Interactive Constraint Explorer -->
+      <div class="explorer-grid">
+        <div class="explorer-controls">
+          <div>
+            <span class="label">Workload Parameterizer</span>
+            <h3 class="subhead">Test Your Business Constraints</h3>
+          </div>
+
+          <div class="btn-row" role="group" aria-label="Workload Presets">
+            <button type="button" class="btn btn-secondary" onclick="applyWorkloadPreset('loan')">Loan Risk (Batch)</button>
+            <button type="button" class="btn btn-secondary" onclick="applyWorkloadPreset('fraud')">Checkout Fraud (Real-Time)</button>
+            <button type="button" class="btn btn-secondary" onclick="applyWorkloadPreset('monthly')">Monthly Audit (Batch)</button>
+          </div>
+
+          <!-- Dual-input pair 1: Latency tolerance -->
+          <div class="field">
+            <label for="input-latency-ms" class="label">Maximum Tolerable Latency (milliseconds)</label>
+            <div class="slider-pair">
+              <input id="slider-latency" type="range" class="carbon-range" min="1" max="7.45" step="0.05" value="1.7" oninput="syncLatencyFromSlider(this.value)" aria-label="Latency tolerance log slider">
+              <input id="input-latency-ms" type="number" class="field-input field-input-mono" min="10" max="28800000" step="10" value="50" oninput="syncLatencyFromNumber(this.value)">
+            </div>
+            <span id="latency-readable" class="label" style="text-transform: none; letter-spacing: 0;">50 ms (Millisecond-scale)</span>
+          </div>
+
+          <!-- Dual-input pair 2: Volume per invocation -->
+          <div class="field">
+            <label for="input-volume" class="label">Records Per Invocation (1 – 1,000,000)</label>
+            <div class="slider-pair">
+              <input id="slider-volume" type="range" class="carbon-range" min="0" max="6" step="0.05" value="0" oninput="syncVolumeFromSlider(this.value)" aria-label="Records per invocation log slider">
+              <input id="input-volume" type="number" class="field-input field-input-mono" min="1" max="1000000" step="1" value="1" oninput="syncVolumeFromNumber(this.value)">
+            </div>
+            <span id="volume-readable" class="label" style="text-transform: none; letter-spacing: 0;">1 record (Single request)</span>
+          </div>
+
+          <div class="field">
+            <label for="select-frequency" class="label">Invocation Cadence</label>
+            <select id="select-frequency" class="field-select" onchange="updateExplorer()">
+              <option value="continuous">Continuous / High frequency throughout the day</option>
+              <option value="scheduled">Scheduled interval / Low frequency</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="explorer-output">
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-swatch swatch-realtime"></span>Real-Time Zone</span>
+            <span class="legend-item"><span class="legend-swatch swatch-batch"></span>Batch Zone</span>
+            <span class="legend-item"><span class="legend-swatch swatch-context"></span>Your Workload</span>
+          </div>
+
+          <div class="quadrant-stage">
+            <svg viewBox="0 0 540 270" role="img" aria-label="Log-scale chart mapping latency tolerance against record volume for batch versus real-time inference">
+              <!-- Gridlines -->
+              <line x1="70" y1="30" x2="510" y2="30" stroke="var(--outline-variant)" stroke-width="1" />
+              <line x1="70" y1="75" x2="510" y2="75" stroke="var(--outline-variant)" stroke-width="1" />
+              <line x1="70" y1="120" x2="510" y2="120" stroke="var(--outline-variant)" stroke-width="1" />
+              <line x1="70" y1="165" x2="510" y2="165" stroke="var(--outline-variant)" stroke-width="1" />
+              <line x1="70" y1="210" x2="510" y2="210" stroke="var(--outline)" stroke-width="1.5" />
+
+              <line x1="70" y1="30" x2="70" y2="210" stroke="var(--outline)" stroke-width="1.5" />
+              <line x1="180" y1="30" x2="180" y2="210" stroke="var(--outline-variant)" stroke-width="1" />
+              <line x1="290" y1="30" x2="290" y2="210" stroke="var(--outline-variant)" stroke-width="1" />
+              <line x1="400" y1="30" x2="400" y2="210" stroke="var(--outline-variant)" stroke-width="1" />
+              <line x1="510" y1="30" x2="510" y2="210" stroke="var(--outline-variant)" stroke-width="1" />
+
+              <!-- Real-time zone (low latency, low volume: bottom-left) -->
+              <rect x="70" y="140" width="145" height="70" fill="var(--realtime-tint)" stroke="var(--data-1)" stroke-width="1.5" />
+              <text x="80" y="160" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-1)">REAL-TIME ZONE</text>
+              <text x="80" y="175" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">ms response · 1 record</text>
+
+              <!-- Batch zone (high latency tolerance, high volume: top-right) -->
+              <rect x="290" y="30" width="220" height="105" fill="var(--batch-tint)" stroke="var(--data-2)" stroke-width="1.5" />
+              <text x="302" y="52" font-family="var(--font-label)" font-size="10" font-weight="600" fill="var(--data-2)">BATCH ZONE</text>
+              <text x="302" y="67" font-family="var(--font-label)" font-size="9" fill="var(--on-surface-variant)">mins–hrs · 10³–10⁶+ records</text>
+
+              <!-- Y-axis ticks (Volume) -->
+              <text x="62" y="213" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">1</text>
+              <text x="62" y="153" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">10²</text>
+              <text x="62" y="93" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">10⁴</text>
+              <text x="62" y="34" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">10⁶</text>
+              <text x="16" y="120" text-anchor="middle" transform="rotate(-90 16 120)" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">RECORDS / RUN</text>
+
+              <!-- X-axis ticks (Latency) -->
+              <text x="70" y="228" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">10ms</text>
+              <text x="180" y="228" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">500ms</text>
+              <text x="290" y="228" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">30s</text>
+              <text x="400" y="228" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">15m</text>
+              <text x="505" y="228" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">8h</text>
+              <text x="290" y="252" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">LATENCY TOLERANCE (LOG SCALE)</text>
+
+              <!-- Live Crosshair -->
+              <line id="plot-guide-x" x1="117" y1="30" x2="117" y2="210" stroke="var(--on-surface)" stroke-width="1" stroke-dasharray="3 3" />
+              <line id="plot-guide-y" x1="70" y1="210" x2="510" y2="210" stroke="var(--on-surface)" stroke-width="1" stroke-dasharray="3 3" />
+              <circle id="plot-point" cx="117" cy="210" r="7" fill="var(--primary)" stroke="var(--background)" stroke-width="2" />
+            </svg>
+          </div>
+
+          <div id="explorer-verdict" class="notification">
+            <span id="verdict-label" class="label">Recommended Pattern</span>
+            <h3 id="verdict-title" class="subhead">Real-Time Inference (Online)</h3>
+            <p id="verdict-reason" class="prose">
+              Your target latency is millisecond-scale for a single record at a time. Serve predictions directly through a cloud API endpoint without a batch queue or storage delay.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Decision Check -->
+    <section class="section" aria-labelledby="sec-check-heading">
+      <div class="section-head">
+        <span class="label">04 — Pattern Selection Check</span>
+        <h2 id="sec-check-heading" class="headline">Match the inference pattern <strong>to the business constraint</strong></h2>
+        <p class="prose">
+          Test your intuition across five scenarios—beginning with the two examples from the source, followed by three analogous operational workloads.
+        </p>
+      </div>
+
+      <div class="score-bar">
+        <div>
+          <span class="label">Decision Accuracy</span>
+          <span id="quiz-score" class="key-value">0 / 5 answered</span>
+        </div>
+        <button id="btn-reset-quiz" type="button" class="btn btn-ghost" onclick="resetScenarioQuiz(this)">
+          <span>Reset answers</span>
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="scenario-list" class="scenario-list"></div>
+    </section>
+
+    <!-- Closing Takeaway & Source Attribution -->
+    <section class="takeaway-band" aria-labelledby="sec-takeaway-heading">
+      <span class="label">Core Deployment Rule</span>
+      <h2 id="sec-takeaway-heading" class="headline">Wait hours and score everything? <strong>Batch.</strong> Need an instant answer now? <strong>Real-time.</strong></h2>
+      <p class="prose">
+        Matching your inference architecture to your business requirements prevents both over-engineering slow offline jobs into synchronous APIs and under-serving time-critical decisions with delayed batch tables.
+      </p>
+      <p class="source-note">
+        Source: "18. Batch vs. Real-Time Inference" (01:33:06–01:35:56), model deployment lecture transcript (Video ID: W1o_MSfUwmA). Supplemental practice scenarios in Section 4 illustrate the source's decision rule.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    /* State */
+    var batchRunning = false;
+    var batchTimerId = null;
+    var batchTargetRecords = 250000;
+    var batchHasFreshScores = false;
+
+    var rtStreamActive = false;
+    var rtStreamId = null;
+    var rtRequestCount = 0;
+    var rtProfile = 'normal';
+
+    var currentLifecycleStage = 0;
+    var mismatchVisible = false;
+
+    var lifecycleData = [
+      {
+        label: `Stage 1 — Trigger`,
+        loan: `Runs on a scheduled processing interval—such as overnight every week or monthly—or is triggered by another upstream process or human operator.`,
+        fraud: `Triggered immediately whenever a customer attempts a credit card transaction at a checkout terminal, continuously throughout the day.`
+      },
+      {
+        label: `Stage 2 — Volume & Frequency`,
+        loan: `Processes the entire customer base all at once: many thousands or millions of records in a single low-frequency run.`,
+        fraud: `Processes one prediction request after another—low volume per invocation, but at a rapid, high-frequency cadence.`
+      },
+      {
+        label: `Stage 3 — Processing & Storage`,
+        loan: `Latency tolerant (minutes to hours). The batch server finishes scoring and writes precomputed risk scores back into a database for later use.`,
+        fraud: `Millisecond-scale execution through a cloud API endpoint. There is no batch processing queue or intermediate storage step.`
+      },
+      {
+        label: `Stage 4 — Business Impact`,
+        loan: `Loan teams and downstream systems query the stored database scores whenever needed to identify accounts at risk of default.`,
+        fraud: `The checkout terminal receives an instant approve or flag decision while the customer is still standing at the register.`
+      }
+    ];
+
+    var quizScenarios = [
+      {
+        id: `sc-loan`,
+        tag: `Source Example`,
+        title: `Weekly Customer Loan Risk Scoring`,
+        description: `Score your entire customer base overnight once a week to flag accounts at risk of not paying back their loans, updating an internal risk database.`,
+        answer: `batch`,
+        chosen: null,
+        rationale: `Batch (Offline): Scoring the whole customer base overnight is latency tolerant (minutes to hours), processes huge volume at low frequency, and stores scores in a database for later use.`
+      },
+      {
+        id: `sc-fraud`,
+        tag: `Source Example`,
+        title: `Checkout Credit Card Fraud Detection`,
+        description: `Decide whether to approve or block a credit card swipe while the customer is standing at the checkout counter.`,
+        answer: `realtime`,
+        chosen: null,
+        rationale: `Real-Time (Online): Each transaction needs an instant millisecond-scale decision via a cloud API endpoint—one request at a time, continuously throughout the day.`
+      },
+      {
+        id: `sc-churn`,
+        tag: `Applied Rule`,
+        title: `Monthly Subscription Churn Propensity Report`,
+        description: `Every first Sunday of the month, compute churn scores for 800,000 subscribers so marketing analysts can review segments on Monday morning.`,
+        answer: `batch`,
+        chosen: null,
+        rationale: `Batch (Offline): A monthly scheduled interval processing 800,000 records at once fits a latency-tolerant batch server writing precomputed tables for later lookup.`
+      },
+      {
+        id: `sc-search`,
+        tag: `Applied Rule`,
+        title: `Live Product Ranking as a Shopper Opens a Page`,
+        description: `Rank 20 candidate items for a single active shopper the moment their storefront page loads.`,
+        answer: `realtime`,
+        chosen: null,
+        rationale: `Real-Time (Online): The decision is needed immediately for an individual user session through a direct API request–response cycle.`
+      },
+      {
+        id: `sc-claims`,
+        tag: `Applied Rule`,
+        title: `Overnight Insurance Claim Audit Queue`,
+        description: `Process 400,000 submitted claims overnight after business hours and write risk flags to a database for adjusters to review the next day.`,
+        answer: `batch`,
+        chosen: null,
+        rationale: `Batch (Offline): You can wait hours for results, you are processing hundreds of thousands of records at once, and adjusters consume stored results later.`
+      }
+    ];
+
+    /* Formatting helper */
+    function formatNumber(n) {
+      return Number(n).toLocaleString(`en-US`);
+    }
+
+    /* Section 1: Batch Simulator */
+    function updateBatchPreset(val) {
+      if (batchRunning) return;
+      batchTargetRecords = parseInt(val, 10) || 250000;
+      var volText = document.getElementById(`batch-svg-vol`);
+      if (volText) {
+        volText.textContent = batchTargetRecords >= 1000000 ? `1.2M rows` : `250k rows`;
+      }
+      var procEl = document.getElementById(`batch-processed`);
+      if (procEl) procEl.textContent = `0 / ` + formatNumber(batchTargetRecords);
+      var statusEl = document.getElementById(`batch-status`);
+      if (statusEl) {
+        statusEl.textContent = `Idle (Waiting for schedule)`;
+        statusEl.className = `telemetry-val`;
+      }
+      var durEl = document.getElementById(`batch-duration`);
+      if (durEl) durEl.textContent = `0h 00m`;
+    }
+
+    function triggerBatchRun() {
+      if (batchRunning) return;
+      batchRunning = true;
+      batchHasFreshScores = false;
+
+      var btnRun = document.getElementById(`btn-run-batch`);
+      var btnRead = document.getElementById(`btn-read-db`);
+      if (btnRun) btnRun.disabled = true;
+      if (btnRead) btnRead.disabled = true;
+
+      var statusEl = document.getElementById(`batch-status`);
+      var dbStateEl = document.getElementById(`batch-db-state`);
+      var logEl = document.getElementById(`batch-log`);
+      var barEl = document.getElementById(`batch-svg-bar`);
+      var progText = document.getElementById(`batch-svg-progress-text`);
+      var packetEl = document.getElementById(`batch-packet`);
+
+      if (statusEl) {
+        statusEl.textContent = `Scoring batch`;
+        statusEl.className = `telemetry-val is-active`;
+      }
+      if (dbStateEl) {
+        dbStateEl.textContent = `Writing pending…`;
+        dbStateEl.className = `telemetry-val`;
+      }
+      if (logEl) {
+        logEl.textContent = `Clock trigger fired: batch server ingesting ` + formatNumber(batchTargetRecords) + ` records…`;
+      }
+      if (packetEl) {
+        packetEl.setAttribute(`opacity`, `1`);
+        packetEl.setAttribute(`x`, `116`);
+      }
+
+      var step = 0;
+      var totalSteps = 18;
+      var targetMinutes = batchTargetRecords >= 1000000 ? 195 : 48;
+
+      batchTimerId = setInterval(function () {
+        step += 1;
+        var ratio = step / totalSteps;
+        var currentRecs = Math.round(batchTargetRecords * ratio);
+        var simMins = Math.round(targetMinutes * ratio);
+        var hrs = Math.floor(simMins / 60);
+        var mins = simMins % 60;
+        var minStr = mins < 10 ? `0` + mins : `` + mins;
+
+        var procEl = document.getElementById(`batch-processed`);
+        var durEl = document.getElementById(`batch-duration`);
+        if (procEl) procEl.textContent = formatNumber(currentRecs) + ` / ` + formatNumber(batchTargetRecords);
+        if (durEl) durEl.textContent = hrs + `h ` + minStr + `m`;
+
+        if (barEl) barEl.setAttribute(`width`, String(Math.round(90 * ratio)));
+        if (progText) progText.textContent = Math.round(ratio * 100) + `%`;
+        if (packetEl && step > totalSteps - 5) {
+          packetEl.setAttribute(`x`, `324`);
+        }
+
+        if (step >= totalSteps) {
+          clearInterval(batchTimerId);
+          batchRunning = false;
+          batchHasFreshScores = true;
+          if (btnRun) btnRun.disabled = false;
+          if (btnRead) btnRead.disabled = false;
+          if (packetEl) packetEl.setAttribute(`opacity`, `0`);
+          if (progText) progText.textContent = `DONE`;
+          if (statusEl) {
+            statusEl.textContent = `Complete (Stored in DB)`;
+            statusEl.className = `telemetry-val is-positive`;
+          }
+          if (dbStateEl) {
+            dbStateEl.textContent = `Fresh (` + formatNumber(batchTargetRecords) + ` scores)`;
+            dbStateEl.className = `telemetry-val is-positive`;
+          }
+          if (logEl) {
+            logEl.textContent = `Batch complete in ` + hrs + `h ` + minStr + `m. Precomputed risk scores written to database.`;
+          }
+        }
+      }, 95);
+    }
+
+    function queryStoredScore() {
+      if (!batchHasFreshScores) return;
+      var logEl = document.getElementById(`batch-log`);
+      var sampleId = 10420 + Math.floor(Math.random() * 850);
+      var risk = (0.04 + Math.random() * 0.28).toFixed(2);
+      if (logEl) {
+        logEl.textContent = `Downstream lookup for Account #` + sampleId + `: precomputed loan risk score = ` + risk + ` (read from database).`;
+      }
+    }
+
+    /* Section 1: Real-Time Simulator */
+    function updateRealtimeProfile(val) {
+      rtProfile = val || `normal`;
+    }
+
+    function sendRealtimeRequest() {
+      rtRequestCount += 1;
+      var latencyMs = 14 + Math.floor(Math.random() * 28);
+      var fraudThreshold = rtProfile === `elevated` ? 0.45 : 0.14;
+      var isFraud = Math.random() < fraudThreshold;
+      var txId = `TX-` + (4000 + rtRequestCount);
+
+      var statusEl = document.getElementById(`rt-status`);
+      var latEl = document.getElementById(`rt-latency`);
+      var countEl = document.getElementById(`rt-count`);
+      var decEl = document.getElementById(`rt-decision`);
+      var logEl = document.getElementById(`rt-log`);
+      var svgMs = document.getElementById(`rt-svg-ms`);
+      var reqDot = document.getElementById(`rt-packet-req`);
+      var resDot = document.getElementById(`rt-packet-res`);
+
+      if (statusEl) {
+        statusEl.textContent = `Active (Direct API)`;
+        statusEl.className = `telemetry-val is-active`;
+      }
+      if (latEl) latEl.textContent = latencyMs + ` ms`;
+      if (countEl) countEl.textContent = formatNumber(rtRequestCount);
+      if (svgMs) svgMs.textContent = latencyMs + ` ms`;
+
+      if (decEl) {
+        decEl.textContent = isFraud ? `Flag Fraud` : `Approve`;
+        decEl.className = isFraud ? `telemetry-val is-danger` : `telemetry-val is-positive`;
+      }
+      if (logEl) {
+        logEl.textContent = txId + ` scored at cloud API endpoint in ` + latencyMs + ` ms → ` + (isFraud ? `FLAGGED AT CHECKOUT` : `APPROVED`) + ` (no batch storage step).`;
+      }
+
+      if (reqDot && resDot) {
+        reqDot.setAttribute(`opacity`, `1`);
+        reqDot.setAttribute(`cx`, `122`);
+        resDot.setAttribute(`opacity`, `0`);
+        setTimeout(function () {
+          reqDot.setAttribute(`cx`, `210`);
+        }, 30);
+        setTimeout(function () {
+          reqDot.setAttribute(`opacity`, `0`);
+          resDot.setAttribute(`opacity`, `1`);
+          resDot.setAttribute(`cx`, `216`);
+        }, 120);
+        setTimeout(function () {
+          resDot.setAttribute(`cx`, `122`);
+        }, 150);
+        setTimeout(function () {
+          resDot.setAttribute(`opacity`, `0`);
+        }, 280);
+      }
+    }
+
+    function toggleRealtimeStream() {
+      var btn = document.getElementById(`btn-toggle-stream`);
+      var label = document.getElementById(`stream-btn-label`);
+      if (rtStreamActive) {
+        rtStreamActive = false;
+        clearInterval(rtStreamId);
+        if (label) label.textContent = `Start live stream`;
+        if (btn) btn.className = `btn btn-secondary`;
+        return;
+      }
+      rtStreamActive = true;
+      if (label) label.textContent = `Stop live stream`;
+      if (btn) btn.className = `btn btn-active-toggle`;
+      sendRealtimeRequest();
+      rtStreamId = setInterval(function () {
+        sendRealtimeRequest();
+      }, 850);
+    }
+
+    /* Section 2: Lifecycle Stepper */
+    function selectLifecycleStage(idx) {
+      currentLifecycleStage = idx;
+      var stage = lifecycleData[idx];
+      if (!stage) return;
+
+      var tabs = document.querySelectorAll(`.tab-btn`);
+      for (var i = 0; i < tabs.length; i += 1) {
+        var isCurrent = i === idx;
+        tabs[i].classList.toggle(`is-active`, isCurrent);
+        tabs[i].setAttribute(`aria-selected`, isCurrent ? `true` : `false`);
+      }
+
+      var loanLabel = document.getElementById(`loan-step-label`);
+      var loanText = document.getElementById(`loan-step-text`);
+      var fraudLabel = document.getElementById(`fraud-step-label`);
+      var fraudText = document.getElementById(`fraud-step-text`);
+
+      if (loanLabel) loanLabel.textContent = stage.label;
+      if (loanText) loanText.textContent = stage.loan;
+      if (fraudLabel) fraudLabel.textContent = stage.label;
+      if (fraudText) fraudText.textContent = stage.fraud;
+    }
+
+    function toggleMismatchAnalysis() {
+      mismatchVisible = !mismatchVisible;
+      var panel = document.getElementById(`mismatch-panel`);
+      var btn = document.getElementById(`btn-mismatch`);
+      if (panel) panel.hidden = !mismatchVisible;
+      if (btn) {
+        btn.className = mismatchVisible ? `btn btn-active-toggle` : `btn btn-secondary`;
+      }
+    }
+
+    /* Section 3: Constraint Explorer (Dual-Input Sync) */
+    function formatLatencyText(ms) {
+      if (ms < 1000) return ms + ` ms (Millisecond-scale)`;
+      if (ms < 60000) return (ms / 1000).toFixed(1) + ` sec`;
+      if (ms < 3600000) return (ms / 60000).toFixed(1) + ` min (Latency tolerant)`;
+      return (ms / 3600000).toFixed(1) + ` hr (Overnight / scheduled window)`;
+    }
+
+    function syncLatencyFromSlider(sliderVal) {
+      var exp = parseFloat(sliderVal);
+      if (isNaN(exp)) return;
+      var ms = Math.round(Math.pow(10, exp));
+      if (ms < 10) ms = 10;
+      if (ms > 28800000) ms = 28800000;
+      var numInput = document.getElementById(`input-latency-ms`);
+      if (numInput) numInput.value = ms;
+      updateExplorer();
+    }
+
+    function syncLatencyFromNumber(numVal) {
+      var ms = parseFloat(numVal);
+      if (isNaN(ms)) return;
+      if (ms < 10) ms = 10;
+      if (ms > 28800000) ms = 28800000;
+      var slider = document.getElementById(`slider-latency`);
+      if (slider) slider.value = Math.log10(ms).toFixed(2);
+      updateExplorer();
+    }
+
+    function syncVolumeFromSlider(sliderVal) {
+      var exp = parseFloat(sliderVal);
+      if (isNaN(exp)) return;
+      var vol = Math.round(Math.pow(10, exp));
+      if (vol < 1) vol = 1;
+      if (vol > 1000000) vol = 1000000;
+      var numInput = document.getElementById(`input-volume`);
+      if (numInput) numInput.value = vol;
+      updateExplorer();
+    }
+
+    function syncVolumeFromNumber(numVal) {
+      var vol = parseFloat(numVal);
+      if (isNaN(vol)) return;
+      if (vol < 1) vol = 1;
+      if (vol > 1000000) vol = 1000000;
+      var slider = document.getElementById(`slider-volume`);
+      if (slider) slider.value = Math.log10(vol).toFixed(2);
+      updateExplorer();
+    }
+
+    function applyWorkloadPreset(preset) {
+      var latInput = document.getElementById(`input-latency-ms`);
+      var latSlider = document.getElementById(`slider-latency`);
+      var volInput = document.getElementById(`input-volume`);
+      var volSlider = document.getElementById(`slider-volume`);
+      var freqSelect = document.getElementById(`select-frequency`);
+
+      var lat = 50;
+      var vol = 1;
+      var freq = `continuous`;
+
+      if (preset === `loan`) {
+        lat = 7200000; /* 2 hours */
+        vol = 250000;
+        freq = `scheduled`;
+      } else if (preset === `fraud`) {
+        lat = 35;
+        vol = 1;
+        freq = `continuous`;
+      } else if (preset === `monthly`) {
+        lat = 18000000; /* 5 hours */
+        vol = 1000000;
+        freq = `scheduled`;
+      }
+
+      if (latInput) latInput.value = lat;
+      if (latSlider) latSlider.value = Math.log10(lat).toFixed(2);
+      if (volInput) volInput.value = vol;
+      if (volSlider) volSlider.value = Math.log10(vol).toFixed(2);
+      if (freqSelect) freqSelect.value = freq;
+      updateExplorer();
+    }
+
+    function updateExplorer() {
+      var latInput = document.getElementById(`input-latency-ms`);
+      var volInput = document.getElementById(`input-volume`);
+      var freqSelect = document.getElementById(`select-frequency`);
+
+      var ms = latInput ? Math.max(10, Math.min(28800000, Number(latInput.value) || 50)) : 50;
+      var vol = volInput ? Math.max(1, Math.min(1000000, Number(volInput.value) || 1)) : 1;
+      var freq = freqSelect ? freqSelect.value : `continuous`;
+
+      var latLabel = document.getElementById(`latency-readable`);
+      var volLabel = document.getElementById(`volume-readable`);
+      if (latLabel) latLabel.textContent = formatLatencyText(ms);
+      if (volLabel) {
+        volLabel.textContent = vol === 1 ? `1 record (Single request)` : formatNumber(vol) + ` records per invocation`;
+      }
+
+      /* Map log10(ms) from [1 .. 7.46] to X [70 .. 510] */
+      var minLogLat = 1;
+      var maxLogLat = Math.log10(28800000);
+      var tX = (Math.log10(ms) - minLogLat) / (maxLogLat - minLogLat);
+      tX = Math.max(0, Math.min(1, tX));
+      var px = Math.round(70 + tX * 440);
+
+      /* Map log10(vol) from [0 .. 6] to Y [210 .. 30] */
+      var tY = Math.log10(vol) / 6;
+      tY = Math.max(0, Math.min(1, tY));
+      var py = Math.round(210 - tY * 180);
+
+      var guideX = document.getElementById(`plot-guide-x`);
+      var guideY = document.getElementById(`plot-guide-y`);
+      var pt = document.getElementById(`plot-point`);
+      if (guideX) {
+        guideX.setAttribute(`x1`, String(px));
+        guideX.setAttribute(`x2`, String(px));
+      }
+      if (guideY) {
+        guideY.setAttribute(`y1`, String(py));
+        guideY.setAttribute(`y2`, String(py));
+      }
+      if (pt) {
+        pt.setAttribute(`cx`, String(px));
+        pt.setAttribute(`cy`, String(py));
+      }
+
+      /* Determine Architectural Verdict */
+      var verdictEl = document.getElementById(`explorer-verdict`);
+      var titleEl = document.getElementById(`verdict-title`);
+      var reasonEl = document.getElementById(`verdict-reason`);
+
+      if (!verdictEl || !titleEl || !reasonEl) return;
+
+      if (ms <= 1000 && vol <= 100) {
+        verdictEl.className = `notification`;
+        verdictEl.style.borderLeftColor = `var(--data-1)`;
+        if (pt) pt.setAttribute(`fill`, `var(--data-1)`);
+        titleEl.textContent = `Real-Time Inference (Online)`;
+        reasonEl.textContent = `Sub-second latency (` + formatLatencyText(ms) + `) with individual or small payloads (` + formatNumber(vol) + `) requires a direct cloud API endpoint returning immediate responses with no batch queue.`;
+      } else if (ms >= 60000 && (vol >= 1000 || freq === `scheduled`)) {
+        verdictEl.className = `notification`;
+        verdictEl.style.borderLeftColor = `var(--data-2)`;
+        if (pt) pt.setAttribute(`fill`, `var(--data-2)`);
+        titleEl.textContent = `Batch Inference (Offline)`;
+        reasonEl.textContent = `Your workload tolerates minutes-to-hours latency (` + formatLatencyText(ms) + `) and processes ` + formatNumber(vol) + ` records in bulk. Schedule a batch server run and store precomputed results in a database.`;
+      } else if (ms <= 1000 && vol > 100) {
+        verdictEl.className = `notification is-error`;
+        verdictEl.style.borderLeftColor = ``;
+        if (pt) pt.setAttribute(`fill`, `var(--error)`);
+        titleEl.textContent = `Constraint Tension: High Volume + Millisecond SLA`;
+        reasonEl.textContent = `Scoring ` + formatNumber(vol) + ` records synchronously inside ` + ms + ` ms strains a single real-time API call. Precompute bulk scores via Batch into a database ahead of time, or split into individual real-time requests.`;
+      } else {
+        verdictEl.className = `notification`;
+        verdictEl.style.borderLeftColor = `var(--data-2)`;
+        if (pt) pt.setAttribute(`fill`, `var(--data-2)`);
+        titleEl.textContent = freq === `scheduled` ? `Batch Inference (Scheduled)` : `Micro-Batch or Real-Time Boundary`;
+        reasonEl.textContent = `At ` + formatLatencyText(ms) + ` and ` + formatNumber(vol) + ` records (` + freq + `), check whether downstream consumers need live single-case decisions (Real-Time API) or can query stored predictions (Batch).`;
+      }
+    }
+
+    /* Section 4: Decision Check */
+    function renderQuiz() {
+      var listEl = document.getElementById(`scenario-list`);
+      if (!listEl) return;
+
+      var html = ``;
+      var answered = 0;
+      var correct = 0;
+
+      for (var i = 0; i < quizScenarios.length; i += 1) {
+        var sc = quizScenarios[i];
+        var cardClass = `scenario-card`;
+        var fbClass = `scenario-feedback`;
+        var fbText = ``;
+
+        if (sc.chosen !== null) {
+          answered += 1;
+          var isRight = sc.chosen === sc.answer;
+          if (isRight) correct += 1;
+          cardClass += isRight ? ` is-correct` : ` is-wrong`;
+          fbClass += ` is-visible`;
+          fbText = (isRight ? `Correct — ` : `Reconsider — `) + sc.rationale;
+        }
+
+        var batchBtnClass = sc.chosen === `batch` ? `btn btn-active-toggle` : `btn btn-secondary`;
+        var rtBtnClass = sc.chosen === `realtime` ? `btn btn-active-toggle` : `btn btn-secondary`;
+
+        html += `
+          <article class="` + cardClass + `">
+            <div class="scenario-top">
+              <div class="scenario-meta">
+                <span class="label">` + sc.tag + `</span>
+                <h3 class="subhead">` + sc.title + `</h3>
+                <p class="prose-muted">` + sc.description + `</p>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="` + batchBtnClass + `" onclick="chooseScenarioAnswer(` + i + `, 'batch')">Batch (Offline)</button>
+                <button type="button" class="` + rtBtnClass + `" onclick="chooseScenarioAnswer(` + i + `, 'realtime')">Real-Time (Online)</button>
+              </div>
+            </div>
+            <div class="` + fbClass + `">` + fbText + `</div>
+          </article>
+        `;
+      }
+
+      listEl.innerHTML = html;
+      var scoreEl = document.getElementById(`quiz-score`);
+      if (scoreEl) {
+        scoreEl.textContent = correct + ` / ` + quizScenarios.length + ` correct (` + answered + ` answered)`;
+      }
+    }
+
+    function chooseScenarioAnswer(index, choice) {
+      if (!quizScenarios[index]) return;
+      quizScenarios[index].chosen = choice;
+      renderQuiz();
+    }
+
+    function resetScenarioQuiz(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        var span = btn.querySelector(`span`);
+        if (span) span.textContent = `Click again to confirm reset`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      var resetSpan = btn.querySelector(`span`);
+      if (resetSpan) resetSpan.textContent = `Reset answers`;
+      for (var i = 0; i < quizScenarios.length; i += 1) {
+        quizScenarios[i].chosen = null;
+      }
+      renderQuiz();
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function () {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+      updateBatchPreset(`250000`);
+      selectLifecycleStage(0);
+      updateExplorer();
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>

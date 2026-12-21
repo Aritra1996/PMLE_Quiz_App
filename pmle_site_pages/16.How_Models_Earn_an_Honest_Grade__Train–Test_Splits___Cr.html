@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>How Models Earn an Honest Grade: Train–Test Splits &amp; Cross-Validation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+
+      /* Shared tokens */
+      --positive: #1b8a6b;
+      --warning: #b43c0b;
+      --focus: #121212;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.35rem, 1.45rem + 3.6vw, 4.1rem);
+      --headline-size: clamp(1.65rem, 1.2rem + 1.6vw, 2.35rem);
+      --subhead-size: clamp(1.15rem, 1.05rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1080px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Narrative reading column vs figure breakout */
+    .prose-col {
+      max-width: 65ch;
+      width: 100%;
+    }
+
+    .prose-col p {
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface);
+    }
+
+    .prose-col p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Color-keyed text highlights */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+
+    /* Article header */
+    .article-header {
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--ink-rule);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm);
+    }
+
+    h1 {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin: 0 0 var(--space-md);
+      max-width: 22ch;
+      color: var(--on-surface);
+    }
+
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.325rem);
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 56ch;
+      margin: 0 0 var(--space-lg);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md) var(--space-xl);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .meta-item strong {
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    /* Section typography */
+    .story-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      padding-top: var(--space-md);
+    }
+
+    .section-header {
+      max-width: 65ch;
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+    }
+
+    .section-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    h2 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    h3 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    /* Figure wrapper (breaks out wider than prose) */
+    .figure-block {
+      width: 100%;
+      padding: var(--space-lg) 0 var(--space-sm);
+      border-top: var(--hairline);
+      border-bottom: var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .figure-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+
+    .chart-sub,
+    .source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+    }
+
+    .chart-sub {
+      margin: 0;
+    }
+
+    .figure-block .source {
+      margin-top: var(--space-xs);
+    }
+
+    /* Controls panel (rare fill --surface-container-low) */
+    .controls-panel {
+      background: var(--surface-container-low);
+      padding: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-md) var(--space-lg);
+      container-type: inline-size;
+    }
+
+    @container (max-width: 520px) {
+      .controls-panel {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-group label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .slider-pair {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+    }
+
+    input[type="range"] {
+      accent-color: var(--primary);
+      width: 180px;
+      height: 24px;
+      cursor: pointer;
+    }
+
+    input[type="number"] {
+      width: 76px;
+      height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    input[type="number"]:focus-visible {
+      border-color: var(--primary);
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    button {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.875rem;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-in-out),
+                  color var(--dur-micro) var(--ease-in-out),
+                  border-color var(--dur-micro) var(--ease-in-out);
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      border-color: var(--on-surface);
+    }
+
+    button:active:not(:disabled) {
+      background: var(--primary-container);
+    }
+
+    button.btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary) 86%, var(--background));
+      border-color: var(--primary);
+    }
+
+    button.btn-chip {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: var(--label-size);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      border-color: var(--outline-variant);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md);
+    }
+
+    button.btn-chip.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-accent {
+      background: var(--tertiary);
+      color: var(--on-primary);
+      border-color: var(--tertiary);
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--tertiary) 85%, var(--on-surface));
+      border-color: var(--tertiary);
+    }
+
+    /* Split Explorer dual-panel visualization */
+    .split-viz-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .dataset-matrix-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .matrix-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      gap: var(--space-sm);
+    }
+
+    .label-train { color: var(--secondary); font-weight: 500; }
+    .label-test { color: var(--tertiary); font-weight: 500; }
+
+    .dataset-grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: var(--space-xs);
+      padding: var(--space-sm) 0;
+    }
+
+    .sample-cell {
+      aspect-ratio: 1 / 1;
+      background: var(--surface-container-high);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .sample-cell.is-train {
+      background: var(--data-2);
+    }
+
+    .sample-cell.is-test {
+      background: var(--data-1);
+    }
+
+    /* Chart containers with explicit min-height */
+    .chart-frame {
+      width: 100%;
+      min-height: 250px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chart-frame.tall {
+      min-height: 320px;
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    /* SVG series styles matching Figure design system */
+    .series-context { stroke: var(--data-context); stroke-width: var(--context-stroke); fill: none; }
+    .series-compare { stroke: var(--data-2); stroke-width: var(--compare-stroke); fill: none; stroke-linejoin: round; }
+    .series-story   { stroke: var(--data-1); stroke-width: var(--story-stroke); fill: none; stroke-linejoin: round; }
+    .series-story-end { fill: var(--data-1); }
+    .series-compare-end { fill: var(--data-2); }
+    .label-story   { fill: var(--tertiary); font-family: var(--font-label); font-weight: 500; font-size: 12px; }
+    .label-compare { fill: var(--secondary); font-family: var(--font-label); font-weight: 500; font-size: 12px; }
+    .label-context { fill: var(--on-surface-variant); font-family: var(--font-label); font-weight: 400; font-size: 12px; }
+    .axis-tick { fill: var(--on-surface-variant); font-family: var(--font-label); font-size: 12px; }
+    .gridline { stroke: var(--outline-variant); stroke-width: 1; stroke-dasharray: var(--grid-dash); }
+    .baseline { stroke: var(--on-surface); stroke-width: 1; }
+    .annotation-line { stroke: var(--on-surface); stroke-width: 1; }
+    .annotation-text { fill: var(--on-surface); font-family: var(--font-label); font-size: 12px; font-weight: 500; }
+
+    /* Ink-ruled stat blocks */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-lg);
+      padding-top: var(--space-sm);
+    }
+
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+
+    .figure-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: clamp(1.35rem, 1.15rem + 0.7vw, 1.75rem);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+      line-height: 1.15;
+    }
+
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+
+    .stat-delta.is-blue {
+      color: var(--secondary);
+    }
+
+    .stat-delta.is-neutral {
+      color: var(--on-surface-variant);
+    }
+
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-xs);
+      width: 100%;
+    }
+
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .stat-bar.is-blue > span {
+      background: var(--data-2);
+    }
+
+    .stat-bar.is-green > span {
+      background: var(--data-3);
+    }
+
+    /* Contamination status strip */
+    .status-note {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      border-left: 3px solid var(--data-1);
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-low);
+      line-height: 1.5;
+    }
+
+    .status-note.is-protected {
+      border-left-color: var(--data-2);
+    }
+
+    /* k-Fold matrix */
+    .kfold-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .fold-matrix {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .fold-row {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr) 64px;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-xs);
+      border: 1px solid transparent;
+      border-radius: var(--rounded);
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      min-height: 44px;
+      width: 100%;
+    }
+
+    .fold-row:hover {
+      background: var(--surface-container-low);
+      border-color: var(--outline-variant);
+    }
+
+    .fold-row.is-active {
+      background: var(--surface-container-low);
+      border-color: var(--on-surface);
+    }
+
+    .fold-row-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fold-row.is-active .fold-row-label {
+      color: var(--on-surface);
+    }
+
+    .fold-cells {
+      display: grid;
+      gap: var(--space-xs);
+      width: 100%;
+    }
+
+    .fold-cell {
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-primary);
+      background: var(--data-2);
+      transition: background-color var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+    }
+
+    .fold-cell.is-holdout {
+      background: var(--data-1);
+    }
+
+    .fold-row:not(.is-active) .fold-cell {
+      opacity: 0.62;
+    }
+
+    .fold-row-score {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--tertiary);
+    }
+
+    /* Comparison table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+      border-bottom: var(--ink-rule);
+      vertical-align: bottom;
+    }
+
+    tbody td {
+      padding: var(--space-md) var(--space-md) var(--space-md) 0;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+
+    tbody td.mono-cell {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+
+    tbody td.num-col,
+    thead th.num-col {
+      text-align: right;
+      padding-right: 0;
+    }
+
+    .method-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      color: var(--on-surface);
+      display: block;
+    }
+
+    /* Footer source note */
+    .article-footer {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+      max-width: 65ch;
+    }
+
+    .article-footer p {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xs);
+      line-height: 1.5;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 820px) {
+      .split-viz-grid,
+      .kfold-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .stat-row {
+        grid-template-columns: 1fr;
+        gap: var(--space-md);
+      }
+      .fold-row {
+        grid-template-columns: 64px minmax(0, 1fr) 54px;
+      }
+      input[type="range"] {
+        width: 140px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <header class="article-header">
+      <p class="kicker">Model Evaluation · Interactive Essay</p>
+      <h1>How Models Earn an Honest Grade</h1>
+      <p class="deck">
+        A model’s score only means something on data it has never seen. Here is how train–test splits, validation sets, and k-fold cross-validation protect honesty without wasting precious training examples.
+      </p>
+      <div class="meta-strip">
+        <div class="meta-item"><span>Typical train share:</span> <strong>60–90%</strong></div>
+        <div class="meta-item"><span>Safe tuning layer:</span> <strong>Validation set</strong></div>
+        <div class="meta-item"><span>Full-data solution:</span> <strong>k-Fold Cross-Validation</strong></div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: TRAIN-TEST SPLIT -->
+    <section class="story-section" aria-labelledby="sec-1-title">
+      <div class="section-header">
+        <h2 id="sec-1-title">1. Hold Back 10–40% of Your Data to Measure Future Performance</h2>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          Evaluating a machine learning model on the same examples it learned from is like grading students on an exam whose answers they already memorized. The principle behind a <strong>train–test split</strong> is straightforward: train the model on <span class="hl-2">60% to 90% of the available data</span>, and evaluate how it performs on the <span class="hl-1">remaining unseen portion</span>.
+        </p>
+        <p>
+          Because the model never saw that held-out slice during training, its accuracy there gives an honest read on how it will behave when it encounters genuinely new data in production. Adjust the split ratio below to see how shifting that boundary trades training volume against evaluation certainty.
+        </p>
+      </div>
+
+      <figure class="figure-block" aria-label="Interactive train-test split ratio explorer">
+        <div class="figure-head">
+          <div class="chart-title">Partitioning a 100-Sample Dataset: Training Volume vs. Test Margin of Error</div>
+          <p class="chart-sub">Training share adjustable across recommended 60–90% band; remaining 10–40% held out as unseen test data</p>
+        </div>
+
+        <div class="controls-panel">
+          <div class="control-group">
+            <label for="train-ratio-slider">Training Partition (%)</label>
+            <div class="slider-pair">
+              <input type="range" id="train-ratio-slider" min="60" max="90" step="1" value="80" oninput="syncFromRatioSlider(this.value)">
+              <input type="number" id="train-ratio-input" min="60" max="90" step="1" value="80" aria-label="Training partition percentage" oninput="syncFromRatioInput(this.value)" onchange="clampRatioInput(this.value)">
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Common Presets</label>
+            <div class="button-row" id="split-presets">
+              <button type="button" class="btn-chip" data-ratio="60" onclick="applySplitPreset(60)">60 / 40</button>
+              <button type="button" class="btn-chip" data-ratio="75" onclick="applySplitPreset(75)">75 / 25</button>
+              <button type="button" class="btn-chip is-active" data-ratio="80" onclick="applySplitPreset(80)">80 / 20</button>
+              <button type="button" class="btn-chip" data-ratio="90" onclick="applySplitPreset(90)">90 / 10</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-viz-grid">
+          <div class="dataset-matrix-wrap">
+            <div class="matrix-caption">
+              <span class="label-train" id="matrix-train-label">80 Training samples</span>
+              <span class="label-test" id="matrix-test-label">20 Held-out test</span>
+            </div>
+            <div class="dataset-grid" id="dataset-grid" aria-live="polite"></div>
+            <p class="source">Each square represents 1% of the total dataset.</p>
+          </div>
+
+          <div class="chart-frame" id="split-chart-wrap">
+            <svg class="chart-svg" id="split-tradeoff-svg" viewBox="0 0 540 255" role="img" aria-label="Trade-off curves between training signal and test estimate uncertainty from 60% to 90% split"></svg>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <div class="stat-label">Training Share</div>
+            <div class="figure-value" id="stat-train-val">80%</div>
+            <div class="stat-delta is-blue" id="stat-train-sub">80 of 100 samples used to fit</div>
+            <div class="stat-bar is-blue"><span id="stat-train-bar" style="width: 80%;"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Unseen Test Share</div>
+            <div class="figure-value" id="stat-test-val">20%</div>
+            <div class="stat-delta" id="stat-test-sub">20 samples held out</div>
+            <div class="stat-bar"><span id="stat-test-bar" style="width: 20%;"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Test Estimate Variance</div>
+            <div class="figure-value" id="stat-var-val">±4.5 pts</div>
+            <div class="stat-delta is-neutral" id="stat-var-sub">Moderate holdout precision</div>
+            <div class="stat-bar"><span id="stat-var-bar" style="width: 45%;"></span></div>
+          </div>
+        </div>
+      </figure>
+    </section>
+
+    <!-- SECTION 2: TRAIN-VALIDATION-TEST & CONTAMINATION -->
+    <section class="story-section" aria-labelledby="sec-2-title">
+      <div class="section-header">
+        <h2 id="sec-2-title">2. Repeated Tuning Leaks the Test Set—Unless You Add a Validation Buffer</h2>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          Real model development is rarely a single pass. Engineers try different architectures, adjust hyperparameters, and make dozens of small decisions along the way. If you check your <span class="hl-1">test set</span> after every tweak and keep the settings that nudge that score upward, you slowly contaminate the test set—turning an impartial judge into part of the training loop.
+        </p>
+        <p>
+          A <strong>train–validation–test split</strong> solves this by carving out a dedicated <span class="hl-2">validation set</span> for iterative experimentation. You tune freely against validation feedback while the final test set remains sealed and untouched until the very end. Step through a 12-round tuning cycle below to compare what happens when you tune directly on the test set versus isolating a validation buffer.
+        </p>
+      </div>
+
+      <figure class="figure-block" aria-label="Interactive test set contamination simulator">
+        <div class="figure-head">
+          <div class="chart-title">Iterative Model Tuning: Optimistic Test Leakage vs. Protected Final Evaluation</div>
+          <p class="chart-sub">Simulated accuracy (%) across 12 tuning rounds; compare 2-way leaky tuning against a 3-way validation buffer</p>
+        </div>
+
+        <div class="controls-panel">
+          <div class="control-group">
+            <label>Evaluation Architecture</label>
+            <div class="button-row">
+              <button type="button" class="btn-chip is-active" id="mode-leaky-btn" onclick="setTuningMode('leaky')">2-Way Split (Tune on Test)</button>
+              <button type="button" class="btn-chip" id="mode-protected-btn" onclick="setTuningMode('protected')">3-Way Split (Validation Buffer)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Experiment Controls</label>
+            <div class="button-row">
+              <button type="button" class="btn-primary" id="btn-run-round" onclick="runTuningRound()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                Run Tuning Round
+              </button>
+              <button type="button" class="btn-accent" id="btn-unlock-test" onclick="unlockFinalTest()" style="display: none;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>
+                Unlock Final Test Set
+              </button>
+              <button type="button" id="btn-reset-tuning" onclick="resetTuningSim()">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="status-note" id="tuning-status-note" aria-live="polite">
+          Round 1 of 12 (2-Way Split): Every tuning decision uses the test set directly. Click "Run Tuning Round" to watch how test accuracy diverges from true future generalization.
+        </div>
+
+        <div class="chart-frame tall">
+          <svg class="chart-svg" id="tuning-chart-svg" viewBox="0 0 760 310" role="img" aria-label="Line chart tracking reported scores against true unseen performance across tuning iterations"></svg>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <div class="stat-label">Tuning Iteration</div>
+            <div class="figure-value" id="stat-round-val">1 / 12</div>
+            <div class="stat-delta is-neutral" id="stat-round-sub">Baseline configuration</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label" id="stat-working-label">Reported Test Score</div>
+            <div class="figure-value" id="stat-working-val">78.4%</div>
+            <div class="stat-delta" id="stat-working-sub">Used to pick hyperparameters</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">True Unseen vs. Final Read</div>
+            <div class="figure-value" id="stat-honest-val">78.1%</div>
+            <div class="stat-delta" id="stat-honest-sub">+0.3 pts optimism gap</div>
+          </div>
+        </div>
+
+        <p class="source">Note: True unseen performance represents an external benchmark never touched during tuning.</p>
+      </figure>
+    </section>
+
+    <!-- SECTION 3: K-FOLD CROSS-VALIDATION -->
+    <section class="story-section" aria-labelledby="sec-3-title">
+      <div class="section-header">
+        <h2 id="sec-3-title">3. k-Fold Cross-Validation Uses 100% of the Data Without Peeking</h2>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          Both static split strategies share a real drawback: whatever data you reserve for validation or testing cannot be used to train the model. When datasets are limited, leaving 20% to 40% of examples out of training leaves useful signal on the table.
+        </p>
+        <p>
+          <strong>k-fold cross-validation</strong> solves this dilemma by dividing the dataset into <em>k</em> equally sized folds. In each round, the model trains on <span class="hl-2">all but one fold</span> and is evaluated on the <span class="hl-1">single held-out fold</span>. That cycle repeats until every fold has taken a turn as the test set—and the model’s final performance is simply the average across all <em>k</em> holdout scores.
+        </p>
+      </div>
+
+      <figure class="figure-block" aria-label="Interactive k-fold cross-validation workbench">
+        <div class="figure-head">
+          <div class="chart-title">Rotating Holdout Folds: Every Observation Trains (k−1) Times and Tests Once</div>
+          <p class="chart-sub">Select fold count k and step through rounds—or click any row in the fold matrix to inspect that iteration</p>
+        </div>
+
+        <div class="controls-panel">
+          <div class="control-group">
+            <label>Number of Folds (k)</label>
+            <div class="button-row" id="kfold-k-buttons">
+              <button type="button" class="btn-chip" data-k="3" onclick="setKValue(3)">k = 3</button>
+              <button type="button" class="btn-chip is-active" data-k="5" onclick="setKValue(5)">k = 5</button>
+              <button type="button" class="btn-chip" data-k="8" onclick="setKValue(8)">k = 8</button>
+              <button type="button" class="btn-chip" data-k="10" onclick="setKValue(10)">k = 10</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Rotation Stepper</label>
+            <div class="button-row">
+              <button type="button" onclick="stepFold(-1)" aria-label="Previous fold round">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                Prev
+              </button>
+              <button type="button" onclick="stepFold(1)" aria-label="Next fold round">
+                Next
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+              <button type="button" class="btn-primary" id="btn-autoplay-kfold" onclick="toggleKFoldAutoplay()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                Auto-Rotate
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kfold-layout">
+          <div class="dataset-matrix-wrap">
+            <div class="matrix-caption">
+              <span class="label-train" id="kfold-matrix-train">4 training folds (80%) per round</span>
+              <span class="label-test" id="kfold-matrix-test">1 holdout test fold (20%)</span>
+            </div>
+            <div class="fold-matrix" id="fold-matrix" role="listbox" aria-label="Cross-validation fold rotation rounds"></div>
+          </div>
+
+          <div class="chart-frame">
+            <svg class="chart-svg" id="kfold-chart-svg" viewBox="0 0 420 265" role="img" aria-label="Bar chart of holdout accuracy per fold and the overall cross-validation mean"></svg>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <div class="stat-label">Active Iteration</div>
+            <div class="figure-value" id="stat-kfold-round">Round 1 of 5</div>
+            <div class="stat-delta" id="stat-kfold-holdout">Fold 1 held out for testing</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Mean Holdout Score</div>
+            <div class="figure-value" id="stat-kfold-mean">83.6%</div>
+            <div class="stat-delta is-neutral" id="stat-kfold-range">Fold range: 81.8% – 85.1%</div>
+            <div class="stat-bar"><span id="stat-kfold-bar" style="width: 83.6%;"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Total Data Tested &amp; Trained</div>
+            <div class="figure-value">100%</div>
+            <div class="stat-delta is-blue" id="stat-kfold-usage">Every fold serves as test once</div>
+            <div class="stat-bar is-green"><span style="width: 100%;"></span></div>
+          </div>
+        </div>
+      </figure>
+    </section>
+
+    <!-- SECTION 4: SUMMARY COMPARISON -->
+    <section class="story-section" aria-labelledby="sec-4-title">
+      <div class="section-header">
+        <h2 id="sec-4-title">4. Three Evaluation Patterns Compared</h2>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          Each evaluation setup makes a clear trade-off between simplicity, protection against tuning leakage, and how completely it uses your dataset.
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Strategy</th>
+              <th>Data Partitions</th>
+              <th class="num-col">Train Share</th>
+              <th>Safe for Repeated Tuning?</th>
+              <th>How Final Score Is Calculated</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="method-name">Train–Test Split</span></td>
+              <td>2 sets: Train + Unseen Test</td>
+              <td class="mono-cell num-col">60–90%</td>
+              <td>No — tuning on the test set slowly contaminates it.</td>
+              <td>Single evaluation pass on the held-out test slice.</td>
+            </tr>
+            <tr>
+              <td><span class="method-name">Train–Validation–Test</span></td>
+              <td>3 sets: Train + Validation + Test</td>
+              <td class="mono-cell num-col">~60–80%</td>
+              <td>Yes — experiments run on validation while test stays sealed.</td>
+              <td>One final evaluation on the untouched test set after tuning ends.</td>
+            </tr>
+            <tr>
+              <td><span class="method-name">k-Fold Cross-Validation</span></td>
+              <td>k equal folds (k−1 train, 1 test)</td>
+              <td class="mono-cell num-col">100% overall</td>
+              <td>Yes (for model selection without touching a separate final test set).</td>
+              <td>Mean performance averaged across all k holdout folds.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="article-footer">
+      <p>Source: "16. Train-Test Splits and Cross-Validation" (time range 1:15:50 – 1:18:25).</p>
+      <p>Interactive simulations (sample grid, tuning contamination trajectories, and fold score variations) are illustrative models built to demonstrate the mechanisms described in the source material.</p>
+    </footer>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // STATE & DETERMINISTIC DATA
+    // =========================================================================
+    var appState = {
+      trainRatio: 80,
+      tuningMode: 'leaky',
+      tuningRound: 1,
+      testUnlocked: false,
+      kValue: 5,
+      activeFoldRound: 1,
+      autoplayTimer: null
+    };
+
+    var TUNING_DATA = {
+      maxRounds: 12,
+      // Leaky: tuning directly picks tweaks that look good on the test set
+      leakyReported: [78.4, 80.1, 81.6, 83.2, 84.4, 85.5, 86.7, 87.5, 88.2, 88.9, 89.3, 89.6],
+      leakyTrue:     [78.1, 79.8, 81.2, 82.9, 82.6, 82.1, 81.5, 81.0, 80.4, 79.9, 79.5, 79.2],
+      // Protected: tuning uses validation set; test stays sealed until final unlock
+      valScores:     [78.1, 79.7, 81.0, 82.3, 83.1, 83.9, 84.5, 85.0, 85.4, 85.8, 86.1, 86.4],
+      protTrue:      [78.0, 79.6, 81.1, 82.5, 82.8, 82.9, 82.8, 82.7, 82.6, 82.5, 82.4, 82.4],
+      finalSealedTestScore: 82.3
+    };
+
+    var KFOLD_SCORES = {
+      3:  [81.9, 84.2, 82.6],
+      5:  [81.8, 84.6, 82.9, 85.1, 83.6],
+      8:  [81.4, 84.8, 82.7, 85.3, 83.1, 84.2, 82.5, 84.4],
+      10: [81.6, 84.9, 82.4, 85.4, 83.5, 84.1, 82.2, 84.7, 83.3, 84.0]
+    };
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function createSvgEl(tag, attrs) {
+      var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      if (attrs) {
+        var keys = Object.keys(attrs);
+        for (var i = 0; i < keys.length; i++) {
+          el.setAttribute(keys[i], String(attrs[keys[i]]));
+        }
+      }
+      return el;
+    }
+
+    function clampNum(val, min, max) {
+      var n = parseInt(val, 10);
+      if (isNaN(n)) return min;
+      return Math.max(min, Math.min(max, n));
+    }
+
+    // =========================================================================
+    // SECTION 1: TRAIN-TEST SPLIT EXPLORER
+    // =========================================================================
+    function initDatasetGrid() {
+      var grid = document.getElementById('dataset-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      for (var i = 0; i < 100; i++) {
+        var cell = document.createElement('div');
+        cell.className = 'sample-cell';
+        grid.appendChild(cell);
+      }
+    }
+
+    function syncFromRatioSlider(val) {
+      var ratio = clampNum(val, 60, 90);
+      appState.trainRatio = ratio;
+      var numInput = document.getElementById('train-ratio-input');
+      if (numInput) numInput.value = ratio;
+      renderSplitExplorer();
+    }
+
+    function syncFromRatioInput(val) {
+      var ratio = clampNum(val, 60, 90);
+      appState.trainRatio = ratio;
+      var slider = document.getElementById('train-ratio-slider');
+      if (slider) slider.value = ratio;
+      renderSplitExplorer();
+    }
+
+    function clampRatioInput(val) {
+      var ratio = clampNum(val, 60, 90);
+      appState.trainRatio = ratio;
+      var slider = document.getElementById('train-ratio-slider');
+      var numInput = document.getElementById('train-ratio-input');
+      if (slider) slider.value = ratio;
+      if (numInput) numInput.value = ratio;
+      renderSplitExplorer();
+    }
+
+    function applySplitPreset(ratio) {
+      appState.trainRatio = ratio;
+      var slider = document.getElementById('train-ratio-slider');
+      var numInput = document.getElementById('train-ratio-input');
+      if (slider) slider.value = ratio;
+      if (numInput) numInput.value = ratio;
+      renderSplitExplorer();
+    }
+
+    function getTrainSignalAt(r) {
+      // Smoothly rises from ~75 at 60% to ~90 at 90%
+      var t = (r - 60) / 30;
+      return 74 + 16 * Math.pow(t, 0.72);
+    }
+
+    function getTestVarianceAt(r) {
+      // Proportional to 1 / sqrt(test_share): wider error bar as test shrinks
+      var testShare = 100 - r;
+      return 28.5 / Math.sqrt(testShare);
+    }
+
+    function renderSplitExplorer() {
+      var r = appState.trainRatio;
+      var testPct = 100 - r;
+
+      // Update preset chips
+      var chips = document.querySelectorAll('#split-presets .btn-chip');
+      for (var i = 0; i < chips.length; i++) {
+        var chipRatio = parseInt(chips[i].getAttribute('data-ratio'), 10);
+        if (chipRatio === r) {
+          chips[i].classList.add('is-active');
+        } else {
+          chips[i].classList.remove('is-active');
+        }
+      }
+
+      // Update 100-cell matrix
+      var grid = document.getElementById('dataset-grid');
+      if (grid) {
+        var cells = grid.children;
+        for (var c = 0; c < cells.length; c++) {
+          if (c < r) {
+            cells[c].className = 'sample-cell is-train';
+          } else {
+            cells[c].className = 'sample-cell is-test';
+          }
+        }
+      }
+
+      var trainLbl = document.getElementById('matrix-train-label');
+      var testLbl = document.getElementById('matrix-test-label');
+      if (trainLbl) trainLbl.textContent = r + ' Training samples';
+      if (testLbl) testLbl.textContent = testPct + ' Held-out test';
+
+      // Update stat blocks
+      var variance = getTestVarianceAt(r);
+      var statTrainVal = document.getElementById('stat-train-val');
+      var statTrainSub = document.getElementById('stat-train-sub');
+      var statTrainBar = document.getElementById('stat-train-bar');
+      var statTestVal = document.getElementById('stat-test-val');
+      var statTestSub = document.getElementById('stat-test-sub');
+      var statTestBar = document.getElementById('stat-test-bar');
+      var statVarVal = document.getElementById('stat-var-val');
+      var statVarSub = document.getElementById('stat-var-sub');
+      var statVarBar = document.getElementById('stat-var-bar');
+
+      if (statTrainVal) statTrainVal.textContent = r + '%';
+      if (statTrainSub) statTrainSub.textContent = r + ' of 100 samples used to fit';
+      if (statTrainBar) statTrainBar.style.width = r + '%';
+
+      if (statTestVal) statTestVal.textContent = testPct + '%';
+      if (statTestSub) statTestSub.textContent = testPct + ' samples held out';
+      if (statTestBar) statTestBar.style.width = testPct + '%';
+
+      if (statVarVal) statVarVal.textContent = '±' + variance.toFixed(1) + ' pts';
+      if (statVarSub) {
+        if (testPct >= 30) {
+          statVarSub.textContent = 'Wide test set, tighter estimate';
+        } else if (testPct >= 18) {
+          statVarSub.textContent = 'Balanced holdout precision';
+        } else {
+          statVarSub.textContent = 'Small test set, noisier read';
+        }
+      }
+      if (statVarBar) {
+        var barPct = Math.min(100, Math.round((variance / 10) * 100));
+        statVarBar.style.width = barPct + '%';
+      }
+
+      renderSplitTradeoffSvg(r);
+    }
+
+    function renderSplitTradeoffSvg(activeRatio) {
+      var svg = document.getElementById('split-tradeoff-svg');
+      if (!svg) return;
+      svg.innerHTML = '';
+
+      var padL = 44;
+      var padR = 128;
+      var padT = 26;
+      var padB = 34;
+      var W = 540 - padL - padR;
+      var H = 255 - padT - padB;
+
+      function xOf(ratio) {
+        return padL + ((ratio - 60) / 30) * W;
+      }
+
+      // Normalize both curves to 0-100 index scale on Y
+      function yOf(val) {
+        return padT + H - (val / 100) * H;
+      }
+
+      // Horizontal dashed gridlines
+      var ticks = [0, 25, 50, 75, 100];
+      for (var t = 0; t < ticks.length; t++) {
+        var y = yOf(ticks[t]);
+        svg.appendChild(createSvgEl('line', {
+          x1: padL, y1: y, x2: padL + W, y2: y,
+          class: ticks[t] === 0 ? 'baseline' : 'gridline'
+        }));
+        var lbl = createSvgEl('text', {
+          x: padL - 8, y: y + 4, 'text-anchor': 'end', class: 'axis-tick'
+        });
+        lbl.textContent = ticks[t];
+        svg.appendChild(lbl);
+      }
+
+      // X-axis ticks
+      var xTicks = [60, 70, 80, 90];
+      for (var x = 0; x < xTicks.length; x++) {
+        var xp = xOf(xTicks[x]);
+        var xLbl = createSvgEl('text', {
+          x: xp, y: padT + H + 20, 'text-anchor': 'middle', class: 'axis-tick'
+        });
+        xLbl.textContent = xTicks[x] + '%';
+        svg.appendChild(xLbl);
+      }
+
+      // Active ratio vertical marker
+      var ax = xOf(activeRatio);
+      svg.appendChild(createSvgEl('line', {
+        x1: ax, y1: padT, x2: ax, y2: padT + H,
+        stroke: 'var(--on-surface)', 'stroke-width': '1', 'stroke-dasharray': '3 3'
+      }));
+
+      // Build paths
+      var trainPts = [];
+      var varPts = [];
+      for (var ratio = 60; ratio <= 90; ratio += 1) {
+        var fitIndex = getTrainSignalAt(ratio);
+        var errIndex = Math.min(96, (getTestVarianceAt(ratio) / 10.5) * 100);
+        trainPts.push(xOf(ratio).toFixed(1) + ',' + yOf(fitIndex).toFixed(1));
+        varPts.push(xOf(ratio).toFixed(1) + ',' + yOf(errIndex).toFixed(1));
+      }
+
+      svg.appendChild(createSvgEl('polyline', {
+        points: trainPts.join(' '), class: 'series-compare'
+      }));
+      svg.appendChild(createSvgEl('polyline', {
+        points: varPts.join(' '), class: 'series-story'
+      }));
+
+      // Direct end labels at 90%
+      var endTrainY = yOf(getTrainSignalAt(90));
+      var endErrY = yOf(Math.min(96, (getTestVarianceAt(90) / 10.5) * 100));
+
+      var endLbl1 = createSvgEl('text', {
+        x: xOf(90) + 8, y: endTrainY + 4, class: 'label-compare'
+      });
+      endLbl1.textContent = 'Model Fit Signal';
+      svg.appendChild(endLbl1);
+
+      var endLbl2 = createSvgEl('text', {
+        x: xOf(90) + 8, y: endErrY + 4, class: 'label-story'
+      });
+      endLbl2.textContent = 'Test Noise';
+      svg.appendChild(endLbl2);
+
+      // Dots at active ratio
+      var activeTrainY = yOf(getTrainSignalAt(activeRatio));
+      var activeErrY = yOf(Math.min(96, (getTestVarianceAt(activeRatio) / 10.5) * 100));
+
+      svg.appendChild(createSvgEl('circle', {
+        cx: ax, cy: activeTrainY, r: 4.5, class: 'series-compare-end'
+      }));
+      svg.appendChild(createSvgEl('circle', {
+        cx: ax, cy: activeErrY, r: 5, class: 'series-story-end'
+      }));
+
+      // Active ratio tag
+      var activeTag = createSvgEl('text', {
+        x: ax, y: padT - 8, 'text-anchor': 'middle', class: 'annotation-text'
+      });
+      activeTag.textContent = activeRatio + ' / ' + (100 - activeRatio) + ' split';
+      svg.appendChild(activeTag);
+    }
+
+    // =========================================================================
+    // SECTION 2: CONTAMINATION SIMULATOR
+    // =========================================================================
+    function setTuningMode(mode) {
+      appState.tuningMode = mode;
+      appState.tuningRound = 1;
+      appState.testUnlocked = false;
+      renderTuningSim();
+    }
+
+    function runTuningRound() {
+      if (appState.tuningRound < TUNING_DATA.maxRounds) {
+        appState.tuningRound += 1;
+      }
+      renderTuningSim();
+    }
+
+    function unlockFinalTest() {
+      if (appState.tuningMode === 'protected') {
+        appState.testUnlocked = true;
+        renderTuningSim();
+      }
+    }
+
+    function resetTuningSim() {
+      appState.tuningRound = 1;
+      appState.testUnlocked = false;
+      renderTuningSim();
+    }
+
+    function renderTuningSim() {
+      var mode = appState.tuningMode;
+      var round = appState.tuningRound;
+      var unlocked = appState.testUnlocked;
+
+      var leakyBtn = document.getElementById('mode-leaky-btn');
+      var protBtn = document.getElementById('mode-protected-btn');
+      var runBtn = document.getElementById('btn-run-round');
+      var unlockBtn = document.getElementById('btn-unlock-test');
+      var noteEl = document.getElementById('tuning-status-note');
+
+      if (leakyBtn && protBtn) {
+        if (mode === 'leaky') {
+          leakyBtn.classList.add('is-active');
+          protBtn.classList.remove('is-active');
+        } else {
+          leakyBtn.classList.remove('is-active');
+          protBtn.classList.add('is-active');
+        }
+      }
+
+      if (runBtn) {
+        runBtn.disabled = (round >= TUNING_DATA.maxRounds) || unlocked;
+      }
+
+      if (unlockBtn) {
+        if (mode === 'protected') {
+          unlockBtn.style.display = 'inline-flex';
+          unlockBtn.disabled = unlocked || round < 2;
+        } else {
+          unlockBtn.style.display = 'none';
+        }
+      }
+
+      // Status note & stats
+      var statRoundVal = document.getElementById('stat-round-val');
+      var statRoundSub = document.getElementById('stat-round-sub');
+      var statWorkLbl = document.getElementById('stat-working-label');
+      var statWorkVal = document.getElementById('stat-working-val');
+      var statWorkSub = document.getElementById('stat-working-sub');
+      var statHonestVal = document.getElementById('stat-honest-val');
+      var statHonestSub = document.getElementById('stat-honest-sub');
+
+      if (statRoundVal) statRoundVal.textContent = round + ' / ' + TUNING_DATA.maxRounds;
+
+      if (mode === 'leaky') {
+        var rep = TUNING_DATA.leakyReported[round - 1];
+        var tru = TUNING_DATA.leakyTrue[round - 1];
+        var gap = rep - tru;
+
+        if (noteEl) {
+          noteEl.classList.remove('is-protected');
+          if (round === 1) {
+            noteEl.textContent = `Round 1 of 12 (2-Way Split): Every tuning decision uses the test set directly. Click "Run Tuning Round" to watch how test accuracy diverges from true future generalization.`;
+          } else if (round < 5) {
+            noteEl.textContent = `Round ` + round + `: Early tweaks genuinely improve the model—both the test score (` + rep.toFixed(1) + `%) and true unseen performance (` + tru.toFixed(1) + `%) rise together.`;
+          } else {
+            noteEl.textContent = `Round ` + round + `: Contamination sets in. Choosing tweaks that chase the test score pushes it to ` + rep.toFixed(1) + `%, while true unseen generalization slips to ` + tru.toFixed(1) + `%.`;
+          }
+        }
+
+        if (statRoundSub) statRoundSub.textContent = round === 1 ? 'Baseline model' : 'Hyperparameters tuned on test';
+        if (statWorkLbl) statWorkLbl.textContent = 'Reported Test Score';
+        if (statWorkVal) statWorkVal.textContent = rep.toFixed(1) + '%';
+        if (statWorkSub) {
+          statWorkSub.className = 'stat-delta';
+          statWorkSub.textContent = 'Contaminated by repeated checks';
+        }
+        if (statHonestVal) statHonestVal.textContent = tru.toFixed(1) + '%';
+        if (statHonestSub) {
+          statHonestSub.className = 'stat-delta';
+          statHonestSub.textContent = '+' + gap.toFixed(1) + ' pts false optimism';
+        }
+      } else {
+        var valS = TUNING_DATA.valScores[round - 1];
+        var truP = TUNING_DATA.protTrue[round - 1];
+
+        if (noteEl) {
+          noteEl.classList.add('is-protected');
+          if (unlocked) {
+            noteEl.textContent = `Test Set Unlocked after Round ` + round + `: Validation reached ` + valS.toFixed(1) + `%, and the untouched test set reports ` + TUNING_DATA.finalSealedTestScore.toFixed(1) + `%—matching true unseen performance (` + truP.toFixed(1) + `%).`;
+          } else if (round === 1) {
+            noteEl.textContent = `Round 1 of 12 (3-Way Split): Run experiments freely against the Validation set. The Test set stays locked until you click "Unlock Final Test Set".`;
+          } else {
+            noteEl.textContent = `Round ` + round + `: Validation score is ` + valS.toFixed(1) + `%. Because the Test set has never influenced a single decision, it remains completely uncontaminated.`;
+          }
+        }
+
+        if (statRoundSub) statRoundSub.textContent = 'Tuned safely on validation set';
+        if (statWorkLbl) statWorkLbl.textContent = 'Validation Score';
+        if (statWorkVal) statWorkVal.textContent = valS.toFixed(1) + '%';
+        if (statWorkSub) {
+          statWorkSub.className = 'stat-delta is-blue';
+          statWorkSub.textContent = 'Safe sandbox for decisions';
+        }
+        if (unlocked) {
+          if (statHonestVal) statHonestVal.textContent = TUNING_DATA.finalSealedTestScore.toFixed(1) + '%';
+          if (statHonestSub) {
+            statHonestSub.className = 'stat-delta';
+            statHonestSub.textContent = 'Honest read (true: ' + truP.toFixed(1) + '%)';
+          }
+        } else {
+          if (statHonestVal) statHonestVal.textContent = 'SEALED';
+          if (statHonestSub) {
+            statHonestSub.className = 'stat-delta is-neutral';
+            statHonestSub.textContent = 'Untouched until final evaluation';
+          }
+        }
+      }
+
+      renderTuningSvg();
+    }
+
+    function renderTuningSvg() {
+      var svg = document.getElementById('tuning-chart-svg');
+      if (!svg) return;
+      svg.innerHTML = '';
+
+      var padL = 48;
+      var padR = 156;
+      var padT = 28;
+      var padB = 34;
+      var W = 760 - padL - padR;
+      var H = 310 - padT - padB;
+
+      var yMin = 74;
+      var yMax = 92;
+
+      function xOf(roundNum) {
+        return padL + ((roundNum - 1) / (TUNING_DATA.maxRounds - 1)) * W;
+      }
+
+      function yOf(val) {
+        return padT + H - ((val - yMin) / (yMax - yMin)) * H;
+      }
+
+      // Y gridlines
+      var yTicks = [74, 78, 82, 86, 90];
+      for (var i = 0; i < yTicks.length; i++) {
+        var y = yOf(yTicks[i]);
+        svg.appendChild(createSvgEl('line', {
+          x1: padL, y1: y, x2: padL + W, y2: y,
+          class: yTicks[i] === 74 ? 'baseline' : 'gridline'
+        }));
+        var lbl = createSvgEl('text', {
+          x: padL - 8, y: y + 4, 'text-anchor': 'end', class: 'axis-tick'
+        });
+        lbl.textContent = yTicks[i] + '%';
+        svg.appendChild(lbl);
+      }
+
+      // X-axis labels
+      for (var r = 1; r <= TUNING_DATA.maxRounds; r++) {
+        var xp = xOf(r);
+        if (r === 1 || r % 2 === 0 || r === TUNING_DATA.maxRounds) {
+          var xl = createSvgEl('text', {
+            x: xp, y: padT + H + 20, 'text-anchor': 'middle', class: 'axis-tick'
+          });
+          xl.textContent = 'R' + r;
+          svg.appendChild(xl);
+        }
+      }
+
+      var curRound = appState.tuningRound;
+      var mode = appState.tuningMode;
+
+      // Context curve: True Unseen Generalization up to curRound
+      var trueSeries = mode === 'leaky' ? TUNING_DATA.leakyTrue : TUNING_DATA.protTrue;
+      var truePts = [];
+      for (var k = 0; k < curRound; k++) {
+        truePts.push(xOf(k + 1).toFixed(1) + ',' + yOf(trueSeries[k]).toFixed(1));
+      }
+      if (truePts.length > 1) {
+        svg.appendChild(createSvgEl('polyline', {
+          points: truePts.join(' '),
+          stroke: 'var(--data-context)',
+          'stroke-width': '2',
+          'stroke-dasharray': '4 3',
+          fill: 'none'
+        }));
+      }
+      var lastTrueX = xOf(curRound);
+      var lastTrueY = yOf(trueSeries[curRound - 1]);
+      svg.appendChild(createSvgEl('circle', {
+        cx: lastTrueX, cy: lastTrueY, r: 3.5, fill: 'var(--on-surface-variant)'
+      }));
+
+      if (mode === 'leaky') {
+        var repPts = [];
+        for (var j = 0; j < curRound; j++) {
+          repPts.push(xOf(j + 1).toFixed(1) + ',' + yOf(TUNING_DATA.leakyReported[j]).toFixed(1));
+        }
+
+        // Gap connector at current round if >= 3
+        var lastRepX = xOf(curRound);
+        var lastRepY = yOf(TUNING_DATA.leakyReported[curRound - 1]);
+
+        if (curRound >= 3) {
+          svg.appendChild(createSvgEl('line', {
+            x1: lastRepX, y1: lastRepY, x2: lastTrueX, y2: lastTrueY,
+            stroke: 'var(--tertiary)', 'stroke-width': '1', 'stroke-dasharray': '2 2'
+          }));
+        }
+
+        if (repPts.length > 1) {
+          svg.appendChild(createSvgEl('polyline', {
+            points: repPts.join(' '), class: 'series-story'
+          }));
+        }
+        svg.appendChild(createSvgEl('circle', {
+          cx: lastRepX, cy: lastRepY, r: 5, class: 'series-story-end'
+        }));
+
+        // Direct labels
+        var repLbl = createSvgEl('text', {
+          x: lastRepX + 10, y: lastRepY + 4, class: 'label-story'
+        });
+        repLbl.textContent = 'Test Score (' + TUNING_DATA.leakyReported[curRound - 1].toFixed(1) + '%)';
+        svg.appendChild(repLbl);
+
+        var truLbl = createSvgEl('text', {
+          x: lastTrueX + 10, y: lastTrueY + 4, class: 'label-context'
+        });
+        truLbl.textContent = 'True Unseen (' + trueSeries[curRound - 1].toFixed(1) + '%)';
+        svg.appendChild(truLbl);
+
+        if (curRound >= 6) {
+          var midY = (lastRepY + lastTrueY) / 2;
+          var gapVal = (TUNING_DATA.leakyReported[curRound - 1] - trueSeries[curRound - 1]).toFixed(1);
+          svg.appendChild(createSvgEl('line', {
+            x1: lastRepX - 24, y1: midY, x2: lastRepX - 2, y2: midY,
+            class: 'annotation-line'
+          }));
+          var gapLbl = createSvgEl('text', {
+            x: lastRepX - 28, y: midY + 4, 'text-anchor': 'end', class: 'annotation-text'
+          });
+          gapLbl.textContent = 'Contamination: +' + gapVal + ' pts';
+          svg.appendChild(gapLbl);
+        }
+      } else {
+        // 3-way split: blue validation line + sealed final test evaluation dot
+        var valPts = [];
+        for (var v = 0; v < curRound; v++) {
+          valPts.push(xOf(v + 1).toFixed(1) + ',' + yOf(TUNING_DATA.valScores[v]).toFixed(1));
+        }
+        if (valPts.length > 1) {
+          svg.appendChild(createSvgEl('polyline', {
+            points: valPts.join(' '), class: 'series-compare'
+          }));
+        }
+        var lastValX = xOf(curRound);
+        var lastValY = yOf(TUNING_DATA.valScores[curRound - 1]);
+        svg.appendChild(createSvgEl('circle', {
+          cx: lastValX, cy: lastValY, r: 4.5, class: 'series-compare-end'
+        }));
+
+        var valLbl = createSvgEl('text', {
+          x: lastValX + 10, y: lastValY - 4, class: 'label-compare'
+        });
+        valLbl.textContent = 'Validation (' + TUNING_DATA.valScores[curRound - 1].toFixed(1) + '%)';
+        svg.appendChild(valLbl);
+
+        var truLblP = createSvgEl('text', {
+          x: lastTrueX + 10, y: lastTrueY + 14, class: 'label-context'
+        });
+        truLblP.textContent = 'True Unseen (' + trueSeries[curRound - 1].toFixed(1) + '%)';
+        svg.appendChild(truLblP);
+
+        if (appState.testUnlocked) {
+          var testY = yOf(TUNING_DATA.finalSealedTestScore);
+          svg.appendChild(createSvgEl('circle', {
+            cx: lastValX, cy: testY, r: 6, class: 'series-story-end'
+          }));
+          var testLbl = createSvgEl('text', {
+            x: lastValX + 10, y: testY + 2, class: 'label-story'
+          });
+          testLbl.textContent = 'Final Test (' + TUNING_DATA.finalSealedTestScore.toFixed(1) + '%)';
+          svg.appendChild(testLbl);
+        }
+      }
+    }
+
+    // =========================================================================
+    // SECTION 3: K-FOLD CROSS-VALIDATION WORKBENCH
+    // =========================================================================
+    function setKValue(k) {
+      stopKFoldAutoplay();
+      appState.kValue = k;
+      appState.activeFoldRound = 1;
+      renderKFoldWorkbench();
+    }
+
+    function selectFoldRound(roundNum) {
+      stopKFoldAutoplay();
+      appState.activeFoldRound = roundNum;
+      renderKFoldWorkbench();
+    }
+
+    function stepFold(delta) {
+      stopKFoldAutoplay();
+      var k = appState.kValue;
+      var next = appState.activeFoldRound + delta;
+      if (next < 1) next = k;
+      if (next > k) next = 1;
+      appState.activeFoldRound = next;
+      renderKFoldWorkbench();
+    }
+
+    function stopKFoldAutoplay() {
+      if (appState.autoplayTimer) {
+        clearInterval(appState.autoplayTimer);
+        appState.autoplayTimer = null;
+      }
+      var btn = document.getElementById('btn-autoplay-kfold');
+      if (btn) {
+        btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> Auto-Rotate`;
+      }
+    }
+
+    function toggleKFoldAutoplay() {
+      if (appState.autoplayTimer) {
+        stopKFoldAutoplay();
+        return;
+      }
+      var btn = document.getElementById('btn-autoplay-kfold');
+      if (btn) {
+        btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg> Pause`;
+      }
+      appState.autoplayTimer = setInterval(function () {
+        var k = appState.kValue;
+        appState.activeFoldRound = (appState.activeFoldRound % k) + 1;
+        renderKFoldWorkbench();
+      }, 1100);
+    }
+
+    function renderKFoldWorkbench() {
+      var k = appState.kValue;
+      var activeRound = appState.activeFoldRound;
+      var scores = KFOLD_SCORES[k] || KFOLD_SCORES[5];
+
+      // Update k chips
+      var kChips = document.querySelectorAll('#kfold-k-buttons .btn-chip');
+      for (var i = 0; i < kChips.length; i++) {
+        var val = parseInt(kChips[i].getAttribute('data-k'), 10);
+        if (val === k) {
+          kChips[i].classList.add('is-active');
+        } else {
+          kChips[i].classList.remove('is-active');
+        }
+      }
+
+      // Captions
+      var trainPct = Math.round(((k - 1) / k) * 100);
+      var testPct = Math.round((1 / k) * 100);
+      var mTrain = document.getElementById('kfold-matrix-train');
+      var mTest = document.getElementById('kfold-matrix-test');
+      if (mTrain) mTrain.textContent = (k - 1) + ' training folds (' + trainPct + '%) per round';
+      if (mTest) mTest.textContent = '1 holdout test fold (' + testPct + '%)';
+
+      // Build fold matrix rows
+      var matrixEl = document.getElementById('fold-matrix');
+      if (matrixEl) {
+        matrixEl.innerHTML = '';
+        for (var r = 1; r <= k; r++) {
+          var rowBtn = document.createElement('button');
+          rowBtn.type = 'button';
+          rowBtn.className = 'fold-row' + (r === activeRound ? ' is-active' : '');
+          rowBtn.setAttribute('role', 'option');
+          rowBtn.setAttribute('aria-selected', r === activeRound ? 'true' : 'false');
+          (function (roundIdx) {
+            rowBtn.onclick = function () { selectFoldRound(roundIdx); };
+          })(r);
+
+          var rowLabel = document.createElement('span');
+          rowLabel.className = 'fold-row-label';
+          rowLabel.textContent = 'Round ' + r;
+          rowBtn.appendChild(rowLabel);
+
+          var cellsWrap = document.createElement('span');
+          cellsWrap.className = 'fold-cells';
+          cellsWrap.style.gridTemplateColumns = 'repeat(' + k + ', minmax(0, 1fr))';
+
+          for (var f = 1; f <= k; f++) {
+            var cell = document.createElement('span');
+            var isHoldout = (f === r);
+            cell.className = 'fold-cell' + (isHoldout ? ' is-holdout' : '');
+            cell.textContent = isHoldout ? 'Test' : 'F' + f;
+            cellsWrap.appendChild(cell);
+          }
+          rowBtn.appendChild(cellsWrap);
+
+          var scoreSpan = document.createElement('span');
+          scoreSpan.className = 'fold-row-score';
+          scoreSpan.textContent = scores[r - 1].toFixed(1) + '%';
+          rowBtn.appendChild(scoreSpan);
+
+          matrixEl.appendChild(rowBtn);
+        }
+      }
+
+      // Compute mean and range
+      var sum = 0;
+      var minS = scores[0];
+      var maxS = scores[0];
+      for (var s = 0; s < scores.length; s++) {
+        sum += scores[s];
+        if (scores[s] < minS) minS = scores[s];
+        if (scores[s] > maxS) maxS = scores[s];
+      }
+      var mean = sum / scores.length;
+
+      var statRound = document.getElementById('stat-kfold-round');
+      var statHoldout = document.getElementById('stat-kfold-holdout');
+      var statMean = document.getElementById('stat-kfold-mean');
+      var statRange = document.getElementById('stat-kfold-range');
+      var statBar = document.getElementById('stat-kfold-bar');
+      var statUsage = document.getElementById('stat-kfold-usage');
+
+      if (statRound) statRound.textContent = 'Round ' + activeRound + ' of ' + k;
+      if (statHoldout) statHoldout.textContent = 'Fold ' + activeRound + ' held out (' + scores[activeRound - 1].toFixed(1) + '%)';
+      if (statMean) statMean.textContent = mean.toFixed(1) + '%';
+      if (statRange) statRange.textContent = 'Fold range: ' + minS.toFixed(1) + '% – ' + maxS.toFixed(1) + '%';
+      if (statBar) statBar.style.width = mean.toFixed(1) + '%';
+      if (statUsage) statUsage.textContent = 'Each fold trains ' + (k - 1) + '× and tests 1×';
+
+      renderKFoldChartSvg(scores, activeRound, mean);
+    }
+
+    function renderKFoldChartSvg(scores, activeRound, mean) {
+      var svg = document.getElementById('kfold-chart-svg');
+      if (!svg) return;
+      svg.innerHTML = '';
+
+      var padL = 42;
+      var padR = 16;
+      var padT = 28;
+      var padB = 34;
+      var W = 420 - padL - padR;
+      var H = 265 - padT - padB;
+
+      var yMin = 78;
+      var yMax = 88;
+
+      function yOf(val) {
+        return padT + H - ((val - yMin) / (yMax - yMin)) * H;
+      }
+
+      // Y gridlines
+      var yTicks = [78, 80, 82, 84, 86, 88];
+      for (var t = 0; t < yTicks.length; t++) {
+        var y = yOf(yTicks[t]);
+        svg.appendChild(createSvgEl('line', {
+          x1: padL, y1: y, x2: padL + W, y2: y,
+          class: yTicks[t] === yMin ? 'baseline' : 'gridline'
+        }));
+        var lbl = createSvgEl('text', {
+          x: padL - 6, y: y + 4, 'text-anchor': 'end', class: 'axis-tick'
+        });
+        lbl.textContent = yTicks[t] + '%';
+        svg.appendChild(lbl);
+      }
+
+      // Bars for each holdout fold
+      var k = scores.length;
+      var slotW = W / k;
+      var barW = Math.min(28, slotW * 0.62);
+
+      for (var i = 0; i < k; i++) {
+        var cx = padL + slotW * i + slotW / 2;
+        var bx = cx - barW / 2;
+        var by = yOf(scores[i]);
+        var bh = yOf(yMin) - by;
+        var isAct = (i + 1 === activeRound);
+
+        svg.appendChild(createSvgEl('rect', {
+          x: bx, y: by, width: barW, height: bh,
+          fill: isAct ? 'var(--data-1)' : 'var(--data-context)'
+        }));
+
+        if (isAct) {
+          var valLbl = createSvgEl('text', {
+            x: cx, y: by - 6, 'text-anchor': 'middle', class: 'label-story'
+          });
+          valLbl.textContent = scores[i].toFixed(1) + '%';
+          svg.appendChild(valLbl);
+        }
+
+        var xTick = createSvgEl('text', {
+          x: cx, y: padT + H + 18, 'text-anchor': 'middle', class: 'axis-tick'
+        });
+        xTick.textContent = 'F' + (i + 1);
+        svg.appendChild(xTick);
+      }
+
+      // Horizontal Mean Cross-Validation line
+      var meanY = yOf(mean);
+      svg.appendChild(createSvgEl('line', {
+        x1: padL, y1: meanY, x2: padL + W, y2: meanY,
+        stroke: 'var(--on-surface)', 'stroke-width': '1.5'
+      }));
+
+      var meanLbl = createSvgEl('text', {
+        x: padL + W, y: meanY - 6, 'text-anchor': 'end', class: 'annotation-text'
+      });
+      meanLbl.textContent = 'Mean CV: ' + mean.toFixed(1) + '%';
+      svg.appendChild(meanLbl);
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', function () {
+      initDatasetGrid();
+      renderSplitExplorer();
+      renderTuningSim();
+      renderKFoldWorkbench();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="showroom">
+  <title>Recommendations AI: Engagement vs. Conversion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@100..900&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Showroom) */
+      --background: #fbfbfd;
+      --surface-container-low: #f5f5f7;
+      --surface-container: #e8e8ed;
+      --surface-container-high: #dcdce1;
+
+      /* Ink */
+      --on-surface: #1d1d1f;
+      --on-surface-variant: #6e6e73;
+
+      /* Rules */
+      --outline: #d2d2d7;
+      --outline-variant: #e5e5ea;
+
+      /* Accents */
+      --primary: #006bd6;
+      --on-primary: #ffffff;
+      --primary-container: #e8f1fd;
+      --on-primary-container: #0058b0;
+      --secondary: #bf4800;
+      --secondary-container: #fdf0e8;
+      --on-secondary-container: #9a3900;
+      --tertiary: #1d1d1f;
+      --error: #d70015;
+      --on-error: #ffffff;
+      --error-container: #fdebec;
+      --on-error-container: #a50010;
+
+      /* Data series */
+      --data-1: #006bd6;
+      --data-2: #bf4800;
+      --data-3: #248a3d;
+      --data-4: #8944ab;
+      --data-context: #aeaeb2;
+
+      /* Fonts */
+      --font-headline: 'Inter Tight', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Inter', sans-serif;
+
+      /* Shape */
+      --rounded: 9999px;
+      --rounded-md: 1rem;
+      --rounded-lg: 1.25rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --headline-tracking: -0.035em;
+      --section-tracking: -0.02em;
+      --figure-tracking: -0.03em;
+      --tile-shadow-hover: 0 8px 28px rgb(0 0 0 / 0.08);
+      --primary-hover-fill: #0058b0;
+      --secondary-btn-hover: #dcdce1;
+      --chevron: " \203A";
+
+      /* Shared semantic tokens */
+      --positive: #248a3d;
+      --positive-container: #eaf6ed;
+      --on-positive-container: #18642b;
+      --warning: #bf4800;
+      --focus: #006bd6;
+
+      /* Narrative type scale */
+      --display-size:  clamp(2.5rem, 1.5rem + 4vw, 4.375rem);
+      --headline-size: clamp(1.875rem, 1.25rem + 2.2vw, 2.75rem);
+      --subhead-size:  clamp(1.2rem, 1.05rem + 0.5vw, 1.45rem);
+      --body-size:     clamp(1.0625rem, 1rem + 0.25vw, 1.15rem);
+      --label-size:    clamp(0.78rem, 0.74rem + 0.15vw, 0.875rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+    }
+    header { position: static !important; }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding-inline: var(--space-lg);
+    }
+    .container * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Tonal bands (Showroom treatment #4) */
+    .band {
+      padding-block: var(--space-2xl);
+      background: var(--background);
+    }
+    .band.alt {
+      background: var(--surface-container-low);
+    }
+    .band.alt .tile {
+      background: var(--background);
+    }
+    .band.hero {
+      padding-block: var(--space-2xl) var(--space-3xl);
+    }
+
+    /* Centered headline stack (Showroom treatment #1) */
+    .headline-stack {
+      text-align: center;
+      padding-bottom: var(--space-xl);
+    }
+    .eyebrow {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--secondary);
+      margin-bottom: var(--space-sm);
+      letter-spacing: 0;
+    }
+    .headline-stack h1 {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      letter-spacing: var(--headline-tracking);
+      line-height: 1.05;
+      color: var(--on-surface);
+      margin: 0 auto;
+      max-width: 18ch;
+    }
+    .headline-stack h2 {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: var(--section-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0 auto;
+      max-width: 24ch;
+    }
+    .headline-stack .lede {
+      color: var(--on-surface-variant);
+      font-size: var(--subhead-size);
+      line-height: 1.45;
+      max-width: 52ch;
+      margin: var(--space-md) auto 0;
+      font-weight: 400;
+    }
+
+    /* Pill action with chevron link (Showroom treatment #3) */
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: var(--space-md) var(--space-lg);
+      margin-top: var(--space-xl);
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      background: var(--primary);
+      color: var(--on-primary);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      line-height: 1;
+      padding: var(--space-sm) var(--space-lg);
+      border: 0;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary:hover { background: var(--primary-hover-fill); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      line-height: 1;
+      padding: var(--space-sm) var(--space-md);
+      border: 0;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .btn-secondary:hover { background: var(--secondary-btn-hover); }
+    .btn-secondary:active { transform: scale(0.98); }
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .link-more {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--primary);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      text-decoration: none;
+      padding-inline: var(--space-xs);
+    }
+    .link-more::after { content: var(--chevron); margin-left: var(--space-xs); }
+    .link-more:hover { text-decoration: underline; }
+
+    /* Borderless rounded tiles (Showroom treatment #2) */
+    .tile {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl) var(--space-lg);
+      border: 0;
+    }
+    .tile.interactive {
+      transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    .tile.interactive:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--tile-shadow-hover);
+    }
+
+    /* Hero 2-column comparison summary */
+    .hero-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-xl);
+    }
+    .tile.figure {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .tile.figure .tile-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .tile.figure .value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2rem);
+      font-weight: 700;
+      letter-spacing: var(--figure-tracking);
+      line-height: 1.12;
+      color: var(--on-surface);
+    }
+    .tile.figure .caption {
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      max-width: 34ch;
+      margin: 0;
+    }
+
+    /* Chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .chip-blue {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .chip-orange {
+      background: var(--secondary-container);
+      color: var(--on-secondary-container);
+    }
+    .chip-green {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+    }
+    .chip-error {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    /* Prose column */
+    .prose-measure {
+      max-width: 64ch;
+      margin: 0 auto;
+      text-align: left;
+    }
+    .prose-measure p {
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface);
+    }
+    .prose-measure p:last-child { margin-bottom: 0; }
+
+    /* Interactive Storefront Lab */
+    .lab-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .segmented-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .segmented-track {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      background: var(--surface-container);
+      padding: var(--space-xs);
+      border-radius: var(--rounded);
+    }
+    .segmented-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border: 0;
+      border-radius: var(--rounded);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-in-out), color var(--dur-short) var(--ease-in-out);
+    }
+    .segmented-btn:hover {
+      color: var(--on-surface);
+    }
+    .segmented-btn[aria-pressed="true"] {
+      background: var(--background);
+      color: var(--on-surface);
+    }
+
+    /* Focal product + telemetry strip */
+    .focal-tile {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-lg);
+      margin-bottom: var(--space-lg);
+    }
+    .focal-art {
+      width: 84px;
+      height: 84px;
+      border-radius: var(--rounded-md);
+      background: var(--surface-container-low);
+      display: grid;
+      place-items: center;
+      color: var(--on-surface);
+      flex-shrink: 0;
+    }
+    .focal-info h3 {
+      font-family: var(--font-headline);
+      font-size: 1.375rem;
+      font-weight: 700;
+      letter-spacing: var(--section-tracking);
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+    .focal-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm) var(--space-md);
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+    }
+    .price-num {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Live metrics bar */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .metric-mini {
+      background: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+      text-align: center;
+    }
+    .metric-mini .metric-label {
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .metric-mini .metric-val {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      font-weight: 700;
+      letter-spacing: var(--figure-tracking);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      line-height: 1.1;
+    }
+    .metric-mini .metric-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+
+    /* Two side-by-side recommendation shelves */
+    .shelves-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .shelf-tile {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .shelf-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .shelf-header h3 {
+      font-family: var(--font-headline);
+      font-size: 1.375rem;
+      font-weight: 700;
+      letter-spacing: var(--section-tracking);
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .shelf-desc {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+    .shelf-items {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .rec-item-wrap { container-type: inline-size; }
+    .rec-item {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-md);
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    .rec-item.is-selected {
+      background: var(--primary-container);
+    }
+    .rec-item.is-in-cart {
+      background: var(--positive-container);
+    }
+    .rec-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 0.75rem;
+      background: var(--background);
+      display: grid;
+      place-items: center;
+      color: var(--on-surface);
+    }
+    .rec-body {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .rec-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+      line-height: 1.25;
+    }
+    .rec-tag {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+    .rec-action-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: var(--space-xs);
+    }
+    .rec-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: 0;
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+    .rec-btn-blue {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .rec-btn-blue:hover {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .rec-btn-upsell {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .rec-btn-upsell:hover {
+      background: var(--primary-hover-fill);
+    }
+    .rec-btn-upsell[aria-pressed="true"] {
+      background: var(--positive);
+      color: var(--on-primary);
+    }
+
+    @container (max-width: 399px) {
+      .rec-item {
+        grid-template-columns: 44px minmax(0, 1fr);
+      }
+      .rec-action-col {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
+
+    .shelf-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+    }
+    .live-note {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      font-size: 0.9rem;
+      color: var(--on-surface);
+      line-height: 1.45;
+      min-height: 3.75rem;
+      display: flex;
+      align-items: center;
+    }
+
+    /* Section 2: Mechanism Diagram + Matrix */
+    .diagram-tile {
+      margin-bottom: var(--space-xl);
+    }
+    .diagram-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+    .svg-stage {
+      width: 100%;
+      min-height: 240px;
+      display: flex;
+      justify-content: center;
+    }
+    .svg-stage svg {
+      width: 100%;
+      max-width: 920px;
+      height: auto;
+      display: block;
+    }
+    .pathway-detail {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+    .detail-box {
+      background: var(--background);
+      border-radius: var(--rounded-md);
+      padding: var(--space-lg);
+    }
+    .detail-box.is-dimmed {
+      opacity: 0.55;
+    }
+    .detail-box h4 {
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 700;
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+    .detail-box p {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      line-height: 1.5;
+    }
+
+    /* Showroom Table (no vertical lines, hairline rows, tabular figures) */
+    .table-tile {
+      overflow-x: auto;
+    }
+    table.compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+    table.compare-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      padding: var(--space-md) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    table.compare-table td {
+      padding: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      font-size: 0.95rem;
+      color: var(--on-surface);
+      vertical-align: top;
+    }
+    table.compare-table tr:last-child td {
+      border-bottom: 0;
+    }
+    table.compare-table td.dim-label {
+      font-weight: 600;
+      color: var(--on-surface);
+      width: 24%;
+    }
+
+    /* Section 3: Decision Check */
+    .quiz-shell {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .quiz-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+    .quiz-progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      overflow: hidden;
+      margin-bottom: var(--space-lg);
+    }
+    .quiz-progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: var(--rounded);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .quiz-question {
+      font-family: var(--font-headline);
+      font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem);
+      font-weight: 700;
+      letter-spacing: var(--section-tracking);
+      line-height: 1.25;
+      margin: 0 0 var(--space-lg);
+      color: var(--on-surface);
+    }
+    .quiz-options {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .quiz-option {
+      width: 100%;
+      min-height: 52px;
+      text-align: left;
+      background: var(--surface-container-low);
+      border: 0;
+      border-radius: var(--rounded-md);
+      padding: var(--space-md) var(--space-lg);
+      font-family: var(--font-body);
+      font-size: 0.975rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .quiz-option:hover:not(:disabled) {
+      background: var(--surface-container);
+    }
+    .quiz-option:disabled {
+      cursor: default;
+    }
+    .quiz-option.correct {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+    }
+    .quiz-option.incorrect {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+    .quiz-feedback {
+      margin-top: var(--space-lg);
+      border-radius: var(--rounded-md);
+      padding: var(--space-md) var(--space-lg);
+      background: var(--surface-container-low);
+      display: none;
+    }
+    .quiz-feedback.visible {
+      display: block;
+    }
+    .quiz-feedback-title {
+      font-weight: 600;
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+    .quiz-feedback p {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      line-height: 1.5;
+    }
+    .quiz-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+    .quiz-summary {
+      text-align: center;
+      padding: var(--space-lg) 0;
+    }
+    .quiz-score-big {
+      font-family: var(--font-headline);
+      font-size: clamp(2.25rem, 1.8rem + 2vw, 3.25rem);
+      font-weight: 700;
+      letter-spacing: var(--figure-tracking);
+      color: var(--on-surface);
+      margin: var(--space-sm) 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Footer synthesis */
+    .footer-band {
+      padding-block: var(--space-2xl);
+      text-align: center;
+    }
+    .source-note {
+      margin-top: var(--space-xl);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px) scale(0.99);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 860px) {
+      .hero-pair,
+      .shelves-grid,
+      .pathway-detail {
+        grid-template-columns: 1fr;
+      }
+      .telemetry-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .band, .band.hero {
+        padding-block: var(--space-xl);
+      }
+      .focal-tile {
+        grid-template-columns: 1fr;
+        text-align: left;
+      }
+      .telemetry-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .tile {
+        padding: var(--space-lg) var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration:  0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior:     auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="band hero">
+    <div class="container">
+      <div class="headline-stack">
+        <span class="eyebrow">Recommendations AI API</span>
+        <h1>Engagement or conversion: two ways to recommend</h1>
+        <p class="lede">
+          Recommendations AI delivers personalized product suggestions for e-commerce sites. Choosing between similar items and complementary add-ons decides whether you grow clicks or cart size.
+        </p>
+        <div class="action-row">
+          <a href="#storefront-lab" class="btn-primary">Explore the storefront lab</a>
+          <a href="#decision-check" class="link-more">Test strategy scenarios</a>
+        </div>
+      </div>
+
+      <div class="hero-pair">
+        <div class="tile figure reveal">
+          <span class="chip chip-blue">Goal: Engagement</span>
+          <div class="value">Other products you might like</div>
+          <p class="caption">
+            Shows visually or behaviorally similar items to draw attention and raise click-through rates, though it does not necessarily lead to larger purchases.
+          </p>
+          <span class="tile-label">Focuses on click-through rate (CTR)</span>
+        </div>
+
+        <div class="tile figure reveal">
+          <span class="chip chip-orange">Goal: Conversion</span>
+          <div class="value">Frequently bought together</div>
+          <p class="caption">
+            Upsells complementary products alongside the current item, encouraging shoppers to add extras to their cart to grow cart size and total revenue.
+          </p>
+          <span class="tile-label">Focuses on cart size &amp; total revenue</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="storefront-lab" class="band alt" aria-labelledby="lab-heading">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">Interactive storefront simulation</span>
+          <h2 id="lab-heading">Same shopper, two distinct shelves</h2>
+          <p class="lede">
+            Select a product below, then interact with both recommendation shelves. Notice how clicking similar alternatives raises attention without expanding the cart, while adding complementary items grows the order.
+          </p>
+        </div>
+
+        <div class="lab-controls">
+          <div class="segmented-wrap">
+            <span class="control-label">Choose a focal e-commerce item</span>
+            <div class="segmented-track" role="group" aria-label="Focal product selector">
+              <button type="button" class="segmented-btn" id="prod-btn-kettle" aria-pressed="true" onclick="selectScenario(0)">Pour-over kettle</button>
+              <button type="button" class="segmented-btn" id="prod-btn-shoes" aria-pressed="false" onclick="selectScenario(1)">Trail running shoes</button>
+              <button type="button" class="segmented-btn" id="prod-btn-camera" aria-pressed="false" onclick="selectScenario(2)">Mirrorless camera</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn-secondary" onclick="resetLab()">Reset simulation</button>
+        </div>
+
+        <div class="tile focal-tile reveal" id="focal-card">
+          <div class="focal-art" id="focal-art" aria-hidden="true"></div>
+          <div class="focal-info">
+            <span class="control-label">Currently viewing</span>
+            <h3 id="focal-title">Stovetop Gooseneck Kettle</h3>
+            <div class="focal-meta">
+              <span class="price-num" id="focal-price">$88</span>
+              <span id="focal-category">Kitchen &amp; Coffee Hardware</span>
+              <span class="chip chip-green" id="focal-cart-badge">Base item in cart</span>
+            </div>
+          </div>
+          <div>
+            <button type="button" class="btn-primary" id="bundle-btn" onclick="addAllComplements()">Add all complements</button>
+          </div>
+        </div>
+
+        <div class="telemetry-grid" aria-live="polite">
+          <div class="metric-mini">
+            <div class="metric-label">Similar-item clicks</div>
+            <div class="metric-val" id="stat-clicks">0</div>
+            <div class="metric-sub">Attention &amp; browsing</div>
+          </div>
+          <div class="metric-mini">
+            <div class="metric-label">Complements added</div>
+            <div class="metric-val" id="stat-upsells">0</div>
+            <div class="metric-sub">Upsell conversions</div>
+          </div>
+          <div class="metric-mini">
+            <div class="metric-label">Simulated cart size</div>
+            <div class="metric-val" id="stat-cart-count">1 item</div>
+            <div class="metric-sub">Base + add-ons</div>
+          </div>
+          <div class="metric-mini">
+            <div class="metric-label">Simulated cart value</div>
+            <div class="metric-val" id="stat-cart-total">$88</div>
+            <div class="metric-sub">Illustrative basket total</div>
+          </div>
+        </div>
+
+        <div class="shelves-grid">
+          <article class="tile shelf-tile" aria-labelledby="left-shelf-title">
+            <div class="shelf-header">
+              <div>
+                <h3 id="left-shelf-title">Other products you might like</h3>
+                <p class="shelf-desc">Visually or behaviorally similar alternatives to capture attention and drive clicks.</p>
+              </div>
+              <span class="chip chip-blue">Engagement / CTR</span>
+            </div>
+
+            <div class="shelf-items" id="similar-list"></div>
+
+            <div class="live-note" id="similar-feedback">
+              Click any similar item above to see how browsing alternatives affects clicks versus cart size.
+            </div>
+          </article>
+
+          <article class="tile shelf-tile" aria-labelledby="right-shelf-title">
+            <div class="shelf-header">
+              <div>
+                <h3 id="right-shelf-title">Frequently bought together</h3>
+                <p class="shelf-desc">Complementary products designed to upsell and expand the customer's cart.</p>
+              </div>
+              <span class="chip chip-orange">Upsell / Revenue</span>
+            </div>
+
+            <div class="shelf-items" id="complement-list"></div>
+
+            <div class="live-note" id="complement-feedback">
+              Add any complementary product above to watch overall cart size and total order value expand.
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="mechanism-heading">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">How the two models diverge</span>
+          <h2 id="mechanism-heading">From one anchor item to two outcomes</h2>
+          <p class="lede">
+            Both shelves come from the Recommendations AI API, but they filter the catalog through completely different product relationships.
+          </p>
+        </div>
+
+        <div class="tile diagram-tile reveal">
+          <div class="diagram-controls" role="group" aria-label="Highlight recommendation pathway">
+            <button type="button" class="btn-secondary" id="path-btn-all" onclick="highlightPath('all')">Compare both pathways</button>
+            <button type="button" class="btn-secondary" id="path-btn-sim" onclick="highlightPath('similar')">Focus: Other products you might like</button>
+            <button type="button" class="btn-secondary" id="path-btn-comp" onclick="highlightPath('complement')">Focus: Frequently bought together</button>
+          </div>
+
+          <div class="svg-stage">
+            <svg viewBox="0 0 920 310" role="img" aria-label="Diagram showing Recommendations AI API branching into Other products you might like for engagement and Frequently bought together for conversion">
+              <!-- Connection paths -->
+              <path id="svg-edge-sim" d="M 215 155 C 285 155, 295 75, 360 75 L 620 75" fill="none" stroke="var(--data-1)" stroke-width="3" stroke-linecap="round" />
+              <path id="svg-edge-comp" d="M 215 155 C 285 155, 295 235, 360 235 L 620 235" fill="none" stroke="var(--data-2)" stroke-width="3" stroke-linecap="round" />
+
+              <!-- Anchor node -->
+              <rect x="20" y="105" width="195" height="100" rx="18" fill="var(--background)" />
+              <text x="117" y="142" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="var(--on-surface-variant)">Recommendations AI API</text>
+              <text x="117" y="168" text-anchor="middle" font-family="Inter Tight, sans-serif" font-size="20" font-weight="700" fill="var(--on-surface)">Viewed Product</text>
+
+              <!-- Top branch: Similar -->
+              <g id="svg-group-sim">
+                <rect x="355" y="25" width="275" height="100" rx="18" fill="var(--primary-container)" />
+                <text x="492" y="58" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="var(--on-primary-container)">Other products you might like</text>
+                <text x="492" y="84" text-anchor="middle" font-family="Inter Tight, sans-serif" font-size="18" font-weight="700" fill="var(--on-surface)">Visual &amp; behavioral similarity</text>
+                <text x="492" y="107" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="var(--on-surface-variant)">Draws attention with alternatives</text>
+
+                <rect x="665" y="25" width="235" height="100" rx="18" fill="var(--background)" />
+                <circle cx="690" cy="57" r="6" fill="var(--data-1)" />
+                <text x="705" y="62" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="var(--primary)">Goal: Engagement</text>
+                <text x="684" y="88" font-family="Inter Tight, sans-serif" font-size="18" font-weight="700" fill="var(--on-surface)">Higher click-through rate</text>
+                <text x="684" y="109" font-family="Inter, sans-serif" font-size="13" fill="var(--on-surface-variant)">Not necessarily larger purchases</text>
+              </g>
+
+              <!-- Bottom branch: Complementary -->
+              <g id="svg-group-comp">
+                <rect x="355" y="185" width="275" height="100" rx="18" fill="var(--secondary-container)" />
+                <text x="492" y="218" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="var(--on-secondary-container)">Frequently bought together</text>
+                <text x="492" y="244" text-anchor="middle" font-family="Inter Tight, sans-serif" font-size="18" font-weight="700" fill="var(--on-surface)">Complementary pairing</text>
+                <text x="492" y="267" text-anchor="middle" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="var(--on-surface-variant)">Encourages add-to-cart upsells</text>
+
+                <rect x="665" y="185" width="235" height="100" rx="18" fill="var(--background)" />
+                <circle cx="690" cy="217" r="6" fill="var(--data-2)" />
+                <text x="705" y="222" font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="var(--secondary)">Goal: Conversion</text>
+                <text x="684" y="248" font-family="Inter Tight, sans-serif" font-size="18" font-weight="700" fill="var(--on-surface)">Larger cart &amp; revenue</text>
+                <text x="684" y="269" font-family="Inter, sans-serif" font-size="13" fill="var(--on-surface-variant)">Multi-item basket expansion</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="pathway-detail">
+            <div class="detail-box" id="detail-sim">
+              <h4>When similarity wins</h4>
+              <p>
+                Shoppers who have not yet settled on a specific item benefit from seeing visually or behaviorally similar alternatives. It holds their attention and lifts click-through rates across the catalog.
+              </p>
+            </div>
+            <div class="detail-box" id="detail-comp">
+              <h4>When complementarity wins</h4>
+              <p>
+                Once a shopper intends to buy an item, showing products frequently bought alongside it turns a single-item checkout into a multi-item basket, directly boosting cart size and total revenue.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="tile table-tile reveal">
+          <table class="compare-table" aria-label="Side-by-side comparison of Recommendations AI strategies">
+            <thead>
+              <tr>
+                <th scope="col">Dimension</th>
+                <th scope="col">Other products you might like</th>
+                <th scope="col">Frequently bought together</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="dim-label">Primary business goal</td>
+                <td>Engagement</td>
+                <td>Conversion</td>
+              </tr>
+              <tr>
+                <td class="dim-label">Item relationship</td>
+                <td>Visually or behaviorally similar items</td>
+                <td>Complementary add-on products</td>
+              </tr>
+              <tr>
+                <td class="dim-label">Commercial mechanism</td>
+                <td>Draws shopper attention to keep exploring</td>
+                <td>Upselling additional items into the cart</td>
+              </tr>
+              <tr>
+                <td class="dim-label">Primary outcome</td>
+                <td>Increases click-through rates (CTR)</td>
+                <td>Increases overall cart size and total revenue</td>
+              </tr>
+              <tr>
+                <td class="dim-label">Key limitation</td>
+                <td>Does not necessarily lead to larger purchases</td>
+                <td>Relies on shoppers adding companion items rather than browsing substitutes</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="decision-check" class="band alt" aria-labelledby="quiz-heading">
+      <div class="container">
+        <div class="headline-stack">
+          <span class="eyebrow">Exam &amp; architecture check</span>
+          <h2 id="quiz-heading">Match the goal to the right model</h2>
+          <p class="lede">
+            Work through four quick scenarios to lock in when Recommendations AI should surface similar alternatives versus complementary add-ons.
+          </p>
+        </div>
+
+        <div class="tile quiz-shell reveal" id="quiz-container">
+          <div id="quiz-active-view">
+            <div class="quiz-header">
+              <span class="control-label" id="quiz-counter">Scenario 1 of 4</span>
+              <span class="chip chip-blue" id="quiz-score-pill">0 correct so far</span>
+            </div>
+            <div class="quiz-progress-track" aria-hidden="true">
+              <div class="quiz-progress-fill" id="quiz-progress" style="width: 25%;"></div>
+            </div>
+            <h3 class="quiz-question" id="quiz-question-text"></h3>
+            <div class="quiz-options" id="quiz-options"></div>
+            <div class="quiz-feedback" id="quiz-feedback" aria-live="polite">
+              <div class="quiz-feedback-title" id="quiz-feedback-title"></div>
+              <p id="quiz-feedback-body"></p>
+            </div>
+            <div class="quiz-footer">
+              <button type="button" class="btn-secondary" onclick="restartQuiz()">Start over</button>
+              <button type="button" class="btn-primary" id="quiz-next-btn" onclick="nextQuestion()" disabled>Next scenario</button>
+            </div>
+          </div>
+
+          <div id="quiz-summary-view" class="quiz-summary" style="display: none;">
+            <span class="chip chip-green">Scenario check complete</span>
+            <div class="quiz-score-big" id="quiz-final-score">4 / 4</div>
+            <p class="lede" id="quiz-final-summary" style="max-width: 46ch; margin: 0 auto var(--space-lg); color: var(--on-surface-variant);"></p>
+            <button type="button" class="btn-primary" onclick="restartQuiz()">Try scenarios again</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="band footer-band">
+    <div class="container">
+      <div class="prose-measure" style="text-align: center;">
+        <p style="font-family: var(--font-headline); font-size: var(--subhead-size); font-weight: 700; letter-spacing: var(--section-tracking); color: var(--on-surface);">
+          Both features live inside the Recommendations AI API—let the target metric choose the shelf.
+        </p>
+        <p style="color: var(--on-surface-variant);">
+          Choose <strong>Other products you might like</strong> when your priority is drawing attention and raising click-through rates with similar items. Choose <strong>Frequently bought together</strong> when your priority is upselling complementary items to expand cart size and total revenue.
+        </p>
+      </div>
+      <p class="source-note">
+        Source: Excerpts from "43_recommendations_ai.md" — "43. Recommendations AI" (02:51:37 – 02:52:40). Storefront product prices and basket totals in the interactive simulation are illustrative examples.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const SCENARIOS = [
+      {
+        id: `kettle`,
+        title: `Stovetop Gooseneck Kettle`,
+        category: `Kitchen & Coffee Hardware`,
+        price: 88,
+        svg: `<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 34h18l-2-16H14l-2 16z"/><path d="M15 18c0-2 2.5-3.5 6-3.5s6 1.5 6 3.5"/><circle cx="21" cy="12" r="2"/><path d="M13 28c-4 0-5-5-7-10"/><path d="M29 20h4c2.5 0 4 1.8 4 4.5S35.5 29 33 29h-3"/></svg>`,
+        similar: [
+          {
+            id: `sim-k1`,
+            name: `Matte Black Pour-Over Kettle`,
+            tag: `Visually similar finish`,
+            price: 92,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h11l-1.5-10h-8L8 22z"/><path d="M9 18c-2.5 0-3-3-4.5-6.5"/><path d="M18 14h2.5c1.5 0 2.5 1.2 2.5 2.8S22 19.5 20.5 19.5H19"/></svg>`
+          },
+          {
+            id: `sim-k2`,
+            name: `Electric Variable-Temp Kettle`,
+            tag: `Behaviorally similar buyers`,
+            price: 115,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="21" width="14" height="3" rx="1"/><path d="M9 21l1.5-12h7L19 21"/><path d="M18 12h2.5c1.2 0 2 1 2 2.5s-.8 2.5-2 2.5H19"/></svg>`
+          },
+          {
+            id: `sim-k3`,
+            name: `Brushed Steel Drip Kettle`,
+            tag: `Visually similar silhouette`,
+            price: 76,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h12l-1.5-11h-9L8 22z"/><path d="M11 11c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5"/><path d="M9 17c-2 0-3-2.5-4-5"/></svg>`
+          }
+        ],
+        complements: [
+          {
+            id: `comp-k1`,
+            name: `Unbleached Paper Filters (100ct)`,
+            tag: `Complementary daily consumable`,
+            price: 12,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h16l-5 14h-6L6 8z"/><path d="M9 12h10"/></svg>`
+          },
+          {
+            id: `comp-k2`,
+            name: `Precision Coffee Scale`,
+            tag: `Frequently paired for pour-over`,
+            price: 38,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="18" height="14" rx="2.5"/><rect x="8" y="10" width="12" height="5" rx="1"/><line x1="9" y1="18" x2="19" y2="18"/></svg>`
+          },
+          {
+            id: `comp-k3`,
+            name: `Glass Range Server Carafe`,
+            tag: `Complementary brewing vessel`,
+            price: 26,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h10l1.5 13a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2L9 8z"/><path d="M19 11h2.5a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H20"/></svg>`
+          }
+        ]
+      },
+      {
+        id: `shoes`,
+        title: `Alpine Trail Running Shoes`,
+        category: `Performance Footwear`,
+        price: 135,
+        svg: `<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 29c0-4 2-8 5-12l5 4c2.5 2 6 3 10 3h5c3 0 5 2 5 5v2H7v-2z"/><path d="M7 31h30"/><path d="M18 19l2-3"/><path d="M22 21l2-3"/></svg>`,
+        similar: [
+          {
+            id: `sim-s1`,
+            name: `Ridge Cushion Trail Shoe`,
+            tag: `Visually similar profile`,
+            price: 142,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19c0-2.5 1.5-5 3.5-7.5l3 2.5c1.5 1.2 4 2 6.5 2h3.5c2 0 3.5 1.2 3.5 3v1.5H4V19z"/></svg>`
+          },
+          {
+            id: `sim-s2`,
+            name: `All-Weather Gore Trail Runner`,
+            tag: `Behaviorally similar shoppers`,
+            price: 155,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19c0-2.5 1.5-5 3.5-7.5l3 2.5c1.5 1.2 4 2 6.5 2h3.5c2 0 3.5 1.2 3.5 3v1.5H4V19z"/><line x1="6" y1="22" x2="22" y2="22"/></svg>`
+          },
+          {
+            id: `sim-s3`,
+            name: `Lightweight Tempo Sneaker`,
+            tag: `Similar category & cushioning`,
+            price: 125,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18.5c0-2 1.5-4.5 3.5-6.5l3 2c1.5 1 4 1.5 6.5 1.5h3.5c2 0 3.5 1.2 3.5 3v1.5H4v-1.5z"/></svg>`
+          }
+        ],
+        complements: [
+          {
+            id: `comp-s1`,
+            name: `Merino Trail Cushion Socks`,
+            tag: `Complementary apparel add-on`,
+            price: 22,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h6v10l4 3.5a2.2 2.2 0 0 1-1.5 3.8H11a3 3 0 0 1-3-3V17l3-2V6z"/></svg>`
+          },
+          {
+            id: `comp-s2`,
+            name: `Soft Flask Hydration Bottle`,
+            tag: `Frequently paired for trail runs`,
+            price: 24,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="5" width="6" height="3" rx="1"/><path d="M9 11c0-1.5 2-3 5-3s5 1.5 5 3v9a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3v-9z"/></svg>`
+          },
+          {
+            id: `comp-s3`,
+            name: `Arch Support Trail Insoles`,
+            tag: `Complementary footwear upgrade`,
+            price: 35,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6c3 0 6 2 6 6 0 3.5-1.5 6-1.5 8.5 0 2-.8 3.5-2.5 3.5s-3-1.5-3-4c0-3 1-5.5 1-8.5C10 8.5 9 6 10 6z"/></svg>`
+          }
+        ]
+      },
+      {
+        id: `camera`,
+        title: `Compact Mirrorless Camera`,
+        category: `Digital Imaging`,
+        price: 980,
+        svg: `<svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="13" width="30" height="21" rx="4"/><path d="M16 13l2.5-4h7L28 13"/><circle cx="22" cy="23.5" r="6.5"/><circle cx="22" cy="23.5" r="2.5"/></svg>`,
+        similar: [
+          {
+            id: `sim-c1`,
+            name: `Rangefinder Digital Body`,
+            tag: `Visually similar compact body`,
+            price: 1050,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="20" height="13" rx="2.5"/><circle cx="14" cy="15.5" r="4"/><rect x="7" y="11" width="3" height="2"/></svg>`
+          },
+          {
+            id: `sim-c2`,
+            name: `Full-Frame Creator Camera`,
+            tag: `Behaviorally similar comparison`,
+            price: 1290,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="20" height="13" rx="2.5"/><path d="M10 9l1.5-2.5h5L18 9"/><circle cx="14" cy="15.5" r="4.2"/></svg>`
+          },
+          {
+            id: `sim-c3`,
+            name: `Travel Zoom Pocket Camera`,
+            tag: `Similar portable form factor`,
+            price: 780,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="18" height="11" rx="2"/><circle cx="14" cy="15.5" r="3.5"/></svg>`
+          }
+        ],
+        complements: [
+          {
+            id: `comp-c1`,
+            name: `128GB High-Speed SD Card`,
+            tag: `Essential storage add-on`,
+            price: 34,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h9l4 4v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><line x1="11" y1="10" x2="11" y2="13"/><line x1="14" y1="10" x2="14" y2="13"/></svg>`
+          },
+          {
+            id: `comp-c2`,
+            name: `Carbon Travel Tripod`,
+            tag: `Frequently paired accessory`,
+            price: 110,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="6" width="6" height="3" rx="1"/><line x1="14" y1="9" x2="14" y2="23"/><line x1="14" y1="11" x2="7" y2="23"/><line x1="14" y1="11" x2="21" y2="23"/></svg>`
+          },
+          {
+            id: `comp-c3`,
+            name: `Padded Camera Sling Bag`,
+            tag: `Complementary carry gear`,
+            price: 68,
+            svg: `<svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="18" height="12" rx="2.5"/><path d="M10 10V8a4 4 0 0 1 8 0v2"/></svg>`
+          }
+        ]
+      }
+    ];
+
+    const QUIZ_ITEMS = [
+      {
+        question: `An e-commerce site wants to increase click-through rates (CTR) by showing shoppers visually or behaviorally similar items while they browse. Which Recommendations AI strategy fits best?`,
+        options: [
+          `Other products you might like`,
+          `Frequently bought together`,
+          `Disable personalization on product pages`
+        ],
+        answerIndex: 0,
+        explanation: `"Other products you might like" focuses on increasing click-through rates by surfacing visually or behaviorally similar items—ideal when your primary goal is engagement.`
+      },
+      {
+        question: `A retailer already gets healthy product-page clicks, but orders usually contain only one item. Their goal is upselling to increase overall cart size and total revenue. Which option should they deploy?`,
+        options: [
+          `Other products you might like`,
+          `Frequently bought together`,
+          `Visually similar substitute carousels`
+        ],
+        answerIndex: 1,
+        explanation: `"Frequently bought together" focuses on upselling—encouraging customers to add complementary products to their cart, which increases overall cart size and total revenue.`
+      },
+      {
+        question: `Why does "Other products you might like" not necessarily lead to larger purchases even when it succeeds at drawing attention?`,
+        options: [
+          `It hides product prices until checkout`,
+          `It shows similar items that act as alternatives rather than complementary cart add-ons`,
+          `It removes the main product from the cart automatically`
+        ],
+        answerIndex: 1,
+        explanation: `Showing visually or behaviorally similar items is great for drawing attention and lifting click-through rates, but because those items are similar alternatives rather than complements, it does not necessarily lead to larger purchases.`
+      },
+      {
+        question: `According to the Recommendations AI walkthrough, what determines whether you implement "Other products you might like" or "Frequently bought together"?`,
+        options: [
+          `Whether your site sells physical goods or digital downloads`,
+          `Whether your primary goal is engagement or conversion`,
+          `Whether the user is browsing on desktop or mobile`
+        ],
+        answerIndex: 1,
+        explanation: `Both strategies can be implemented using the Recommendations AI API depending on whether your goal is engagement (click-through rates) or conversion (upselling to grow cart size and total revenue).`
+      }
+    ];
+
+    let activeScenarioIdx = 0;
+    let similarClicks = 0;
+    let lastClickedSimilarId = null;
+    let addedComplementIds = new Set();
+
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizAnswered = false;
+
+    function formatCurrency(val) {
+      return `$${val.toLocaleString(`en-US`)}`;
+    }
+
+    function selectScenario(idx) {
+      activeScenarioIdx = idx;
+      similarClicks = 0;
+      lastClickedSimilarId = null;
+      addedComplementIds = new Set();
+
+      const btnIds = [`prod-btn-kettle`, `prod-btn-shoes`, `prod-btn-camera`];
+      for (let i = 0; i < btnIds.length; i++) {
+        const btn = document.getElementById(btnIds[i]);
+        if (btn) {
+          btn.setAttribute(`aria-pressed`, i === idx ? `true` : `false`);
+        }
+      }
+
+      const simNote = document.getElementById(`similar-feedback`);
+      if (simNote) {
+        simNote.textContent = `Click any similar item above to see how browsing alternatives affects clicks versus cart size.`;
+      }
+      const compNote = document.getElementById(`complement-feedback`);
+      if (compNote) {
+        compNote.textContent = `Add any complementary product above to watch overall cart size and total order value expand.`;
+      }
+
+      renderLab();
+    }
+
+    function resetLab() {
+      selectScenario(activeScenarioIdx);
+    }
+
+    function clickSimilarItem(itemId) {
+      const scenario = SCENARIOS[activeScenarioIdx];
+      const item = scenario.similar.find((x) => x.id === itemId);
+      if (!item) return;
+
+      similarClicks += 1;
+      lastClickedSimilarId = itemId;
+
+      const simNote = document.getElementById(`similar-feedback`);
+      if (simNote) {
+        simNote.textContent = `Shopper clicked "${item.name}" (${item.tag}). Attention and click-through count increased, while cart size stayed unchanged.`;
+      }
+      renderLab();
+    }
+
+    function toggleComplementItem(itemId) {
+      const scenario = SCENARIOS[activeScenarioIdx];
+      const item = scenario.complements.find((x) => x.id === itemId);
+      if (!item) return;
+
+      const compNote = document.getElementById(`complement-feedback`);
+      if (addedComplementIds.has(itemId)) {
+        addedComplementIds.delete(itemId);
+        if (compNote) {
+          compNote.textContent = `Removed "${item.name}" from the simulated cart.`;
+        }
+      } else {
+        addedComplementIds.add(itemId);
+        if (compNote) {
+          compNote.textContent = `Added complementary item "${item.name}" (${formatCurrency(item.price)}). Upsell expanded overall cart size and total revenue.`;
+        }
+      }
+      renderLab();
+    }
+
+    function addAllComplements() {
+      const scenario = SCENARIOS[activeScenarioIdx];
+      for (let i = 0; i < scenario.complements.length; i++) {
+        addedComplementIds.add(scenario.complements[i].id);
+      }
+      const compNote = document.getElementById(`complement-feedback`);
+      if (compNote) {
+        compNote.textContent = `All 3 complementary products added to cart—maximizing cart size and total order value via upselling.`;
+      }
+      renderLab();
+    }
+
+    function renderLab() {
+      const scenario = SCENARIOS[activeScenarioIdx];
+
+      const focalArt = document.getElementById(`focal-art`);
+      const focalTitle = document.getElementById(`focal-title`);
+      const focalPrice = document.getElementById(`focal-price`);
+      const focalCat = document.getElementById(`focal-category`);
+
+      if (focalArt) focalArt.innerHTML = scenario.svg;
+      if (focalTitle) focalTitle.textContent = scenario.title;
+      if (focalPrice) focalPrice.textContent = formatCurrency(scenario.price);
+      if (focalCat) focalCat.textContent = scenario.category;
+
+      let cartTotal = scenario.price;
+      let upsellCount = 0;
+
+      for (let i = 0; i < scenario.complements.length; i++) {
+        const comp = scenario.complements[i];
+        if (addedComplementIds.has(comp.id)) {
+          cartTotal += comp.price;
+          upsellCount += 1;
+        }
+      }
+
+      const cartItemCount = 1 + upsellCount;
+      const statClicks = document.getElementById(`stat-clicks`);
+      const statUpsells = document.getElementById(`stat-upsells`);
+      const statCartCount = document.getElementById(`stat-cart-count`);
+      const statCartTotal = document.getElementById(`stat-cart-total`);
+      const bundleBtn = document.getElementById(`bundle-btn`);
+
+      if (statClicks) statClicks.textContent = String(similarClicks);
+      if (statUpsells) statUpsells.textContent = String(upsellCount);
+      if (statCartCount) {
+        statCartCount.textContent = cartItemCount === 1 ? `1 item` : `${cartItemCount} items`;
+      }
+      if (statCartTotal) statCartTotal.textContent = formatCurrency(cartTotal);
+      if (bundleBtn) {
+        const allAdded = upsellCount === scenario.complements.length;
+        bundleBtn.disabled = allAdded;
+        bundleBtn.textContent = allAdded ? `All complements in cart` : `Add all complements`;
+      }
+
+      const simList = document.getElementById(`similar-list`);
+      if (simList) {
+        simList.innerHTML = scenario.similar.map((item) => {
+          const isSelected = lastClickedSimilarId === item.id;
+          return `
+            <div class="rec-item-wrap">
+              <div class="rec-item ${isSelected ? `is-selected` : ``}">
+                <div class="rec-thumb" aria-hidden="true">${item.svg}</div>
+                <div class="rec-body">
+                  <span class="rec-name">${item.name}</span>
+                  <span class="rec-tag">${item.tag}</span>
+                </div>
+                <div class="rec-action-col">
+                  <span class="price-num">${formatCurrency(item.price)}</span>
+                  <button type="button" class="rec-btn rec-btn-blue" onclick="clickSimilarItem('${item.id}')">
+                    ${isSelected ? `Viewed` : `View item`}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join(``);
+      }
+
+      const compList = document.getElementById(`complement-list`);
+      if (compList) {
+        compList.innerHTML = scenario.complements.map((item) => {
+          const inCart = addedComplementIds.has(item.id);
+          return `
+            <div class="rec-item-wrap">
+              <div class="rec-item ${inCart ? `is-in-cart` : ``}">
+                <div class="rec-thumb" aria-hidden="true">${item.svg}</div>
+                <div class="rec-body">
+                  <span class="rec-name">${item.name}</span>
+                  <span class="rec-tag">${item.tag}</span>
+                </div>
+                <div class="rec-action-col">
+                  <span class="price-num">+${formatCurrency(item.price)}</span>
+                  <button type="button" class="rec-btn rec-btn-upsell" aria-pressed="${inCart ? `true` : `false`}" onclick="toggleComplementItem('${item.id}')">
+                    ${inCart ? `In cart` : `Add to cart`}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    function highlightPath(mode) {
+      const edgeSim = document.getElementById(`svg-edge-sim`);
+      const edgeComp = document.getElementById(`svg-edge-comp`);
+      const grpSim = document.getElementById(`svg-group-sim`);
+      const grpComp = document.getElementById(`svg-group-comp`);
+      const detailSim = document.getElementById(`detail-sim`);
+      const detailComp = document.getElementById(`detail-comp`);
+
+      const btnAll = document.getElementById(`path-btn-all`);
+      const btnSim = document.getElementById(`path-btn-sim`);
+      const btnComp = document.getElementById(`path-btn-comp`);
+
+      if (btnAll && btnSim && btnComp) {
+        btnAll.style.background = mode === `all` ? `var(--primary)` : `var(--surface-container)`;
+        btnAll.style.color = mode === `all` ? `var(--on-primary)` : `var(--on-surface)`;
+        btnSim.style.background = mode === `similar` ? `var(--primary)` : `var(--surface-container)`;
+        btnSim.style.color = mode === `similar` ? `var(--on-primary)` : `var(--on-surface)`;
+        btnComp.style.background = mode === `complement` ? `var(--primary)` : `var(--surface-container)`;
+        btnComp.style.color = mode === `complement` ? `var(--on-primary)` : `var(--on-surface)`;
+      }
+
+      const simOpacity = mode === `complement` ? `0.25` : `1`;
+      const compOpacity = mode === `similar` ? `0.25` : `1`;
+
+      if (edgeSim) edgeSim.setAttribute(`opacity`, simOpacity);
+      if (grpSim) grpSim.setAttribute(`opacity`, simOpacity);
+      if (edgeComp) edgeComp.setAttribute(`opacity`, compOpacity);
+      if (grpComp) grpComp.setAttribute(`opacity`, compOpacity);
+
+      if (detailSim) {
+        if (mode === `complement`) detailSim.classList.add(`is-dimmed`);
+        else detailSim.classList.remove(`is-dimmed`);
+      }
+      if (detailComp) {
+        if (mode === `similar`) detailComp.classList.add(`is-dimmed`);
+        else detailComp.classList.remove(`is-dimmed`);
+      }
+    }
+
+    function renderQuiz() {
+      const activeView = document.getElementById(`quiz-active-view`);
+      const summaryView = document.getElementById(`quiz-summary-view`);
+
+      if (quizIndex >= QUIZ_ITEMS.length) {
+        if (activeView) activeView.style.display = `none`;
+        if (summaryView) summaryView.style.display = `block`;
+
+        const finalScore = document.getElementById(`quiz-final-score`);
+        const finalSummary = document.getElementById(`quiz-final-summary`);
+        if (finalScore) finalScore.textContent = `${quizScore} / ${QUIZ_ITEMS.length}`;
+        if (finalSummary) {
+          finalSummary.textContent = quizScore === QUIZ_ITEMS.length
+            ? `Every choice aligned with the Recommendations AI distinction: similar items drive click-through engagement, while complementary items drive upsell conversion and larger carts.`
+            : `You matched ${quizScore} of ${QUIZ_ITEMS.length} scenarios. Remember the core rule: use "Other products you might like" for engagement and CTR, and "Frequently bought together" for upselling and cart size.`;
+        }
+        return;
+      }
+
+      if (activeView) activeView.style.display = `block`;
+      if (summaryView) summaryView.style.display = `none`;
+
+      const item = QUIZ_ITEMS[quizIndex];
+      const counter = document.getElementById(`quiz-counter`);
+      const scorePill = document.getElementById(`quiz-score-pill`);
+      const progress = document.getElementById(`quiz-progress`);
+      const qText = document.getElementById(`quiz-question-text`);
+      const opts = document.getElementById(`quiz-options`);
+      const fb = document.getElementById(`quiz-feedback`);
+      const nextBtn = document.getElementById(`quiz-next-btn`);
+
+      if (counter) counter.textContent = `Scenario ${quizIndex + 1} of ${QUIZ_ITEMS.length}`;
+      if (scorePill) scorePill.textContent = `${quizScore} correct so far`;
+      if (progress) progress.style.width = `${((quizIndex + 1) / QUIZ_ITEMS.length) * 100}%`;
+      if (qText) qText.textContent = item.question;
+      if (fb) fb.classList.remove(`visible`);
+      if (nextBtn) {
+        nextBtn.disabled = true;
+        nextBtn.textContent = quizIndex === QUIZ_ITEMS.length - 1 ? `View summary` : `Next scenario`;
+      }
+
+      if (opts) {
+        opts.innerHTML = item.options.map((label, idx) => `
+          <button type="button" class="quiz-option" id="quiz-opt-${idx}" onclick="selectQuizOption(${idx})">
+            <span>${label}</span>
+          </button>
+        `).join(``);
+      }
+      quizAnswered = false;
+    }
+
+    function selectQuizOption(selectedIdx) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+
+      const item = QUIZ_ITEMS[quizIndex];
+      const isCorrect = selectedIdx === item.answerIndex;
+      if (isCorrect) quizScore += 1;
+
+      for (let i = 0; i < item.options.length; i++) {
+        const btn = document.getElementById(`quiz-opt-${i}`);
+        if (!btn) continue;
+        btn.disabled = true;
+        if (i === item.answerIndex) {
+          btn.classList.add(`correct`);
+        } else if (i === selectedIdx && !isCorrect) {
+          btn.classList.add(`incorrect`);
+        }
+      }
+
+      const scorePill = document.getElementById(`quiz-score-pill`);
+      if (scorePill) scorePill.textContent = `${quizScore} correct so far`;
+
+      const fb = document.getElementById(`quiz-feedback`);
+      const fbTitle = document.getElementById(`quiz-feedback-title`);
+      const fbBody = document.getElementById(`quiz-feedback-body`);
+      if (fbTitle) fbTitle.textContent = isCorrect ? `Correct strategy` : `Not quite — review the distinction`;
+      if (fbBody) fbBody.textContent = item.explanation;
+      if (fb) fb.classList.add(`visible`);
+
+      const nextBtn = document.getElementById(`quiz-next-btn`);
+      if (nextBtn) nextBtn.disabled = false;
+    }
+
+    function nextQuestion() {
+      quizIndex += 1;
+      renderQuiz();
+    }
+
+    function restartQuiz() {
+      quizIndex = 0;
+      quizScore = 0;
+      quizAnswered = false;
+      renderQuiz();
+    }
+
+    function initRevealObserver() {
+      const els = document.querySelectorAll(`.reveal`);
+      if (!(`IntersectionObserver` in window)) {
+        for (let i = 0; i < els.length; i++) {
+          els[i].classList.add(`is-visible`);
+        }
+        return;
+      }
+      const observer = new IntersectionObserver((entries, obs) => {
+        for (let i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            entries[i].target.classList.add(`is-visible`);
+            obs.unobserve(entries[i].target);
+          }
+        }
+      }, { threshold: 0.1 });
+
+      for (let i = 0; i < els.length; i++) {
+        observer.observe(els[i]);
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, () => {
+      renderLab();
+      highlightPath(`all`);
+      renderQuiz();
+      initRevealObserver();
+    });
+  </script>
+</body>
+</html>

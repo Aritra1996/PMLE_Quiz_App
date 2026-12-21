@@ -1,0 +1,2242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>BigQuery ML Supported Models — Matching the Model to the Shape of Your Data</title>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+      --highlight-3: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-3) 15%, var(--background)) 60%);
+
+      /* Semantic & Focus */
+      --positive: #1b8a6b;
+      --warning: #b45309;
+      --focus: var(--primary);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.4rem, 1.4rem + 3.6vw, 4.25rem);
+      --headline-size: clamp(1.65rem, 1.2rem + 1.8vw, 2.35rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4375rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.22vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.14vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Layout container: asymmetric flush-left editorial grid */
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    .prose-col {
+      max-width: 66ch;
+    }
+
+    .wide-col {
+      width: 100%;
+    }
+
+    /* Editorial masthead & navigation strip */
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm);
+    }
+
+    h1 {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+      max-width: 18ch;
+    }
+
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xl);
+      max-width: 58ch;
+    }
+
+    /* Chapter quick-jump index */
+    .chapter-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding: var(--space-md) 0;
+      border-top: var(--ink-rule);
+      border-bottom: var(--hairline);
+      margin-bottom: var(--space-lg);
+    }
+
+    .chapter-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-decoration: none;
+      background-color: var(--surface-container-low);
+      border-radius: var(--rounded-full);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .chapter-link:hover {
+      background-color: var(--primary-container);
+      color: var(--on-surface);
+    }
+    .chapter-num {
+      color: var(--tertiary);
+      font-weight: 500;
+    }
+
+    /* Ink-ruled stat row */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-md);
+    }
+
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+    }
+
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xs);
+    }
+
+    .figure-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      font-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.875rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: var(--space-xs) 0 0;
+    }
+    .stat-delta.story { color: var(--tertiary); }
+    .stat-delta.compare { color: var(--secondary); }
+
+    .stat-bar {
+      height: var(--bar-height);
+      background-color: var(--surface-container-high);
+      margin-top: var(--space-sm);
+      width: 100%;
+    }
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background-color: var(--data-1);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .stat-bar.compare > span {
+      background-color: var(--data-2);
+    }
+
+    /* Sections & typography */
+    .story-section {
+      padding-top: var(--space-xl);
+      border-top: var(--hairline);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    .section-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xs);
+    }
+
+    h2 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+      max-width: 28ch;
+    }
+
+    .prose-col p {
+      margin: 0 0 var(--space-md);
+    }
+    .prose-col p:last-child {
+      margin-bottom: 0;
+    }
+
+    code.model-tag {
+      font-family: var(--font-label);
+      font-size: 0.86em;
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      padding: 0.1em 0.35em;
+      border-radius: var(--rounded);
+    }
+
+    /* Color-keyed text highlights matching plotted series */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 0.15em;
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 0.15em;
+    }
+    .hl-3 {
+      background: var(--highlight-3);
+      color: var(--positive);
+      font-weight: 500;
+      padding: 0 0.15em;
+    }
+
+    /* Figure / Chart containers */
+    .figure-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+      padding: var(--space-lg) 0 var(--space-sm);
+    }
+
+    .figure-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--ink-rule);
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs);
+    }
+
+    .chart-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Controls bar */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background-color: var(--surface-container-low);
+      border-bottom: var(--hairline);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.875rem;
+      line-height: 1;
+      border-radius: var(--rounded);
+      cursor: pointer;
+      border: 1px solid var(--outline);
+      background-color: var(--background);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover {
+      border-color: var(--on-surface);
+      background-color: var(--surface-container-low);
+    }
+    .btn.active, .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn.active:hover, .btn-primary:hover {
+      background-color: var(--on-surface-variant);
+      border-color: var(--on-surface-variant);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    select.field-select {
+      min-height: 44px;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      background-color: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+    select.field-select:focus {
+      border-color: var(--on-surface);
+    }
+
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+    }
+    input[type="range"].range-slider {
+      width: 170px;
+      accent-color: var(--data-1);
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .range-readout {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.875rem;
+      min-width: 4.5ch;
+      color: var(--on-surface);
+    }
+
+    /* SVG Plot area */
+    .plot-frame {
+      width: 100%;
+      background-color: var(--background);
+      padding-top: var(--space-sm);
+    }
+    .plot-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .gridline {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      stroke-dasharray: var(--grid-dash);
+    }
+    .baseline {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+    }
+    .axis-tick {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .series-context {
+      stroke: var(--data-context);
+      stroke-width: var(--context-stroke);
+      fill: none;
+    }
+    .dot-context {
+      fill: var(--data-context);
+      stroke: var(--background);
+      stroke-width: 1;
+    }
+    .series-story {
+      stroke: var(--data-1);
+      stroke-width: var(--story-stroke);
+      fill: none;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .series-compare {
+      stroke: var(--data-2);
+      stroke-width: var(--compare-stroke);
+      fill: none;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .series-history {
+      stroke: var(--on-surface);
+      stroke-width: 2.2px;
+      fill: none;
+      stroke-linejoin: round;
+    }
+    .series-story-end { fill: var(--data-1); }
+    .series-compare-end { fill: var(--data-2); }
+    .label-story {
+      fill: var(--tertiary);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .label-compare {
+      fill: var(--secondary);
+      font-family: var(--font-label);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .label-ink {
+      fill: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+    .label-muted {
+      fill: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 11px;
+    }
+    .leader-line {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+    }
+
+    .source-line {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+
+    /* Two-panel grid for unsupervised learning */
+    .dual-plot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .panel-box {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    /* Figure-style comparison table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.figure-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+    table.figure-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+      border-bottom: var(--ink-rule);
+      vertical-align: bottom;
+    }
+    table.figure-table td {
+      padding: var(--space-md) var(--space-md) var(--space-md) 0;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+      line-height: 1.45;
+    }
+    table.figure-table td.mono-cell,
+    table.figure-table th.mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+    table.figure-table tr.is-highlighted {
+      background-color: var(--surface-container-low);
+    }
+    table.figure-table tr.is-highlighted td:first-child {
+      box-shadow: inset 3px 0 0 var(--data-1);
+      padding-left: var(--space-sm);
+    }
+
+    /* Model Selector Capstone */
+    .selector-panel {
+      background-color: var(--surface-container-low);
+      padding: var(--space-lg);
+      border-top: var(--ink-rule);
+      border-bottom: var(--ink-rule);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    .selector-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .selector-output {
+      background-color: var(--background);
+      border-top: var(--ink-rule);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .rec-model-name {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.875rem);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-xs);
+    }
+
+    .rec-alt {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+      margin: 0 0 var(--space-md);
+    }
+
+    .rec-meta-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+      border-left: var(--hairline);
+      padding-left: var(--space-lg);
+    }
+
+    .rec-meta-item dt {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      margin-bottom: 2px;
+    }
+    .rec-meta-item dd {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    /* Footer / source credit */
+    .artifact-footer {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-xl);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 820px) {
+      .stat-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .dual-plot-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .selector-inputs {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .selector-output {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .rec-meta-list {
+        border-left: none;
+        border-top: var(--hairline);
+        padding-left: 0;
+        padding-top: var(--space-md);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-lg);
+      }
+      .stat-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .controls-row {
+        padding: var(--space-sm);
+      }
+      input[type="range"].range-slider {
+        width: 140px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HEADER / MASTHEAD -->
+    <header class="wide-col">
+      <p class="kicker">BigQuery ML · Model Taxonomy</p>
+      <h1>Matching the Model to the Shape of Your Data</h1>
+      <p class="deck">BigQuery ML organizes machine learning around five distinct problem shapes: straight-line baselines, non-linear tree ensembles, deep neural and automated architectures, unlabeled clusters and compressed dimensions, and time-series forecasts with external drivers.</p>
+
+      <nav class="chapter-nav" aria-label="Model families">
+        <a class="chapter-link" href="#sec-baselines"><span class="chapter-num">01</span> Linear &amp; Logistic</a>
+        <a class="chapter-link" href="#sec-trees"><span class="chapter-num">02</span> Trees &amp; Forests</a>
+        <a class="chapter-link" href="#sec-dnn"><span class="chapter-num">03</span> DNN &amp; AutoML</a>
+        <a class="chapter-link" href="#sec-unsupervised"><span class="chapter-num">04</span> K-means &amp; PCA</a>
+        <a class="chapter-link" href="#sec-timeseries"><span class="chapter-num">05</span> ARIMA Plus</a>
+        <a class="chapter-link" href="#sec-selector"><span class="chapter-num">06</span> Model Finder</a>
+      </nav>
+
+      <div class="stat-row" aria-label="Overview metrics">
+        <div class="stat">
+          <p class="stat-label">Model Families</p>
+          <p class="figure-value">5</p>
+          <p class="stat-delta story">Regression to time series</p>
+          <div class="stat-bar" aria-hidden="true"><span style="width: 100%;"></span></div>
+        </div>
+        <div class="stat">
+          <p class="stat-label">Supported Models</p>
+          <p class="figure-value">11</p>
+          <p class="stat-delta">Covered in taxonomy</p>
+          <div class="stat-bar compare" aria-hidden="true"><span style="width: 82%;"></span></div>
+        </div>
+        <div class="stat">
+          <p class="stat-label">Learning Modes</p>
+          <p class="figure-value">2</p>
+          <p class="stat-delta">Labeled vs. unlabeled data</p>
+          <div class="stat-bar" aria-hidden="true"><span style="width: 55%;"></span></div>
+        </div>
+        <div class="stat">
+          <p class="stat-label">Serving Scope</p>
+          <p class="figure-value">Beyond BQ</p>
+          <p class="stat-delta compare">Export &amp; external prediction</p>
+          <div class="stat-bar compare" aria-hidden="true"><span style="width: 100%;"></span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: LINEAR & LOGISTIC REGRESSION -->
+    <section id="sec-baselines" class="story-section reveal">
+      <div class="prose-col">
+        <p class="section-kicker">01 · Foundational Supervised Models</p>
+        <h2>Straight lines predict numbers; S-curves separate binary outcomes</h2>
+        <p>Every supervised workflow begins with the simplest structure that can explain the target. When the outcome is a continuous number—such as revenue, order size, or duration—<span class="hl-1">linear regression</span> finds the best straight line through your data. Its assumption is direct: each unit change in an input shifts the predicted value by a constant slope.</p>
+        <p>When the target is a yes-or-no decision, such as whether a customer will churn, a straight line breaks past zero and one. <span class="hl-2">Logistic regression</span> bends that linear score into a smooth S-curve bounded between 0% and 100% probability, giving analysts a clean threshold for binary classification.</p>
+      </div>
+
+      <div class="figure-block">
+        <div class="figure-header">
+          <div>
+            <h3 class="chart-title">Figure 1 · Linear vs. Logistic Fit on Illustrative Data</h3>
+            <p class="chart-sub">Illustrative synthetic observations · Toggle model type and explore threshold or noise</p>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="control-group">
+            <span class="control-label">Baseline Model</span>
+            <div class="btn-group" role="group" aria-label="Select baseline model">
+              <button type="button" class="btn active" id="btn-fig1-linear" onclick="setFig1Mode('linear')">Linear Regression</button>
+              <button type="button" class="btn" id="btn-fig1-logistic" onclick="setFig1Mode('logistic')">Logistic Regression (Churn)</button>
+            </div>
+          </div>
+
+          <div class="control-group" id="fig1-linear-ctrl">
+            <label class="control-label" for="fig1-noise-select">Data Pattern</label>
+            <select id="fig1-noise-select" class="field-select" onchange="setFig1Pattern(this.value)">
+              <option value="clean">Tight linear trend</option>
+              <option value="spread">Higher scatter variance</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="fig1-logistic-ctrl" style="display: none;">
+            <label class="control-label" for="fig1-thresh-slider">Churn Probability Cutoff</label>
+            <div class="range-wrap">
+              <input type="range" id="fig1-thresh-slider" class="range-slider" min="0.25" max="0.75" step="0.05" value="0.50" oninput="setFig1Threshold(this.value)">
+              <span class="range-readout" id="fig1-thresh-readout">0.50</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="plot-frame">
+          <svg id="svg-fig1" class="plot-svg" viewBox="0 0 820 330" role="img" aria-label="Interactive chart showing linear regression line or logistic churn probability curve"></svg>
+        </div>
+
+        <div class="stat-row" id="fig1-stats">
+          <div class="stat">
+            <p class="stat-label" id="fig1-s1-label">Output Type</p>
+            <p class="figure-value" id="fig1-s1-val">Continuous</p>
+            <p class="stat-delta story" id="fig1-s1-note">Best straight line fit</p>
+          </div>
+          <div class="stat">
+            <p class="stat-label" id="fig1-s2-label">Sample R² Fit</p>
+            <p class="figure-value" id="fig1-s2-val">0.91</p>
+            <p class="stat-delta" id="fig1-s2-note">Variance explained</p>
+          </div>
+          <div class="stat">
+            <p class="stat-label" id="fig1-s3-label">Slope / Boundary</p>
+            <p class="figure-value" id="fig1-s3-val">+1.85</p>
+            <p class="stat-delta" id="fig1-s3-note">Units per x step</p>
+          </div>
+          <div class="stat">
+            <p class="stat-label" id="fig1-s4-label">Primary Assumption</p>
+            <p class="figure-value" id="fig1-s4-val">Linearity</p>
+            <p class="stat-delta" id="fig1-s4-note">Constant marginal effect</p>
+          </div>
+        </div>
+
+        <p class="source-line">Illustrative synthetic dataset demonstrating linear regression vs. binary churn logistic regression.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 2: TREE ENSEMBLES -->
+    <section id="sec-trees" class="story-section reveal">
+      <div class="prose-col">
+        <p class="section-kicker">02 · Non-Linear Tree Ensembles</p>
+        <h2>Boosted trees and random forests bend around patterns a straight line misses</h2>
+        <p>Real-world customer and operational data rarely obey a single slope. Effects saturate, reverse after a threshold, or depend on combinations of features. When you leave a <span class="hl-2">linear regression baseline</span> on curved data, residuals pile up systematically at the extremes.</p>
+        <p>BigQuery ML addresses non-linear structure with <span class="hl-1">boosted trees and random forest</span> ensembles. Instead of fitting one global equation, tree models recursively split the data into smaller regions—either averaging many independent trees (Random Forest) or sequentially correcting prior errors (Boosted Trees) to follow complex curves.</p>
+      </div>
+
+      <div class="figure-block">
+        <div class="figure-header">
+          <div>
+            <h3 class="chart-title">Figure 2 · Straight Baseline vs. Tree Ensemble Fit on Curved Data</h3>
+            <p class="chart-sub">Illustrative non-linear response · Adjust tree split complexity to watch the ensemble adapt</p>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="control-group">
+            <span class="control-label">Tree Split Granularity</span>
+            <div class="btn-group" role="group" aria-label="Select tree complexity">
+              <button type="button" class="btn" id="btn-tree-shallow" onclick="setTreeLevel('shallow')">Shallow (2 splits)</button>
+              <button type="button" class="btn active" id="btn-tree-balanced" onclick="setTreeLevel('balanced')">Balanced (6 splits)</button>
+              <button type="button" class="btn" id="btn-tree-deep" onclick="setTreeLevel('deep')">Fine (12 splits)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="plot-frame">
+          <svg id="svg-fig2" class="plot-svg" viewBox="0 0 820 330" role="img" aria-label="Comparison chart showing linear regression failing on curved data while boosted trees and random forest follow the curve"></svg>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <p class="stat-label">Linear Baseline Error</p>
+            <p class="figure-value" id="fig2-linear-err">18.4</p>
+            <p class="stat-delta compare">Constant straight-line RMSE</p>
+          </div>
+          <div class="stat">
+            <p class="stat-label">Tree Ensemble Error</p>
+            <p class="figure-value" id="fig2-tree-err">5.2</p>
+            <p class="stat-delta story" id="fig2-tree-note">Balanced non-linear fit</p>
+          </div>
+          <div class="stat">
+            <p class="stat-label">Error Reduction</p>
+            <p class="figure-value" id="fig2-reduction">72%</p>
+            <p class="stat-delta story">vs. linear baseline</p>
+            <div class="stat-bar" aria-hidden="true"><span id="fig2-bar" style="width: 72%;"></span></div>
+          </div>
+          <div class="stat">
+            <p class="stat-label">Supported Ensembles</p>
+            <p class="figure-value">2 Types</p>
+            <p class="stat-delta">Boosted Trees &amp; Random Forest</p>
+          </div>
+        </div>
+
+        <p class="source-line">Illustrative non-linear curve comparing linear approximation against step-wise tree partitioning.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 3: DEEP LEARNING & AUTOML -->
+    <section id="sec-dnn" class="story-section reveal">
+      <div class="prose-col">
+        <p class="section-kicker">03 · Deep Learning &amp; Automated Tuning</p>
+        <h2>Deep neural networks and AutoML trade manual feature crafting for layered capacity</h2>
+        <p>When problems demand deep learning architectures—whether predicting continuous numbers or multi-category outcomes—BigQuery ML provides <code class="model-tag">DNN Regression</code> for continuous targets and <code class="model-tag">DNN Classification</code> for categorical predictions. Hidden layers learn hierarchical feature combinations directly from training rows.</p>
+        <p>If you prefer not to choose and tune model architectures by hand, <code class="model-tag">AutoML Models</code> evaluate candidate algorithms and tune hyperparameters automatically for your dataset—trading manual control for hands-off selection.</p>
+      </div>
+
+      <div class="figure-block">
+        <div class="figure-header">
+          <div>
+            <h3 class="chart-title">Figure 3 · Supervised Model Spectrum in BigQuery ML</h3>
+            <p class="chart-sub">Filter by modeling goal to highlight matching supervised architectures</p>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="control-group">
+            <span class="control-label">Filter Supervised Focus</span>
+            <div class="btn-group" role="group" aria-label="Filter supervised model table">
+              <button type="button" class="btn active" id="btn-tbl-all" onclick="setTableFocus('all')">All Supervised</button>
+              <button type="button" class="btn" id="btn-tbl-cont" onclick="setTableFocus('continuous')">Continuous Values</button>
+              <button type="button" class="btn" id="btn-tbl-cat" onclick="setTableFocus('categorical')">Categorical / Churn</button>
+              <button type="button" class="btn" id="btn-tbl-auto" onclick="setTableFocus('auto')">Auto-Selected</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="figure-table" id="supervised-table">
+            <thead>
+              <tr>
+                <th>Model Family</th>
+                <th>Prediction Target</th>
+                <th>Pattern Shape</th>
+                <th>Tuning Effort</th>
+                <th>Primary Role in BigQuery ML</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-tags="continuous">
+                <td class="mono-cell">Linear Regression</td>
+                <td class="mono-cell">Continuous</td>
+                <td>Straight line</td>
+                <td class="mono-cell">Low</td>
+                <td>Fast, interpretable baseline for numeric forecasts</td>
+              </tr>
+              <tr data-tags="categorical">
+                <td class="mono-cell">Logistic Regression</td>
+                <td class="mono-cell">Binary / Category</td>
+                <td>Linear log-odds</td>
+                <td class="mono-cell">Low</td>
+                <td>Binary classification problems such as customer churn</td>
+              </tr>
+              <tr data-tags="continuous categorical">
+                <td class="mono-cell">Boosted Trees</td>
+                <td class="mono-cell">Continuous &amp; Category</td>
+                <td>Non-linear splits</td>
+                <td class="mono-cell">Medium</td>
+                <td>Sequential trees capturing complex non-linear interactions</td>
+              </tr>
+              <tr data-tags="continuous categorical">
+                <td class="mono-cell">Random Forest</td>
+                <td class="mono-cell">Continuous &amp; Category</td>
+                <td>Non-linear splits</td>
+                <td class="mono-cell">Medium</td>
+                <td>Bagged ensemble capturing non-linear patterns robustly</td>
+              </tr>
+              <tr data-tags="continuous">
+                <td class="mono-cell">DNN Regression</td>
+                <td class="mono-cell">Continuous</td>
+                <td>Deep layered</td>
+                <td class="mono-cell">Higher</td>
+                <td>Deep learning approach for continuous outcomes</td>
+              </tr>
+              <tr data-tags="categorical">
+                <td class="mono-cell">DNN Classification</td>
+                <td class="mono-cell">Categorical</td>
+                <td>Deep layered</td>
+                <td class="mono-cell">Higher</td>
+                <td>Deep learning approach for categorical predictions</td>
+              </tr>
+              <tr data-tags="continuous categorical auto">
+                <td class="mono-cell">AutoML Models</td>
+                <td class="mono-cell">Continuous &amp; Category</td>
+                <td>Adaptive</td>
+                <td class="mono-cell">Automated</td>
+                <td>Automatically selects and tunes the best algorithm for your data</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="source-line">Source: Taxonomy derived from "71. BigQuery ML Supported Models" (4:49:23–4:50:20).</p>
+      </div>
+    </section>
+
+    <!-- SECTION 4: UNSUPERVISED LEARNING (K-MEANS & PCA) -->
+    <section id="sec-unsupervised" class="story-section reveal">
+      <div class="prose-col">
+        <p class="section-kicker">04 · Unsupervised Learning &amp; Dimensionality Reduction</p>
+        <h2>Without target labels, K-means uncovers groups and PCA distills high-dimensional noise</h2>
+        <p>Supervised models require labeled historical outcomes, yet many analytical tables have no target column at all. <span class="hl-1">K-means clustering</span> discovers natural groupings directly from unlabeled observations—letting teams segment customers by behavior patterns or group similar products together.</p>
+        <p>When tables span dozens or hundreds of columns, visualization and training both suffer. <span class="hl-2">Principal Component Analysis (PCA)</span> compresses high-dimensional features into fewer orthogonal components while preserving the most important information—making patterns easier to inspect visually and improving the performance of downstream models.</p>
+      </div>
+
+      <div class="figure-block">
+        <div class="figure-header">
+          <div>
+            <h3 class="chart-title">Figure 4 · Unlabeled Structure: K-means Segmentation &amp; PCA Compression</h3>
+            <p class="chart-sub">Illustrative customer behavior matrix · Vary cluster count k or retained principal components</p>
+          </div>
+        </div>
+
+        <div class="dual-plot-grid">
+          <!-- Left Panel: K-means -->
+          <div class="panel-box">
+            <div class="controls-row">
+              <div class="control-group">
+                <span class="control-label">K-means Clusters (k)</span>
+                <div class="btn-group" role="group" aria-label="Select K-means cluster count">
+                  <button type="button" class="btn" id="btn-k2" onclick="setKMeans(2)">k = 2</button>
+                  <button type="button" class="btn active" id="btn-k3" onclick="setKMeans(3)">k = 3</button>
+                  <button type="button" class="btn" id="btn-k4" onclick="setKMeans(4)">k = 4</button>
+                </div>
+              </div>
+            </div>
+            <div class="plot-frame">
+              <svg id="svg-kmeans" class="plot-svg" viewBox="0 0 400 300" role="img" aria-label="Interactive K-means clustering scatter plot"></svg>
+            </div>
+            <div class="stat">
+              <p class="stat-label">Active Segments</p>
+              <p class="figure-value" id="kmeans-stat-val">3 Segments</p>
+              <p class="stat-delta story" id="kmeans-stat-note">Balanced behavior groups (inertia: 142)</p>
+            </div>
+          </div>
+
+          <!-- Right Panel: PCA -->
+          <div class="panel-box">
+            <div class="controls-row">
+              <div class="control-group">
+                <label class="control-label" for="pca-slider">Retained Principal Components</label>
+                <div class="range-wrap">
+                  <input type="range" id="pca-slider" class="range-slider" min="1" max="6" step="1" value="2" oninput="setPCACount(this.value)">
+                  <span class="range-readout" id="pca-readout">2 PCs</span>
+                </div>
+              </div>
+            </div>
+            <div class="plot-frame">
+              <svg id="svg-pca" class="plot-svg" viewBox="0 0 400 300" role="img" aria-label="Interactive PCA variance preserved chart"></svg>
+            </div>
+            <div class="stat">
+              <p class="stat-label">Information Preserved</p>
+              <p class="figure-value" id="pca-stat-val">84%</p>
+              <p class="stat-delta compare" id="pca-stat-note">6 features compressed to 2 components</p>
+              <div class="stat-bar compare" aria-hidden="true"><span id="pca-bar" style="width: 84%;"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <p class="source-line">Illustrative unlabeled behavioral data demonstrating K-means centroid grouping and PCA variance compression.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 5: TIME SERIES FORECASTING -->
+    <section id="sec-timeseries" class="story-section reveal">
+      <div class="prose-col">
+        <p class="section-kicker">05 · Time Series Forecasting</p>
+        <h2>ARIMA Plus projects historical rhythm; ARIMA Plus X Reg responds to external drivers</h2>
+        <p>Forecasting future metrics requires models built specifically for ordered time steps. <span class="hl-1">ARIMA Plus</span> generates standard time series forecasts solely from historical patterns—automatically decomposing long-term trends and repeating seasonality across days, weeks, or quarters.</p>
+        <p>When future demand is also shaped by known external factors—such as scheduled promotions, pricing shifts, or weather events—historical momentum alone under-predicts the shift. <span class="hl-2">ARIMA Plus X Reg</span> incorporates those external predictors directly alongside trend and seasonality so forecasts adjust when outside drivers change.</p>
+      </div>
+
+      <div class="figure-block">
+        <div class="figure-header">
+          <div>
+            <h3 class="chart-title">Figure 5 · ARIMA Plus vs. ARIMA Plus X Reg Forecast Horizon</h3>
+            <p class="chart-sub">Illustrative monthly demand index · Adjust external predictor impulse and seasonal amplitude</p>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <div class="control-group">
+            <label class="control-label" for="ts-xreg-slider">External Predictor Impact</label>
+            <div class="range-wrap">
+              <input type="range" id="ts-xreg-slider" class="range-slider" min="0" max="40" step="5" value="25" oninput="setTSXreg(this.value)">
+              <span class="range-readout" id="ts-xreg-readout">+25%</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Historical Seasonality</span>
+            <div class="btn-group" role="group" aria-label="Toggle seasonality amplitude">
+              <button type="button" class="btn" id="btn-ts-mild" onclick="setTSSeason('mild')">Mild Cycle</button>
+              <button type="button" class="btn active" id="btn-ts-strong" onclick="setTSSeason('strong')">Strong Cycle</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="plot-frame">
+          <svg id="svg-fig5" class="plot-svg" viewBox="0 0 820 330" role="img" aria-label="Time series forecast chart comparing ARIMA Plus against ARIMA Plus X Reg"></svg>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat">
+            <p class="stat-label">ARIMA Plus (Peak Forecast)</p>
+            <p class="figure-value" id="ts-arima-val">138</p>
+            <p class="stat-delta story">Trend + seasonality only</p>
+          </div>
+          <div class="stat">
+            <p class="stat-label">ARIMA Plus X Reg (Peak)</p>
+            <p class="figure-value" id="ts-xreg-val">163</p>
+            <p class="stat-delta compare">Includes external predictor</p>
+          </div>
+          <div class="stat">
+            <p class="stat-label">External Lift Captured</p>
+            <p class="figure-value" id="ts-diff-val">+25</p>
+            <p class="stat-delta compare" id="ts-diff-note">Captured only by X Reg</p>
+          </div>
+          <div class="stat">
+            <p class="stat-label">Model Serving</p>
+            <p class="figure-value">Portable</p>
+            <p class="stat-delta">Not restricted to BigQuery</p>
+          </div>
+        </div>
+
+        <p class="source-line">Illustrative time-series simulation showing how external covariates separate ARIMA Plus X Reg from univariate ARIMA Plus.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 6: INTERACTIVE MODEL FINDER & PORTABILITY -->
+    <section id="sec-selector" class="story-section reveal">
+      <div class="prose-col">
+        <p class="section-kicker">06 · Decision Guide &amp; Deployment Portability</p>
+        <h2>Choose the right BigQuery ML model—and serve it beyond BigQuery</h2>
+        <p>Matching a problem to the right BigQuery ML model comes down to three questions: what kind of output you need (or whether labels exist at all), how non-linear the underlying pattern is, and whether external drivers shape future time steps. Once your model is trained in BigQuery ML, you are not restricted to running predictions inside BigQuery—trained models can be taken elsewhere for downstream serving.</p>
+      </div>
+
+      <div class="selector-panel">
+        <div class="selector-inputs">
+          <div class="control-group">
+            <label class="control-label" for="sel-goal">1. Analytical Goal</label>
+            <select id="sel-goal" class="field-select" onchange="updateModelSelector()">
+              <option value="continuous">Predict a continuous number</option>
+              <option value="binary">Binary classification (e.g., churn)</option>
+              <option value="multiclass">Multi-category classification</option>
+              <option value="cluster">Group unlabeled customers / products</option>
+              <option value="reduce">Compress high-dimensional features</option>
+              <option value="forecast">Forecast future time-series values</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="sel-complexity">2. Pattern &amp; Tuning Preference</label>
+            <select id="sel-complexity" class="field-select" onchange="updateModelSelector()">
+              <option value="simple">Simple / interpretable baseline</option>
+              <option value="nonlinear">Complex non-linear interactions</option>
+              <option value="deep">Deep learning capacity</option>
+              <option value="auto">Automatic algorithm selection &amp; tuning</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="sel-external">3. External Time Predictors</label>
+            <select id="sel-external" class="field-select" onchange="updateModelSelector()">
+              <option value="none">History / internal features only</option>
+              <option value="external">Includes external drivers (promos, macro)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="selector-output" id="selector-output" aria-live="polite">
+          <div>
+            <p class="stat-label">Recommended BigQuery ML Model</p>
+            <p class="rec-model-name" id="rec-name">Linear Regression</p>
+            <p class="rec-alt" id="rec-alt">Alternative: Boosted Trees or AutoML if non-linear</p>
+            <p id="rec-rationale">Finds the best straight line through continuous data when relationships are roughly proportional and interpretability matters.</p>
+          </div>
+
+          <dl class="rec-meta-list">
+            <div class="rec-meta-item">
+              <dt>Learning Paradigm</dt>
+              <dd id="rec-paradigm">Supervised Regression</dd>
+            </div>
+            <div class="rec-meta-item">
+              <dt>Key Strength</dt>
+              <dd id="rec-strength">Fast baseline for continuous values</dd>
+            </div>
+            <div class="rec-meta-item">
+              <dt>After Training</dt>
+              <dd>Predict in BigQuery or deploy outside BigQuery</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <footer class="artifact-footer">
+      <p class="source-line">Source: "71. BigQuery ML Supported Models" (4:49:23–4:51:38). All chart series use illustrative synthetic data to demonstrate model geometry.</p>
+      <p class="source-line">BigQuery ML Interactive Narrative</p>
+    </footer>
+
+  </main>
+
+  <script>
+    /* State for interactive figures */
+    var fig1State = { mode: 'linear', pattern: 'clean', threshold: 0.50 };
+    var fig2State = { level: 'balanced' };
+    var fig4State = { k: 3, pcaCount: 2 };
+    var fig5State = { xreg: 25, season: 'strong' };
+
+    /* Helper: SVG element builder */
+    function svgEl(tag, attrs, textContent) {
+      var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      if (attrs) {
+        var keys = Object.keys(attrs);
+        for (var i = 0; i < keys.length; i++) {
+          el.setAttribute(keys[i], attrs[keys[i]]);
+        }
+      }
+      if (textContent !== undefined) {
+        el.textContent = textContent;
+      }
+      return el;
+    }
+
+    function clearEl(el) {
+      if (!el) return;
+      while (el.firstChild) {
+        el.removeChild(el.firstChild);
+      }
+    }
+
+    function setActiveBtn(groupIds, activeId) {
+      for (var i = 0; i < groupIds.length; i++) {
+        var b = document.getElementById(groupIds[i]);
+        if (b) {
+          if (groupIds[i] === activeId) {
+            b.classList.add('active');
+          } else {
+            b.classList.remove('active');
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       FIGURE 1: LINEAR VS LOGISTIC REGRESSION
+       ========================================================================= */
+    var fig1LinearClean = [
+      { x: 1.0, y: 24 }, { x: 1.5, y: 27 }, { x: 2.1, y: 31 }, { x: 2.6, y: 33 },
+      { x: 3.0, y: 36 }, { x: 3.7, y: 40 }, { x: 4.2, y: 42 }, { x: 4.8, y: 47 },
+      { x: 5.3, y: 49 }, { x: 5.9, y: 52 }, { x: 6.4, y: 56 }, { x: 7.0, y: 59 },
+      { x: 7.5, y: 63 }, { x: 8.1, y: 65 }, { x: 8.6, y: 68 }, { x: 9.2, y: 72 }
+    ];
+    var fig1LinearSpread = [
+      { x: 1.0, y: 18 }, { x: 1.5, y: 32 }, { x: 2.1, y: 24 }, { x: 2.6, y: 39 },
+      { x: 3.0, y: 29 }, { x: 3.7, y: 46 }, { x: 4.2, y: 34 }, { x: 4.8, y: 54 },
+      { x: 5.3, y: 42 }, { x: 5.9, y: 60 }, { x: 6.4, y: 48 }, { x: 7.0, y: 66 },
+      { x: 7.5, y: 56 }, { x: 8.1, y: 72 }, { x: 8.6, y: 61 }, { x: 9.2, y: 77 }
+    ];
+    var fig1ChurnPts = [
+      { x: 0.8, y: 1 }, { x: 1.3, y: 1 }, { x: 1.8, y: 1 }, { x: 2.4, y: 1 },
+      { x: 3.1, y: 1 }, { x: 3.6, y: 0 }, { x: 4.1, y: 1 }, { x: 4.7, y: 1 },
+      { x: 5.0, y: 0 }, { x: 5.4, y: 1 }, { x: 6.0, y: 0 }, { x: 6.5, y: 0 },
+      { x: 7.2, y: 0 }, { x: 7.9, y: 0 }, { x: 8.6, y: 0 }, { x: 9.3, y: 0 }
+    ];
+
+    function setFig1Mode(mode) {
+      fig1State.mode = mode;
+      setActiveBtn(['btn-fig1-linear', 'btn-fig1-logistic'], mode === 'linear' ? 'btn-fig1-linear' : 'btn-fig1-logistic');
+      var linCtrl = document.getElementById('fig1-linear-ctrl');
+      var logCtrl = document.getElementById('fig1-logistic-ctrl');
+      if (linCtrl) linCtrl.style.display = mode === 'linear' ? 'flex' : 'none';
+      if (logCtrl) logCtrl.style.display = mode === 'logistic' ? 'flex' : 'none';
+      renderFig1();
+    }
+
+    function setFig1Pattern(val) {
+      fig1State.pattern = val;
+      renderFig1();
+    }
+
+    function setFig1Threshold(val) {
+      fig1State.threshold = parseFloat(val);
+      var rd = document.getElementById('fig1-thresh-readout');
+      if (rd) rd.textContent = fig1State.threshold.toFixed(2);
+      renderFig1();
+    }
+
+    function renderFig1() {
+      var svg = document.getElementById('svg-fig1');
+      if (!svg) return;
+      clearEl(svg);
+
+      var W = 820, H = 330;
+      var m = { l: 56, r: 148, t: 24, b: 44 };
+      var pw = W - m.l - m.r;
+      var ph = H - m.t - m.b;
+
+      function xPx(x) { return m.l + (x / 10) * pw; }
+
+      if (fig1State.mode === 'linear') {
+        var pts = fig1State.pattern === 'clean' ? fig1LinearClean : fig1LinearSpread;
+        function yPxLin(y) { return m.t + ph - ((y - 10) / 75) * ph; }
+
+        /* Gridlines */
+        var yTicks = [10, 30, 50, 70];
+        for (var i = 0; i < yTicks.length; i++) {
+          var yp = yPxLin(yTicks[i]);
+          svg.appendChild(svgEl('line', {
+            x1: m.l, x2: W - m.r, y1: yp, y2: yp,
+            class: i === 0 ? 'baseline' : 'gridline'
+          }));
+          svg.appendChild(svgEl('text', {
+            x: m.l - 10, y: yp + 4, 'text-anchor': 'end', class: 'axis-tick'
+          }, String(yTicks[i])));
+        }
+        for (var xt = 2; xt <= 10; xt += 2) {
+          svg.appendChild(svgEl('text', {
+            x: xPx(xt), y: H - 14, 'text-anchor': 'middle', class: 'axis-tick'
+          }, String(xt)));
+        }
+        svg.appendChild(svgEl('text', {
+          x: m.l + pw / 2, y: H - 2, 'text-anchor': 'middle', class: 'label-muted'
+        }, `Feature intensity (units)`));
+
+        /* Context points */
+        for (var j = 0; j < pts.length; j++) {
+          var px = xPx(pts[j].x);
+          var py = yPxLin(pts[j].y);
+          var predY = yPxLin(18.5 + 5.8 * pts[j].x);
+          svg.appendChild(svgEl('line', {
+            x1: px, x2: px, y1: py, y2: predY, class: 'series-context'
+          }));
+          svg.appendChild(svgEl('circle', {
+            cx: px, cy: py, r: 4.5, class: 'dot-context'
+          }));
+        }
+
+        /* Fitted straight line */
+        var x1 = 0.6, x2 = 9.5;
+        var y1 = 18.5 + 5.8 * x1;
+        var y2 = 18.5 + 5.8 * x2;
+        svg.appendChild(svgEl('line', {
+          x1: xPx(x1), y1: yPxLin(y1), x2: xPx(x2), y2: yPxLin(y2), class: 'series-story'
+        }));
+        svg.appendChild(svgEl('circle', {
+          cx: xPx(x2), cy: yPxLin(y2), r: 5, class: 'series-story-end'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: xPx(x2) + 10, y: yPxLin(y2) + 4, class: 'label-story'
+        }, `Linear fit`));
+        svg.appendChild(svgEl('text', {
+          x: xPx(x2) + 10, y: yPxLin(y2) + 19, class: 'label-muted'
+        }, `Continuous value`));
+
+        /* Update stats */
+        updateFig1Stats(
+          'Output Type', 'Continuous', 'Best straight line fit', true,
+          'Sample R² Fit', fig1State.pattern === 'clean' ? '0.98' : '0.74',
+          fig1State.pattern === 'clean' ? 'Tight around line' : 'Wider residual spread',
+          'Slope Coefficient', '+5.80', 'Constant per unit x',
+          'Target Role', 'Regression', 'Linear Regression'
+        );
+      } else {
+        function yPxLog(p) { return m.t + ph - p * ph; }
+        function sigmoid(x) { return 1 / (1 + Math.exp(1.15 * (x - 4.7))); }
+
+        var pTicks = [0, 0.25, 0.5, 0.75, 1.0];
+        for (var k = 0; k < pTicks.length; k++) {
+          var ypl = yPxLog(pTicks[k]);
+          svg.appendChild(svgEl('line', {
+            x1: m.l, x2: W - m.r, y1: ypl, y2: ypl,
+            class: k === 0 ? 'baseline' : 'gridline'
+          }));
+          svg.appendChild(svgEl('text', {
+            x: m.l - 10, y: ypl + 4, 'text-anchor': 'end', class: 'axis-tick'
+          }, Math.round(pTicks[k] * 100) + '%'));
+        }
+        for (var xtl = 2; xtl <= 10; xtl += 2) {
+          svg.appendChild(svgEl('text', {
+            x: xPx(xtl), y: H - 14, 'text-anchor': 'middle', class: 'axis-tick'
+          }, xtl + ' mo'));
+        }
+        svg.appendChild(svgEl('text', {
+          x: m.l + pw / 2, y: H - 2, 'text-anchor': 'middle', class: 'label-muted'
+        }, `Customer engagement / tenure`));
+
+        /* Threshold dashed ink rule */
+        var thY = yPxLog(fig1State.threshold);
+        svg.appendChild(svgEl('line', {
+          x1: m.l, x2: W - m.r, y1: thY, y2: thY,
+          stroke: 'var(--on-surface)', 'stroke-width': 1.2, 'stroke-dasharray': '4 4'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: W - m.r + 10, y: thY + 4, class: 'label-ink'
+        }, `Cutoff ${Math.round(fig1State.threshold * 100)}%`));
+
+        /* Sigmoid path */
+        var pathD = '';
+        for (var s = 4; s <= 95; s += 2) {
+          var sx = s / 10;
+          var sp = sigmoid(sx);
+          pathD += (s === 4 ? 'M ' : ' L ') + xPx(sx).toFixed(1) + ' ' + yPxLog(sp).toFixed(1);
+        }
+        svg.appendChild(svgEl('path', { d: pathD, class: 'series-compare' }));
+
+        var endX = 9.5, endP = sigmoid(endX);
+        svg.appendChild(svgEl('circle', {
+          cx: xPx(endX), cy: yPxLog(endP), r: 5, class: 'series-compare-end'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: xPx(endX) + 10, y: yPxLog(endP) + 4, class: 'label-compare'
+        }, `Logistic curve`));
+
+        /* Sample observations + accuracy */
+        var correct = 0;
+        var predictedChurn = 0;
+        for (var c = 0; c < fig1ChurnPts.length; c++) {
+          var cp = fig1ChurnPts[c];
+          var prob = sigmoid(cp.x);
+          var pred = prob >= fig1State.threshold ? 1 : 0;
+          if (pred === cp.y) correct++;
+          if (pred === 1) predictedChurn++;
+          svg.appendChild(svgEl('circle', {
+            cx: xPx(cp.x),
+            cy: yPxLog(cp.y),
+            r: 4.8,
+            fill: pred === cp.y ? 'var(--data-2)' : 'var(--data-1)',
+            stroke: 'var(--background)',
+            'stroke-width': 1.2
+          }));
+        }
+
+        svg.appendChild(svgEl('text', {
+          x: m.l + 8, y: yPxLog(1) + 18, class: 'label-muted'
+        }, `Observed: Churned (1)`));
+        svg.appendChild(svgEl('text', {
+          x: m.l + 8, y: yPxLog(0) - 10, class: 'label-muted'
+        }, `Observed: Retained (0)`));
+
+        var accPct = Math.round((correct / fig1ChurnPts.length) * 100);
+        updateFig1Stats(
+          'Output Type', 'Probability', 'Bounded 0% to 100%', false,
+          'Sample Accuracy', accPct + '%', `${correct} of ${fig1ChurnPts.length} classified`,
+          'Flagged as Churn', predictedChurn + ' / ' + fig1ChurnPts.length, `At ${Math.round(fig1State.threshold * 100)}% cutoff`,
+          'Target Role', 'Binary Class', 'Logistic Regression'
+        );
+      }
+    }
+
+    function updateFig1Stats(l1, v1, n1, isStory, l2, v2, n2, l3, v3, n3, l4, v4, n4) {
+      var ids = [
+        ['fig1-s1-label', l1], ['fig1-s1-val', v1], ['fig1-s1-note', n1],
+        ['fig1-s2-label', l2], ['fig1-s2-val', v2], ['fig1-s2-note', n2],
+        ['fig1-s3-label', l3], ['fig1-s3-val', v3], ['fig1-s3-note', n3],
+        ['fig1-s4-label', l4], ['fig1-s4-val', v4], ['fig1-s4-note', n4]
+      ];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i][0]);
+        if (el) el.textContent = ids[i][1];
+      }
+      var s1n = document.getElementById('fig1-s1-note');
+      if (s1n) {
+        s1n.className = isStory ? 'stat-delta story' : 'stat-delta compare';
+      }
+    }
+
+    /* =========================================================================
+       FIGURE 2: LINEAR VS BOOSTED TREES / RANDOM FOREST
+       ========================================================================= */
+    var fig2Points = [
+      { x: 0.5, y: 22 }, { x: 1.0, y: 24 }, { x: 1.6, y: 29 }, { x: 2.2, y: 41 },
+      { x: 2.8, y: 58 }, { x: 3.4, y: 69 }, { x: 4.0, y: 74 }, { x: 4.6, y: 71 },
+      { x: 5.2, y: 60 }, { x: 5.8, y: 48 }, { x: 6.4, y: 44 }, { x: 7.0, y: 49 },
+      { x: 7.6, y: 63 }, { x: 8.2, y: 79 }, { x: 8.8, y: 88 }, { x: 9.4, y: 92 }
+    ];
+
+    function setTreeLevel(level) {
+      fig2State.level = level;
+      setActiveBtn(['btn-tree-shallow', 'btn-tree-balanced', 'btn-tree-deep'], 'btn-tree-' + level);
+      renderFig2();
+    }
+
+    function treeStepVal(x, level) {
+      if (level === 'shallow') {
+        if (x < 2.5) return 30;
+        if (x < 7.2) return 58;
+        return 82;
+      } else if (level === 'balanced') {
+        if (x < 1.8) return 25;
+        if (x < 2.9) return 50;
+        if (x < 4.9) return 71;
+        if (x < 6.8) return 47;
+        if (x < 8.0) return 65;
+        return 86;
+      } else {
+        /* Fine 12-split step approximation */
+        var bins = [
+          [1.2, 23], [2.0, 34], [2.6, 49], [3.2, 63], [4.2, 73], [4.9, 68],
+          [5.5, 55], [6.2, 46], [7.1, 49], [7.8, 65], [8.5, 81], [10.1, 90]
+        ];
+        for (var i = 0; i < bins.length; i++) {
+          if (x < bins[i][0]) return bins[i][1];
+        }
+        return 90;
+      }
+    }
+
+    function renderFig2() {
+      var svg = document.getElementById('svg-fig2');
+      if (!svg) return;
+      clearEl(svg);
+
+      var W = 820, H = 330;
+      var m = { l: 56, r: 158, t: 24, b: 44 };
+      var pw = W - m.l - m.r;
+      var ph = H - m.t - m.b;
+
+      function xPx(x) { return m.l + (x / 10) * pw; }
+      function yPx(y) { return m.t + ph - ((y - 10) / 90) * ph; }
+
+      var ticks = [10, 40, 70, 100];
+      for (var i = 0; i < ticks.length; i++) {
+        var yp = yPx(ticks[i]);
+        svg.appendChild(svgEl('line', {
+          x1: m.l, x2: W - m.r, y1: yp, y2: yp,
+          class: i === 0 ? 'baseline' : 'gridline'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: m.l - 10, y: yp + 4, 'text-anchor': 'end', class: 'axis-tick'
+        }, String(ticks[i])));
+      }
+      for (var xt = 2; xt <= 10; xt += 2) {
+        svg.appendChild(svgEl('text', {
+          x: xPx(xt), y: H - 14, 'text-anchor': 'middle', class: 'axis-tick'
+        }, String(xt)));
+      }
+      svg.appendChild(svgEl('text', {
+        x: m.l + pw / 2, y: H - 2, 'text-anchor': 'middle', class: 'label-muted'
+      }, `Input feature interaction axis`));
+
+      /* Linear baseline (misses non-linear crest and dip) */
+      var lx1 = 0.4, lx2 = 9.5;
+      var ly1 = 31 + 5.1 * lx1;
+      var ly2 = 31 + 5.1 * lx2;
+      svg.appendChild(svgEl('line', {
+        x1: xPx(lx1), y1: yPx(ly1), x2: xPx(lx2), y2: yPx(ly2), class: 'series-compare'
+      }));
+      svg.appendChild(svgEl('circle', {
+        cx: xPx(lx2), cy: yPx(ly2), r: 4.5, class: 'series-compare-end'
+      }));
+      svg.appendChild(svgEl('text', {
+        x: xPx(lx2) + 10, y: yPx(ly2) + 4, class: 'label-compare'
+      }, `Linear baseline`));
+
+      /* Scatter points */
+      var linSqErr = 0;
+      var treeSqErr = 0;
+      for (var p = 0; p < fig2Points.length; p++) {
+        var pt = fig2Points[p];
+        var lp = 31 + 5.1 * pt.x;
+        var tp = treeStepVal(pt.x, fig2State.level);
+        linSqErr += Math.pow(pt.y - lp, 2);
+        treeSqErr += Math.pow(pt.y - tp, 2);
+        svg.appendChild(svgEl('circle', {
+          cx: xPx(pt.x), cy: yPx(pt.y), r: 4.5, class: 'dot-context'
+        }));
+      }
+
+      /* Tree step path */
+      var stepD = '';
+      var prevY = null;
+      for (var sx = 4; sx <= 95; sx += 1) {
+        var vx = sx / 10;
+        var vy = treeStepVal(vx, fig2State.level);
+        if (sx === 4) {
+          stepD += 'M ' + xPx(vx).toFixed(1) + ' ' + yPx(vy).toFixed(1);
+        } else {
+          if (vy !== prevY) {
+            stepD += ' L ' + xPx(vx).toFixed(1) + ' ' + yPx(prevY).toFixed(1);
+          }
+          stepD += ' L ' + xPx(vx).toFixed(1) + ' ' + yPx(vy).toFixed(1);
+        }
+        prevY = vy;
+      }
+      svg.appendChild(svgEl('path', { d: stepD, class: 'series-story' }));
+
+      var endVY = treeStepVal(9.5, fig2State.level);
+      svg.appendChild(svgEl('circle', {
+        cx: xPx(9.5), cy: yPx(endVY), r: 5, class: 'series-story-end'
+      }));
+      svg.appendChild(svgEl('text', {
+        x: xPx(9.5) + 10, y: yPx(endVY) - 6, class: 'label-story'
+      }, `Tree ensemble`));
+      svg.appendChild(svgEl('text', {
+        x: xPx(9.5) + 10, y: yPx(endVY) + 10, class: 'label-muted'
+      }, `Boosted / Forest`));
+
+      /* Annotate missed non-linear dip */
+      svg.appendChild(svgEl('line', {
+        x1: xPx(6.4), y1: yPx(44), x2: xPx(6.4), y2: yPx(26), class: 'leader-line'
+      }));
+      svg.appendChild(svgEl('text', {
+        x: xPx(6.4) + 6, y: yPx(24), class: 'label-ink'
+      }, `Non-linear dip`));
+
+      var linRmse = Math.sqrt(linSqErr / fig2Points.length);
+      var treeRmse = Math.sqrt(treeSqErr / fig2Points.length);
+      var redPct = Math.max(0, Math.round(((linRmse - treeRmse) / linRmse) * 100));
+
+      var elLin = document.getElementById('fig2-linear-err');
+      var elTree = document.getElementById('fig2-tree-err');
+      var elRed = document.getElementById('fig2-reduction');
+      var elBar = document.getElementById('fig2-bar');
+      var elNote = document.getElementById('fig2-tree-note');
+
+      if (elLin) elLin.textContent = linRmse.toFixed(1);
+      if (elTree) elTree.textContent = treeRmse.toFixed(1);
+      if (elRed) elRed.textContent = redPct + '%';
+      if (elBar) elBar.style.width = redPct + '%';
+      if (elNote) {
+        if (fig2State.level === 'shallow') elNote.textContent = `Underfits curve peaks`;
+        else if (fig2State.level === 'balanced') elNote.textContent = `Balanced non-linear fit`;
+        else elNote.textContent = `Tracks local variations closely`;
+      }
+    }
+
+    /* =========================================================================
+       FIGURE 3: SUPERVISED TABLE FILTER
+       ========================================================================= */
+    function setTableFocus(focus) {
+      var btnMap = {
+        all: 'btn-tbl-all',
+        continuous: 'btn-tbl-cont',
+        categorical: 'btn-tbl-cat',
+        auto: 'btn-tbl-auto'
+      };
+      setActiveBtn(['btn-tbl-all', 'btn-tbl-cont', 'btn-tbl-cat', 'btn-tbl-auto'], btnMap[focus]);
+      var rows = document.querySelectorAll('#supervised-table tbody tr');
+      for (var i = 0; i < rows.length; i++) {
+        var tags = rows[i].getAttribute('data-tags') || '';
+        if (focus === 'all') {
+          rows[i].classList.remove('is-highlighted');
+        } else if (tags.indexOf(focus) !== -1) {
+          rows[i].classList.add('is-highlighted');
+        } else {
+          rows[i].classList.remove('is-highlighted');
+        }
+      }
+    }
+
+    /* =========================================================================
+       FIGURE 4: K-MEANS & PCA
+       ========================================================================= */
+    var kmeansPts = [
+      /* Lower-left cluster */
+      { x: 1.6, y: 2.0 }, { x: 2.1, y: 2.7 }, { x: 2.5, y: 1.8 }, { x: 1.9, y: 1.4 }, { x: 2.8, y: 2.4 },
+      /* Mid-upper cluster */
+      { x: 3.4, y: 7.2 }, { x: 4.1, y: 7.8 }, { x: 4.6, y: 6.9 }, { x: 3.8, y: 6.4 }, { x: 4.9, y: 7.5 },
+      /* Right-mid cluster */
+      { x: 7.4, y: 4.8 }, { x: 8.1, y: 5.5 }, { x: 8.5, y: 4.3 }, { x: 7.7, y: 3.9 }, { x: 8.8, y: 5.1 },
+      /* Upper-right subcluster */
+      { x: 7.2, y: 8.2 }, { x: 8.0, y: 8.6 }, { x: 8.6, y: 7.9 }, { x: 7.6, y: 7.4 }
+    ];
+
+    var pcaComponents = [
+      { name: 'PC1', share: 56 },
+      { name: 'PC2', share: 28 },
+      { name: 'PC3', share: 8 },
+      { name: 'PC4', share: 4 },
+      { name: 'PC5', share: 2.5 },
+      { name: 'PC6', share: 1.5 }
+    ];
+
+    function setKMeans(k) {
+      fig4State.k = k;
+      setActiveBtn(['btn-k2', 'btn-k3', 'btn-k4'], 'btn-k' + k);
+      renderKMeans();
+    }
+
+    function setPCACount(val) {
+      fig4State.pcaCount = parseInt(val, 10);
+      var rd = document.getElementById('pca-readout');
+      if (rd) rd.textContent = fig4State.pcaCount + (fig4State.pcaCount === 1 ? ' PC' : ' PCs');
+      renderPCA();
+    }
+
+    function computeKMeans(k) {
+      /* Deterministic seeded initial centroids */
+      var seeds = [
+        { x: 2.1, y: 2.0 },
+        { x: 8.0, y: 5.2 },
+        { x: 4.1, y: 7.2 },
+        { x: 7.9, y: 8.1 }
+      ];
+      var centroids = [];
+      for (var c = 0; c < k; c++) {
+        centroids.push({ x: seeds[c].x, y: seeds[c].y });
+      }
+      var assign = [];
+      for (var iter = 0; iter < 8; iter++) {
+        assign = [];
+        for (var i = 0; i < kmeansPts.length; i++) {
+          var bestIdx = 0;
+          var bestDist = Infinity;
+          for (var j = 0; j < k; j++) {
+            var dx = kmeansPts[i].x - centroids[j].x;
+            var dy = kmeansPts[i].y - centroids[j].y;
+            var d = dx * dx + dy * dy;
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = j;
+            }
+          }
+          assign.push(bestIdx);
+        }
+        for (var u = 0; u < k; u++) {
+          var sx = 0, sy = 0, cnt = 0;
+          for (var p = 0; p < kmeansPts.length; p++) {
+            if (assign[p] === u) {
+              sx += kmeansPts[p].x;
+              sy += kmeansPts[p].y;
+              cnt++;
+            }
+          }
+          if (cnt > 0) {
+            centroids[u].x = sx / cnt;
+            centroids[u].y = sy / cnt;
+          }
+        }
+      }
+      var inertia = 0;
+      for (var q = 0; q < kmeansPts.length; q++) {
+        var cid = assign[q];
+        var ddx = kmeansPts[q].x - centroids[cid].x;
+        var ddy = kmeansPts[q].y - centroids[cid].y;
+        inertia += ddx * ddx + ddy * ddy;
+      }
+      return { centroids: centroids, assign: assign, inertia: Math.round(inertia * 5) };
+    }
+
+    function renderKMeans() {
+      var svg = document.getElementById('svg-kmeans');
+      if (!svg) return;
+      clearEl(svg);
+
+      var W = 400, H = 300;
+      var m = { l: 42, r: 22, t: 18, b: 36 };
+      var pw = W - m.l - m.r;
+      var ph = H - m.t - m.b;
+
+      function xPx(x) { return m.l + (x / 10) * pw; }
+      function yPx(y) { return m.t + ph - (y / 10) * ph; }
+
+      var yTicks = [0, 5, 10];
+      for (var i = 0; i < yTicks.length; i++) {
+        var yp = yPx(yTicks[i]);
+        svg.appendChild(svgEl('line', {
+          x1: m.l, x2: W - m.r, y1: yp, y2: yp,
+          class: i === 0 ? 'baseline' : 'gridline'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: m.l - 8, y: yp + 4, 'text-anchor': 'end', class: 'axis-tick'
+        }, String(yTicks[i])));
+      }
+      svg.appendChild(svgEl('text', {
+        x: m.l + pw / 2, y: H - 6, 'text-anchor': 'middle', class: 'label-muted'
+      }, `Purchase frequency (unlabeled)`));
+
+      var res = computeKMeans(fig4State.k);
+      var clusterColors = ['var(--data-1)', 'var(--data-2)', 'var(--data-3)', 'var(--data-4)'];
+
+      /* Connecting spokes from points to assigned centroid */
+      for (var p = 0; p < kmeansPts.length; p++) {
+        var cid = res.assign[p];
+        var cen = res.centroids[cid];
+        svg.appendChild(svgEl('line', {
+          x1: xPx(kmeansPts[p].x), y1: yPx(kmeansPts[p].y),
+          x2: xPx(cen.x), y2: yPx(cen.y),
+          stroke: 'var(--outline-variant)', 'stroke-width': 1
+        }));
+      }
+
+      /* Points */
+      for (var q = 0; q < kmeansPts.length; q++) {
+        var cidx = res.assign[q];
+        svg.appendChild(svgEl('circle', {
+          cx: xPx(kmeansPts[q].x), cy: yPx(kmeansPts[q].y), r: 5,
+          fill: clusterColors[cidx], stroke: 'var(--background)', 'stroke-width': 1.2
+        }));
+      }
+
+      /* Centroids */
+      for (var c = 0; c < res.centroids.length; c++) {
+        var cx = xPx(res.centroids[c].x);
+        var cy = yPx(res.centroids[c].y);
+        svg.appendChild(svgEl('rect', {
+          x: cx - 6, y: cy - 6, width: 12, height: 12,
+          fill: clusterColors[c], stroke: 'var(--on-surface)', 'stroke-width': 1.5
+        }));
+        svg.appendChild(svgEl('text', {
+          x: cx + 9, y: cy + 4, class: 'label-ink'
+        }, `C${c + 1}`));
+      }
+
+      var kVal = document.getElementById('kmeans-stat-val');
+      var kNote = document.getElementById('kmeans-stat-note');
+      if (kVal) kVal.textContent = fig4State.k + ' Segments';
+      if (kNote) kNote.textContent = `Natural groupings (inertia: ${res.inertia})`;
+    }
+
+    function renderPCA() {
+      var svg = document.getElementById('svg-pca');
+      if (!svg) return;
+      clearEl(svg);
+
+      var W = 400, H = 300;
+      var m = { l: 44, r: 22, t: 22, b: 38 };
+      var pw = W - m.l - m.r;
+      var ph = H - m.t - m.b;
+
+      function yPx(v) { return m.t + ph - (v / 100) * ph; }
+
+      var ticks = [0, 25, 50, 75, 100];
+      for (var i = 0; i < ticks.length; i++) {
+        var yp = yPx(ticks[i]);
+        svg.appendChild(svgEl('line', {
+          x1: m.l, x2: W - m.r, y1: yp, y2: yp,
+          class: i === 0 ? 'baseline' : 'gridline'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: m.l - 8, y: yp + 4, 'text-anchor': 'end', class: 'axis-tick'
+        }, ticks[i] + '%'));
+      }
+
+      var barSlot = pw / pcaComponents.length;
+      var barW = barSlot * 0.56;
+      var cum = 0;
+      var cumPts = [];
+      var retainedTotal = 0;
+
+      for (var j = 0; j < pcaComponents.length; j++) {
+        var item = pcaComponents[j];
+        cum += item.share;
+        var isKept = j < fig4State.pcaCount;
+        if (isKept) retainedTotal += item.share;
+
+        var bx = m.l + j * barSlot + (barSlot - barW) / 2;
+        var by = yPx(item.share);
+        var bh = yPx(0) - by;
+
+        svg.appendChild(svgEl('rect', {
+          x: bx, y: by, width: barW, height: bh,
+          fill: isKept ? 'var(--data-2)' : 'var(--data-context)'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: bx + barW / 2, y: H - 18, 'text-anchor': 'middle', class: 'axis-tick'
+        }, item.name));
+
+        cumPts.push({ x: bx + barW / 2, y: yPx(cum), cum: cum, kept: isKept });
+      }
+
+      /* Cumulative line */
+      var cumD = '';
+      for (var k = 0; k < cumPts.length; k++) {
+        cumD += (k === 0 ? 'M ' : ' L ') + cumPts[k].x.toFixed(1) + ' ' + cumPts[k].y.toFixed(1);
+      }
+      svg.appendChild(svgEl('path', { d: cumD, class: 'series-compare' }));
+
+      var activePt = cumPts[fig4State.pcaCount - 1];
+      svg.appendChild(svgEl('circle', {
+        cx: activePt.x, cy: activePt.y, r: 5, class: 'series-compare-end'
+      }));
+      svg.appendChild(svgEl('text', {
+        x: Math.min(activePt.x + 8, W - 92),
+        y: Math.max(activePt.y - 10, m.t + 12),
+        class: 'label-compare'
+      }, `${Math.round(retainedTotal)}% kept`));
+
+      svg.appendChild(svgEl('text', {
+        x: m.l + pw / 2, y: H - 3, 'text-anchor': 'middle', class: 'label-muted'
+      }, `Principal components (bars: individual, line: cumulative)`));
+
+      var pVal = document.getElementById('pca-stat-val');
+      var pNote = document.getElementById('pca-stat-note');
+      var pBar = document.getElementById('pca-bar');
+      var rounded = Math.round(retainedTotal);
+      if (pVal) pVal.textContent = rounded + '%';
+      if (pBar) pBar.style.width = rounded + '%';
+      if (pNote) {
+        pNote.textContent = `6 features compressed to ${fig4State.pcaCount} ${fig4State.pcaCount === 1 ? 'component' : 'components'}`;
+      }
+    }
+
+    /* =========================================================================
+       FIGURE 5: ARIMA PLUS VS ARIMA PLUS X REG
+       ========================================================================= */
+    function setTSXreg(val) {
+      fig5State.xreg = parseInt(val, 10);
+      var rd = document.getElementById('ts-xreg-readout');
+      if (rd) rd.textContent = '+' + fig5State.xreg + '%';
+      renderFig5();
+    }
+
+    function setTSSeason(mode) {
+      fig5State.season = mode;
+      setActiveBtn(['btn-ts-mild', 'btn-ts-strong'], mode === 'mild' ? 'btn-ts-mild' : 'btn-ts-strong');
+      renderFig5();
+    }
+
+    function renderFig5() {
+      var svg = document.getElementById('svg-fig5');
+      if (!svg) return;
+      clearEl(svg);
+
+      var W = 820, H = 330;
+      var m = { l: 56, r: 162, t: 26, b: 44 };
+      var pw = W - m.l - m.r;
+      var ph = H - m.t - m.b;
+
+      var months = ['M1','M2','M3','M4','M5','M6','M7','M8','M9','M10','M11','M12','M13','M14','M15','M16','M17','M18'];
+      var amp = fig5State.season === 'strong' ? 16 : 6;
+      var splitIdx = 11; /* M12 is last historical point */
+
+      var hist = [];
+      var arima = [];
+      var xreg = [];
+
+      for (var t = 0; t < months.length; t++) {
+        var trend = 88 + t * 2.4;
+        var seas = amp * Math.sin((t / 6) * Math.PI);
+        var val = Math.round(trend + seas);
+        if (t <= splitIdx) {
+          hist.push({ t: t, v: val });
+        }
+        if (t >= splitIdx) {
+          arima.push({ t: t, v: val });
+          /* External predictor kicks in during M14–M17 */
+          var bump = 0;
+          if (t === 13) bump = fig5State.xreg * 0.45;
+          else if (t === 14) bump = fig5State.xreg * 0.95;
+          else if (t === 15) bump = fig5State.xreg * 1.05;
+          else if (t === 16) bump = fig5State.xreg * 0.70;
+          else if (t === 17) bump = fig5State.xreg * 0.35;
+          xreg.push({ t: t, v: Math.round(val + bump) });
+        }
+      }
+
+      function xPx(t) { return m.l + (t / (months.length - 1)) * pw; }
+      function yPx(v) { return m.t + ph - ((v - 60) / 130) * ph; }
+
+      var yTicks = [60, 100, 140, 180];
+      for (var i = 0; i < yTicks.length; i++) {
+        var yp = yPx(yTicks[i]);
+        svg.appendChild(svgEl('line', {
+          x1: m.l, x2: W - m.r, y1: yp, y2: yp,
+          class: i === 0 ? 'baseline' : 'gridline'
+        }));
+        svg.appendChild(svgEl('text', {
+          x: m.l - 10, y: yp + 4, 'text-anchor': 'end', class: 'axis-tick'
+        }, String(yTicks[i])));
+      }
+
+      for (var xti = 0; xti < months.length; xti += 3) {
+        svg.appendChild(svgEl('text', {
+          x: xPx(xti), y: H - 14, 'text-anchor': 'middle', class: 'axis-tick'
+        }, months[xti]));
+      }
+      svg.appendChild(svgEl('text', {
+        x: m.l + pw / 2, y: H - 2, 'text-anchor': 'middle', class: 'label-muted'
+      }, `Time horizon (months)`));
+
+      /* Forecast divider */
+      var divX = xPx(splitIdx);
+      svg.appendChild(svgEl('line', {
+        x1: divX, x2: divX, y1: m.t, y2: yPx(60),
+        stroke: 'var(--on-surface)', 'stroke-width': 1, 'stroke-dasharray': '4 4'
+      }));
+      svg.appendChild(svgEl('text', {
+        x: divX + 6, y: m.t + 12, class: 'label-ink'
+      }, `Forecast start`));
+
+      /* History path */
+      var hd = '';
+      for (var h = 0; h < hist.length; h++) {
+        hd += (h === 0 ? 'M ' : ' L ') + xPx(hist[h].t).toFixed(1) + ' ' + yPx(hist[h].v).toFixed(1);
+      }
+      svg.appendChild(svgEl('path', { d: hd, class: 'series-history' }));
+      svg.appendChild(svgEl('text', {
+        x: xPx(1), y: yPx(hist[1].v) - 12, class: 'label-ink'
+      }, `Historical pattern`));
+
+      /* ARIMA Plus path */
+      var ad = '';
+      var maxArima = 0;
+      for (var a = 0; a < arima.length; a++) {
+        if (arima[a].v > maxArima) maxArima = arima[a].v;
+        ad += (a === 0 ? 'M ' : ' L ') + xPx(arima[a].t).toFixed(1) + ' ' + yPx(arima[a].v).toFixed(1);
+      }
+      svg.appendChild(svgEl('path', { d: ad, class: 'series-story' }));
+      var aEnd = arima[arima.length - 1];
+      svg.appendChild(svgEl('circle', {
+        cx: xPx(aEnd.t), cy: yPx(aEnd.v), r: 5, class: 'series-story-end'
+      }));
+      svg.appendChild(svgEl('text', {
+        x: xPx(aEnd.t) + 10, y: yPx(aEnd.v) + 12, class: 'label-story'
+      }, `ARIMA Plus`));
+
+      /* ARIMA Plus X Reg path */
+      var xd = '';
+      var maxXreg = 0;
+      for (var xr = 0; xr < xreg.length; xr++) {
+        if (xreg[xr].v > maxXreg) maxXreg = xreg[xr].v;
+        xd += (xr === 0 ? 'M ' : ' L ') + xPx(xreg[xr].t).toFixed(1) + ' ' + yPx(xreg[xr].v).toFixed(1);
+      }
+      svg.appendChild(svgEl('path', { d: xd, class: 'series-compare' }));
+      var xEnd = xreg[xreg.length - 1];
+      svg.appendChild(svgEl('circle', {
+        cx: xPx(xEnd.t), cy: yPx(xEnd.v), r: 4.5, class: 'series-compare-end'
+      }));
+      svg.appendChild(svgEl('text', {
+        x: xPx(xEnd.t) + 10, y: yPx(xEnd.v) - 6, class: 'label-compare'
+      }, `ARIMA Plus X Reg`));
+
+      /* Update stats */
+      var sA = document.getElementById('ts-arima-val');
+      var sX = document.getElementById('ts-xreg-val');
+      var sD = document.getElementById('ts-diff-val');
+      var sDN = document.getElementById('ts-diff-note');
+      if (sA) sA.textContent = String(maxArima);
+      if (sX) sX.textContent = String(maxXreg);
+      var diff = maxXreg - maxArima;
+      if (sD) sD.textContent = (diff >= 0 ? '+' : '') + diff;
+      if (sDN) {
+        sDN.textContent = diff === 0 ? `Identical when no external shock` : `Captured by external predictors`;
+      }
+    }
+
+    /* =========================================================================
+       SECTION 6: INTERACTIVE MODEL FINDER
+       ========================================================================= */
+    function updateModelSelector() {
+      var goalEl = document.getElementById('sel-goal');
+      var compEl = document.getElementById('sel-complexity');
+      var extEl = document.getElementById('sel-external');
+      if (!goalEl || !compEl || !extEl) return;
+
+      var goal = goalEl.value;
+      var comp = compEl.value;
+      var ext = extEl.value;
+
+      /* Disable irrelevant controls gently without hiding labels */
+      compEl.disabled = (goal === 'cluster' || goal === 'reduce' || goal === 'forecast');
+      extEl.disabled = (goal !== 'forecast');
+
+      var rec = {
+        name: '',
+        alt: '',
+        rationale: '',
+        paradigm: '',
+        strength: ''
+      };
+
+      if (goal === 'cluster') {
+        rec.name = `K-means Clustering`;
+        rec.alt = `Pair with PCA first if feature count is very high`;
+        rec.rationale = `Discovers natural groupings in unlabeled data—ideal for segmenting customers by behavior patterns or grouping similar products.`;
+        rec.paradigm = `Unsupervised Learning`;
+        rec.strength = `Finds segments without labeled examples`;
+      } else if (goal === 'reduce') {
+        rec.name = `Principal Component Analysis (PCA)`;
+        rec.alt = `Feeds downstream regression, classification, or K-means`;
+        rec.rationale = `Reduces high-dimensional feature tables down to fewer components while preserving the most important information for visualization and model performance.`;
+        rec.paradigm = `Dimensionality Reduction`;
+        rec.strength = `Compresses variables while retaining signal`;
+      } else if (goal === 'forecast') {
+        if (ext === 'external') {
+          rec.name = `ARIMA Plus X Reg`;
+          rec.alt = `Fallback: ARIMA Plus if external predictors are unavailable`;
+          rec.rationale = `Forecasts future time-series values from trends and seasonality while incorporating external predictors that shift outcomes.`;
+          rec.paradigm = `Time Series + External Predictors`;
+          rec.strength = `Models historical rhythm plus external factors`;
+        } else {
+          rec.name = `ARIMA Plus`;
+          rec.alt = `Upgrade to ARIMA Plus X Reg when adding external covariates`;
+          rec.rationale = `Standard time-series forecasting that projects future values from historical trends and seasonal cycles alone.`;
+          rec.paradigm = `Univariate Time Series`;
+          rec.strength = `Accounts for historical trend and seasonality`;
+        }
+      } else if (comp === 'auto') {
+        rec.name = `AutoML Models`;
+        rec.alt = `Manual options: Boosted Trees, Random Forest, or DNN`;
+        rec.rationale = `Automatically selects and tunes the best algorithm for your dataset when you want strong performance without manual model tuning.`;
+        rec.paradigm = `Automated Supervised Learning`;
+        rec.strength = `Automatic algorithm search and hyperparameter tuning`;
+      } else if (goal === 'continuous') {
+        if (comp === 'simple') {
+          rec.name = `Linear Regression`;
+          rec.alt = `Step up to Boosted Trees or Random Forest if residuals curve`;
+          rec.rationale = `Predicts continuous numeric values by fitting the best straight line through your data.`;
+          rec.paradigm = `Supervised Regression`;
+          rec.strength = `Direct linear baseline for continuous values`;
+        } else if (comp === 'nonlinear') {
+          rec.name = `Boosted Trees / Random Forest`;
+          rec.alt = `Also consider DNN Regression or AutoML`;
+          rec.rationale = `Captures complex non-linear relationships across continuous targets that a straight-line model misses.`;
+          rec.paradigm = `Tree Ensemble Regression`;
+          rec.strength = `Models non-linear interactions and thresholds`;
+        } else {
+          rec.name = `DNN Regression`;
+          rec.alt = `Alternative: AutoML Models or Boosted Trees`;
+          rec.rationale = `Applies deep learning layers to predict continuous numeric outcomes on complex datasets.`;
+          rec.paradigm = `Deep Learning Regression`;
+          rec.strength = `Layered representation for continuous outcomes`;
+        }
+      } else if (goal === 'binary') {
+        if (comp === 'simple') {
+          rec.name = `Logistic Regression`;
+          rec.alt = `Step up to Boosted Trees if decision boundaries curve`;
+          rec.rationale = `Built for binary classification problems—such as predicting customer churn—with calibrated probability estimates.`;
+          rec.paradigm = `Supervised Binary Classification`;
+          rec.strength = `Clean baseline for yes/no outcomes like churn`;
+        } else if (comp === 'nonlinear') {
+          rec.name = `Boosted Trees / Random Forest`;
+          rec.alt = `Also consider DNN Classification or AutoML`;
+          rec.rationale = `Handles non-linear feature interactions in classification tasks where linear decision boundaries fall short.`;
+          rec.paradigm = `Tree Ensemble Classification`;
+          rec.strength = `Captures non-linear classification patterns`;
+        } else {
+          rec.name = `DNN Classification`;
+          rec.alt = `Alternative: AutoML Models`;
+          rec.rationale = `Uses deep neural network layers for categorical and binary classification tasks.`;
+          rec.paradigm = `Deep Learning Classification`;
+          rec.strength = `Deep capacity for categorical predictions`;
+        }
+      } else {
+        /* multiclass */
+        if (comp === 'simple') {
+          rec.name = `Logistic Regression (Multiclass) / Boosted Trees`;
+          rec.alt = `Consider DNN Classification for deep architectures`;
+          rec.rationale = `Starts with linear classification or moves immediately to tree ensembles if category boundaries are non-linear.`;
+          rec.paradigm = `Supervised Classification`;
+          rec.strength = `Separates multiple categorical labels`;
+        } else if (comp === 'nonlinear') {
+          rec.name = `Boosted Trees / Random Forest`;
+          rec.alt = `Alternative: DNN Classification or AutoML`;
+          rec.rationale = `Captures complex non-linear patterns across multiple target categories.`;
+          rec.paradigm = `Tree Ensemble Classification`;
+          rec.strength = `Strong non-linear categorical separation`;
+        } else {
+          rec.name = `DNN Classification`;
+          rec.alt = `Alternative: AutoML Models`;
+          rec.rationale = `Deep learning classification model suited for categorical predictions across complex feature spaces.`;
+          rec.paradigm = `Deep Learning Classification`;
+          rec.strength = `Deep architecture for categorical targets`;
+        }
+      }
+
+      var map = [
+        ['rec-name', rec.name],
+        ['rec-alt', rec.alt],
+        ['rec-rationale', rec.rationale],
+        ['rec-paradigm', rec.paradigm],
+        ['rec-strength', rec.strength]
+      ];
+      for (var i = 0; i < map.length; i++) {
+        var target = document.getElementById(map[i][0]);
+        if (target) target.textContent = map[i][1];
+      }
+    }
+
+    /* =========================================================================
+       SCROLL REVEAL & INITIALIZATION
+       ========================================================================= */
+    function initReveals() {
+      var els = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        for (var i = 0; i < els.length; i++) els[i].classList.add('is-visible');
+        return;
+      }
+      var obs = new IntersectionObserver(function(entries, observer) {
+        for (var j = 0; j < entries.length; j++) {
+          if (entries[j].isIntersecting) {
+            entries[j].target.classList.add('is-visible');
+            observer.unobserve(entries[j].target);
+          }
+        }
+      }, { threshold: 0.08 });
+      for (var k = 0; k < els.length; k++) {
+        obs.observe(els[k]);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      renderFig1();
+      renderFig2();
+      renderKMeans();
+      renderPCA();
+      renderFig5();
+      updateModelSelector();
+      initReveals();
+    });
+  </script>
+</body>
+</html>

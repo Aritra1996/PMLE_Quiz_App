@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="artifact-type" content="narrative">
+<meta name="design-style" content="figure">
+<title>Why Your Endpoint Waits Before It Scales — Platform Endpoint Autoscaling</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+
+  /* 1. Figure Style Tokens */
+  --background: #ffffff;
+  --surface-container-low: #f7f7f7;
+  --surface-container: #f2f2f2;
+  --surface-container-high: #ececec;
+
+  --on-surface: #121212;
+  --on-surface-variant: #5f5f5f;
+
+  --outline: #8a8a8a;
+  --outline-variant: #e3e3e3;
+
+  --primary: #121212;
+  --on-primary: #ffffff;
+  --primary-container: #e8e8e8;
+  --on-primary-container: #121212;
+  --secondary: #1f5fa8;
+  --tertiary: #b43c0b;
+  --error: #b42318;
+  --on-error: #ffffff;
+
+  --data-1: #e8590c;
+  --data-2: #2f6db5;
+  --data-3: #1b8a6b;
+  --data-4: #8e5bb5;
+  --data-context: #c4c4c4;
+
+  --font-headline: 'Schibsted Grotesk', sans-serif;
+  --font-body: 'Newsreader', serif;
+  --font-label: 'Roboto Mono', monospace;
+
+  --rounded: 0.25rem;
+  --rounded-lg: 0;
+  --rounded-full: 0.25rem;
+
+  --ink-rule: 1px solid var(--on-surface);
+  --hairline: 1px solid var(--outline-variant);
+  --grid-dash: 2 3;
+  --story-stroke: 3px;
+  --compare-stroke: 2px;
+  --context-stroke: 1.4px;
+  --bar-height: 6px;
+  --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+  --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+
+  /* 3. Shared Foundation Tokens */
+  --positive: #1b8a6b;
+  --warning: #b43c0b;
+  --positive-tint: color-mix(in srgb, var(--positive) 10%, var(--background));
+  --warning-tint: color-mix(in srgb, var(--data-1) 11%, var(--background));
+  --error-tint: color-mix(in srgb, var(--error) 10%, var(--background));
+  --compare-tint: color-mix(in srgb, var(--data-2) 10%, var(--background));
+
+  --focus: #121212;
+
+  /* Narrative Type Scale */
+  --display-size: clamp(2.5rem, 1.5rem + 3.8vw, 4.25rem);
+  --headline-size: clamp(1.65rem, 1.2rem + 1.6vw, 2.35rem);
+  --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4rem);
+  --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+  --stat-value-size: clamp(1.5rem, 1.25rem + 0.9vw, 2rem);
+
+  /* Spacing Scale (4pt base) */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+}
+
+/* Base reset */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+  background-color: var(--background);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+header { position: static !important; }
+
+/* Focus ring */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Layout container: flush-left reading column, wide figures */
+.page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2xl);
+  padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+  max-width: 1080px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.page-grid * { min-width: 0; }
+
+.prose-col {
+  max-width: 65ch;
+}
+
+/* Masthead / Opening */
+.masthead {
+  border-top: 2px solid var(--on-surface);
+  padding-top: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.kicker {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--tertiary);
+  margin: 0;
+}
+
+h1.display-title {
+  font-family: var(--font-headline);
+  font-weight: 800;
+  font-size: var(--display-size);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--on-surface);
+  margin: 0;
+  max-width: 18ch;
+}
+
+.deck {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4375rem);
+  line-height: 1.45;
+  color: var(--on-surface-variant);
+  margin: 0;
+  max-width: 58ch;
+}
+
+.byline-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-xl);
+  padding-top: var(--space-sm);
+  border-top: var(--hairline);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+}
+
+/* Story Sections */
+.story-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding-top: var(--space-xl);
+  border-top: var(--hairline);
+}
+
+.section-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  max-width: 65ch;
+}
+
+.section-kicker {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--on-surface-variant);
+}
+
+h2.section-heading {
+  font-family: var(--font-headline);
+  font-weight: 700;
+  font-size: var(--headline-size);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--on-surface);
+  margin: 0;
+}
+
+.prose p {
+  margin: 0 0 var(--space-md) 0;
+  max-width: 65ch;
+}
+.prose p:last-child {
+  margin-bottom: 0;
+}
+
+/* Color-keyed text highlights matching plotted series */
+.hl-1 {
+  background: var(--highlight-1);
+  color: var(--tertiary);
+  font-weight: 500;
+  padding: 0 2px;
+}
+.hl-2 {
+  background: var(--highlight-2);
+  color: var(--secondary);
+  font-weight: 500;
+  padding: 0 2px;
+}
+
+code.inline-spec {
+  font-family: var(--font-label);
+  font-size: 0.86em;
+  background: var(--surface-container);
+  padding: 1px 5px;
+  border-radius: var(--rounded);
+  color: var(--on-surface);
+}
+
+/* Figure Frame (no box border, no shadow — Figure style) */
+.figure-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+}
+
+.figure-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.chart-title {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: var(--subhead-size);
+  line-height: 1.25;
+  color: var(--on-surface);
+  margin: 0;
+}
+
+.chart-sub {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  margin: 0;
+}
+
+/* Controls Panel (uses --surface-container-low per Figure style) */
+.controls-panel {
+  background-color: var(--surface-container-low);
+  padding: var(--space-md) var(--space-lg);
+  border-top: var(--ink-rule);
+  border-bottom: var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: var(--space-md) var(--space-lg);
+  align-items: end;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.control-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-sm);
+}
+
+.control-label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--on-surface-variant);
+}
+
+.control-readout {
+  font-family: var(--font-label);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--outline-variant);
+  border-radius: var(--rounded);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 2px solid var(--background);
+  box-shadow: 0 0 0 1px var(--primary);
+  transition: transform var(--dur-micro) var(--ease-out);
+}
+
+input[type="range"]:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  background: var(--outline-variant);
+  border-radius: var(--rounded);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 2px solid var(--background);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+input[type="range"]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+select.fig-select {
+  font-family: var(--font-label);
+  font-size: 0.875rem;
+  color: var(--on-surface);
+  background-color: var(--background);
+  border: 1px solid var(--outline);
+  border-radius: var(--rounded);
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-sm);
+  cursor: pointer;
+  width: 100%;
+}
+
+/* Segmented preset / mode buttons */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.btn-group-label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--on-surface-variant);
+  margin-right: var(--space-xs);
+}
+
+button.fig-btn {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: 0.875rem;
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--rounded);
+  border: 1px solid var(--outline);
+  background-color: var(--background);
+  color: var(--on-surface);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+button.fig-btn:hover {
+  background-color: var(--surface-container);
+}
+
+button.fig-btn.is-active {
+  background-color: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+button.fig-btn.is-active:hover {
+  background-color: color-mix(in srgb, var(--primary) 86%, var(--on-surface-variant));
+}
+
+/* SVG Chart Containers */
+.chart-canvas-wrap {
+  width: 100%;
+  min-height: 320px;
+  position: relative;
+}
+
+.chart-canvas-wrap.tall {
+  min-height: 360px;
+}
+
+.chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+/* Figure SVG classes */
+.gridline { stroke: var(--outline-variant); stroke-width: 1; stroke-dasharray: var(--grid-dash); }
+.baseline { stroke: var(--on-surface); stroke-width: 1; }
+.threshold-line { stroke: var(--on-surface); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.series-context { stroke: var(--data-context); stroke-width: var(--context-stroke); fill: none; stroke-linejoin: round; }
+.series-context-dashed { stroke: var(--data-context); stroke-width: 1.4px; stroke-dasharray: 4 3; fill: none; }
+.series-compare { stroke: var(--data-2); stroke-width: var(--compare-stroke); fill: none; stroke-linejoin: round; }
+.series-story { stroke: var(--data-1); stroke-width: var(--story-stroke); fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.series-story-end { fill: var(--data-1); }
+.series-compare-end { fill: var(--data-2); }
+.area-provision { fill: color-mix(in srgb, var(--data-1) 9%, var(--background)); }
+.area-blindspot { fill: color-mix(in srgb, var(--data-1) 10%, var(--background)); }
+
+.axis-tick {
+  font-family: var(--font-label);
+  font-size: 11px;
+  fill: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+.label-story {
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--tertiary);
+}
+.label-compare {
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--secondary);
+}
+.label-context {
+  font-family: var(--font-label);
+  font-size: 11px;
+  fill: var(--on-surface-variant);
+}
+.annotation-text {
+  font-family: var(--font-label);
+  font-size: 11.5px;
+  font-weight: 500;
+  fill: var(--on-surface);
+}
+.leader-line {
+  stroke: var(--on-surface);
+  stroke-width: 1;
+  fill: none;
+}
+
+/* Ink-ruled stat row */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: var(--space-md) var(--space-lg);
+  margin-top: var(--space-xs);
+}
+
+.stat {
+  border-top: var(--ink-rule);
+  padding-top: var(--space-sm);
+  border-radius: var(--rounded-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.stat-label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--on-surface-variant);
+}
+
+.stat-value {
+  font-family: var(--font-label);
+  font-weight: 500;
+  font-size: var(--stat-value-size);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+}
+
+.stat-delta {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant);
+}
+.stat-delta.is-story { color: var(--tertiary); }
+.stat-delta.is-compare { color: var(--secondary); }
+.stat-delta.is-good { color: var(--positive); }
+
+.stat-bar {
+  height: var(--bar-height);
+  background: var(--surface-container-high);
+  margin-top: var(--space-xs);
+  position: relative;
+}
+.stat-bar > span.fill-story {
+  display: block;
+  height: 100%;
+  background: var(--data-1);
+  transition: width var(--dur-short) var(--ease-out);
+}
+.stat-bar > span.fill-compare {
+  display: block;
+  height: 100%;
+  background: var(--data-2);
+  transition: width var(--dur-short) var(--ease-out);
+}
+.stat-bar > span.fill-good {
+  display: block;
+  height: 100%;
+  background: var(--data-3);
+  transition: width var(--dur-short) var(--ease-out);
+}
+.stat-bar-marker {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--on-surface);
+  left: 60%;
+}
+
+/* Section 2 Two-Column Node Internals + Threshold Split */
+.node-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.node-anatomy {
+  border-top: var(--ink-rule);
+  padding-top: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.anatomy-title {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--on-surface-variant);
+}
+
+.cores-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-xs);
+}
+
+.core-cell {
+  border: 1px solid var(--outline-variant);
+  padding: var(--space-sm) var(--space-xs);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  background: var(--background);
+}
+
+.core-cell-label {
+  font-family: var(--font-label);
+  font-size: 0.7rem;
+  color: var(--on-surface-variant);
+  display: flex;
+  justify-content: space-between;
+}
+
+.core-meter {
+  height: 8px;
+  background: var(--surface-container-high);
+  width: 100%;
+}
+
+.core-meter-fill {
+  height: 100%;
+  background: var(--data-2);
+  transition: width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+}
+.core-meter-fill.is-high {
+  background: var(--data-1);
+}
+
+.workers-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.worker-chip {
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--rounded);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  border-left: 3px solid var(--data-2);
+}
+
+.queue-banner {
+  padding: var(--space-sm) var(--space-md);
+  border-left: 3px solid var(--on-surface-variant);
+  background: var(--surface-container-low);
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--on-surface);
+}
+.queue-banner.is-blindspot {
+  border-left-color: var(--data-1);
+  background: var(--warning-tint);
+  color: var(--tertiary);
+}
+.queue-banner.is-scaling {
+  border-left-color: var(--positive);
+  background: var(--positive-tint);
+  color: var(--on-surface);
+}
+
+/* Status banner for Section 3 */
+.policy-verdict {
+  padding: var(--space-sm) var(--space-md);
+  border-left: 3px solid var(--secondary);
+  background: var(--compare-tint);
+  font-family: var(--font-label);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--on-surface);
+}
+.policy-verdict.is-missed {
+  border-left-color: var(--error);
+  background: var(--error-tint);
+  color: var(--error);
+}
+.policy-verdict.is-triggered {
+  border-left-color: var(--data-1);
+  background: var(--warning-tint);
+  color: var(--tertiary);
+}
+
+/* Figure Table (no vertical lines, no zebra fills, ink rule under header) */
+.fig-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: var(--space-sm);
+}
+
+table.fig-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+table.fig-table thead th {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--on-surface-variant);
+  text-align: left;
+  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+  border-bottom: var(--ink-rule);
+}
+
+table.fig-table thead th.num,
+table.fig-table tbody td.num {
+  text-align: right;
+  font-family: var(--font-label);
+  font-variant-numeric: tabular-nums;
+}
+
+table.fig-table tbody td {
+  padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+  border-bottom: var(--hairline);
+  vertical-align: top;
+  font-family: var(--font-body);
+  line-height: 1.45;
+}
+
+table.fig-table tbody td.mono-cell {
+  font-family: var(--font-label);
+  font-size: 0.84rem;
+  color: var(--on-surface);
+}
+
+table.fig-table tbody tr.is-highlighted td {
+  background-color: var(--surface-container-low);
+}
+
+.table-tag {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  padding: 2px 6px;
+  border-radius: var(--rounded-full);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+
+/* Closing Takeaways & Source Line */
+.takeaway-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: var(--space-lg);
+}
+
+.takeaway-item {
+  border-top: var(--ink-rule);
+  padding-top: var(--space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.takeaway-num {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--tertiary);
+  font-weight: 500;
+}
+
+.takeaway-title {
+  font-family: var(--font-headline);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  margin: 0;
+}
+
+.takeaway-body {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--on-surface-variant);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.source-footer {
+  border-top: var(--hairline);
+  padding-top: var(--space-md);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  line-height: 1.55;
+}
+
+.source {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  color: var(--on-surface-variant);
+  margin-top: var(--space-xs);
+}
+
+/* Scroll reveal */
+.reveal-block {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+}
+.reveal-block.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Mobile adaptation */
+@media (max-width: 780px) {
+  .node-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .page-grid {
+    padding: var(--space-lg) var(--space-md) var(--space-2xl);
+    gap: var(--space-xl);
+  }
+  .controls-panel {
+    padding: var(--space-md);
+  }
+  .chart-canvas-wrap {
+    min-height: 250px;
+  }
+  .chart-canvas-wrap.tall {
+    min-height: 270px;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal-block {
+    opacity: 1;
+    transform: none;
+  }
+}
+</style>
+</head>
+<body>
+
+<main class="page-grid">
+
+  <!-- OPENING MASTHEAD -->
+  <header class="masthead">
+    <p class="kicker">Endpoint Infrastructure · Autoscaling Mechanics</p>
+    <h1 class="display-title">Why Your Endpoint Waits Before It Scales</h1>
+    <p class="deck">
+      How replica bounds, container worker processes, and the 60% utilization target determine whether traffic spikes land on warm nodes—or stall behind silent queues.
+    </p>
+    <div class="byline-strip">
+      <span>Scope: Deployed Model Endpoints</span>
+      <span>Default Target: 60% Utilization</span>
+      <span>Config: minReplicaCount · maxReplicaCount · autoscalingMetricSpecs</span>
+    </div>
+  </header>
+
+  <section class="prose prose-col">
+    <p>
+      Endpoint autoscaling automatically adjusts the number of inference nodes backing a deployed model in response to real-time traffic. Instead of provisioning a fixed pool of infrastructure and hoping demand matches it, the endpoint adds nodes as requests rise and removes them when traffic quiets down.
+    </p>
+    <p>
+      Yet autoscaling is neither instantaneous nor automatic in every bottleneck. Three interacting mechanics govern how quickly an endpoint responds: the replica floor you keep warm, the worker processes inside each container, and the hardware metric the autoscaler actually watches.
+    </p>
+  </section>
+
+  <!-- SECTION 1: REPLICA BOUNDS & COLD-START LATENCY -->
+  <section class="story-section reveal-block" id="section-replicas">
+    <div class="section-header">
+      <span class="section-kicker">01 · Replica Bounds &amp; Scale-Up Delay</span>
+      <h2 class="section-heading">Setting min replicas too low leaves existing nodes absorbing spikes while new nodes load</h2>
+    </div>
+
+    <div class="prose">
+      <p>
+        You bound the autoscaler with <code class="inline-spec">min replica count</code> and <code class="inline-spec">max replica count</code>, defining the lower and upper limits on active nodes. Where you set that minimum is a balancing act between cost and responsiveness.
+      </p>
+      <p>
+        A scale-up takes time because each new node must be provisioned and load the model before it can serve a single prediction. Until those new nodes come online, existing nodes absorb the entire surge and <span class="hl-1">request latency</span> climbs sharply. Keeping <span class="hl-2">warm serving replicas</span> close to your expected baseline ensures sudden spikes hit capacity that is already serving—while setting the floor too high wastes spend during quiet periods.
+      </p>
+    </div>
+
+    <figure class="figure-block">
+      <div class="figure-head">
+        <h3 class="chart-title">Spike Latency vs. Warm Replica Floor</h3>
+        <p class="chart-sub">Simulated 180-second traffic window · Request latency (ms) and active serving nodes</p>
+      </div>
+
+      <div class="controls-panel" role="region" aria-label="Replica bounds simulation controls">
+        <div class="btn-row">
+          <span class="btn-group-label">Traffic Pattern</span>
+          <button type="button" class="fig-btn is-active" id="btn-scen-spike" onclick="setTrafficScenario('spike')">Sudden 3× Spike</button>
+          <button type="button" class="fig-btn" id="btn-scen-ramp" onclick="setTrafficScenario('ramp')">Gradual Ramp</button>
+          <button type="button" class="fig-btn" id="btn-scen-steady" onclick="setTrafficScenario('steady')">Quiet Baseline</button>
+        </div>
+        <div class="controls-grid">
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="slider-min-rep">Min Replica Count</label>
+              <span class="control-readout" id="val-min-rep">2 nodes</span>
+            </div>
+            <input type="range" id="slider-min-rep" min="1" max="6" step="1" value="2" oninput="updateReplicaSim()">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="slider-max-rep">Max Replica Count</label>
+              <span class="control-readout" id="val-max-rep">8 nodes</span>
+            </div>
+            <input type="range" id="slider-max-rep" min="4" max="12" step="1" value="8" oninput="updateReplicaSim()">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="slider-load-delay">Provision + Model Load Delay</label>
+              <span class="control-readout" id="val-load-delay">45 s</span>
+            </div>
+            <input type="range" id="slider-load-delay" min="15" max="90" step="5" value="45" oninput="updateReplicaSim()">
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-canvas-wrap tall">
+        <svg id="chart-replicas" class="chart-svg" viewBox="0 0 820 340" role="img" aria-label="Chart of request latency and active replicas during a traffic spike"></svg>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat">
+          <span class="stat-label">Peak Spike Latency</span>
+          <span class="stat-value" id="stat-peak-latency">—</span>
+          <span class="stat-delta is-story" id="stat-latency-delta">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Overload Window</span>
+          <span class="stat-value" id="stat-overload-time">—</span>
+          <span class="stat-delta" id="stat-overload-note">Time while new nodes load model</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Peak Serving Replicas</span>
+          <span class="stat-value" id="stat-peak-nodes">—</span>
+          <span class="stat-delta is-compare" id="stat-cap-note">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Quiet-Period Idle Share</span>
+          <span class="stat-value" id="stat-idle-pct">—</span>
+          <div class="stat-bar"><span class="fill-compare" id="bar-idle-pct" style="width: 0%;"></span></div>
+          <span class="stat-delta" id="stat-idle-note">—</span>
+        </div>
+      </div>
+
+      <p class="source">Source: Model derived from endpoint autoscaling mechanics (provision + model-load lag; baseline demand = 20 req/s, node capacity = 10 req/s at 60% target).</p>
+    </figure>
+  </section>
+
+  <!-- SECTION 2: CONTAINERS, WORKERS & THE BLIND SPOT -->
+  <section class="story-section reveal-block" id="section-workers">
+    <div class="section-header">
+      <span class="section-kicker">02 · Inside the Node · Containers &amp; Workers</span>
+      <h2 class="section-heading">One worker on a multi-core node leaves CPU flat while user requests pile up</h2>
+    </div>
+
+    <div class="prose">
+      <p>
+        Going one level deeper, each node runs a container that serves the model through <strong>workers</strong>—individual processes handling prediction requests. The number of workers determines how much of the node’s hardware actually gets exercised.
+      </p>
+      <p>
+        If a container runs only one worker on a multi-core machine, most cores sit idle no matter how many requests arrive. Because autoscaling reacts to <span class="hl-2">CPU utilization</span> rather than request queue depth, a stalled single worker creates a dangerous blind spot: requests back up in the queue while <span class="hl-1">queued wait pressure</span> climbs, yet the autoscaler sees an underused node below 60% and never triggers a scale-up.
+      </p>
+    </div>
+
+    <figure class="figure-block">
+      <div class="figure-head">
+        <h3 class="chart-title">Container Worker Saturation &amp; the 60% Autoscaler Blind Spot</h3>
+        <p class="chart-sub">CPU utilization (%) and queued requests across incoming traffic (req/s) on a single node</p>
+      </div>
+
+      <div class="controls-panel" role="region" aria-label="Container worker controls">
+        <div class="controls-grid">
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="slider-workers">Workers per Container</label>
+              <span class="control-readout" id="val-workers">1 worker</span>
+            </div>
+            <input type="range" id="slider-workers" min="1" max="8" step="1" value="1" oninput="updateWorkerSim()">
+          </div>
+          <div class="control-group">
+            <label class="control-label" for="select-cores">Node CPU Cores</label>
+            <select class="fig-select" id="select-cores" onchange="updateWorkerSim()">
+              <option value="4">4 CPU cores per node</option>
+              <option value="8" selected>8 CPU cores per node</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="slider-rps">Incoming Traffic (Node)</label>
+              <span class="control-readout" id="val-rps">60 req/s</span>
+            </div>
+            <input type="range" id="slider-rps" min="10" max="120" step="5" value="60" oninput="updateWorkerSim()">
+          </div>
+        </div>
+      </div>
+
+      <div class="node-split">
+        <!-- Left: Live Node Core & Worker Anatomy -->
+        <div class="node-anatomy">
+          <div class="anatomy-title" id="anatomy-header">Node Container Snapshot · 1 Worker on 8 Cores</div>
+          <div class="cores-grid" id="cores-grid"></div>
+          <div>
+            <div class="anatomy-title" style="margin-bottom: var(--space-xs);">Active Worker Processes (15 req/s each)</div>
+            <div class="workers-strip" id="workers-strip"></div>
+          </div>
+          <div class="queue-banner is-blindspot" id="worker-verdict">
+            Evaluating worker saturation…
+          </div>
+        </div>
+
+        <!-- Right: Utilization vs 60% Threshold Curve -->
+        <div>
+          <div class="chart-canvas-wrap">
+            <svg id="chart-workers" class="chart-svg" viewBox="0 0 500 300" role="img" aria-label="Chart of CPU utilization versus request queue across incoming traffic rates"></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat">
+          <span class="stat-label">Node CPU Utilization</span>
+          <span class="stat-value" id="stat-node-cpu">—</span>
+          <div class="stat-bar">
+            <span class="fill-compare" id="bar-node-cpu" style="width: 0%;"></span>
+            <div class="stat-bar-marker" title="60% scale-up threshold"></div>
+          </div>
+          <span class="stat-delta" id="stat-cpu-threshold">Target threshold: 60%</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Container Throughput</span>
+          <span class="stat-value" id="stat-node-tput">—</span>
+          <span class="stat-delta is-compare" id="stat-tput-note">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Unserved Queue Rate</span>
+          <span class="stat-value" id="stat-node-queue">—</span>
+          <span class="stat-delta is-story" id="stat-queue-note">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Autoscaler Signal</span>
+          <span class="stat-value" id="stat-autoscale-signal">—</span>
+          <span class="stat-delta" id="stat-autoscale-sub">—</span>
+        </div>
+      </div>
+
+      <p class="source">Source: Container worker mechanics; CPU signal stays low when worker count is far below core count, hiding request queues from the autoscaler.</p>
+    </figure>
+  </section>
+
+  <!-- SECTION 3: SCALING METRICS & AUTOSCALING METRIC SPECS -->
+  <section class="story-section reveal-block" id="section-metrics">
+    <div class="section-header">
+      <span class="section-kicker">03 · Scaling Metrics &amp; Overrides</span>
+      <h2 class="section-heading">When GPUs do the work, CPU-only scaling misses the bottleneck</h2>
+    </div>
+
+    <div class="prose">
+      <p>
+        By default, an endpoint scales on <span class="hl-2">CPU utilization</span> against a 60% target. When GPUs are attached, the default rule changes: scaling triggers on whichever usage is higher between <span class="hl-2">CPU utilization</span> and <span class="hl-1">GPU duty cycle</span> against the same 60% target, ensuring an accelerator-bound model still scales even if the host CPU looks relatively idle.
+      </p>
+      <p>
+        You can override both the metric and target through <code class="inline-spec">autoscalingMetricSpecs</code>. Setting CPU utilization as the <em>only</em> metric lets you pick a custom target, but disables GPU-triggered scaling entirely. Conversely, setting <strong>GPU duty cycle</strong>—the fraction of time the GPU is actively processing—scales directly on accelerator work when the GPU is the true bottleneck.
+      </p>
+    </div>
+
+    <figure class="figure-block">
+      <div class="figure-head">
+        <h3 class="chart-title">Metric Selection Under CPU-Bound vs. GPU-Bound Workloads</h3>
+        <p class="chart-sub">Simulated utilization response across traffic load (0–100% node capacity) with active scaling threshold</p>
+      </div>
+
+      <div class="controls-panel" role="region" aria-label="Scaling metric configuration controls">
+        <div class="btn-row">
+          <span class="btn-group-label">Model Workload</span>
+          <button type="button" class="fig-btn" id="btn-wl-cpu" onclick="setWorkload('cpu_bound')">Classical / CPU-Bound</button>
+          <button type="button" class="fig-btn is-active" id="btn-wl-gpu" onclick="setWorkload('gpu_bound')">Deep Learning / GPU-Bound</button>
+          <button type="button" class="fig-btn" id="btn-wl-mix" onclick="setWorkload('mixed')">Mixed Preprocess + GPU</button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="control-group">
+            <label class="control-label" for="select-policy">Scaling Policy (autoscalingMetricSpecs)</label>
+            <select class="fig-select" id="select-policy" onchange="updateMetricSim()">
+              <option value="default_cpu">Default (No GPU): CPU ≥ 60%</option>
+              <option value="default_gpu" selected>Default (GPU Attached): max(CPU, GPU) ≥ 60%</option>
+              <option value="override_cpu">Override: CPU Utilization Only</option>
+              <option value="override_gpu">Override: GPU Duty Cycle Only</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="slider-target">Metric Target Threshold</label>
+              <span class="control-readout" id="val-target">60% (default)</span>
+            </div>
+            <input type="range" id="slider-target" min="30" max="90" step="5" value="60" oninput="updateMetricSim()">
+          </div>
+          <div class="control-group">
+            <div class="control-label-row">
+              <label class="control-label" for="slider-load">Simulated Traffic Load</label>
+              <span class="control-readout" id="val-load">75% load</span>
+            </div>
+            <input type="range" id="slider-load" min="10" max="100" step="5" value="75" oninput="updateMetricSim()">
+          </div>
+        </div>
+      </div>
+
+      <div class="policy-verdict" id="metric-verdict">
+        Calculating scaling trigger…
+      </div>
+
+      <div class="chart-canvas-wrap">
+        <svg id="chart-metrics" class="chart-svg" viewBox="0 0 820 310" role="img" aria-label="Chart comparing CPU utilization and GPU duty cycle against the configured autoscaling target"></svg>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat">
+          <span class="stat-label">CPU Utilization</span>
+          <span class="stat-value" id="stat-m-cpu">—</span>
+          <div class="stat-bar"><span class="fill-compare" id="bar-m-cpu" style="width: 0%;"></span></div>
+          <span class="stat-delta is-compare" id="stat-m-cpu-role">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">GPU Duty Cycle</span>
+          <span class="stat-value" id="stat-m-gpu">—</span>
+          <div class="stat-bar"><span class="fill-story" id="bar-m-gpu" style="width: 0%;"></span></div>
+          <span class="stat-delta is-story" id="stat-m-gpu-role">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Active Trigger Target</span>
+          <span class="stat-value" id="stat-m-target">—</span>
+          <span class="stat-delta" id="stat-m-policy-name">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Scale-Up Outcome</span>
+          <span class="stat-value" id="stat-m-outcome">—</span>
+          <span class="stat-delta" id="stat-m-outcome-note">—</span>
+        </div>
+      </div>
+
+      <!-- Comparison Reference Table -->
+      <div class="fig-table-wrap">
+        <table class="fig-table" aria-label="Autoscaling metric specifications comparison">
+          <thead>
+            <tr>
+              <th>Configuration Mode</th>
+              <th>Signal Watched</th>
+              <th class="num">Default Target</th>
+              <th>When GPU Is Bottlenecked</th>
+              <th>Recommended Use</th>
+            </tr>
+          </thead>
+          <tbody id="metric-table-body">
+            <tr data-policy="default_cpu">
+              <td class="mono-cell">Default (CPU-only node)</td>
+              <td>CPU utilization</td>
+              <td class="num">60%</td>
+              <td>No GPU attached</td>
+              <td>CPU-only inference containers</td>
+            </tr>
+            <tr data-policy="default_gpu">
+              <td class="mono-cell">Default (GPU attached)</td>
+              <td>Higher of CPU or GPU</td>
+              <td class="num">60%</td>
+              <td><span class="table-tag">Scales on GPU</span> even if CPU is idle</td>
+              <td>General GPU-accelerated endpoints</td>
+            </tr>
+            <tr data-policy="override_cpu">
+              <td class="mono-cell">Override: CPU Only</td>
+              <td>CPU utilization only</td>
+              <td class="num">Custom %</td>
+              <td><span class="table-tag">Never scales on GPU</span></td>
+              <td>Strict CPU-bound preprocessing or CPU models</td>
+            </tr>
+            <tr data-policy="override_gpu">
+              <td class="mono-cell">Override: GPU Duty Cycle</td>
+              <td>GPU active time fraction</td>
+              <td class="num">Custom %</td>
+              <td><span class="table-tag">Direct GPU scaling</span></td>
+              <td>Accelerator-heavy LLMs &amp; vision models</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="source">Source: Endpoint autoscaling metric rules (`autoscalingMetricSpecs`); duty cycle measures the fraction of time the GPU is actively processing.</p>
+    </figure>
+  </section>
+
+  <!-- CLOSING TAKEAWAYS -->
+  <section class="story-section reveal-block">
+    <div class="section-header">
+      <span class="section-kicker">Operational Checklist</span>
+      <h2 class="section-heading">Three levers to keep latency flat and scaling honest</h2>
+    </div>
+
+    <ol class="takeaway-list">
+      <li class="takeaway-item">
+        <span class="takeaway-num">01 · WARM FLOOR</span>
+        <h3 class="takeaway-title">Anchor min replica count to baseline demand</h3>
+        <p class="takeaway-body">
+          New nodes must be provisioned and load the model before serving. Keeping baseline capacity warm prevents latency spikes while balancing idle-period cost.
+        </p>
+      </li>
+      <li class="takeaway-item">
+        <span class="takeaway-num">02 · WORKER SIZING</span>
+        <h3 class="takeaway-title">Match container workers to node cores</h3>
+        <p class="takeaway-body">
+          Watch CPU during high traffic. If requests queue while CPU stays flat, add workers so the container saturates its node and signals the autoscaler.
+        </p>
+      </li>
+      <li class="takeaway-item">
+        <span class="takeaway-num">03 · METRIC TARGET</span>
+        <h3 class="takeaway-title">Avoid CPU-only overrides on GPU models</h3>
+        <p class="takeaway-body">
+          Default GPU endpoints scale on max(CPU, GPU) at 60%. Overriding with CPU-only disables GPU scaling entirely; use GPU duty cycle for accelerator bottlenecks.
+        </p>
+      </li>
+    </ol>
+
+    <footer class="source-footer">
+      Source material: Excerpt 58, "Autoscaling" (Platform Endpoint Autoscaling, timestamps 3:38:22–3:42:22). All charts and simulations reflect the threshold behaviors, worker-utilization dynamics, and configuration rules documented in the source.
+    </footer>
+  </section>
+
+</main>
+
+<script>
+// Shared State
+const appState = {
+  trafficScenario: 'spike',
+  workload: 'gpu_bound'
+};
+
+// SVG Helper
+function svgEl(tag, attrs, text) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  if (attrs) {
+    Object.keys(attrs).forEach(function(k) {
+      el.setAttribute(k, String(attrs[k]));
+    });
+  }
+  if (text !== undefined && text !== null) {
+    el.textContent = text;
+  }
+  return el;
+}
+
+// ------------------------------------------------------------
+// SECTION 1: REPLICA BOUNDS & SCALE-UP DELAY SIMULATION
+// ------------------------------------------------------------
+function setTrafficScenario(scen) {
+  appState.trafficScenario = scen;
+  const ids = ['btn-scen-spike', 'btn-scen-ramp', 'btn-scen-steady'];
+  const keys = ['spike', 'ramp', 'steady'];
+  keys.forEach(function(k, idx) {
+    const btn = document.getElementById(ids[idx]);
+    if (btn) {
+      if (k === scen) btn.classList.add('is-active');
+      else btn.classList.remove('is-active');
+    }
+  });
+  updateReplicaSim();
+}
+
+function updateReplicaSim() {
+  const minSlider = document.getElementById('slider-min-rep');
+  const maxSlider = document.getElementById('slider-max-rep');
+  const delaySlider = document.getElementById('slider-load-delay');
+  if (!minSlider || !maxSlider || !delaySlider) return;
+
+  let minRep = parseInt(minSlider.value, 10);
+  let maxRep = parseInt(maxSlider.value, 10);
+  if (maxRep < minRep) {
+    maxRep = minRep;
+    maxSlider.value = String(maxRep);
+  }
+  const loadDelay = parseInt(delaySlider.value, 10);
+
+  const valMin = document.getElementById('val-min-rep');
+  const valMax = document.getElementById('val-max-rep');
+  const valDelay = document.getElementById('val-load-delay');
+  if (valMin) valMin.textContent = minRep + (minRep === 1 ? ` node` : ` nodes`);
+  if (valMax) valMax.textContent = maxRep + ` nodes`;
+  if (valDelay) valDelay.textContent = loadDelay + ` s`;
+
+  // Simulate 0..180s in 3s steps (61 steps)
+  const dt = 3;
+  const steps = 61;
+  const times = [];
+  const demand = [];
+  const activeNodes = [];
+  const desiredNodes = [];
+  const latency = [];
+
+  for (let i = 0; i < steps; i++) {
+    const t = i * dt;
+    times.push(t);
+    let rps = 20;
+    if (appState.trafficScenario === 'spike') {
+      if (t >= 27 && t <= 111) rps = 60;
+      else rps = 20;
+    } else if (appState.trafficScenario === 'ramp') {
+      if (t < 24) rps = 18;
+      else if (t <= 96) rps = 18 + ((t - 24) / 72) * 48;
+      else if (t <= 150) rps = 66 - ((t - 96) / 54) * 46;
+      else rps = 20;
+    } else {
+      rps = 16 + Math.sin(t / 15) * 2;
+    }
+    demand.push(rps);
+  }
+
+  let currentActive = minRep;
+  const pendingReadyTimes = [];
+  let quietCooldown = 0;
+  let overloadSteps = 0;
+  let firstProvisionStart = null;
+  let firstProvisionEnd = null;
+
+  for (let i = 0; i < steps; i++) {
+    const t = times[i];
+
+    // Activate nodes whose provisioning + model load finished
+    while (pendingReadyTimes.length > 0 && pendingReadyTimes[0] <= t) {
+      pendingReadyTimes.shift();
+      currentActive += 1;
+    }
+
+    // 10 req/s comfortable per node at 60% target
+    const needed = Math.max(minRep, Math.min(maxRep, Math.ceil(demand[i] / 10)));
+    desiredNodes.push(needed);
+
+    const totalCommitted = currentActive + pendingReadyTimes.length;
+    if (needed > totalCommitted) {
+      const toAdd = needed - totalCommitted;
+      if (firstProvisionStart === null) {
+        firstProvisionStart = t;
+        firstProvisionEnd = t + loadDelay;
+      }
+      for (let a = 0; a < toAdd; a++) {
+        pendingReadyTimes.push(t + loadDelay);
+      }
+      quietCooldown = 0;
+    } else if (needed < currentActive && pendingReadyTimes.length === 0) {
+      quietCooldown += dt;
+      if (quietCooldown >= 18) {
+        currentActive = Math.max(minRep, currentActive - 1);
+        quietCooldown = 9;
+      }
+    } else {
+      quietCooldown = 0;
+    }
+
+    activeNodes.push(currentActive);
+
+    const loadRatio = demand[i] / (currentActive * 10);
+    let ms = 45;
+    if (loadRatio <= 0.8) {
+      ms = 45 + 15 * loadRatio;
+    } else {
+      ms = 57 + Math.pow((loadRatio - 0.8) * 9.5, 1.75) * 14;
+      if (ms > 1850) ms = 1850;
+    }
+    if (loadRatio > 1.05) {
+      overloadSteps += 1;
+    }
+    latency.push(ms);
+  }
+
+  // Update stats
+  const peakLat = Math.max.apply(null, latency);
+  const warmLat = 57;
+  const peakNodes = Math.max.apply(null, activeNodes);
+  const maxDesiredNeeded = Math.max.apply(null, desiredNodes);
+  const baselineDemandNodes = 2; // 20 req/s / 10
+  const idlePct = minRep > baselineDemandNodes ? Math.round(((minRep - baselineDemandNodes) / minRep) * 100) : 0;
+
+  const elPeakLat = document.getElementById('stat-peak-latency');
+  const elLatDelta = document.getElementById('stat-latency-delta');
+  const elOverload = document.getElementById('stat-overload-time');
+  const elPeakNodes = document.getElementById('stat-peak-nodes');
+  const elCapNote = document.getElementById('stat-cap-note');
+  const elIdlePct = document.getElementById('stat-idle-pct');
+  const elBarIdle = document.getElementById('bar-idle-pct');
+  const elIdleNote = document.getElementById('stat-idle-note');
+
+  if (elPeakLat) elPeakLat.textContent = Math.round(peakLat) + ` ms`;
+  if (elLatDelta) {
+    const mult = (peakLat / warmLat).toFixed(1);
+    elLatDelta.textContent = peakLat > 95 ? mult + `× baseline latency` : `Within warm baseline`;
+  }
+  if (elOverload) elOverload.textContent = (overloadSteps * dt) + ` s`;
+  if (elPeakNodes) elPeakNodes.textContent = peakNodes + ` / ` + maxRep;
+  if (elCapNote) {
+    elCapNote.textContent = peakNodes >= maxRep && Math.max.apply(null, demand) > maxRep * 10
+      ? `Capped at maxReplicaCount`
+      : `Scaled to match traffic`;
+  }
+  if (elIdlePct) elIdlePct.textContent = idlePct + `%`;
+  if (elBarIdle) elBarIdle.style.width = idlePct + `%`;
+  if (elIdleNote) {
+    elIdleNote.textContent = minRep > baselineDemandNodes
+      ? (minRep - baselineDemandNodes) + ` extra warm node(s) during quiet traffic`
+      : `Zero idle buffer at baseline`;
+  }
+
+  renderReplicaChart(times, latency, activeNodes, desiredNodes, maxRep, firstProvisionStart, firstProvisionEnd);
+}
+
+function renderReplicaChart(times, latency, activeNodes, desiredNodes, maxRep, provStart, provEnd) {
+  const svg = document.getElementById('chart-replicas');
+  if (!svg) return;
+  svg.innerHTML = '';
+
+  const W = 820, H = 340;
+  const padL = 56, padR = 128;
+  // Top plot: Latency (y: 22..195)
+  const topY0 = 24, topY1 = 195;
+  // Bottom plot: Replicas (y: 228..308)
+  const botY0 = 228, botY1 = 308;
+  const plotW = W - padL - padR;
+
+  function xOf(t) { return padL + (t / 180) * plotW; }
+  const maxLatScale = Math.max(600, Math.ceil(Math.max.apply(null, latency) / 300) * 300);
+  function yLat(ms) { return topY1 - (Math.min(ms, maxLatScale) / maxLatScale) * (topY1 - topY0); }
+  const maxRepScale = Math.max(8, maxRep);
+  function yRep(n) { return botY1 - (n / maxRepScale) * (botY1 - botY0); }
+
+  // Shaded model-load window if scale-up occurred
+  if (provStart !== null && provEnd !== null) {
+    const x1 = xOf(provStart);
+    const x2 = xOf(Math.min(180, provEnd));
+    svg.appendChild(svgEl('rect', {
+      x: x1, y: topY0, width: Math.max(2, x2 - x1), height: topY1 - topY0,
+      class: 'area-provision'
+    }));
+    svg.appendChild(svgEl('line', { x1: x1, y1: topY0, x2: x1, y2: topY1, class: 'gridline' }));
+    svg.appendChild(svgEl('line', { x1: x2, y1: topY0, x2: x2, y2: topY1, class: 'gridline' }));
+    const midX = (x1 + x2) / 2;
+    svg.appendChild(svgEl('text', {
+      x: Math.min(padL + plotW - 10, midX), y: topY0 + 13,
+      'text-anchor': 'middle', class: 'label-story'
+    }, `Provision + load model`));
+  }
+
+  // Top gridlines & Y ticks (Latency)
+  const latTicks = [0, Math.round(maxLatScale * 0.5), maxLatScale];
+  latTicks.forEach(function(v, idx) {
+    const y = yLat(v);
+    svg.appendChild(svgEl('line', {
+      x1: padL, y1: y, x2: padL + plotW, y2: y,
+      class: idx === 0 ? 'baseline' : 'gridline'
+    }));
+    svg.appendChild(svgEl('text', {
+      x: padL - 8, y: y + 4, 'text-anchor': 'end', class: 'axis-tick'
+    }, v + ` ms`));
+  });
+
+  // Warm baseline reference line (57ms)
+  const yWarm = yLat(57);
+  svg.appendChild(svgEl('line', {
+    x1: padL, y1: yWarm, x2: padL + plotW, y2: yWarm,
+    class: 'series-context-dashed'
+  }));
+
+  // Latency story line
+  let dLat = '';
+  for (let i = 0; i < times.length; i++) {
+    const cmd = i === 0 ? 'M' : 'L';
+    dLat += cmd + xOf(times[i]).toFixed(1) + ',' + yLat(latency[i]).toFixed(1) + ' ';
+  }
+  svg.appendChild(svgEl('path', { d: dLat, class: 'series-story' }));
+  const lastX = xOf(times[times.length - 1]);
+  const lastYLat = yLat(latency[latency.length - 1]);
+  svg.appendChild(svgEl('circle', { cx: lastX, cy: lastYLat, r: 4.5, class: 'series-story-end' }));
+  svg.appendChild(svgEl('text', {
+    x: lastX + 8, y: lastYLat + 4, class: 'label-story'
+  }, `Request latency`));
+
+  // Annotate peak latency
+  let peakIdx = 0;
+  for (let i = 1; i < latency.length; i++) {
+    if (latency[i] > latency[peakIdx]) peakIdx = i;
+  }
+  if (latency[peakIdx] > 140) {
+    const px = xOf(times[peakIdx]);
+    const py = yLat(latency[peakIdx]);
+    svg.appendChild(svgEl('circle', { cx: px, cy: py, r: 4, class: 'series-story-end' }));
+    const labelX = Math.min(padL + plotW - 10, px + 18);
+    const labelY = Math.max(topY0 + 26, py - 8);
+    svg.appendChild(svgEl('text', { x: labelX, y: labelY, class: 'annotation-text' },
+      `Peak ` + Math.round(latency[peakIdx]) + ` ms`));
+  }
+
+  // Bottom plot gridlines & Y ticks (Replicas)
+  [0, Math.round(maxRepScale / 2), maxRepScale].forEach(function(v, idx) {
+    const y = yRep(v);
+    svg.appendChild(svgEl('line', {
+      x1: padL, y1: y, x2: padL + plotW, y2: y,
+      class: idx === 0 ? 'baseline' : 'gridline'
+    }));
+    svg.appendChild(svgEl('text', {
+      x: padL - 8, y: y + 4, 'text-anchor': 'end', class: 'axis-tick'
+    }, v + `n`));
+  });
+
+  // Desired replicas context step line
+  let dDes = '';
+  for (let i = 0; i < times.length; i++) {
+    const x = xOf(times[i]);
+    const y = yRep(desiredNodes[i]);
+    if (i === 0) dDes += 'M' + x.toFixed(1) + ',' + y.toFixed(1) + ' ';
+    else dDes += 'H' + x.toFixed(1) + ' V' + y.toFixed(1) + ' ';
+  }
+  svg.appendChild(svgEl('path', { d: dDes, class: 'series-context' }));
+
+  // Active replicas comparison step line
+  let dAct = '';
+  for (let i = 0; i < times.length; i++) {
+    const x = xOf(times[i]);
+    const y = yRep(activeNodes[i]);
+    if (i === 0) dAct += 'M' + x.toFixed(1) + ',' + y.toFixed(1) + ' ';
+    else dAct += 'H' + x.toFixed(1) + ' V' + y.toFixed(1) + ' ';
+  }
+  svg.appendChild(svgEl('path', { d: dAct, class: 'series-compare' }));
+
+  const lastYAct = yRep(activeNodes[activeNodes.length - 1]);
+  svg.appendChild(svgEl('circle', { cx: lastX, cy: lastYAct, r: 4, class: 'series-compare-end' }));
+  svg.appendChild(svgEl('text', {
+    x: lastX + 8, y: lastYAct + 4, class: 'label-compare'
+  }, `Serving replicas`));
+
+  const lastYDes = yRep(desiredNodes[desiredNodes.length - 1]);
+  if (Math.abs(lastYDes - lastYAct) > 12) {
+    svg.appendChild(svgEl('text', {
+      x: lastX + 8, y: lastYDes + 4, class: 'label-context'
+    }, `Traffic demand`));
+  }
+
+  // Shared X-axis ticks
+  [0, 30, 60, 90, 120, 150, 180].forEach(function(t) {
+    svg.appendChild(svgEl('text', {
+      x: xOf(t), y: botY1 + 18, 'text-anchor': 'middle', class: 'axis-tick'
+    }, t + `s`));
+  });
+}
+
+// ------------------------------------------------------------
+// SECTION 2: CONTAINERS, WORKERS & MULTI-CORE BLIND SPOT
+// ------------------------------------------------------------
+function updateWorkerSim() {
+  const wSlider = document.getElementById('slider-workers');
+  const cSelect = document.getElementById('select-cores');
+  const rSlider = document.getElementById('slider-rps');
+  if (!wSlider || !cSelect || !rSlider) return;
+
+  const workers = parseInt(wSlider.value, 10);
+  const cores = parseInt(cSelect.value, 10);
+  const rps = parseInt(rSlider.value, 10);
+
+  const elValW = document.getElementById('val-workers');
+  const elValR = document.getElementById('val-rps');
+  if (elValW) elValW.textContent = workers + (workers === 1 ? ` worker` : ` workers`);
+  if (elValR) elValR.textContent = rps + ` req/s`;
+
+  const reqPerWorker = 15;
+  const maxConcurrency = Math.min(workers, cores);
+  const maxThroughput = maxConcurrency * reqPerWorker;
+  const effectiveCoresUsed = Math.min(maxConcurrency, rps / reqPerWorker);
+  const cpuPct = (effectiveCoresUsed / cores) * 100;
+  const queueRps = Math.max(0, rps - maxThroughput);
+
+  const isTriggered = cpuPct >= 60;
+  const isBlindSpot = queueRps > 0 && !isTriggered;
+
+  // Update node anatomy header
+  const elAnatHead = document.getElementById('anatomy-header');
+  if (elAnatHead) {
+    elAnatHead.textContent = `Node Container Snapshot · ` + workers + (workers === 1 ? ` Worker` : ` Workers`) + ` on ` + cores + ` Cores`;
+  }
+
+  // Render CPU cores grid
+  const coresGrid = document.getElementById('cores-grid');
+  if (coresGrid) {
+    coresGrid.innerHTML = '';
+    let remainingLoad = effectiveCoresUsed;
+    for (let c = 1; c <= cores; c++) {
+      const coreLoad = Math.max(0, Math.min(1, remainingLoad));
+      remainingLoad -= coreLoad;
+      const pct = Math.round(coreLoad * 100);
+
+      const cell = document.createElement('div');
+      cell.className = 'core-cell';
+
+      const lbl = document.createElement('div');
+      lbl.className = 'core-cell-label';
+      const spanName = document.createElement('span');
+      spanName.textContent = `C` + c;
+      const spanPct = document.createElement('span');
+      spanPct.textContent = pct + `%`;
+      lbl.appendChild(spanName);
+      lbl.appendChild(spanPct);
+
+      const meter = document.createElement('div');
+      meter.className = 'core-meter';
+      const fill = document.createElement('div');
+      fill.className = 'core-meter-fill' + (pct >= 60 ? ' is-high' : '');
+      fill.style.width = pct + '%';
+      meter.appendChild(fill);
+
+      cell.appendChild(lbl);
+      cell.appendChild(meter);
+      coresGrid.appendChild(cell);
+    }
+  }
+
+  // Render workers strip
+  const wStrip = document.getElementById('workers-strip');
+  if (wStrip) {
+    wStrip.innerHTML = '';
+    for (let w = 1; w <= workers; w++) {
+      const chip = document.createElement('span');
+      chip.className = 'worker-chip';
+      chip.textContent = `Worker ` + w;
+      wStrip.appendChild(chip);
+    }
+  }
+
+  // Update verdict banner
+  const verdict = document.getElementById('worker-verdict');
+  if (verdict) {
+    verdict.className = 'queue-banner';
+    if (isBlindSpot) {
+      verdict.classList.add('is-blindspot');
+      verdict.textContent = `AUTOSCALER BLIND SPOT: ` + Math.round(queueRps) + ` req/s are queuing, but CPU is only ` + Math.round(cpuPct) + `% (< 60% target). The autoscaler sees an underused node and will NOT scale up.`;
+    } else if (isTriggered) {
+      verdict.classList.add('is-scaling');
+      verdict.textContent = `SCALING HEALTHY: Workers keep cores busy (` + Math.round(cpuPct) + `% CPU ≥ 60% target), triggering scale-up` + (queueRps > 0 ? ` while absorbing ` + Math.round(queueRps) + ` req/s overflow.` : ` before queues form.`);
+    } else {
+      verdict.textContent = `HEADROOM AVAILABLE: ` + workers + (workers === 1 ? ` worker handles ` : ` workers handle `) + rps + ` req/s without queuing (CPU ` + Math.round(cpuPct) + `% < 60% target).`;
+    }
+  }
+
+  // Update stat blocks
+  const elCpu = document.getElementById('stat-node-cpu');
+  const elBarCpu = document.getElementById('bar-node-cpu');
+  const elTput = document.getElementById('stat-node-tput');
+  const elTputNote = document.getElementById('stat-tput-note');
+  const elQueue = document.getElementById('stat-node-queue');
+  const elQueueNote = document.getElementById('stat-queue-note');
+  const elSig = document.getElementById('stat-autoscale-signal');
+  const elSigSub = document.getElementById('stat-autoscale-sub');
+
+  if (elCpu) elCpu.textContent = Math.round(cpuPct) + `%`;
+  if (elBarCpu) {
+    elBarCpu.style.width = Math.min(100, cpuPct) + '%';
+    elBarCpu.className = isTriggered ? 'fill-story' : 'fill-compare';
+  }
+  if (elTput) elTput.textContent = maxThroughput + ` req/s`;
+  if (elTputNote) elTputNote.textContent = maxConcurrency + ` active core(s) max`;
+  if (elQueue) elQueue.textContent = Math.round(queueRps) + ` req/s`;
+  if (elQueueNote) {
+    elQueueNote.textContent = queueRps > 0 ? `Users waiting in queue` : `Zero queue backlog`;
+  }
+  if (elSig) elSig.textContent = isTriggered ? `Scale Up` : `Hold`;
+  if (elSigSub) {
+    elSigSub.className = 'stat-delta ' + (isBlindSpot ? 'is-story' : (isTriggered ? 'is-good' : ''));
+    elSigSub.textContent = isBlindSpot ? `Blind spot: CPU < 60%` : (isTriggered ? `CPU ≥ 60% triggered` : `Below 60% target`);
+  }
+
+  renderWorkerChart(workers, cores, rps);
+}
+
+function renderWorkerChart(workers, cores, currentRps) {
+  const svg = document.getElementById('chart-workers');
+  if (!svg) return;
+  svg.innerHTML = '';
+
+  const W = 500, H = 300;
+  const padL = 44, padR = 94, padT = 22, padB = 42;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  function xOf(r) { return padL + (r / 120) * plotW; }
+  function yOf(pct) { return padT + plotH - (Math.min(100, pct) / 100) * plotH; }
+
+  const reqPerWorker = 15;
+  const maxConc = Math.min(workers, cores);
+  const satRps = maxConc * reqPerWorker;
+
+  // Shade blind-spot region where queue > 0 but CPU < 60%
+  const rpsAt60 = 0.6 * cores * reqPerWorker;
+  if (satRps < 120 && (maxConc / cores) * 100 < 60) {
+    const bx1 = xOf(satRps);
+    const bx2 = xOf(120);
+    svg.appendChild(svgEl('rect', {
+      x: bx1, y: padT, width: bx2 - bx1, height: plotH, class: 'area-blindspot'
+    }));
+    svg.appendChild(svgEl('text', {
+      x: (bx1 + bx2) / 2, y: padT + 16, 'text-anchor': 'middle', class: 'label-story'
+    }, `Blind spot (queuing)`));
+  } else if (satRps < rpsAt60) {
+    const bx1 = xOf(satRps);
+    const bx2 = xOf(Math.min(120, rpsAt60));
+    svg.appendChild(svgEl('rect', {
+      x: bx1, y: padT, width: Math.max(2, bx2 - bx1), height: plotH, class: 'area-blindspot'
+    }));
+  }
+
+  // Horizontal gridlines
+  [0, 25, 50, 75, 100].forEach(function(v, idx) {
+    const y = yOf(v);
+    svg.appendChild(svgEl('line', {
+      x1: padL, y1: y, x2: padL + plotW, y2: y,
+      class: idx === 0 ? 'baseline' : 'gridline'
+    }));
+    svg.appendChild(svgEl('text', {
+      x: padL - 6, y: y + 4, 'text-anchor': 'end', class: 'axis-tick'
+    }, v + `%`));
+  });
+
+  // 60% threshold line
+  const y60 = yOf(60);
+  svg.appendChild(svgEl('line', {
+    x1: padL, y1: y60, x2: padL + plotW, y2: y60, class: 'threshold-line'
+  }));
+  svg.appendChild(svgEl('text', {
+    x: padL + 6, y: y60 - 6, class: 'annotation-text'
+  }, `60% Scale Trigger`));
+
+  // Build CPU curve & Queue pressure curve (normalized queue/120 * 100)
+  let dCpu = '';
+  let dQueue = '';
+  const rpsPoints = [];
+  for (let r = 0; r <= 120; r += 5) rpsPoints.push(r);
+
+  rpsPoints.forEach(function(r, i) {
+    const eff = Math.min(maxConc, r / reqPerWorker);
+    const cpu = (eff / cores) * 100;
+    const qPct = Math.min(100, (Math.max(0, r - satRps) / 90) * 100);
+    const cmd = i === 0 ? 'M' : 'L';
+    dCpu += cmd + xOf(r).toFixed(1) + ',' + yOf(cpu).toFixed(1) + ' ';
+    dQueue += cmd + xOf(r).toFixed(1) + ',' + yOf(qPct).toFixed(1) + ' ';
+  });
+
+  svg.appendChild(svgEl('path', { d: dQueue, class: 'series-story' }));
+  svg.appendChild(svgEl('path', { d: dCpu, class: 'series-compare' }));
+
+  // Direct end labels
+  const lastX = xOf(120);
+  const endCpu = (Math.min(maxConc, 120 / reqPerWorker) / cores) * 100;
+  const endQueue = Math.min(100, (Math.max(0, 120 - satRps) / 90) * 100);
+  const yEndCpu = yOf(endCpu);
+  const yEndQ = yOf(endQueue);
+
+  svg.appendChild(svgEl('circle', { cx: lastX, cy: yEndCpu, r: 4, class: 'series-compare-end' }));
+  svg.appendChild(svgEl('circle', { cx: lastX, cy: yEndQ, r: 4, class: 'series-story-end' }));
+
+  const qOffset = Math.abs(yEndCpu - yEndQ) < 16 ? (yEndQ <= yEndCpu ? -8 : 12) : 4;
+  svg.appendChild(svgEl('text', { x: lastX + 8, y: yEndCpu + 4, class: 'label-compare' }, `CPU usage`));
+  svg.appendChild(svgEl('text', { x: lastX + 8, y: yEndQ + qOffset, class: 'label-story' }, `Queue load`));
+
+  // Current operating point marker
+  const curEff = Math.min(maxConc, currentRps / reqPerWorker);
+  const curCpu = (curEff / cores) * 100;
+  const cx = xOf(currentRps);
+  svg.appendChild(svgEl('line', {
+    x1: cx, y1: padT, x2: cx, y2: padT + plotH, class: 'leader-line'
+  }));
+  svg.appendChild(svgEl('circle', { cx: cx, cy: yOf(curCpu), r: 5, class: 'series-compare-end' }));
+
+  // X-axis ticks
+  [0, 30, 60, 90, 120].forEach(function(r) {
+    svg.appendChild(svgEl('text', {
+      x: xOf(r), y: padT + plotH + 18, 'text-anchor': 'middle', class: 'axis-tick'
+    }, r + ` req/s`));
+  });
+}
+
+// ------------------------------------------------------------
+// SECTION 3: SCALING METRICS & AUTOSCALING METRIC SPECS
+// ------------------------------------------------------------
+function setWorkload(wl) {
+  appState.workload = wl;
+  const map = { cpu_bound: 'btn-wl-cpu', gpu_bound: 'btn-wl-gpu', mixed: 'btn-wl-mix' };
+  Object.keys(map).forEach(function(k) {
+    const btn = document.getElementById(map[k]);
+    if (btn) {
+      if (k === wl) btn.classList.add('is-active');
+      else btn.classList.remove('is-active');
+    }
+  });
+  updateMetricSim();
+}
+
+function getWorkloadCurves(wl, loadPct) {
+  const x = loadPct;
+  if (wl === 'cpu_bound') {
+    return { cpu: 8 + 0.84 * x, gpu: 0 };
+  }
+  if (wl === 'gpu_bound') {
+    return { cpu: 6 + 0.24 * x, gpu: 10 + 0.85 * x };
+  }
+  // mixed
+  return { cpu: 10 + 0.62 * x, gpu: 12 + 0.74 * x };
+}
+
+function updateMetricSim() {
+  const selPolicy = document.getElementById('select-policy');
+  const slTarget = document.getElementById('slider-target');
+  const slLoad = document.getElementById('slider-load');
+  if (!selPolicy || !slTarget || !slLoad) return;
+
+  const policy = selPolicy.value;
+  const isDefault = policy === 'default_cpu' || policy === 'default_gpu';
+
+  if (isDefault) {
+    slTarget.value = '60';
+    slTarget.disabled = true;
+  } else {
+    slTarget.disabled = false;
+  }
+
+  const target = isDefault ? 60 : parseInt(slTarget.value, 10);
+  const loadPct = parseInt(slLoad.value, 10);
+
+  const elValTarget = document.getElementById('val-target');
+  const elValLoad = document.getElementById('val-load');
+  if (elValTarget) elValTarget.textContent = target + `%` + (isDefault ? ` (default)` : ` (custom)`);
+  if (elValLoad) elValLoad.textContent = loadPct + `% load`;
+
+  const metrics = getWorkloadCurves(appState.workload, loadPct);
+  const cpu = Math.round(metrics.cpu);
+  const gpu = Math.round(metrics.gpu);
+  const hasGpu = appState.workload !== 'cpu_bound';
+
+  // Determine scaling decision
+  let watchedVal = cpu;
+  let watchedLabel = 'CPU utilization';
+  let missedGpuBottleneck = false;
+
+  if (policy === 'default_cpu') {
+    watchedVal = cpu;
+    watchedLabel = 'CPU utilization (default)';
+    if (hasGpu && gpu >= target && cpu < target) missedGpuBottleneck = true;
+  } else if (policy === 'default_gpu') {
+    watchedVal = hasGpu ? Math.max(cpu, gpu) : cpu;
+    watchedLabel = hasGpu ? (gpu >= cpu ? 'GPU duty cycle (higher of CPU/GPU)' : 'CPU utilization (higher of CPU/GPU)') : 'CPU utilization';
+  } else if (policy === 'override_cpu') {
+    watchedVal = cpu;
+    watchedLabel = 'CPU utilization ONLY';
+    if (hasGpu && gpu >= target && cpu < target) missedGpuBottleneck = true;
+  } else if (policy === 'override_gpu') {
+    watchedVal = gpu;
+    watchedLabel = 'GPU duty cycle ONLY';
+  }
+
+  const triggered = watchedVal >= target;
+
+  // Update verdict box
+  const elVerdict = document.getElementById('metric-verdict');
+  if (elVerdict) {
+    elVerdict.className = 'policy-verdict';
+    if (missedGpuBottleneck) {
+      elVerdict.classList.add('is-missed');
+      elVerdict.textContent = `BOTTLENECK MISSED: GPU duty cycle is ` + gpu + `% (above ` + target + `%), but CPU-only scaling ignores GPU usage. Because CPU is only ` + cpu + `%, no scale-up triggers.`;
+    } else if (policy === 'override_gpu' && !hasGpu) {
+      elVerdict.classList.add('is-missed');
+      elVerdict.textContent = `NO GPU ACTIVE: This workload is CPU-bound (CPU at ` + cpu + `%, GPU at 0%). Scaling on GPU duty cycle will never trigger.`;
+    } else if (triggered) {
+      elVerdict.classList.add('is-triggered');
+      elVerdict.textContent = `SCALE-UP TRIGGERED: Watched metric (` + watchedLabel + `) reached ` + watchedVal + `%, crossing the ` + target + `% target.`;
+    } else {
+      elVerdict.textContent = `STEADY CAPACITY: Watched metric (` + watchedLabel + `) is at ` + watchedVal + `%, below the ` + target + `% target.`;
+    }
+  }
+
+  // Update stats
+  const elCpu = document.getElementById('stat-m-cpu');
+  const elBarCpu = document.getElementById('bar-m-cpu');
+  const elCpuRole = document.getElementById('stat-m-cpu-role');
+  const elGpu = document.getElementById('stat-m-gpu');
+  const elBarGpu = document.getElementById('bar-m-gpu');
+  const elGpuRole = document.getElementById('stat-m-gpu-role');
+  const elTargetStat = document.getElementById('stat-m-target');
+  const elPolicyName = document.getElementById('stat-m-policy-name');
+  const elOutcome = document.getElementById('stat-m-outcome');
+  const elOutcomeNote = document.getElementById('stat-m-outcome-note');
+
+  if (elCpu) elCpu.textContent = cpu + `%`;
+  if (elBarCpu) elBarCpu.style.width = cpu + '%';
+  if (elCpuRole) elCpuRole.textContent = policy === 'override_gpu' ? `Ignored by policy` : `Watched`;
+
+  if (elGpu) elGpu.textContent = hasGpu ? gpu + `%` : `N/A`;
+  if (elBarGpu) elBarGpu.style.width = gpu + '%';
+  if (elGpuRole) {
+    elGpuRole.textContent = !hasGpu ? `No GPU attached`
+      : (policy === 'override_cpu' || policy === 'default_cpu' ? `Ignored (CPU-only)` : `Watched`);
+  }
+
+  if (elTargetStat) elTargetStat.textContent = target + `%`;
+  if (elPolicyName) {
+    const names = {
+      default_cpu: `Default CPU target`,
+      default_gpu: `Default max(CPU, GPU)`,
+      override_cpu: `Override: CPU only`,
+      override_gpu: `Override: GPU duty cycle`
+    };
+    elPolicyName.textContent = names[policy] || policy;
+  }
+  if (elOutcome) {
+    elOutcome.textContent = triggered ? `Scale Up` : (missedGpuBottleneck ? `Stalled` : `Hold`);
+  }
+  if (elOutcomeNote) {
+    elOutcomeNote.className = 'stat-delta ' + (missedGpuBottleneck ? 'is-story' : (triggered ? 'is-good' : ''));
+    elOutcomeNote.textContent = missedGpuBottleneck ? `GPU saturated, CPU idle` : (triggered ? `Threshold crossed` : `Below target`);
+  }
+
+  // Highlight active row in reference table
+  const tbody = document.getElementById('metric-table-body');
+  if (tbody) {
+    const rows = tbody.querySelectorAll('tr');
+    rows.forEach(function(tr) {
+      if (tr.getAttribute('data-policy') === policy) tr.classList.add('is-highlighted');
+      else tr.classList.remove('is-highlighted');
+    });
+  }
+
+  renderMetricChart(appState.workload, policy, target, loadPct);
+}
+
+function renderMetricChart(workload, policy, target, currentLoad) {
+  const svg = document.getElementById('chart-metrics');
+  if (!svg) return;
+  svg.innerHTML = '';
+
+  const W = 820, H = 310;
+  const padL = 50, padR = 148, padT = 24, padB = 42;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  function xOf(load) { return padL + (load / 100) * plotW; }
+  function yOf(pct) { return padT + plotH - (Math.min(100, pct) / 100) * plotH; }
+
+  // Gridlines & Y ticks
+  [0, 25, 50, 75, 100].forEach(function(v, idx) {
+    const y = yOf(v);
+    svg.appendChild(svgEl('line', {
+      x1: padL, y1: y, x2: padL + plotW, y2: y,
+      class: idx === 0 ? 'baseline' : 'gridline'
+    }));
+    svg.appendChild(svgEl('text', {
+      x: padL - 8, y: y + 4, 'text-anchor': 'end', class: 'axis-tick'
+    }, v + `%`));
+  });
+
+  // Target threshold horizontal line
+  const yTarg = yOf(target);
+  svg.appendChild(svgEl('line', {
+    x1: padL, y1: yTarg, x2: padL + plotW, y2: yTarg, class: 'threshold-line'
+  }));
+  svg.appendChild(svgEl('text', {
+    x: padL + 8, y: yTarg - 7, class: 'annotation-text'
+  }, `Scaling Target (` + target + `%)`));
+
+  // Build CPU & GPU lines across 0..100% load
+  let dCpu = '';
+  let dGpu = '';
+  for (let l = 0; l <= 100; l += 5) {
+    const m = getWorkloadCurves(workload, l);
+    const cmd = l === 0 ? 'M' : 'L';
+    dCpu += cmd + xOf(l).toFixed(1) + ',' + yOf(m.cpu).toFixed(1) + ' ';
+    dGpu += cmd + xOf(l).toFixed(1) + ',' + yOf(m.gpu).toFixed(1) + ' ';
+  }
+
+  const hasGpu = workload !== 'cpu_bound';
+  const gpuIgnored = policy === 'override_cpu' || policy === 'default_cpu';
+  const cpuIgnored = policy === 'override_gpu';
+
+  // Plot GPU line if workload has GPU
+  if (hasGpu) {
+    svg.appendChild(svgEl('path', {
+      d: dGpu,
+      class: gpuIgnored ? 'series-context' : 'series-story'
+    }));
+  }
+
+  // Plot CPU line
+  svg.appendChild(svgEl('path', {
+    d: dCpu,
+    class: cpuIgnored ? 'series-context' : 'series-compare'
+  }));
+
+  // Endpoints & direct labels
+  const endM = getWorkloadCurves(workload, 100);
+  const lastX = xOf(100);
+  const yEndCpu = yOf(endM.cpu);
+  const yEndGpu = yOf(endM.gpu);
+
+  svg.appendChild(svgEl('circle', {
+    cx: lastX, cy: yEndCpu, r: 4,
+    class: cpuIgnored ? 'series-context' : 'series-compare-end'
+  }));
+  svg.appendChild(svgEl('text', {
+    x: lastX + 8, y: yEndCpu + 4,
+    class: cpuIgnored ? 'label-context' : 'label-compare'
+  }, cpuIgnored ? `CPU (ignored)` : `CPU utilization`));
+
+  if (hasGpu) {
+    svg.appendChild(svgEl('circle', {
+      cx: lastX, cy: yEndGpu, r: 4.5,
+      class: gpuIgnored ? 'series-context' : 'series-story-end'
+    }));
+    const gpuYAdj = Math.abs(yEndGpu - yEndCpu) < 16 ? (yEndGpu < yEndCpu ? -8 : 12) : 4;
+    svg.appendChild(svgEl('text', {
+      x: lastX + 8, y: yEndGpu + gpuYAdj,
+      class: gpuIgnored ? 'label-context' : 'label-story'
+    }, gpuIgnored ? `GPU (ignored)` : `GPU duty cycle`));
+  }
+
+  // Current traffic load vertical marker
+  const curM = getWorkloadCurves(workload, currentLoad);
+  const cx = xOf(currentLoad);
+  svg.appendChild(svgEl('line', {
+    x1: cx, y1: padT, x2: cx, y2: padT + plotH, class: 'leader-line'
+  }));
+  svg.appendChild(svgEl('circle', {
+    cx: cx, cy: yOf(curM.cpu), r: 4.5,
+    class: cpuIgnored ? 'series-context' : 'series-compare-end'
+  }));
+  if (hasGpu) {
+    svg.appendChild(svgEl('circle', {
+      cx: cx, cy: yOf(curM.gpu), r: 5,
+      class: gpuIgnored ? 'series-context' : 'series-story-end'
+    }));
+  }
+
+  // X-axis ticks
+  [0, 25, 50, 75, 100].forEach(function(l) {
+    svg.appendChild(svgEl('text', {
+      x: xOf(l), y: padT + plotH + 18, 'text-anchor': 'middle', class: 'axis-tick'
+    }, l + `% load`));
+  });
+}
+
+// Scroll Reveal Observer (once per element)
+function initScrollReveal() {
+  const blocks = document.querySelectorAll('.reveal-block');
+  if (!('IntersectionObserver' in window)) {
+    blocks.forEach(function(b) { b.classList.add('is-visible'); });
+    return;
+  }
+  const observer = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+
+  blocks.forEach(function(b) { observer.observe(b); });
+}
+
+// Initial Render
+document.addEventListener('DOMContentLoaded', function() {
+  initScrollReveal();
+  updateReplicaSim();
+  updateWorkerSim();
+  updateMetricSim();
+});
+</script>
+</body>
+</html>

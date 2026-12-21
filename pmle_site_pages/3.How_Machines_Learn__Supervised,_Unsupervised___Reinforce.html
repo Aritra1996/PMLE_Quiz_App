@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="bauhaus">
+  <title>How Machines Learn: Supervised, Unsupervised &amp; Reinforcement Learning</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Bauhaus) */
+      --background: #f5f0e8;
+      --surface-container-low: #f2ede5;
+      --surface-container: #eee9e0;
+      --surface-container-high: #e8e3da;
+
+      /* Ink */
+      --on-surface: #1a1a1a;
+      --on-surface-variant: #4a4a4a;
+
+      /* Lines */
+      --outline: #1a1a1a;
+      --outline-variant: #d0cbc3;
+
+      /* Accents */
+      --primary: #1a1a1a;
+      --on-primary: #ffffff;
+      --primary-container: #ffcc00;
+      --on-primary-container: #1a1a1a;
+      --secondary: #e63b2e;
+      --tertiary: #0055ff;
+      --error: #cc0000;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e63b2e;
+      --data-2: #0055ff;
+      --data-3: #1a1a1a;
+      --data-4: #9a7300;
+      --data-context: #b5afa5;
+
+      /* Subtle solid zone fills for 2D plots (derived on warm paper) */
+      --zone-blue: #dde6f6;
+      --zone-red: #f7dfd9;
+      --zone-yellow: #f7ecc2;
+
+      /* Fonts */
+      --font-headline: 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Grotesk', sans-serif;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --border-thick: 3px solid var(--outline);
+      --border-medium: 2px solid var(--outline);
+      --offset-shadow: 5px 5px 0 var(--outline);
+      --offset-shadow-sm: 3px 3px 0 var(--outline);
+      --rule-heavy: 6px solid var(--outline);
+
+      /* Shared semantic tokens */
+      --positive: #116b3b;
+      --on-positive: #ffffff;
+      --warning: #8a5a00;
+      --focus: var(--tertiary);
+
+      /* Narrative type scale (Bauhaus display push) */
+      --display-size: clamp(2.75rem, 1.5rem + 4.8vw, 5.25rem);
+      --headline-size: clamp(1.875rem, 1.25rem + 2.2vw, 2.75rem);
+      --subhead-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.85rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1220px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--display-size);
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      max-width: 18ch;
+      margin-top: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    .title mark {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding-inline: var(--space-xs);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .deck {
+      font-size: var(--subhead-size);
+      line-height: 1.45;
+      color: var(--on-surface);
+      max-width: 62ch;
+      margin: 0 0 var(--space-lg);
+      font-weight: 400;
+    }
+
+    .prose {
+      max-width: 64ch;
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface);
+    }
+
+    .prose-muted {
+      max-width: 64ch;
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.95rem;
+    }
+
+    .section-heading {
+      font-size: var(--headline-size);
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      margin: var(--space-md) 0 var(--space-md);
+      max-width: 24ch;
+    }
+
+    .sub-heading {
+      font-size: var(--subhead-size);
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      margin-bottom: var(--space-sm);
+    }
+
+    .kicker {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--primary);
+      color: var(--on-primary);
+      border: var(--border-medium);
+    }
+
+    .kicker-blue {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    .kicker-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .label-text {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .tabular-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bauhaus Header & Jump Nav */
+    .masthead {
+      border-top: var(--rule-heavy);
+      padding-top: var(--space-lg);
+    }
+
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .jump-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-lg);
+    }
+
+    .jump-link {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow-sm);
+      transition: transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .jump-link:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      transform: translate(-1px, -1px);
+    }
+
+    .jump-link:active {
+      transform: translate(3px, 3px);
+      box-shadow: 0 0 0 var(--outline);
+    }
+
+    /* Bauhaus Block & Card Grid */
+    .block {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+    }
+
+    .block-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .block-blue {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    .block-blue h3,
+    .block-blue .label-text,
+    .block-blue p {
+      color: var(--on-primary);
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    /* Section Openings with One Accent */
+    .section-open {
+      --accent: var(--primary);
+      border-top: var(--space-sm) solid var(--accent);
+      padding-top: var(--space-lg);
+      scroll-margin-top: var(--space-lg);
+    }
+
+    .section-supervised { --accent: var(--tertiary); }
+    .section-unsupervised { --accent: var(--secondary); }
+    .section-reinforcement { --accent: var(--primary-container); }
+    .section-synthesis { --accent: var(--primary); }
+
+    /* Asymmetric Split Layouts */
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+      margin-top: var(--space-lg);
+    }
+
+    .split-layout-even {
+      display: grid;
+      grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+      gap: var(--space-xl);
+      align-items: start;
+      margin-top: var(--space-lg);
+    }
+
+    /* Key Figures */
+    .figure-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: var(--space-md);
+      border-top: var(--border-thick);
+      padding-top: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+
+    .figure-cell {
+      background: var(--surface-container);
+      border: var(--border-medium);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .figure-value {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2.25rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      margin: var(--space-xs) 0;
+    }
+
+    /* Interactive Buttons & Controls */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow-sm);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 0 0 0 var(--outline);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-blue {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    .btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--outline);
+    }
+
+    .btn-blue.is-active {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    /* Controls Bar & Inputs */
+    .controls-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+      margin-bottom: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--border-medium);
+    }
+
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-field label {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 160px;
+      height: 44px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      background: var(--on-surface);
+      border-radius: 0;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      margin-top: -8px;
+      background: var(--primary-container);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      background: var(--on-surface);
+      border-radius: 0;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      background: var(--primary-container);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+    }
+
+    /* Interactive Model Family List */
+    .family-list {
+      display: grid;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    .family-card {
+      text-align: left;
+      width: 100%;
+      background: var(--surface-container-low);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow-sm);
+      padding: var(--space-md);
+      cursor: pointer;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      transition: transform var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .family-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--offset-shadow);
+    }
+
+    .family-card.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .family-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+
+    .family-card-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .tag {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px var(--space-sm);
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .tag-blue {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    .tag-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .tag-black {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Callout Example Strip */
+    .example-callout {
+      border-left: var(--space-sm) solid var(--tertiary);
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-top: var(--border-medium);
+      border-right: var(--border-medium);
+      border-bottom: var(--border-medium);
+      margin-top: var(--space-md);
+    }
+
+    /* Canvas Wrappers */
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      height: 360px;
+      background: var(--background);
+      border: var(--border-thick);
+      overflow: hidden;
+    }
+
+    .canvas-frame canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .readout-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: var(--border-medium);
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+    }
+
+    /* Section 2: Unsupervised Cards */
+    .task-explain-box {
+      border-top: var(--border-thick);
+      padding-top: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    /* Section 3: RL Gridworld & Loop */
+    .rl-grid-board {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-xs);
+      background: var(--outline);
+      border: var(--border-thick);
+      padding: var(--space-xs);
+      max-width: 440px;
+      width: 100%;
+    }
+
+    .rl-cell {
+      aspect-ratio: 1 / 1;
+      background: var(--background);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: var(--space-xs);
+      position: relative;
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .rl-cell-goal {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    .rl-cell-hazard {
+      background: var(--zone-red);
+      color: var(--on-surface);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 6px,
+        var(--outline-variant) 6px,
+        var(--outline-variant) 8px
+      );
+    }
+
+    .rl-cell-agent {
+      outline: 4px solid var(--primary-container);
+      outline-offset: -4px;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .rl-cell-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+    }
+
+    .rl-cell-arrow {
+      font-size: 1.25rem;
+      line-height: 1;
+      text-align: center;
+      margin: auto 0;
+    }
+
+    .rl-cell-q {
+      font-size: 0.68rem;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.85;
+    }
+
+    .loop-diagram {
+      width: 100%;
+      min-height: 220px;
+      border: var(--border-thick);
+      background: var(--background);
+      padding: var(--space-sm);
+    }
+
+    .rl-chart-wrap {
+      width: 100%;
+      min-height: 190px;
+      border: var(--border-thick);
+      background: var(--background);
+      padding: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+
+    /* Comparison Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: var(--border-thick);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      margin-top: var(--space-lg);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      min-width: 640px;
+    }
+
+    thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-md);
+      border-bottom: var(--border-thick);
+    }
+
+    tbody td {
+      padding: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+      font-size: 0.96rem;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Diagnostic Quiz Cards */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+
+    .quiz-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+      background: var(--surface-container-low);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow-sm);
+      padding: var(--space-lg);
+    }
+
+    .quiz-feedback {
+      padding: var(--space-sm) var(--space-md);
+      border: var(--border-medium);
+      font-size: 0.92rem;
+      line-height: 1.45;
+      background: var(--surface-container);
+    }
+
+    .quiz-feedback.is-correct {
+      border-left: var(--space-sm) solid var(--positive);
+      color: var(--on-surface);
+    }
+
+    .quiz-feedback.is-wrong {
+      border-left: var(--space-sm) solid var(--error);
+      color: var(--on-surface);
+    }
+
+    .status-ok { color: var(--positive); font-weight: 700; }
+    .status-err { color: var(--error); font-weight: 700; }
+
+    /* Container queries for interactive frames */
+    .lab-wrapper { container-type: inline-size; }
+    @container (max-width: 500px) {
+      .controls-grid { flex-direction: column; align-items: stretch; }
+      input[type="range"] { width: 100%; }
+    }
+
+    /* Scroll reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateX(-12px);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: var(--rule-heavy);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.92rem;
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 860px) {
+      .split-layout,
+      .split-layout-even {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .canvas-frame {
+        min-height: 300px;
+        height: 300px;
+      }
+      .block {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- MASTHEAD & OPENING THESIS -->
+    <header class="masthead">
+      <div class="meta-bar">
+        <span class="kicker">Section 03 // Machine Learning Paradigms</span>
+        <span class="label-text tabular-num">Lecture Segment 06:07–13:20</span>
+      </div>
+
+      <h1 class="title">How Machines <mark>Learn</mark>: Labels, Structure, or Rewards</h1>
+
+      <p class="deck">
+        Every machine learning algorithm is shaped by the kind of signal it receives. When answers are paired with inputs, models learn direct mappings; when labels are absent, they uncover hidden structure; when outcomes unfold over sequential decisions, they learn by trial and error.
+      </p>
+
+      <nav class="jump-nav" aria-label="Paradigm sections">
+        <a class="jump-link" href="#supervised">01 Supervised</a>
+        <a class="jump-link" href="#unsupervised">02 Unsupervised</a>
+        <a class="jump-link" href="#reinforcement">03 Reinforcement</a>
+        <a class="jump-link" href="#synthesis">04 Compare &amp; Test</a>
+      </nav>
+
+      <div class="card-grid" style="margin-top: var(--space-xl);">
+        <article class="block block-blue">
+          <div class="label-text">Paradigm 01 // Labeled Signal</div>
+          <h2 class="sub-heading" style="color: var(--on-primary); margin-top: var(--space-xs);">Supervised Learning</h2>
+          <p style="margin: 0;">Maps inputs to outputs using labeled training pairs. Divides into <strong>classification</strong> (categories) and <strong>regression</strong> (continuous values).</p>
+        </article>
+        <article class="block">
+          <div class="label-text">Paradigm 02 // No Labels</div>
+          <h2 class="sub-heading" style="margin-top: var(--space-xs);">Unsupervised Learning</h2>
+          <p style="margin: 0;">Finds groupings, anomalies, or compact dimensions solely from relationships between unlabeled inputs.</p>
+        </article>
+        <article class="block block-yellow">
+          <div class="label-text">Paradigm 03 // Reward Signal</div>
+          <h2 class="sub-heading" style="margin-top: var(--space-xs);">Reinforcement Learning</h2>
+          <p style="margin: 0;">An agent interacts with an environment, adjusting sequential decisions from rewards and penalties over time.</p>
+        </article>
+      </div>
+    </header>
+
+    <!-- SECTION 1: SUPERVISED LEARNING -->
+    <section id="supervised" class="section-open section-supervised reveal">
+      <span class="kicker kicker-blue">01 // Supervised Learning</span>
+      <h2 class="section-heading">Supervised learning maps labeled inputs to known answers</h2>
+
+      <div class="split-layout">
+        <div>
+          <p class="prose">
+            In supervised learning, each training input comes paired with the correct answer. Because labeled data supplies a clear objective, the model gradually approximates an unknown mapping from inputs to outputs.
+          </p>
+          <p class="prose">
+            Most supervised tasks fall into two groups: <strong>classification</strong>, where the goal is to predict a discrete category, and <strong>regression</strong>, where the goal is to predict a continuous numerical value.
+          </p>
+
+          <div class="example-callout">
+            <div class="label-text" style="color: var(--tertiary);">Source Example // Image Classification</div>
+            <p style="margin: var(--space-xs) 0 0;">
+              When predicting whether a photograph shows a <strong>cat</strong> or a <strong>dog</strong>, a supervised classifier generalizes from thousands of labeled cat and dog examples to label unseen images.
+            </p>
+          </div>
+
+          <h3 class="sub-heading" style="margin-top: var(--space-lg);">Select a Model Family to Inspect</h3>
+          <p class="prose-muted">Click any family below to plot its decision geometry on the interactive canvas.</p>
+
+          <div class="family-list" role="group" aria-label="Supervised model families">
+            <button type="button" class="family-card is-selected" id="fam-linear" onclick="selectSupervisedModel('linear')">
+              <div class="family-card-head">
+                <span class="family-card-title">Linear &amp; Logistic Models</span>
+                <span class="tag tag-blue">Foundational</span>
+              </div>
+              <p style="margin: 0; font-size: 0.93rem;">Linear regression fits continuous numeric outputs; logistic regression separates classes along a linear hyperplane.</p>
+            </button>
+
+            <button type="button" class="family-card" id="fam-tree" onclick="selectSupervisedModel('tree')">
+              <div class="family-card-head">
+                <span class="family-card-title">Tree-Based Models &amp; Ensembles</span>
+                <span class="tag">Non-Linear</span>
+              </div>
+              <p style="margin: 0; font-size: 0.93rem;">Decision trees, random forests, and gradient boosted trees split feature space with axis-aligned rules—strong on tabular data.</p>
+            </button>
+
+            <button type="button" class="family-card" id="fam-svm" onclick="selectSupervisedModel('svm')">
+              <div class="family-card-head">
+                <span class="family-card-title">Support Vector Machines (SVM)</span>
+                <span class="tag">Margin-Based</span>
+              </div>
+              <p style="margin: 0; font-size: 0.93rem;">Finds the widest margin separating classes in feature space, and extends with kernels to handle complex boundaries.</p>
+            </button>
+
+            <button type="button" class="family-card" id="fam-knn" onclick="selectSupervisedModel('knn')">
+              <div class="family-card-head">
+                <span class="family-card-title">K-Nearest Neighbors (KNN)</span>
+                <span class="tag">Instance-Based</span>
+              </div>
+              <p style="margin: 0; font-size: 0.93rem;">Classifies a new point by checking the labels of its closest training neighbors—no global equation required.</p>
+            </button>
+          </div>
+        </div>
+
+        <div class="block lab-wrapper">
+          <div class="label-text">Interactive Lab 01 // Decision Geometry</div>
+          <h3 class="sub-heading" style="margin-top: var(--space-xs);">How Each Model Family Divides Feature Space</h3>
+
+          <div class="controls-grid">
+            <div class="control-field">
+              <label>Task Type</label>
+              <div class="btn-row">
+                <button type="button" class="btn is-active" id="sup-task-class" onclick="setSupervisedTask('classification')">Classification</button>
+                <button type="button" class="btn" id="sup-task-reg" onclick="setSupervisedTask('regression')">Regression</button>
+              </div>
+            </div>
+
+            <div class="control-field" id="sup-dataset-wrap">
+              <label>Data Pattern</label>
+              <div class="btn-row">
+                <button type="button" class="btn is-active" id="sup-data-lin" onclick="setSupervisedPattern('linear')">Linear</button>
+                <button type="button" class="btn" id="sup-data-curv" onclick="setSupervisedPattern('curved')">Non-Linear</button>
+              </div>
+            </div>
+
+            <div class="control-field" id="sup-param-knn" style="display: none;">
+              <label for="knn-k-slider">Neighbors (K): <span id="knn-k-val" class="tabular-num">5</span></label>
+              <input type="range" id="knn-k-slider" min="1" max="9" step="2" value="5" oninput="setKnnK(this.value)">
+            </div>
+
+            <div class="control-field" id="sup-param-svm" style="display: none;">
+              <label>SVM Kernel</label>
+              <div class="btn-row">
+                <button type="button" class="btn is-active" id="svm-kern-lin" onclick="setSvmKernel('linear')">Linear Margin</button>
+                <button type="button" class="btn" id="svm-kern-rbf" onclick="setSvmKernel('rbf')">RBF Kernel</button>
+              </div>
+            </div>
+
+            <div class="control-field" id="sup-param-tree" style="display: none;">
+              <label for="tree-depth-slider">Rule Depth: <span id="tree-depth-val" class="tabular-num">2</span></label>
+              <input type="range" id="tree-depth-slider" min="1" max="3" step="1" value="2" oninput="setTreeDepth(this.value)">
+            </div>
+          </div>
+
+          <div class="canvas-frame">
+            <canvas id="supervised-canvas" aria-label="Interactive supervised learning plot"></canvas>
+          </div>
+
+          <div class="readout-strip" id="supervised-readout" aria-live="polite">
+            <span>Click anywhere on the plot to test an unseen point.</span>
+            <span class="label-text tabular-num" id="supervised-accuracy">Training Fit: 96%</span>
+          </div>
+
+          <div class="figure-row">
+            <div class="figure-cell">
+              <div class="label-text">Signal</div>
+              <div class="figure-value" style="font-size: 1.25rem;">Labeled Pairs</div>
+              <div style="font-size: 0.85rem; color: var(--on-surface-variant);">Every example has ground truth</div>
+            </div>
+            <div class="figure-cell">
+              <div class="label-text">Outputs</div>
+              <div class="figure-value" style="font-size: 1.25rem;" id="sup-output-stat">Category (Cat / Dog)</div>
+              <div style="font-size: 0.85rem; color: var(--on-surface-variant);" id="sup-output-note">Discrete class prediction</div>
+            </div>
+            <div class="figure-cell">
+              <div class="label-text">Active Boundary</div>
+              <div class="figure-value" style="font-size: 1.25rem;" id="sup-boundary-stat">Linear</div>
+              <div style="font-size: 0.85rem; color: var(--on-surface-variant);" id="sup-boundary-note">Single straight split</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: UNSUPERVISED LEARNING -->
+    <section id="unsupervised" class="section-open section-unsupervised reveal">
+      <span class="kicker">02 // Unsupervised Learning</span>
+      <h2 class="section-heading">Unsupervised learning discovers latent structure without labels</h2>
+
+      <div class="split-layout">
+        <div>
+          <p class="prose">
+            Real-world datasets frequently arrive without labels. When no known answers guide training, unsupervised learning extracts patterns, groupings, and compact representations solely from the relationships between input points.
+          </p>
+          <p class="prose">
+            Rather than predicting a predefined target, these methods serve as a foundation for understanding complex datasets across three primary workflows: <strong>clustering</strong>, <strong>anomaly detection</strong>, and <strong>principal components analysis (PCA)</strong>.
+          </p>
+
+          <div class="task-explain-box" id="unsup-explain-panel">
+            <div class="label-text" id="unsup-explain-tag">Active Workflow // Clustering</div>
+            <h3 class="sub-heading" id="unsup-explain-title" style="margin-top: var(--space-xs);">Grouping by Distance: K-Means &amp; Hierarchical Clustering</h3>
+            <p class="prose" id="unsup-explain-body">
+              Clustering algorithms evaluate distances between unlabeled points to organize them into coherent groups. It powers exploratory data analysis, recommendation systems, and market segmentation when understanding group structure matters more than predicting a label.
+            </p>
+          </div>
+
+          <div class="figure-row">
+            <div class="figure-cell">
+              <div class="label-text">Workflow 1</div>
+              <div class="figure-value" style="font-size: 1.15rem;">Clustering</div>
+              <div style="font-size: 0.85rem; color: var(--on-surface-variant);">Market segmentation &amp; EDA</div>
+            </div>
+            <div class="figure-cell">
+              <div class="label-text">Workflow 2</div>
+              <div class="figure-value" style="font-size: 1.15rem;">Anomalies</div>
+              <div style="font-size: 0.85rem; color: var(--on-surface-variant);">Fraud &amp; failure monitoring</div>
+            </div>
+            <div class="figure-cell">
+              <div class="label-text">Workflow 3</div>
+              <div class="figure-value" style="font-size: 1.15rem;">PCA</div>
+              <div style="font-size: 0.85rem; color: var(--on-surface-variant);">Dimension &amp; noise reduction</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="block lab-wrapper">
+          <div class="label-text">Interactive Lab 02 // Unlabeled Structure Workbench</div>
+          <h3 class="sub-heading" style="margin-top: var(--space-xs);">Extract Order from Raw Unlabeled Coordinates</h3>
+
+          <div class="controls-grid">
+            <div class="control-field">
+              <label>Unsupervised Task</label>
+              <div class="btn-row">
+                <button type="button" class="btn is-active" id="unsup-mode-cluster" onclick="setUnsupMode('cluster')">Clustering</button>
+                <button type="button" class="btn" id="unsup-mode-anomaly" onclick="setUnsupMode('anomaly')">Anomaly Detection</button>
+                <button type="button" class="btn" id="unsup-mode-pca" onclick="setUnsupMode('pca')">PCA Reduction</button>
+              </div>
+            </div>
+
+            <!-- Clustering Controls -->
+            <div class="control-field" id="unsup-ctrl-cluster">
+              <label>K-Means Controls (K = <span id="kmeans-k-val" class="tabular-num">3</span>)</label>
+              <div class="btn-row">
+                <button type="button" class="btn" id="k-btn-2" onclick="setKmeansK(2)">K=2</button>
+                <button type="button" class="btn is-active" id="k-btn-3" onclick="setKmeansK(3)">K=3</button>
+                <button type="button" class="btn" id="k-btn-4" onclick="setKmeansK(4)">K=4</button>
+                <button type="button" class="btn btn-primary" onclick="stepKmeans()">Step Iteration</button>
+                <button type="button" class="btn" onclick="resetKmeans()">Shuffle</button>
+              </div>
+            </div>
+
+            <!-- Anomaly Controls -->
+            <div class="control-field" id="unsup-ctrl-anomaly" style="display: none;">
+              <label for="anomaly-thresh-slider">Outlier Distance Threshold: <span id="anomaly-thresh-val" class="tabular-num">1.7</span>x</label>
+              <div class="btn-row">
+                <input type="range" id="anomaly-thresh-slider" min="1.1" max="2.6" step="0.1" value="1.7" oninput="setAnomalyThreshold(this.value)">
+                <button type="button" class="btn" onclick="regenerateAnomalies()">New Outliers</button>
+              </div>
+            </div>
+
+            <!-- PCA Controls -->
+            <div class="control-field" id="unsup-ctrl-pca" style="display: none;">
+              <label for="pca-proj-slider">2D to 1D Projection: <span id="pca-proj-val" class="tabular-num">0%</span></label>
+              <div class="btn-row">
+                <input type="range" id="pca-proj-slider" min="0" max="100" step="2" value="0" oninput="setPcaProjection(this.value)">
+                <button type="button" class="btn btn-primary" onclick="togglePcaFull()">Toggle 1D</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="canvas-frame">
+            <canvas id="unsupervised-canvas" aria-label="Interactive unsupervised learning visualization"></canvas>
+          </div>
+
+          <div class="readout-strip" id="unsupervised-readout" aria-live="polite">
+            <span id="unsup-status-msg">Iteration 0: Click "Step Iteration" to move centroids toward cluster means.</span>
+            <span class="label-text tabular-num" id="unsup-metric-badge">K = 3 Clusters</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: REINFORCEMENT LEARNING -->
+    <section id="reinforcement" class="section-open section-reinforcement reveal">
+      <span class="kicker kicker-yellow">03 // Reinforcement Learning</span>
+      <h2 class="section-heading">Reinforcement learning improves through interaction and reward</h2>
+
+      <p class="prose">
+        Unlike supervised learning from labeled pairs or unsupervised pattern discovery, reinforcement learning is built on <strong>interaction</strong>. An agent learns by trial and error against a <strong>reward function</strong>—vital when explicit training data is hard to collect and outcomes depend on a sequence of decisions, such as robotics, games, recommendation systems, and generative AI alignment.
+      </p>
+
+      <div class="split-layout-even">
+        <!-- Left: Gridworld Simulator -->
+        <div class="block lab-wrapper">
+          <div class="label-text">Interactive Lab 03 // Sequential Trial &amp; Error</div>
+          <h3 class="sub-heading" style="margin-top: var(--space-xs);">5×5 Gridworld Navigation Policy</h3>
+
+          <div class="controls-grid">
+            <div class="control-field">
+              <label>Agent Training Controls</label>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" onclick="rlStepAction()">Step 1 Action</button>
+                <button type="button" class="btn" onclick="rlRunEpisode()">Run 1 Episode</button>
+                <button type="button" class="btn btn-blue" onclick="rlTrainBatch()">Train 25 Episodes</button>
+                <button type="button" class="btn" id="rl-reset-btn" onclick="rlResetPolicy(this)">Reset Policy</button>
+              </div>
+            </div>
+
+            <div class="control-field">
+              <label for="rl-eps-slider">Exploration Rate (ε): <span id="rl-eps-val" class="tabular-num">30%</span></label>
+              <input type="range" id="rl-eps-slider" min="5" max="80" step="5" value="30" oninput="setRlEpsilon(this.value)">
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-md);">
+            <div class="rl-grid-board" id="rl-grid" role="grid" aria-label="5 by 5 reinforcement learning grid"></div>
+
+            <div class="readout-strip" style="width: 100%; margin-top: 0;" aria-live="polite">
+              <span id="rl-step-log">Ready: Step an action or train episodes to build a policy toward +10 Goal.</span>
+              <span class="label-text tabular-num" id="rl-ep-counter">Episodes: 0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Feedback Loop Schematic + Reward Curve -->
+        <div class="block">
+          <div class="label-text">The Feedback Loop</div>
+          <h3 class="sub-heading" style="margin-top: var(--space-xs);">Agent → Environment → Reward / Penalty</h3>
+          <p class="prose-muted" style="margin-bottom: var(--space-md);">
+            Each action triggers a response from the environment: a positive reward if it moves the agent toward its goal, or a penalty if it hits a hazard. Over episodes, those signals reshape the agent's choices.
+          </p>
+
+          <svg class="loop-diagram" id="rl-loop-svg" viewBox="0 0 540 230" aria-label="Reinforcement learning agent-environment feedback loop">
+            <!-- Connecting arrows -->
+            <path d="M 175 68 L 355 68" stroke="var(--outline)" stroke-width="3" fill="none"/>
+            <polygon points="355,68 343,61 343,75" fill="var(--outline)"/>
+
+            <path d="M 445 104 L 445 156 L 355 156" stroke="var(--outline)" stroke-width="3" fill="none"/>
+            <path d="M 185 156 L 95 156 L 95 104" stroke="var(--outline)" stroke-width="3" fill="none"/>
+            <polygon points="95,104 88,116 102,116" fill="var(--outline)"/>
+
+            <!-- Action label -->
+            <rect x="208" y="42" width="122" height="26" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="2"/>
+            <text x="269" y="59" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="11" font-weight="700" fill="var(--on-surface)" id="svg-action-label">ACTION: WAIT</text>
+
+            <!-- Agent Box -->
+            <rect x="20" y="34" width="155" height="68" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="3" id="svg-box-agent"/>
+            <text x="97" y="64" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="15" font-weight="700" fill="var(--on-surface)">AGENT (AI)</text>
+            <text x="97" y="84" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="var(--on-surface-variant)">Chooses actions</text>
+
+            <!-- Environment Box -->
+            <rect x="360" y="34" width="160" height="68" fill="var(--surface-container-low)" stroke="var(--outline)" stroke-width="3" id="svg-box-env"/>
+            <text x="440" y="64" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="15" font-weight="700" fill="var(--on-surface)">ENVIRONMENT</text>
+            <text x="440" y="84" text-anchor="middle" font-family="Inter, sans-serif" font-size="11" fill="var(--on-surface-variant)">Responds with state</text>
+
+            <!-- Reward / Penalty Box -->
+            <rect x="185" y="132" width="170" height="58" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="3" id="svg-box-reward"/>
+            <text x="270" y="156" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="13" font-weight="700" fill="var(--on-primary-container)">REWARD / PENALTY</text>
+            <text x="270" y="176" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="12" font-weight="700" fill="var(--on-primary-container)" id="svg-reward-val">SIGNAL: 0.0</text>
+          </svg>
+
+          <div class="rl-chart-wrap">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-xs);">
+              <span class="label-text">Cumulative Episode Reward Over Training</span>
+              <span class="label-text tabular-num" id="rl-avg-reward">Last Reward: —</span>
+            </div>
+            <svg id="rl-reward-chart" viewBox="0 0 500 155" style="width: 100%; height: 155px; display: block;" aria-label="Reward curve across training episodes"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: SYNTHESIS & PARADIGM DIAGNOSTIC -->
+    <section id="synthesis" class="section-open section-synthesis reveal">
+      <span class="kicker">04 // Synthesis &amp; Practice</span>
+      <h2 class="section-heading">Comparing the three learning paradigms</h2>
+
+      <p class="prose">
+        Choosing between supervised, unsupervised, and reinforcement learning starts by inspecting the problem's data and feedback structure.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Supervised Learning</th>
+              <th>Unsupervised Learning</th>
+              <th>Reinforcement Learning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Training Signal</strong></td>
+              <td>Labeled inputs paired with known target answers.</td>
+              <td>Unlabeled inputs only; no predefined outcomes.</td>
+              <td>Reward and penalty signals from an environment.</td>
+            </tr>
+            <tr>
+              <td><strong>Core Goal</strong></td>
+              <td>Approximate a mapping from inputs to outputs.</td>
+              <td>Discover latent patterns, groups, or compact structure.</td>
+              <td>Learn a sequence of actions maximizing cumulative reward.</td>
+            </tr>
+            <tr>
+              <td><strong>Primary Tasks</strong></td>
+              <td>Classification (categories) &amp; Regression (continuous values).</td>
+              <td>Clustering, Anomaly Detection, &amp; Dimensionality Reduction (PCA).</td>
+              <td>Sequential decision-making via trial-and-error exploration.</td>
+            </tr>
+            <tr>
+              <td><strong>Representative Methods</strong></td>
+              <td>Linear/Logistic Regression, Decision Trees, Random Forest, Gradient Boosted Trees, SVM, KNN.</td>
+              <td>K-Means, Hierarchical Clustering, Outlier Detection, Principal Components Analysis (PCA).</td>
+              <td>Agent-environment policy updates guided by reward functions.</td>
+            </tr>
+            <tr>
+              <td><strong>Source Examples</strong></td>
+              <td>Cat vs. dog image classification; tabular prediction.</td>
+              <td>Market segmentation, recommendation systems, fraud &amp; failure monitoring, noise reduction.</td>
+              <td>Robotics, game-playing AIs, recommendation systems, generative AI.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top: var(--space-2xl);">
+        <div class="meta-bar" style="justify-content: space-between;">
+          <div>
+            <span class="kicker kicker-yellow">Diagnostic Check</span>
+            <h3 class="sub-heading" style="margin-top: var(--space-sm);">Match Each Scenario to Its Paradigm</h3>
+          </div>
+          <div class="figure-cell" style="min-width: 170px;">
+            <div class="label-text">Score</div>
+            <div class="figure-value" style="font-size: 1.5rem;" id="quiz-score-readout">0 / 6</div>
+          </div>
+        </div>
+
+        <div class="quiz-grid" id="quiz-container"></div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div>
+        <strong>Source Material:</strong> Section 3 — "Supervised, Unsupervised, and Reinforcement Learning" (Video Lecture Segment, 06:07–13:20).
+      </div>
+      <div class="label-text">Interactive Conceptual Explainer</div>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------------
+         Token reader (keeps JS canvas 100% aligned with :root tokens)
+      --------------------------------------------------------------- */
+      var tokenCache = {};
+      function tok(name) {
+        if (tokenCache[name]) return tokenCache[name];
+        var val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        tokenCache[name] = val;
+        return val;
+      }
+
+      /* ---------------------------------------------------------------
+         Scroll reveal observer
+      --------------------------------------------------------------- */
+      var reveals = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        var obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08 });
+        reveals.forEach(function (el) { obs.observe(el); });
+      } else {
+        reveals.forEach(function (el) { el.classList.add('is-visible'); });
+      }
+
+      /* ---------------------------------------------------------------
+         Canvas HiDPI Sizing Helper
+      --------------------------------------------------------------- */
+      function setupCanvas(canvas) {
+        if (!canvas) return null;
+        var parent = canvas.parentElement;
+        var w = parent ? parent.clientWidth : 480;
+        var h = parent ? parent.clientHeight : 360;
+        if (w < 240) w = 480;
+        if (h < 240) h = 360;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx: ctx, w: w, h: h };
+      }
+
+      /* ===============================================================
+         LAB 1: SUPERVISED LEARNING
+      =============================================================== */
+      var supState = {
+        task: 'classification',   // 'classification' | 'regression'
+        model: 'linear',          // 'linear' | 'tree' | 'svm' | 'knn'
+        pattern: 'linear',        // 'linear' | 'curved'
+        knnK: 5,
+        svmKernel: 'linear',      // 'linear' | 'rbf'
+        treeDepth: 2,
+        queryPoint: null          // { x: 0..1, y: 0..1 }
+      };
+
+      // Deterministic classification datasets in [0..1] x [0..1]
+      var linearClassData = [
+        // Class 0 (Blue - Cat)
+        { x: 0.16, y: 0.78, c: 0 }, { x: 0.22, y: 0.86, c: 0 }, { x: 0.28, y: 0.72, c: 0 },
+        { x: 0.18, y: 0.62, c: 0 }, { x: 0.32, y: 0.84, c: 0 }, { x: 0.38, y: 0.68, c: 0 },
+        { x: 0.25, y: 0.55, c: 0 }, { x: 0.42, y: 0.79, c: 0 }, { x: 0.14, y: 0.48, c: 0 },
+        { x: 0.35, y: 0.58, c: 0 }, { x: 0.48, y: 0.86, c: 0 }, { x: 0.29, y: 0.90, c: 0 },
+        // Class 1 (Red - Dog)
+        { x: 0.58, y: 0.42, c: 1 }, { x: 0.66, y: 0.28, c: 1 }, { x: 0.74, y: 0.48, c: 1 },
+        { x: 0.82, y: 0.34, c: 1 }, { x: 0.62, y: 0.18, c: 1 }, { x: 0.78, y: 0.20, c: 1 },
+        { x: 0.86, y: 0.52, c: 1 }, { x: 0.54, y: 0.26, c: 1 }, { x: 0.70, y: 0.36, c: 1 },
+        { x: 0.88, y: 0.16, c: 1 }, { x: 0.64, y: 0.54, c: 1 }, { x: 0.48, y: 0.18, c: 1 }
+      ];
+
+      var curvedClassData = [
+        // Class 0 (Blue - crescent / core cluster)
+        { x: 0.22, y: 0.52, c: 0 }, { x: 0.28, y: 0.68, c: 0 }, { x: 0.38, y: 0.78, c: 0 },
+        { x: 0.50, y: 0.82, c: 0 }, { x: 0.62, y: 0.76, c: 0 }, { x: 0.72, y: 0.66, c: 0 },
+        { x: 0.78, y: 0.52, c: 0 }, { x: 0.34, y: 0.64, c: 0 }, { x: 0.48, y: 0.70, c: 0 },
+        { x: 0.64, y: 0.62, c: 0 }, { x: 0.18, y: 0.38, c: 0 }, { x: 0.82, y: 0.38, c: 0 },
+        // Class 1 (Red - inner pocket + lower arch)
+        { x: 0.42, y: 0.48, c: 1 }, { x: 0.50, y: 0.54, c: 1 }, { x: 0.58, y: 0.46, c: 1 },
+        { x: 0.46, y: 0.36, c: 1 }, { x: 0.54, y: 0.34, c: 1 }, { x: 0.34, y: 0.24, c: 1 },
+        { x: 0.66, y: 0.24, c: 1 }, { x: 0.50, y: 0.20, c: 1 }, { x: 0.24, y: 0.18, c: 1 },
+        { x: 0.76, y: 0.18, c: 1 }, { x: 0.40, y: 0.14, c: 1 }, { x: 0.60, y: 0.14, c: 1 }
+      ];
+
+      var regressionData = [
+        { x: 0.08, y: 0.18 }, { x: 0.14, y: 0.26 }, { x: 0.20, y: 0.22 }, { x: 0.26, y: 0.36 },
+        { x: 0.33, y: 0.44 }, { x: 0.40, y: 0.40 }, { x: 0.46, y: 0.54 }, { x: 0.53, y: 0.58 },
+        { x: 0.60, y: 0.68 }, { x: 0.66, y: 0.64 }, { x: 0.72, y: 0.76 }, { x: 0.79, y: 0.74 },
+        { x: 0.85, y: 0.84 }, { x: 0.92, y: 0.88 }
+      ];
+
+      function getActiveClassData() {
+        return supState.pattern === 'linear' ? linearClassData : curvedClassData;
+      }
+
+      function predictClass(px, py) {
+        var data = getActiveClassData();
+        if (supState.model === 'linear') {
+          // Logistic-style linear hyperplane
+          if (supState.pattern === 'linear') {
+            return (px - py + 0.04) > 0 ? 1 : 0;
+          }
+          return (py < 0.48) ? 1 : 0;
+        }
+        if (supState.model === 'svm') {
+          if (supState.svmKernel === 'linear') {
+            return supState.pattern === 'linear'
+              ? ((px - py + 0.03) > 0 ? 1 : 0)
+              : (py < 0.48 ? 1 : 0);
+          }
+          // RBF Kernel similarity to support centers
+          var score = 0;
+          var gamma = 11.5;
+          for (var i = 0; i < data.length; i++) {
+            var d2 = Math.pow(px - data[i].x, 2) + Math.pow(py - data[i].y, 2);
+            var sign = data[i].c === 1 ? 1 : -1;
+            score += sign * Math.exp(-gamma * d2);
+          }
+          return score >= 0 ? 1 : 0;
+        }
+        if (supState.model === 'tree') {
+          var d = supState.treeDepth;
+          if (supState.pattern === 'linear') {
+            if (d === 1) return px > 0.50 ? 1 : 0;
+            if (d === 2) {
+              if (px <= 0.46) return 0;
+              return py > 0.62 ? 0 : 1;
+            }
+            if (px <= 0.44) return 0;
+            if (py > 0.58) return 0;
+            return px > 0.46 ? 1 : 0;
+          } else {
+            if (d === 1) return py < 0.48 ? 1 : 0;
+            if (d === 2) {
+              if (py < 0.30) return 1;
+              if (py > 0.60) return 0;
+              return (px > 0.36 && px < 0.64) ? 1 : 0;
+            }
+            if (py < 0.28) return 1;
+            if (py > 0.58) return 0;
+            return (px > 0.35 && px < 0.65) ? 1 : 0;
+          }
+        }
+        // KNN
+        var dists = [];
+        for (var j = 0; j < data.length; j++) {
+          var dist = Math.hypot(px - data[j].x, py - data[j].y);
+          dists.push({ dist: dist, c: data[j].c, pt: data[j] });
+        }
+        dists.sort(function (a, b) { return a.dist - b.dist; });
+        var votes1 = 0;
+        var k = Math.min(supState.knnK, dists.length);
+        for (var m = 0; m < k; m++) {
+          if (dists[m].c === 1) votes1++;
+        }
+        return votes1 > k / 2 ? 1 : 0;
+      }
+
+      function getNearestNeighbors(px, py, k) {
+        var data = getActiveClassData();
+        var dists = data.map(function (pt) {
+          return { dist: Math.hypot(px - pt.x, py - pt.y), pt: pt };
+        });
+        dists.sort(function (a, b) { return a.dist - b.dist; });
+        return dists.slice(0, k);
+      }
+
+      function predictRegression(px) {
+        if (supState.model === 'linear' || supState.model === 'svm') {
+          return 0.12 + 0.84 * px;
+        }
+        if (supState.model === 'tree') {
+          var bins = supState.treeDepth === 1 ? 2 : (supState.treeDepth === 2 ? 4 : 6);
+          var idx = Math.min(bins - 1, Math.max(0, Math.floor(px * bins)));
+          var sum = 0;
+          var count = 0;
+          var lo = idx / bins;
+          var hi = (idx + 1) / bins;
+          for (var i = 0; i < regressionData.length; i++) {
+            if (regressionData[i].x >= lo && regressionData[i].x <= hi) {
+              sum += regressionData[i].y;
+              count++;
+            }
+          }
+          return count > 0 ? sum / count : (0.12 + 0.84 * ((lo + hi) / 2));
+        }
+        // KNN regression
+        var k = supState.knnK;
+        var dists = regressionData.map(function (pt) {
+          return { dist: Math.abs(px - pt.x), y: pt.y };
+        });
+        dists.sort(function (a, b) { return a.dist - b.dist; });
+        var total = 0;
+        var n = Math.min(k, dists.length);
+        for (var m = 0; m < n; m++) total += dists[m].y;
+        return total / n;
+      }
+
+      function updateSupervisedControlsUI() {
+        var isClass = supState.task === 'classification';
+        var dsWrap = document.getElementById('sup-dataset-wrap');
+        var pKnn = document.getElementById('sup-param-knn');
+        var pSvm = document.getElementById('sup-param-svm');
+        var pTree = document.getElementById('sup-param-tree');
+        if (dsWrap) dsWrap.style.display = isClass ? 'flex' : 'none';
+        if (pKnn) pKnn.style.display = supState.model === 'knn' ? 'flex' : 'none';
+        if (pSvm) pSvm.style.display = (isClass && supState.model === 'svm') ? 'flex' : 'none';
+        if (pTree) pTree.style.display = supState.model === 'tree' ? 'flex' : 'none';
+
+        var outStat = document.getElementById('sup-output-stat');
+        var outNote = document.getElementById('sup-output-note');
+        var bStat = document.getElementById('sup-boundary-stat');
+        var bNote = document.getElementById('sup-boundary-note');
+        if (outStat && outNote) {
+          if (isClass) {
+            outStat.textContent = `Category (Cat / Dog)`;
+            outNote.textContent = `Discrete class prediction`;
+          } else {
+            outStat.textContent = `Continuous Value`;
+            outNote.textContent = `Numeric target (0–100 scale)`;
+          }
+        }
+        if (bStat && bNote) {
+          if (supState.model === 'linear') {
+            bStat.textContent = isClass ? `Linear Hyperplane` : `Linear Line`;
+            bNote.textContent = isClass ? `Single straight divider` : `Best-fit continuous slope`;
+          } else if (supState.model === 'tree') {
+            bStat.textContent = `Rule Splits (Depth ${supState.treeDepth})`;
+            bNote.textContent = `Axis-aligned decision boxes`;
+          } else if (supState.model === 'svm') {
+            bStat.textContent = isClass ? (supState.svmKernel === 'rbf' ? `RBF Kernel Margin` : `Optimal Margin`) : `Margin Tube`;
+            bNote.textContent = isClass ? `Maximizes gap between classes` : `Linear margin regression`;
+          } else {
+            bStat.textContent = `Local Vote (K=${supState.knnK})`;
+            bNote.textContent = `Follows closest training examples`;
+          }
+        }
+      }
+
+      function drawSupervisedCanvas() {
+        var canvas = document.getElementById('supervised-canvas');
+        var setup = setupCanvas(canvas);
+        if (!setup) return;
+        var ctx = setup.ctx;
+        var w = setup.w;
+        var h = setup.h;
+        var pad = 34;
+        var pw = w - pad * 2;
+        var ph = h - pad * 2;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = tok('--background');
+        ctx.fillRect(0, 0, w, h);
+
+        function toPxX(x) { return pad + x * pw; }
+        function toPxY(y) { return pad + (1 - y) * ph; }
+
+        if (supState.task === 'classification') {
+          // Draw Bauhaus grid-cell classification regions (flat solid fills)
+          var cols = 38;
+          var rows = 28;
+          var cw = pw / cols;
+          var ch = ph / rows;
+          var zBlue = tok('--zone-blue');
+          var zRed = tok('--zone-red');
+
+          for (var r = 0; r < rows; r++) {
+            for (var c = 0; c < cols; c++) {
+              var nx = (c + 0.5) / cols;
+              var ny = 1 - (r + 0.5) / rows;
+              var cls = predictClass(nx, ny);
+              ctx.fillStyle = cls === 0 ? zBlue : zRed;
+              ctx.fillRect(pad + c * cw, pad + r * ch, Math.ceil(cw), Math.ceil(ch));
+            }
+          }
+
+          // Subtle Bauhaus grid lines
+          ctx.strokeStyle = tok('--outline-variant');
+          ctx.lineWidth = 1;
+          for (var gx = 0.25; gx < 1; gx += 0.25) {
+            ctx.beginPath();
+            ctx.moveTo(toPxX(gx), pad);
+            ctx.lineTo(toPxX(gx), pad + ph);
+            ctx.stroke();
+          }
+          for (var gy = 0.25; gy < 1; gy += 0.25) {
+            ctx.beginPath();
+            ctx.moveTo(pad, toPxY(gy));
+            ctx.lineTo(pad + pw, toPxY(gy));
+            ctx.stroke();
+          }
+
+          // Model-specific boundary overlay
+          ctx.strokeStyle = tok('--outline');
+          ctx.lineWidth = 2.5;
+          if (supState.model === 'linear' && supState.pattern === 'linear') {
+            ctx.beginPath();
+            ctx.moveTo(toPxX(0), toPxY(0.04));
+            ctx.lineTo(toPxX(0.96), toPxY(1.0));
+            ctx.stroke();
+          } else if (supState.model === 'svm' && supState.svmKernel === 'linear' && supState.pattern === 'linear') {
+            ctx.beginPath();
+            ctx.moveTo(toPxX(0), toPxY(0.03));
+            ctx.lineTo(toPxX(0.97), toPxY(1.0));
+            ctx.stroke();
+            ctx.save();
+            ctx.setLineDash([6, 5]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(toPxX(0), toPxY(0.14));
+            ctx.lineTo(toPxX(0.86), toPxY(1.0));
+            ctx.moveTo(toPxX(0.11), toPxY(0));
+            ctx.lineTo(toPxX(1.0), toPxY(0.89));
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Training accuracy calculation
+          var data = getActiveClassData();
+          var correct = 0;
+          for (var i = 0; i < data.length; i++) {
+            if (predictClass(data[i].x, data[i].y) === data[i].c) correct++;
+          }
+          var accEl = document.getElementById('supervised-accuracy');
+          if (accEl) accEl.textContent = `Training Fit: ${Math.round((correct / data.length) * 100)}%`;
+
+          // Draw KNN neighbor lines if query point exists
+          if (supState.queryPoint && supState.model === 'knn') {
+            var qx = supState.queryPoint.x;
+            var qy = supState.queryPoint.y;
+            var nbrs = getNearestNeighbors(qx, qy, supState.knnK);
+            ctx.strokeStyle = tok('--outline');
+            ctx.lineWidth = 2;
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            for (var nIdx = 0; nIdx < nbrs.length; nIdx++) {
+              ctx.beginPath();
+              ctx.moveTo(toPxX(qx), toPxY(qy));
+              ctx.lineTo(toPxX(nbrs[nIdx].pt.x), toPxY(nbrs[nIdx].pt.y));
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // Draw labeled training points
+          for (var p = 0; p < data.length; p++) {
+            var px = toPxX(data[p].x);
+            var py = toPxY(data[p].y);
+            ctx.fillStyle = data[p].c === 0 ? tok('--data-2') : tok('--data-1');
+            ctx.strokeStyle = tok('--outline');
+            ctx.lineWidth = 2;
+            if (data[p].c === 0) {
+              ctx.beginPath();
+              ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            } else {
+              ctx.fillRect(px - 6, py - 6, 12, 12);
+              ctx.strokeRect(px - 6, py - 6, 12, 12);
+            }
+          }
+
+          // Direct corner class labels
+          ctx.font = `700 11px Space Grotesk, sans-serif`;
+          ctx.fillStyle = tok('--tertiary');
+          ctx.fillText(`CAT (CLASS A)`, pad + 8, pad + 18);
+          ctx.fillStyle = tok('--outline');
+          ctx.fillText(`DOG (CLASS B)`, pad + pw - 96, pad + ph - 10);
+
+          // Query point marker
+          if (supState.queryPoint) {
+            var qpx = toPxX(supState.queryPoint.x);
+            var qpy = toPxY(supState.queryPoint.y);
+            var pred = predictClass(supState.queryPoint.x, supState.queryPoint.y);
+            ctx.fillStyle = tok('--primary-container');
+            ctx.strokeStyle = tok('--outline');
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(qpx, qpy, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            var rd = document.getElementById('supervised-readout');
+            if (rd && rd.firstElementChild) {
+              rd.firstElementChild.innerHTML = `Test point (${supState.queryPoint.x.toFixed(2)}, ${supState.queryPoint.y.toFixed(2)}) classified as <strong>${pred === 0 ? 'Cat (Class A)' : 'Dog (Class B)'}</strong>`;
+            }
+          }
+        } else {
+          // REGRESSION MODE
+          ctx.strokeStyle = tok('--outline-variant');
+          ctx.lineWidth = 1;
+          for (var rg = 0.25; rg < 1; rg += 0.25) {
+            ctx.beginPath();
+            ctx.moveTo(pad, toPxY(rg));
+            ctx.lineTo(pad + pw, toPxY(rg));
+            ctx.stroke();
+          }
+
+          // Predicted continuous curve
+          ctx.strokeStyle = tok('--data-2');
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          for (var s = 0; s <= 120; s++) {
+            var sx = s / 120;
+            var sy = predictRegression(sx);
+            if (s === 0) ctx.moveTo(toPxX(sx), toPxY(sy));
+            else ctx.lineTo(toPxX(sx), toPxY(sy));
+          }
+          ctx.stroke();
+
+          // Residuals & points
+          var sse = 0;
+          for (var ri = 0; ri < regressionData.length; ri++) {
+            var pt = regressionData[ri];
+            var yhat = predictRegression(pt.x);
+            sse += Math.pow(pt.y - yhat, 2);
+
+            ctx.strokeStyle = tok('--data-1');
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(toPxX(pt.x), toPxY(pt.y));
+            ctx.lineTo(toPxX(pt.x), toPxY(yhat));
+            ctx.stroke();
+
+            ctx.fillStyle = tok('--on-surface');
+            ctx.fillRect(toPxX(pt.x) - 5, toPxY(pt.y) - 5, 10, 10);
+          }
+
+          var rmse = Math.sqrt(sse / regressionData.length) * 100;
+          var accElReg = document.getElementById('supervised-accuracy');
+          if (accElReg) accElReg.textContent = `RMSE: ${rmse.toFixed(1)} pts`;
+
+          if (supState.queryPoint) {
+            var rqx = supState.queryPoint.x;
+            var rqHat = predictRegression(rqx);
+            ctx.fillStyle = tok('--primary-container');
+            ctx.strokeStyle = tok('--outline');
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(toPxX(rqx), toPxY(rqHat), 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            var rdReg = document.getElementById('supervised-readout');
+            if (rdReg && rdReg.firstElementChild) {
+              rdReg.firstElementChild.innerHTML = `At input x = ${rqx.toFixed(2)}, model predicts continuous value <strong>${(rqHat * 100).toFixed(1)}</strong>`;
+            }
+          }
+        }
+
+        // Axes frame (2px black baseline and left axis)
+        ctx.strokeStyle = tok('--outline');
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pad, pad);
+        ctx.lineTo(pad, pad + ph);
+        ctx.lineTo(pad + pw, pad + ph);
+        ctx.stroke();
+
+        ctx.font = `700 10px Space Grotesk, sans-serif`;
+        ctx.fillStyle = tok('--on-surface-variant');
+        ctx.fillText(`FEATURE X1`, pad + pw - 68, pad + ph + 20);
+        ctx.fillText(supState.task === 'classification' ? `FEATURE X2` : `OUTPUT Y`, pad, pad - 10);
+      }
+
+      window.selectSupervisedModel = function (model) {
+        supState.model = model;
+        var ids = ['linear', 'tree', 'svm', 'knn'];
+        ids.forEach(function (id) {
+          var el = document.getElementById('fam-' + id);
+          if (el) el.classList.toggle('is-selected', id === model);
+        });
+        updateSupervisedControlsUI();
+        drawSupervisedCanvas();
+      };
+
+      window.setSupervisedTask = function (task) {
+        supState.task = task;
+        var cBtn = document.getElementById('sup-task-class');
+        var rBtn = document.getElementById('sup-task-reg');
+        if (cBtn) cBtn.classList.toggle('is-active', task === 'classification');
+        if (rBtn) rBtn.classList.toggle('is-active', task === 'regression');
+        supState.queryPoint = null;
+        var rd = document.getElementById('supervised-readout');
+        if (rd && rd.firstElementChild) {
+          rd.firstElementChild.textContent = `Click anywhere on the plot to test an unseen point.`;
+        }
+        updateSupervisedControlsUI();
+        drawSupervisedCanvas();
+      };
+
+      window.setSupervisedPattern = function (pattern) {
+        supState.pattern = pattern;
+        var lBtn = document.getElementById('sup-data-lin');
+        var cBtn = document.getElementById('sup-data-curv');
+        if (lBtn) lBtn.classList.toggle('is-active', pattern === 'linear');
+        if (cBtn) cBtn.classList.toggle('is-active', pattern === 'curved');
+        drawSupervisedCanvas();
+      };
+
+      window.setKnnK = function (val) {
+        supState.knnK = parseInt(val, 10) || 5;
+        var el = document.getElementById('knn-k-val');
+        if (el) el.textContent = String(supState.knnK);
+        drawSupervisedCanvas();
+      };
+
+      window.setSvmKernel = function (kern) {
+        supState.svmKernel = kern;
+        var lBtn = document.getElementById('svm-kern-lin');
+        var rBtn = document.getElementById('svm-kern-rbf');
+        if (lBtn) lBtn.classList.toggle('is-active', kern === 'linear');
+        if (rBtn) rBtn.classList.toggle('is-active', kern === 'rbf');
+        updateSupervisedControlsUI();
+        drawSupervisedCanvas();
+      };
+
+      window.setTreeDepth = function (val) {
+        supState.treeDepth = parseInt(val, 10) || 2;
+        var el = document.getElementById('tree-depth-val');
+        if (el) el.textContent = String(supState.treeDepth);
+        updateSupervisedControlsUI();
+        drawSupervisedCanvas();
+      };
+
+      var supCanvas = document.getElementById('supervised-canvas');
+      if (supCanvas) {
+        supCanvas.addEventListener('click', function (e) {
+          var rect = supCanvas.getBoundingClientRect();
+          var pad = 34;
+          var pw = rect.width - pad * 2;
+          var ph = rect.height - pad * 2;
+          var nx = (e.clientX - rect.left - pad) / pw;
+          var ny = 1 - (e.clientY - rect.top - pad) / ph;
+          if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+          supState.queryPoint = { x: nx, y: ny };
+          drawSupervisedCanvas();
+        });
+      }
+
+      /* ===============================================================
+         LAB 2: UNSUPERVISED LEARNING
+      =============================================================== */
+      var unsupState = {
+        mode: 'cluster',        // 'cluster' | 'anomaly' | 'pca'
+        k: 3,
+        iteration: 0,
+        centroids: [],
+        assignments: [],
+        anomalyThresh: 1.7,
+        pcaProgress: 0          // 0..100
+      };
+
+      // Unlabeled clusters dataset
+      var clusterPoints = [
+        // Group A
+        { x: 0.22, y: 0.74 }, { x: 0.28, y: 0.82 }, { x: 0.18, y: 0.66 }, { x: 0.30, y: 0.70 },
+        { x: 0.24, y: 0.62 }, { x: 0.15, y: 0.78 }, { x: 0.33, y: 0.77 }, { x: 0.26, y: 0.87 },
+        // Group B
+        { x: 0.74, y: 0.76 }, { x: 0.80, y: 0.68 }, { x: 0.68, y: 0.65 }, { x: 0.84, y: 0.78 },
+        { x: 0.72, y: 0.84 }, { x: 0.64, y: 0.73 }, { x: 0.77, y: 0.60 }, { x: 0.86, y: 0.70 },
+        // Group C
+        { x: 0.48, y: 0.28 }, { x: 0.56, y: 0.22 }, { x: 0.42, y: 0.18 }, { x: 0.52, y: 0.36 },
+        { x: 0.60, y: 0.32 }, { x: 0.38, y: 0.28 }, { x: 0.49, y: 0.14 }, { x: 0.58, y: 0.16 }
+      ];
+
+      var anomalyDataset = [
+        // Dense normal core 1
+        { x: 0.30, y: 0.62 }, { x: 0.34, y: 0.66 }, { x: 0.28, y: 0.58 }, { x: 0.36, y: 0.60 },
+        { x: 0.32, y: 0.70 }, { x: 0.26, y: 0.64 }, { x: 0.38, y: 0.65 }, { x: 0.31, y: 0.55 },
+        { x: 0.35, y: 0.56 }, { x: 0.29, y: 0.68 },
+        // Dense normal core 2
+        { x: 0.70, y: 0.38 }, { x: 0.74, y: 0.42 }, { x: 0.66, y: 0.35 }, { x: 0.72, y: 0.32 },
+        { x: 0.76, y: 0.36 }, { x: 0.68, y: 0.44 }, { x: 0.75, y: 0.45 }, { x: 0.65, y: 0.40 },
+        // Outliers
+        { x: 0.14, y: 0.18 }, { x: 0.86, y: 0.82 }, { x: 0.52, y: 0.84 }, { x: 0.16, y: 0.88 }
+      ];
+
+      var pcaPoints = [
+        { x: 0.16, y: 0.24 }, { x: 0.22, y: 0.26 }, { x: 0.25, y: 0.38 }, { x: 0.31, y: 0.34 },
+        { x: 0.35, y: 0.46 }, { x: 0.40, y: 0.42 }, { x: 0.44, y: 0.55 }, { x: 0.48, y: 0.47 },
+        { x: 0.53, y: 0.60 }, { x: 0.58, y: 0.56 }, { x: 0.62, y: 0.68 }, { x: 0.67, y: 0.64 },
+        { x: 0.71, y: 0.76 }, { x: 0.76, y: 0.71 }, { x: 0.82, y: 0.83 }, { x: 0.86, y: 0.78 }
+      ];
+
+      function initKmeans() {
+        var seeds = [
+          { x: 0.50, y: 0.50 },
+          { x: 0.44, y: 0.54 },
+          { x: 0.56, y: 0.48 },
+          { x: 0.48, y: 0.42 }
+        ];
+        unsupState.centroids = [];
+        for (var i = 0; i < unsupState.k; i++) {
+          unsupState.centroids.push({
+            x: seeds[i].x + (Math.random() - 0.5) * 0.22,
+            y: seeds[i].y + (Math.random() - 0.5) * 0.22
+          });
+        }
+        unsupState.iteration = 0;
+        assignKmeansPoints();
+      }
+
+      function assignKmeansPoints() {
+        unsupState.assignments = clusterPoints.map(function (pt) {
+          var best = 0;
+          var bestD = Infinity;
+          for (var c = 0; c < unsupState.centroids.length; c++) {
+            var d = Math.hypot(pt.x - unsupState.centroids[c].x, pt.y - unsupState.centroids[c].y);
+            if (d < bestD) {
+              bestD = d;
+              best = c;
+            }
+          }
+          return best;
+        });
+      }
+
+      window.stepKmeans = function () {
+        if (unsupState.mode !== 'cluster') return;
+        assignKmeansPoints();
+        var sums = [];
+        for (var c = 0; c < unsupState.k; c++) sums.push({ x: 0, y: 0, count: 0 });
+        for (var i = 0; i < clusterPoints.length; i++) {
+          var a = unsupState.assignments[i];
+          sums[a].x += clusterPoints[i].x;
+          sums[a].y += clusterPoints[i].y;
+          sums[a].count++;
+        }
+        for (var j = 0; j < unsupState.k; j++) {
+          if (sums[j].count > 0) {
+            unsupState.centroids[j].x = sums[j].x / sums[j].count;
+            unsupState.centroids[j].y = sums[j].y / sums[j].count;
+          }
+        }
+        assignKmeansPoints();
+        unsupState.iteration++;
+        drawUnsupervisedCanvas();
+      };
+
+      window.resetKmeans = function () {
+        initKmeans();
+        drawUnsupervisedCanvas();
+      };
+
+      window.setKmeansK = function (k) {
+        unsupState.k = k;
+        var kVal = document.getElementById('kmeans-k-val');
+        if (kVal) kVal.textContent = String(k);
+        [2, 3, 4].forEach(function (n) {
+          var btn = document.getElementById('k-btn-' + n);
+          if (btn) btn.classList.toggle('is-active', n === k);
+        });
+        initKmeans();
+        drawUnsupervisedCanvas();
+      };
+
+      window.setAnomalyThreshold = function (val) {
+        unsupState.anomalyThresh = parseFloat(val) || 1.7;
+        var el = document.getElementById('anomaly-thresh-val');
+        if (el) el.textContent = unsupState.anomalyThresh.toFixed(1);
+        drawUnsupervisedCanvas();
+      };
+
+      window.regenerateAnomalies = function () {
+        var n = anomalyDataset.length;
+        for (var i = n - 4; i < n; i++) {
+          anomalyDataset[i].x = 0.1 + Math.random() * 0.8;
+          anomalyDataset[i].y = 0.1 + Math.random() * 0.8;
+        }
+        drawUnsupervisedCanvas();
+      };
+
+      window.setPcaProjection = function (val) {
+        unsupState.pcaProgress = parseInt(val, 10) || 0;
+        var el = document.getElementById('pca-proj-val');
+        if (el) el.textContent = unsupState.pcaProgress + '%';
+        drawUnsupervisedCanvas();
+      };
+
+      window.togglePcaFull = function () {
+        var target = unsupState.pcaProgress < 50 ? 100 : 0;
+        var slider = document.getElementById('pca-proj-slider');
+        if (slider) slider.value = String(target);
+        setPcaProjection(target);
+      };
+
+      window.setUnsupMode = function (mode) {
+        unsupState.mode = mode;
+        ['cluster', 'anomaly', 'pca'].forEach(function (m) {
+          var btn = document.getElementById('unsup-mode-' + m);
+          var ctrl = document.getElementById('unsup-ctrl-' + m);
+          if (btn) btn.classList.toggle('is-active', m === mode);
+          if (ctrl) ctrl.style.display = m === mode ? 'flex' : 'none';
+        });
+
+        var tag = document.getElementById('unsup-explain-tag');
+        var title = document.getElementById('unsup-explain-title');
+        var body = document.getElementById('unsup-explain-body');
+        if (tag && title && body) {
+          if (mode === 'cluster') {
+            tag.textContent = `Active Workflow // Clustering`;
+            title.textContent = `Grouping by Distance: K-Means & Hierarchical Clustering`;
+            body.textContent = `Clustering evaluates distances between unlabeled points to organize them into coherent groups. It powers exploratory data analysis, recommendation systems, and market segmentation when understanding group structure is more valuable than making predictions.`;
+          } else if (mode === 'anomaly') {
+            tag.textContent = `Active Workflow // Anomaly Detection`;
+            title.textContent = `Isolating Rare Outliers from Normal Behavior`;
+            body.textContent = `Rather than modeling average behavior, anomaly detection identifies data points that differ substantially from the norm—essential for rare high-stakes events such as fraud detection or system failure monitoring.`;
+          } else {
+            tag.textContent = `Active Workflow // Principal Components Analysis (PCA)`;
+            title.textContent = `Reducing Dimensionality Along Maximum Variance`;
+            body.textContent = `PCA ignores labels and finds the directions along which data varies most, projecting points into fewer dimensions for more efficient storage, visualization, and noise elimination.`;
+          }
+        }
+        drawUnsupervisedCanvas();
+      };
+
+      function computePcaStats(pts) {
+        var mx = 0, my = 0;
+        pts.forEach(function (p) { mx += p.x; my += p.y; });
+        mx /= pts.length;
+        my /= pts.length;
+        var cxx = 0, cyy = 0, cxy = 0;
+        pts.forEach(function (p) {
+          var dx = p.x - mx;
+          var dy = p.y - my;
+          cxx += dx * dx;
+          cyy += dy * dy;
+          cxy += dx * dy;
+        });
+        cxx /= pts.length;
+        cyy /= pts.length;
+        cxy /= pts.length;
+        var trace = cxx + cyy;
+        var det = cxx * cyy - cxy * cxy;
+        var disc = Math.sqrt(Math.max(0, trace * trace / 4 - det));
+        var l1 = trace / 2 + disc;
+        var l2 = trace / 2 - disc;
+        var vx = cxy !== 0 ? l1 - cyy : 1;
+        var vy = cxy !== 0 ? cxy : 0;
+        var norm = Math.hypot(vx, vy) || 1;
+        return {
+          mx: mx, my: my,
+          ux: vx / norm, uy: vy / norm,
+          varPct: trace > 0 ? (l1 / trace) * 100 : 100
+        };
+      }
+
+      function drawUnsupervisedCanvas() {
+        var canvas = document.getElementById('unsupervised-canvas');
+        var setup = setupCanvas(canvas);
+        if (!setup) return;
+        var ctx = setup.ctx;
+        var w = setup.w;
+        var h = setup.h;
+        var pad = 34;
+        var pw = w - pad * 2;
+        var ph = h - pad * 2;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = tok('--background');
+        ctx.fillRect(0, 0, w, h);
+
+        function toPxX(x) { return pad + x * pw; }
+        function toPxY(y) { return pad + (1 - y) * ph; }
+
+        // Light gridlines
+        ctx.strokeStyle = tok('--outline-variant');
+        ctx.lineWidth = 1;
+        for (var g = 0.25; g < 1; g += 0.25) {
+          ctx.beginPath();
+          ctx.moveTo(toPxX(g), pad);
+          ctx.lineTo(toPxX(g), pad + ph);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(pad, toPxY(g));
+          ctx.lineTo(pad + pw, toPxY(g));
+          ctx.stroke();
+        }
+
+        var msgEl = document.getElementById('unsup-status-msg');
+        var badgeEl = document.getElementById('unsup-metric-badge');
+        var palette = [tok('--data-2'), tok('--data-1'), tok('--data-3'), tok('--data-4')];
+
+        if (unsupState.mode === 'cluster') {
+          var totalDist = 0;
+          // Draw distance rays from points to assigned centroids
+          for (var i = 0; i < clusterPoints.length; i++) {
+            var pt = clusterPoints[i];
+            var cid = unsupState.assignments[i] || 0;
+            var cen = unsupState.centroids[cid];
+            if (cen) {
+              totalDist += Math.hypot(pt.x - cen.x, pt.y - cen.y);
+              ctx.strokeStyle = tok('--outline-variant');
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.moveTo(toPxX(pt.x), toPxY(pt.y));
+              ctx.lineTo(toPxX(cen.x), toPxY(cen.y));
+              ctx.stroke();
+            }
+          }
+
+          // Points
+          for (var p = 0; p < clusterPoints.length; p++) {
+            var cIdx = unsupState.assignments[p] || 0;
+            ctx.fillStyle = palette[cIdx % palette.length];
+            ctx.strokeStyle = tok('--outline');
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(toPxX(clusterPoints[p].x), toPxY(clusterPoints[p].y), 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          // Centroids (bold X inside square)
+          for (var c = 0; c < unsupState.centroids.length; c++) {
+            var cx = toPxX(unsupState.centroids[c].x);
+            var cy = toPxY(unsupState.centroids[c].y);
+            ctx.fillStyle = tok('--primary-container');
+            ctx.strokeStyle = tok('--outline');
+            ctx.lineWidth = 3;
+            ctx.fillRect(cx - 10, cy - 10, 20, 20);
+            ctx.strokeRect(cx - 10, cy - 10, 20, 20);
+            ctx.beginPath();
+            ctx.moveTo(cx - 5, cy - 5);
+            ctx.lineTo(cx + 5, cy + 5);
+            ctx.moveTo(cx + 5, cy - 5);
+            ctx.lineTo(cx - 5, cy + 5);
+            ctx.stroke();
+          }
+
+          var avgD = totalDist / clusterPoints.length;
+          if (msgEl) msgEl.textContent = `Iteration ${unsupState.iteration}: Each point connects to its nearest centroid (yellow square).`;
+          if (badgeEl) badgeEl.textContent = `Avg Distance: ${avgD.toFixed(3)}`;
+        } else if (unsupState.mode === 'anomaly') {
+          // Two reference cluster cores at (0.32, 0.62) and (0.71, 0.39)
+          var cores = [{ x: 0.32, y: 0.62 }, { x: 0.71, y: 0.39 }];
+          var normRadius = 0.095 * unsupState.anomalyThresh;
+
+          cores.forEach(function (core) {
+            ctx.strokeStyle = tok('--outline');
+            ctx.lineWidth = 2;
+            ctx.save();
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.ellipse(toPxX(core.x), toPxY(core.y), normRadius * pw, normRadius * ph, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          });
+
+          var outlierCount = 0;
+          anomalyDataset.forEach(function (pt) {
+            var minD = Math.min(
+              Math.hypot(pt.x - cores[0].x, pt.y - cores[0].y),
+              Math.hypot(pt.x - cores[1].x, pt.y - cores[1].y)
+            );
+            var isOutlier = minD > normRadius;
+            if (isOutlier) outlierCount++;
+
+            var px = toPxX(pt.x);
+            var py = toPxY(pt.y);
+            if (isOutlier) {
+              ctx.fillStyle = tok('--data-1');
+              ctx.strokeStyle = tok('--outline');
+              ctx.lineWidth = 2.5;
+              ctx.fillRect(px - 8, py - 8, 16, 16);
+              ctx.strokeRect(px - 8, py - 8, 16, 16);
+
+              ctx.font = `700 10px Space Grotesk, sans-serif`;
+              ctx.fillStyle = tok('--on-surface');
+              ctx.fillText(`OUTLIER`, px + 11, py + 4);
+            } else {
+              ctx.fillStyle = tok('--data-3');
+              ctx.beginPath();
+              ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
+
+          if (msgEl) msgEl.textContent = `Points outside the dashed norm boundary are flagged for fraud or failure review.`;
+          if (badgeEl) badgeEl.textContent = `Outliers: ${outlierCount} / ${anomalyDataset.length}`;
+        } else {
+          // PCA MODE
+          var pca = computePcaStats(pcaPoints);
+          var t = unsupState.pcaProgress / 100;
+
+          // Draw PC1 axis line
+          ctx.strokeStyle = tok('--data-1');
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(toPxX(pca.mx - pca.ux * 0.65), toPxY(pca.my - pca.uy * 0.65));
+          ctx.lineTo(toPxX(pca.mx + pca.ux * 0.65), toPxY(pca.my + pca.uy * 0.65));
+          ctx.stroke();
+
+          // Draw PC2 orthogonal axis
+          ctx.strokeStyle = tok('--data-context');
+          ctx.lineWidth = 2;
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(toPxX(pca.mx + pca.uy * 0.35), toPxY(pca.my - pca.ux * 0.35));
+          ctx.lineTo(toPxX(pca.mx - pca.uy * 0.35), toPxY(pca.my + pca.ux * 0.35));
+          ctx.stroke();
+          ctx.restore();
+
+          // Project each point orthogonally onto PC1 according to slider t
+          pcaPoints.forEach(function (pt) {
+            var dot = (pt.x - pca.mx) * pca.ux + (pt.y - pca.my) * pca.uy;
+            var projX = pca.mx + dot * pca.ux;
+            var projY = pca.my + dot * pca.uy;
+            var curX = pt.x + (projX - pt.x) * t;
+            var curY = pt.y + (projY - pt.y) * t;
+
+            // Residual noise line
+            ctx.strokeStyle = tok('--outline-variant');
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(toPxX(pt.x), toPxY(pt.y));
+            ctx.lineTo(toPxX(projX), toPxY(projY));
+            ctx.stroke();
+
+            // Ghost original
+            if (t > 0.05) {
+              ctx.fillStyle = tok('--data-context');
+              ctx.beginPath();
+              ctx.arc(toPxX(pt.x), toPxY(pt.y), 4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Moving point
+            ctx.fillStyle = t > 0.85 ? tok('--primary-container') : tok('--data-2');
+            ctx.strokeStyle = tok('--outline');
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(toPxX(curX), toPxY(curY), 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+
+          ctx.font = `700 11px Space Grotesk, sans-serif`;
+          ctx.fillStyle = tok('--outline');
+          ctx.fillText(`PC1 (MAX VARIANCE)`, toPxX(pca.mx + pca.ux * 0.32) - 40, toPxY(pca.my + pca.uy * 0.32) - 12);
+
+          if (msgEl) msgEl.textContent = `Drag slider to collapse 2D coordinates onto Principal Component 1, filtering orthogonal noise.`;
+          if (badgeEl) badgeEl.textContent = `Variance Retained: ${pca.varPct.toFixed(1)}%`;
+        }
+
+        // Frame axes
+        ctx.strokeStyle = tok('--outline');
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pad, pad);
+        ctx.lineTo(pad, pad + ph);
+        ctx.lineTo(pad + pw, pad + ph);
+        ctx.stroke();
+      }
+
+      /* ===============================================================
+         LAB 3: REINFORCEMENT LEARNING GRIDWORLD
+      =============================================================== */
+      var GRID_SIZE = 5;
+      var GOAL_R = 0, GOAL_C = 4;
+      var HAZARDS = ['1,2', '2,2', '3,1', '3,3'];
+      var DIRS = [
+        { dr: -1, dc: 0, name: 'UP', glyph: '↑' },
+        { dr: 0, dc: 1, name: 'RIGHT', glyph: '→' },
+        { dr: 1, dc: 0, name: 'DOWN', glyph: '↓' },
+        { dr: 0, dc: -1, name: 'LEFT', glyph: '←' }
+      ];
+
+      var rlState = {
+        r: 4,
+        c: 0,
+        epsilon: 0.30,
+        episodes: 0,
+        epReward: 0,
+        history: [],
+        q: [],
+        lastAction: 'WAIT',
+        lastReward: 0,
+        lastMsg: `Ready: Step an action or train episodes to build a policy toward +10 Goal.`
+      };
+
+      function isHazard(r, c) {
+        return HAZARDS.indexOf(r + ',' + c) !== -1;
+      }
+
+      function initRlQ() {
+        rlState.q = [];
+        for (var r = 0; r < GRID_SIZE; r++) {
+          var row = [];
+          for (var c = 0; c < GRID_SIZE; c++) {
+            row.push([0, 0, 0, 0]);
+          }
+          rlState.q.push(row);
+        }
+        rlState.r = 4;
+        rlState.c = 0;
+        rlState.episodes = 0;
+        rlState.epReward = 0;
+        rlState.history = [];
+        rlState.lastAction = 'WAIT';
+        rlState.lastReward = 0;
+        rlState.lastMsg = `Policy reset: Agent starts at bottom-left with zero prior knowledge.`;
+      }
+
+      function chooseAction(r, c) {
+        if (Math.random() < rlState.epsilon) {
+          return Math.floor(Math.random() * 4);
+        }
+        var qVals = rlState.q[r][c];
+        var maxQ = Math.max.apply(null, qVals);
+        var ties = [];
+        for (var a = 0; a < 4; a++) {
+          if (Math.abs(qVals[a] - maxQ) < 1e-6) ties.push(a);
+        }
+        return ties[Math.floor(Math.random() * ties.length)];
+      }
+
+      function stepRlInternal(updateDom) {
+        var r = rlState.r;
+        var c = rlState.c;
+        var a = chooseAction(r, c);
+        var dir = DIRS[a];
+        var nr = Math.min(GRID_SIZE - 1, Math.max(0, r + dir.dr));
+        var nc = Math.min(GRID_SIZE - 1, Math.max(0, c + dir.dc));
+
+        var reward = -0.2;
+        var done = false;
+        if (nr === GOAL_R && nc === GOAL_C) {
+          reward = 10.0;
+          done = true;
+        } else if (isHazard(nr, nc)) {
+          reward = -5.0;
+          done = true;
+        }
+
+        // Q-learning update
+        var alpha = 0.35;
+        var gamma = 0.9;
+        var bestNext = done ? 0 : Math.max.apply(null, rlState.q[nr][nc]);
+        rlState.q[r][c][a] = rlState.q[r][c][a] + alpha * (reward + gamma * bestNext - rlState.q[r][c][a]);
+
+        rlState.epReward += reward;
+        rlState.lastAction = dir.name;
+        rlState.lastReward = reward;
+
+        if (done) {
+          rlState.episodes++;
+          rlState.history.push(Number(rlState.epReward.toFixed(1)));
+          if (rlState.history.length > 40) rlState.history.shift();
+          rlState.lastMsg = reward > 0
+            ? `Goal reached! Action ${dir.name} earned +10.0 reward (Episode total: ${rlState.epReward.toFixed(1)}).`
+            : `Hazard hit! Action ${dir.name} received -5.0 penalty (Episode total: ${rlState.epReward.toFixed(1)}).`;
+          rlState.r = 4;
+          rlState.c = 0;
+          rlState.epReward = 0;
+        } else {
+          rlState.r = nr;
+          rlState.c = nc;
+          rlState.lastMsg = `Action ${dir.name} → Cell (${nr}, ${nc}) → Step cost -0.2`;
+        }
+
+        if (updateDom) {
+          renderRlGrid();
+          renderRlLoopAndChart();
+        }
+        return done;
+      }
+
+      window.rlStepAction = function () {
+        stepRlInternal(true);
+      };
+
+      window.rlRunEpisode = function () {
+        var safety = 0;
+        while (!stepRlInternal(false) && safety < 45) safety++;
+        if (safety >= 45) {
+          rlState.episodes++;
+          rlState.history.push(Number(rlState.epReward.toFixed(1)));
+          rlState.r = 4;
+          rlState.c = 0;
+          rlState.epReward = 0;
+        }
+        renderRlGrid();
+        renderRlLoopAndChart();
+      };
+
+      window.rlTrainBatch = function () {
+        for (var e = 0; e < 25; e++) {
+          var safety = 0;
+          while (!stepRlInternal(false) && safety < 45) safety++;
+          if (safety >= 45) {
+            rlState.episodes++;
+            rlState.history.push(Number(rlState.epReward.toFixed(1)));
+            if (rlState.history.length > 40) rlState.history.shift();
+            rlState.r = 4;
+            rlState.c = 0;
+            rlState.epReward = 0;
+          }
+        }
+        rlState.lastMsg = `Trained 25 episodes: policy arrows now steer around penalties toward +10 Goal.`;
+        renderRlGrid();
+        renderRlLoopAndChart();
+      };
+
+      window.rlResetPolicy = function (btn) {
+        if (btn && btn.dataset.armed !== 'true') {
+          btn.dataset.armed = 'true';
+          btn.textContent = 'Confirm Reset';
+          setTimeout(function () {
+            if (btn.dataset.armed === 'true') {
+              btn.dataset.armed = 'false';
+              btn.textContent = 'Reset Policy';
+            }
+          }, 3000);
+          return;
+        }
+        if (btn) {
+          btn.dataset.armed = 'false';
+          btn.textContent = 'Reset Policy';
+        }
+        initRlQ();
+        renderRlGrid();
+        renderRlLoopAndChart();
+      };
+
+      window.setRlEpsilon = function (val) {
+        var pct = parseInt(val, 10) || 30;
+        rlState.epsilon = pct / 100;
+        var el = document.getElementById('rl-eps-val');
+        if (el) el.textContent = pct + '%';
+      };
+
+      function renderRlGrid() {
+        var board = document.getElementById('rl-grid');
+        if (!board) return;
+        var html = '';
+        for (var r = 0; r < GRID_SIZE; r++) {
+          for (var c = 0; c < GRID_SIZE; c++) {
+            var isAgent = (r === rlState.r && c === rlState.c);
+            var isGoal = (r === GOAL_R && c === GOAL_C);
+            var haz = isHazard(r, c);
+
+            var cls = 'rl-cell';
+            if (isGoal) cls += ' rl-cell-goal';
+            else if (haz) cls += ' rl-cell-hazard';
+            if (isAgent) cls += ' rl-cell-agent';
+
+            var qArr = rlState.q[r][c];
+            var maxQ = Math.max.apply(null, qArr);
+            var bestIdx = qArr.indexOf(maxQ);
+            var hasLearned = qArr.some(function (v) { return Math.abs(v) > 0.01; });
+
+            var topLabel = isGoal ? '+10' : (haz ? '-5' : (r === 4 && c === 0 ? 'START' : ''));
+            var midGlyph = isAgent ? 'AI' : (isGoal ? 'GOAL' : (haz ? 'HAZ' : (hasLearned ? DIRS[bestIdx].glyph : '·')));
+            var qLabel = (isGoal || haz) ? '' : maxQ.toFixed(1);
+
+            html += `<div class="${cls}" role="gridcell">
+              <div class="rl-cell-top"><span>${topLabel}</span>${isAgent ? '<span>●</span>' : ''}</div>
+              <div class="rl-cell-arrow">${midGlyph}</div>
+              <div class="rl-cell-q">${qLabel}</div>
+            </div>`;
+          }
+        }
+        board.innerHTML = html;
+
+        var logEl = document.getElementById('rl-step-log');
+        var epEl = document.getElementById('rl-ep-counter');
+        if (logEl) logEl.textContent = rlState.lastMsg;
+        if (epEl) epEl.textContent = `Episodes: ${rlState.episodes}`;
+      }
+
+      function renderRlLoopAndChart() {
+        var actLbl = document.getElementById('svg-action-label');
+        var rewLbl = document.getElementById('svg-reward-val');
+        var rewBox = document.getElementById('svg-box-reward');
+        if (actLbl) actLbl.textContent = `ACTION: ${rlState.lastAction}`;
+        if (rewLbl) {
+          var sign = rlState.lastReward > 0 ? '+' : '';
+          rewLbl.textContent = `SIGNAL: ${sign}${rlState.lastReward.toFixed(1)}`;
+        }
+        if (rewBox) {
+          rewBox.setAttribute('fill', rlState.lastReward < -1 ? tok('--zone-red') : tok('--primary-container'));
+        }
+
+        // Reward curve SVG
+        var svg = document.getElementById('rl-reward-chart');
+        var avgEl = document.getElementById('rl-avg-reward');
+        if (!svg) return;
+        var hist = rlState.history;
+        if (avgEl) {
+          avgEl.textContent = hist.length > 0
+            ? `Last Reward: ${hist[hist.length - 1] > 0 ? '+' : ''}${hist[hist.length - 1]}`
+            : `Last Reward: —`;
+        }
+
+        var w = 500, h = 155, padL = 36, padR = 16, padT = 14, padB = 22;
+        var pw = w - padL - padR;
+        var ph = h - padT - padB;
+        var minY = -12, maxY = 12;
+
+        function mapY(v) {
+          var clamped = Math.max(minY, Math.min(maxY, v));
+          return padT + ((maxY - clamped) / (maxY - minY)) * ph;
+        }
+
+        var zeroY = mapY(0);
+        var out = `
+          <line x1="${padL}" y1="${mapY(10)}" x2="${w - padR}" y2="${mapY(10)}" stroke="var(--outline-variant)" stroke-dasharray="4 4"/>
+          <line x1="${padL}" y1="${mapY(-5)}" x2="${w - padR}" y2="${mapY(-5)}" stroke="var(--outline-variant)" stroke-dasharray="4 4"/>
+          <line x1="${padL}" y1="${zeroY}" x2="${w - padR}" y2="${zeroY}" stroke="var(--outline)" stroke-width="2"/>
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="var(--outline)" stroke-width="2"/>
+          <text x="${padL - 6}" y="${mapY(10) + 4}" text-anchor="end" font-family="Space Grotesk, sans-serif" font-size="10" font-weight="700" fill="var(--on-surface-variant)">+10</text>
+          <text x="${padL - 6}" y="${zeroY + 4}" text-anchor="end" font-family="Space Grotesk, sans-serif" font-size="10" font-weight="700" fill="var(--on-surface)">0</text>
+          <text x="${padL - 6}" y="${mapY(-5) + 4}" text-anchor="end" font-family="Space Grotesk, sans-serif" font-size="10" font-weight="700" fill="var(--on-surface-variant)">-5</text>
+        `;
+
+        if (hist.length === 0) {
+          out += `<text x="${padL + pw / 2}" y="${padT + ph / 2 - 8}" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="12" font-weight="700" fill="var(--on-surface-variant)">RUN EPISODES TO PLOT REWARD PROGRESS</text>`;
+        } else {
+          var pts = [];
+          for (var i = 0; i < hist.length; i++) {
+            var x = hist.length === 1 ? padL + pw / 2 : padL + (i / (hist.length - 1)) * pw;
+            var y = mapY(hist[i]);
+            pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+          }
+          if (hist.length > 1) {
+            out += `<polyline points="${pts.join(' ')}" fill="none" stroke="var(--data-1)" stroke-width="3"/>`;
+          }
+          var lastPt = pts[pts.length - 1].split(',');
+          out += `<rect x="${Number(lastPt[0]) - 4}" y="${Number(lastPt[1]) - 4}" width="8" height="8" fill="var(--outline)"/>`;
+        }
+
+        svg.innerHTML = out;
+      }
+
+      /* ===============================================================
+         SECTION 4: DIAGNOSTIC QUIZ
+      =============================================================== */
+      var quizItems = [
+        {
+          prompt: `Classify incoming photos as showing either a cat or a dog using thousands of pre-tagged animal images.`,
+          answer: `supervised`,
+          why: `Correct: Labeled cat/dog examples provide the ground-truth categories needed for supervised classification.`
+        },
+        {
+          prompt: `Group online shoppers into distinct segments solely from purchase similarities without pre-existing category labels.`,
+          answer: `unsupervised`,
+          why: `Correct: Market segmentation on unlabeled data is a classic unsupervised clustering task.`
+        },
+        {
+          prompt: `Train a robot arm to stack blocks by rewarding stable placement and penalizing dropped pieces over repeated trials.`,
+          answer: `reinforcement`,
+          why: `Correct: Robotics relies on sequential decisions guided by environmental rewards and penalties.`
+        },
+        {
+          prompt: `Monitor server metrics in real time to flag rare, unexpected spikes that indicate potential system failure.`,
+          answer: `unsupervised`,
+          why: `Correct: Anomaly detection isolates rare outliers differing from the norm without needing labeled failure examples.`
+        },
+        {
+          prompt: `Predict a continuous property valuation from tabular square-footage and neighborhood records.`,
+          answer: `supervised`,
+          why: `Correct: Predicting a continuous numeric output from labeled historical records is supervised regression.`
+        },
+        {
+          prompt: `Compress 50 correlated sensor readings into 3 orthogonal components to remove noise before downstream modeling.`,
+          answer: `unsupervised`,
+          why: `Correct: Principal Components Analysis (PCA) reduces dimensionality using variance structure alone, without labels.`
+        }
+      ];
+
+      var quizAnswers = {};
+
+      function renderQuiz() {
+        var container = document.getElementById('quiz-container');
+        if (!container) return;
+        var html = '';
+        quizItems.forEach(function (item, idx) {
+          var chosen = quizAnswers[idx];
+          var isCorrect = chosen === item.answer;
+          html += `<article class="quiz-card">
+            <div>
+              <div class="label-text">Scenario 0${idx + 1}</div>
+              <p style="margin: var(--space-xs) 0 0; font-weight: 500;">${item.prompt}</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn ${chosen === 'supervised' ? 'is-active' : ''}" onclick="answerQuiz(${idx}, 'supervised')">Supervised</button>
+              <button type="button" class="btn ${chosen === 'unsupervised' ? 'is-active' : ''}" onclick="answerQuiz(${idx}, 'unsupervised')">Unsupervised</button>
+              <button type="button" class="btn ${chosen === 'reinforcement' ? 'is-active' : ''}" onclick="answerQuiz(${idx}, 'reinforcement')">Reinforcement</button>
+            </div>
+            ${chosen ? `<div class="quiz-feedback ${isCorrect ? 'is-correct' : 'is-wrong'}">
+              <span class="${isCorrect ? 'status-ok' : 'status-err'}">${isCorrect ? 'Match:' : 'Reconsider:'}</span>
+              ${isCorrect ? item.why : `Not quite—check what feedback signal is present. Is the system given paired answers, unlabeled structure, or sequential rewards?`}
+            </div>` : ''}
+          </article>`;
+        });
+        container.innerHTML = html;
+
+        var score = 0;
+        quizItems.forEach(function (item, idx) {
+          if (quizAnswers[idx] === item.answer) score++;
+        });
+        var scoreEl = document.getElementById('quiz-score-readout');
+        if (scoreEl) scoreEl.textContent = `${score} / ${quizItems.length}`;
+      }
+
+      window.answerQuiz = function (idx, choice) {
+        quizAnswers[idx] = choice;
+        renderQuiz();
+      };
+
+      /* ===============================================================
+         INITIALIZE & RESIZE HANDLER
+      =============================================================== */
+      function initAll() {
+        updateSupervisedControlsUI();
+        drawSupervisedCanvas();
+
+        initKmeans();
+        drawUnsupervisedCanvas();
+
+        initRlQ();
+        renderRlGrid();
+        renderRlLoopAndChart();
+
+        renderQuiz();
+      }
+
+      var resizeTimer = null;
+      window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () {
+          drawSupervisedCanvas();
+          drawUnsupervisedCanvas();
+        }, 120);
+      });
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAll);
+      } else {
+        initAll();
+      }
+    })();
+  </script>
+</body>
+</html>

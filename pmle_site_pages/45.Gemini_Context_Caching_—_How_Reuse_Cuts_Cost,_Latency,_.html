@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>Gemini Context Caching — How Reuse Cuts Cost, Latency, and Redundant Processing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+      --highlight-3: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-3) 15%, var(--background)) 60%);
+
+      /* Shared semantic & focus tokens */
+      --positive: #1b8a6b;
+      --warning: #b45309;
+      --focus: #1f5fa8;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.5rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.4rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Editorial prose column */
+    .prose-col {
+      max-width: 65ch;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .prose-col p {
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    /* Color-keyed inline highlights */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+    .hl-3 {
+      background: var(--highlight-3);
+      color: var(--positive);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+
+    /* Typography roles */
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin: 0;
+    }
+
+    h1 {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.05;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.35rem);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      margin: 0;
+      max-width: 58ch;
+    }
+
+    h2 {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    h3, .chart-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .chart-sub, .source, .mono-note {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .figure-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    /* Opening block */
+    .hero-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--ink-rule);
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-md);
+    }
+
+    /* Ink-ruled stat block */
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .stat-value {
+      font-family: var(--font-label);
+      font-size: clamp(1.375rem, 1.15rem + 0.8vw, 1.85rem);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+    }
+    .stat-delta.compare {
+      color: var(--secondary);
+    }
+    .stat-delta.neutral {
+      color: var(--on-surface-variant);
+    }
+    .stat-bar {
+      height: var(--bar-height);
+      background-color: var(--surface-container-high);
+      margin-top: var(--space-xs);
+      width: 100%;
+    }
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background-color: var(--data-1);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .stat-bar.compare > span {
+      background-color: var(--data-2);
+    }
+    .stat-bar.positive > span {
+      background-color: var(--data-3);
+    }
+
+    /* Section structure */
+    .narrative-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      padding-top: var(--space-md);
+    }
+    .section-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      max-width: 65ch;
+    }
+
+    /* Figure / Interactive Module */
+    .figure-frame {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding: var(--space-lg) 0;
+      border-top: var(--hairline);
+      border-bottom: var(--hairline);
+    }
+    .figure-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Controls panel (subtly tinted aside per Figure spec) */
+    .controls-panel {
+      background-color: var(--surface-container-low);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      container-type: inline-size;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .preset-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-right: var(--space-xs);
+    }
+
+    /* Buttons & tabs */
+    .btn, .chip-btn {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.875rem;
+      line-height: 1.2;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--primary) 84%, var(--on-surface-variant));
+    }
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--surface-container);
+      border-color: var(--on-surface);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .chip-btn {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: var(--label-size);
+      background-color: var(--surface-container);
+      color: var(--on-surface-variant);
+      border: 1px solid var(--outline-variant);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md);
+    }
+    .chip-btn:hover {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .chip-btn[aria-pressed="true"] {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Slider + number pairs */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md) var(--space-lg);
+      align-items: end;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .control-hint {
+      color: var(--on-surface-variant);
+      font-weight: 400;
+    }
+    .slider-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 96px;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 44px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    input[type="number"] {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      background-color: var(--background);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+    }
+    input[type="number"]:focus {
+      border-color: var(--on-surface);
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-top: var(--space-xs);
+    }
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    /* SVG chart containers */
+    .chart-wrap {
+      width: 100%;
+      min-height: 290px;
+      position: relative;
+    }
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    /* SVG text & series styling (pure CSS tokens) */
+    .gridline { stroke: var(--outline-variant); stroke-width: 1; stroke-dasharray: var(--grid-dash); }
+    .baseline { stroke: var(--on-surface); stroke-width: 1; }
+    .axis-text {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .series-context { stroke: var(--data-context); stroke-width: var(--context-stroke); fill: none; }
+    .series-compare { stroke: var(--data-2); stroke-width: var(--compare-stroke); fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .series-story { stroke: var(--data-1); stroke-width: var(--story-stroke); fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .series-story-end { fill: var(--data-1); }
+    .series-compare-end { fill: var(--data-2); }
+    .series-positive-dot { fill: var(--data-3); }
+    .label-story { fill: var(--tertiary); font-family: var(--font-label); font-size: 12px; font-weight: 500; }
+    .label-compare { fill: var(--secondary); font-family: var(--font-label); font-size: 12px; font-weight: 500; }
+    .label-ink { fill: var(--on-surface); font-family: var(--font-label); font-size: 11px; font-weight: 500; }
+    .label-muted { fill: var(--on-surface-variant); font-family: var(--font-label); font-size: 11px; }
+    .leader-line { stroke: var(--on-surface); stroke-width: 1; fill: none; }
+    .ref-line-default { stroke: var(--on-surface-variant); stroke-width: 1; stroke-dasharray: 4 3; }
+
+    /* Token anatomy comparison strip */
+    .anatomy-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+    }
+    .anatomy-row {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr) 110px;
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .anatomy-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+    .anatomy-track {
+      height: 28px;
+      background-color: var(--surface-container-low);
+      display: flex;
+      align-items: stretch;
+      overflow: hidden;
+      border: var(--hairline);
+    }
+    .seg-uncached {
+      background-color: var(--data-2);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .seg-cached-stored {
+      background-color: var(--surface-container-high);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        var(--surface-container-high),
+        var(--surface-container-high) 6px,
+        var(--outline-variant) 6px,
+        var(--outline-variant) 8px
+      );
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .seg-new-prompt {
+      background-color: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .anatomy-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--on-surface);
+    }
+    .anatomy-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .swatch-blue { background-color: var(--data-2); }
+    .swatch-orange { background-color: var(--data-1); }
+    .swatch-stored {
+      background-color: var(--surface-container-high);
+      border: 1px solid var(--outline);
+    }
+
+    /* Stat strip under figures */
+    .figure-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+      gap: var(--space-lg);
+      padding-top: var(--space-xs);
+    }
+
+    /* Schematic (Implicit vs Explicit) */
+    .schematic-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+    .flow-lane {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding: var(--space-md);
+      border-top: 2px solid var(--outline-variant);
+      background-color: var(--background);
+      transition: opacity var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .flow-lane.is-highlighted-1 {
+      border-top-color: var(--data-1);
+      background-color: var(--surface-container-low);
+    }
+    .flow-lane.is-highlighted-2 {
+      border-top-color: var(--data-2);
+      background-color: var(--surface-container-low);
+    }
+    .flow-lane.is-dimmed {
+      opacity: 0.42;
+    }
+    .flow-step {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-items: start;
+      padding: var(--space-sm) 0;
+      border-bottom: var(--hairline);
+    }
+    .flow-step:last-child {
+      border-bottom: 0;
+    }
+    .step-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .step-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+      display: block;
+    }
+    .step-desc {
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      color: var(--on-surface-variant);
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* Figure-style comparison table */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.figure-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    table.figure-table thead th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+      border-bottom: var(--ink-rule);
+    }
+    table.figure-table tbody td {
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+      font-size: 0.98rem;
+    }
+    table.figure-table tbody td:first-child {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+    }
+
+    /* TTL Timeline SVG & Verdict */
+    .verdict-strip {
+      border-left: 3px solid var(--data-1);
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--surface-container-low);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .verdict-strip.is-optimal {
+      border-left-color: var(--positive);
+    }
+    .verdict-strip.is-short {
+      border-left-color: var(--tertiary);
+    }
+    .verdict-strip.is-long {
+      border-left-color: var(--secondary);
+    }
+    .verdict-title {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface);
+    }
+    .verdict-body {
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Synthesis / Takeaways */
+    .takeaway-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      border-top: var(--ink-rule);
+    }
+    .takeaway-list li {
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr);
+      gap: var(--space-md);
+      padding: var(--space-md) 0;
+      border-bottom: var(--hairline);
+      align-items: baseline;
+    }
+    .takeaway-key {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--tertiary);
+      font-weight: 500;
+    }
+
+    /* Footer source note */
+    .doc-footer {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+
+    /* Responsive adjustments */
+    @container (max-width: 520px) {
+      .slider-pair {
+        grid-template-columns: minmax(0, 1fr) 82px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .hero-stats {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-md);
+      }
+      .schematic-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .anatomy-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+      .anatomy-num {
+        text-align: left;
+      }
+      .takeaway-list li {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- OPENING HEADER -->
+    <header class="hero-block">
+      <p class="kicker">Gemini Context Caching · Mechanics &amp; Trade-Offs</p>
+      <h1>Stop Re-Reading What Hasn’t Changed</h1>
+      <p class="deck">
+        When repeated requests include the same large document or detailed system instruction,
+        context caching stores that shared prefix after the first read—cutting both token
+        processing cost and pre-response latency on every follow-up request.
+      </p>
+
+      <div class="hero-stats" aria-label="Core context caching parameters">
+        <div class="stat">
+          <span class="stat-label">Request #1 (Cold)</span>
+          <span class="stat-value">100% Full Read</span>
+          <span class="stat-delta compare">Processes full block once</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Requests #2, #3+ (Hit)</span>
+          <span class="stat-value">Sharp Cost Drop</span>
+          <span class="stat-delta">Pays mostly for new prompt tokens</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Explicit Default TTL</span>
+          <span class="stat-value">60 Minutes</span>
+          <span class="stat-delta neutral">Custom TTL matches workload span</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: REPEATED PROCESSING VS CONTEXT CACHING -->
+    <section class="narrative-section" aria-labelledby="sec-1-heading">
+      <div class="section-header">
+        <p class="kicker">01 · The Repeated-Token Problem</p>
+        <h2 id="sec-1-heading">Every repeated request pays full price unless unchanged context is cached</h2>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          Suppose you send Gemini a prompt anchored by a large block of reference material—a
+          long document, or a detailed system instruction—followed by a specific question.
+          <span class="hl-2">Without caching</span>, the model processes every single token of
+          that reference block on your first request, processes the entire block all over again
+          on the second request, and does the exact same full pass on the third.
+        </p>
+        <p>
+          <span class="hl-1">With context caching</span>, the first request still pays the full
+          processing cost because the model has to read the content once. On the second and
+          third requests, however, processing drops sharply: the repeated block is already
+          stored, so you pay mostly for the new portion of the prompt. Latency drops for the
+          exact same reason—fewer tokens must be processed before the model can start generating
+          a response.
+        </p>
+      </div>
+
+      <!-- INTERACTIVE ANCHOR 1 -->
+      <figure class="figure-frame" aria-label="Interactive simulation comparing cumulative and per-request token processing with and without caching">
+        <div class="figure-head">
+          <h3 class="chart-title">Cumulative tokens processed across a request sequence</h3>
+          <p class="chart-sub" id="sim1-subtitle">
+            Illustrative model · Reference block 50,000 tokens + new prompt 1,000 tokens per request
+          </p>
+        </div>
+
+        <div class="controls-panel">
+          <div class="preset-row" role="group" aria-label="Reference workload presets">
+            <span class="preset-label">Workload</span>
+            <button type="button" class="chip-btn" id="preset-sys" aria-pressed="false" onclick="applySim1Preset('sys')">System Instruction (20k)</button>
+            <button type="button" class="chip-btn" id="preset-manual" aria-pressed="true" onclick="applySim1Preset('manual')">Product Manual (50k)</button>
+            <button type="button" class="chip-btn" id="preset-policy" aria-pressed="false" onclick="applySim1Preset('policy')">Policy Corpus (90k)</button>
+          </div>
+
+          <div class="controls-grid">
+            <div class="control-group">
+              <label class="control-label" for="slider-ref-tokens">
+                <span>Reference Material Size</span>
+                <span class="control-hint">tokens (10k–100k)</span>
+              </label>
+              <div class="slider-pair">
+                <input type="range" id="slider-ref-tokens" min="10000" max="100000" step="5000" value="50000" oninput="syncRefFromSlider(this.value)">
+                <input type="number" id="input-ref-tokens" min="10000" max="100000" step="5000" value="50000" aria-label="Reference material size in tokens" oninput="syncRefFromNumber(this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="slider-query-tokens">
+                <span>New Prompt Per Request</span>
+                <span class="control-hint">tokens (200–4,000)</span>
+              </label>
+              <div class="slider-pair">
+                <input type="range" id="slider-query-tokens" min="200" max="4000" step="200" value="1000" oninput="syncQueryFromSlider(this.value)">
+                <input type="number" id="input-query-tokens" min="200" max="4000" step="200" value="1000" aria-label="New prompt tokens per request" oninput="syncQueryFromNumber(this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <div class="action-buttons">
+              <button type="button" class="btn btn-primary" id="btn-send-req" onclick="stepRequestForward()">Send Request #4</button>
+              <button type="button" class="btn btn-secondary" id="btn-reset-req" onclick="resetRequests()">Reset to Request #1</button>
+            </div>
+            <p class="mono-note" id="sim1-req-status">Showing requests #1 through #3 of 8</p>
+          </div>
+        </div>
+
+        <div class="chart-wrap">
+          <svg id="sim1-chart" class="chart-svg" viewBox="0 0 840 310" role="img" aria-label="Line chart of cumulative tokens processed by request number"></svg>
+        </div>
+
+        <!-- Per-Request Token Anatomy Breakdown -->
+        <div class="anatomy-panel" aria-live="polite">
+          <p class="chart-sub" id="anatomy-heading">Work performed on Request #3 alone</p>
+          <div class="anatomy-row">
+            <span class="anatomy-tag">Without Caching</span>
+            <div class="anatomy-track" aria-hidden="true">
+              <div class="seg-uncached" id="bar-uncached" style="width: 100%;"></div>
+            </div>
+            <span class="anatomy-num" id="num-uncached">51,000 tokens</span>
+          </div>
+          <div class="anatomy-row">
+            <span class="anatomy-tag">With Caching</span>
+            <div class="anatomy-track" aria-hidden="true">
+              <div class="seg-cached-stored" id="bar-stored" style="width: 98%;"></div>
+              <div class="seg-new-prompt" id="bar-new" style="width: 2%;"></div>
+            </div>
+            <span class="anatomy-num" id="num-cached">1,000 new</span>
+          </div>
+          <div class="anatomy-legend">
+            <span class="legend-item"><span class="swatch swatch-blue"></span> Full prompt re-processed</span>
+            <span class="legend-item"><span class="swatch swatch-stored"></span> Cached block reused (not re-read)</span>
+            <span class="legend-item"><span class="swatch swatch-orange"></span> New prompt tokens processed</span>
+          </div>
+        </div>
+
+        <div class="figure-stats">
+          <div class="stat">
+            <span class="stat-label">Cumulative Without Caching</span>
+            <span class="stat-value" id="stat-cum-uncached">153,000</span>
+            <span class="stat-delta compare">tokens processed across 3 requests</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Cumulative With Caching</span>
+            <span class="stat-value" id="stat-cum-cached">53,000</span>
+            <span class="stat-delta" id="stat-saved-pct">65.4% fewer tokens processed</span>
+            <div class="stat-bar"><span id="stat-saved-bar" style="width: 65.4%;"></span></div>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Current Request Latency Load</span>
+            <span class="stat-value" id="stat-latency-drop">−98.0%</span>
+            <span class="stat-delta" id="stat-latency-note">Pre-response tokens cut from 51,000 to 1,000</span>
+          </div>
+        </div>
+
+        <figcaption class="source">
+          Source mechanics: Gemini Context Caching (2:59:05–3:00:17). Model shows relative token processing volume; Request #1 always reads the full reference block once before later hits reuse it.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- SECTION 2: IMPLICIT VS EXPLICIT CACHING -->
+    <section class="narrative-section" aria-labelledby="sec-2-heading">
+      <div class="section-header">
+        <p class="kicker">02 · Two Modes of Caching</p>
+        <h2 id="sec-2-heading">Implicit caching runs automatically; explicit caching puts you in charge of lifetime</h2>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          Gemini offers two distinct ways to capture these savings.
+          <span class="hl-2">Implicit caching</span> is enabled by default and requires zero
+          setup: Gemini detects repeated content across your requests and handles caching on
+          your behalf. You get the savings automatically, but you do not decide what gets
+          cached or how long it stays.
+        </p>
+        <p>
+          <span class="hl-1">Explicit caching</span> is what you reach for when you want that
+          control. You manually define the exact content to cache, create the cache object,
+          point your requests at it, and govern its lifetime. By default, an explicit cache
+          expires after 60 minutes unless you configure a custom Time to Live (TTL).
+        </p>
+      </div>
+
+      <!-- INTERACTIVE ANCHOR 2 -->
+      <figure class="figure-frame" aria-label="Interactive comparison of implicit and explicit caching request lifecycles">
+        <div class="figure-head">
+          <h3 class="chart-title">How requests flow under implicit vs. explicit caching</h3>
+          <p class="chart-sub">Select a mode to isolate its control path, or view both side by side</p>
+        </div>
+
+        <div class="controls-panel">
+          <div class="preset-row" role="group" aria-label="Caching mode selector">
+            <span class="preset-label">Inspect Flow</span>
+            <button type="button" class="chip-btn" id="mode-both" aria-pressed="true" onclick="setCacheModeView('both')">Compare Both</button>
+            <button type="button" class="chip-btn" id="mode-implicit" aria-pressed="false" onclick="setCacheModeView('implicit')">Trace Implicit Caching</button>
+            <button type="button" class="chip-btn" id="mode-explicit" aria-pressed="false" onclick="setCacheModeView('explicit')">Trace Explicit Caching</button>
+          </div>
+        </div>
+
+        <div class="schematic-grid">
+          <div class="flow-lane is-highlighted-2" id="lane-implicit">
+            <h3 class="chart-title">Implicit Caching (Default On)</h3>
+            <p class="chart-sub">Automatic detection · Zero configuration</p>
+            <div class="flow-step">
+              <span class="step-num">01</span>
+              <div>
+                <span class="step-title">Send standard prompt</span>
+                <span class="step-desc">Your request bundles the full reference block and new query together—no separate cache creation call.</span>
+              </div>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">02</span>
+              <div>
+                <span class="step-title">Gemini detects repeated prefix</span>
+                <span class="step-desc">The system automatically identifies content repeated across recent requests.</span>
+              </div>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">03</span>
+              <div>
+                <span class="step-title">Automatic reuse, no lifetime guarantee</span>
+                <span class="step-desc">Savings apply automatically, but you cannot dictate what stays cached or set an expiration window.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flow-lane is-highlighted-1" id="lane-explicit">
+            <h3 class="chart-title">Explicit Caching (Manual Control)</h3>
+            <p class="chart-sub">Deterministic cache ID · 60-min default or custom TTL</p>
+            <div class="flow-step">
+              <span class="step-num">01</span>
+              <div>
+                <span class="step-title">Define &amp; create the cache</span>
+                <span class="step-desc">Manually upload the exact reference block (e.g., manual or system instruction) and set a TTL (60m default).</span>
+              </div>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">02</span>
+              <div>
+                <span class="step-title">Point requests at the cache</span>
+                <span class="step-desc">Each user query sends only the new prompt while referencing the stored cache directly.</span>
+              </div>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">03</span>
+              <div>
+                <span class="step-title">Deterministic lifecycle until TTL expires</span>
+                <span class="step-desc">You know precisely what is reused and control how many hours or days the cache stays alive.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="figure-table">
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Implicit Caching</th>
+                <th>Explicit Caching</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Setup Required</td>
+                <td>None—enabled by default</td>
+                <td>Manual: create cache and reference it in requests</td>
+              </tr>
+              <tr>
+                <td>Content Selection</td>
+                <td>Automatic detection by Gemini</td>
+                <td>Exact content manually defined by you</td>
+              </tr>
+              <tr>
+                <td>Cache Lifetime</td>
+                <td>Managed automatically (no user control)</td>
+                <td>60-minute default, or custom TTL (hours / days)</td>
+              </tr>
+              <tr>
+                <td>Cost &amp; Predictability</td>
+                <td>Automatic savings on detected repeats</td>
+                <td>Full control over reuse window and storage duration</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <figcaption class="source">
+          Source: Gemini Context Caching (3:00:17–3:01:31).
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- SECTION 3: TUNING TTL TO MATCH YOUR WORKLOAD -->
+    <section class="narrative-section" aria-labelledby="sec-3-heading">
+      <div class="section-header">
+        <p class="kicker">03 · Balancing Reloads Against Idle Storage</p>
+        <h2 id="sec-3-heading">Set TTL too short and you repay reload costs; set it too long and you pay for idle storage</h2>
+      </div>
+
+      <div class="prose-col">
+        <p>
+          Once an explicit cache hits its expiration, Gemini drops the stored content—meaning
+          the very next request that needs it must pay the full processing cost again to reload
+          it. A custom TTL keeps the cache alive across hours or days, which fits shared
+          reference material such as a product manual or policy document queried by many users.
+        </p>
+        <p>
+          Choosing the right TTL is a two-sided optimization. Set the TTL
+          <span class="hl-1">too short</span> for your query pattern, and you repeatedly pay to
+          reload the same material. Set it <span class="hl-2">far longer than you need</span>,
+          and you pay storage on an idle cache nobody is hitting. The target is straightforward:
+          match the TTL roughly to how long that material stays relevant to your workload.
+        </p>
+      </div>
+
+      <!-- INTERACTIVE ANCHOR 3 -->
+      <figure class="figure-frame" aria-label="Interactive explicit cache TTL trade-off simulator over an 8-hour window">
+        <div class="figure-head">
+          <h3 class="chart-title">Cache lifecycle &amp; relative cost trade-off across TTL settings</h3>
+          <p class="chart-sub" id="ttl-subtitle">
+            480-minute (8-hour) observation window · Default explicit TTL = 60 minutes
+          </p>
+        </div>
+
+        <div class="controls-panel">
+          <div class="preset-row" role="group" aria-label="TTL workload presets">
+            <span class="preset-label">Scenarios</span>
+            <button type="button" class="chip-btn" id="ttl-preset-short" aria-pressed="false" onclick="applyTtlPreset('short')">Short Burst (60m Span)</button>
+            <button type="button" class="chip-btn" id="ttl-preset-workday" aria-pressed="false" onclick="applyTtlPreset('workday')">Workday Policy Doc (360m Span)</button>
+            <button type="button" class="chip-btn" id="ttl-preset-mismatch" aria-pressed="true" onclick="applyTtlPreset('mismatch')">Under-Sized TTL Trap (60m Default)</button>
+          </div>
+
+          <div class="controls-grid">
+            <div class="control-group">
+              <label class="control-label" for="slider-ttl">
+                <span>Configured TTL</span>
+                <span class="control-hint">minutes (15–480)</span>
+              </label>
+              <div class="slider-pair">
+                <input type="range" id="slider-ttl" min="15" max="480" step="15" value="60" oninput="syncTtlFromSlider(this.value)">
+                <input type="number" id="input-ttl" min="15" max="480" step="15" value="60" aria-label="Configured TTL in minutes" oninput="syncTtlFromNumber(this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="slider-span">
+                <span>Workload Active Span</span>
+                <span class="control-hint">minutes (30–480)</span>
+              </label>
+              <div class="slider-pair">
+                <input type="range" id="slider-span" min="30" max="480" step="30" value="360" oninput="syncSpanFromSlider(this.value)">
+                <input type="number" id="input-span" min="30" max="480" step="30" value="360" aria-label="Workload active span in minutes" oninput="syncSpanFromNumber(this.value)">
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="slider-gap">
+                <span>Query Interval</span>
+                <span class="control-hint">every N min (15–120)</span>
+              </label>
+              <div class="slider-pair">
+                <input type="range" id="slider-gap" min="15" max="120" step="15" value="45" oninput="syncGapFromSlider(this.value)">
+                <input type="number" id="input-gap" min="15" max="120" step="15" value="45" aria-label="Minutes between queries" oninput="syncGapFromNumber(this.value)">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timeline SVG + Trade-off Curve SVG -->
+        <div class="chart-wrap" style="min-height: 150px;">
+          <svg id="ttl-timeline-svg" class="chart-svg" viewBox="0 0 840 135" role="img" aria-label="Timeline of cache hits, expirations, reloads, and idle storage over 8 hours"></svg>
+        </div>
+
+        <div class="chart-wrap">
+          <svg id="ttl-curve-svg" class="chart-svg" viewBox="0 0 840 270" role="img" aria-label="Trade-off curve comparing reload penalty against idle storage waste across TTL values"></svg>
+        </div>
+
+        <div class="verdict-strip is-short" id="ttl-verdict-box" aria-live="polite">
+          <span class="verdict-title" id="ttl-verdict-title">Diagnosis</span>
+          <p class="verdict-body" id="ttl-verdict-body">Loading diagnosis…</p>
+        </div>
+
+        <div class="figure-stats">
+          <div class="stat">
+            <span class="stat-label">Full Cache Reloads</span>
+            <span class="stat-value" id="stat-reloads">1×</span>
+            <span class="stat-delta" id="stat-reload-note">Initial load + expirations</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Warm Cache Hit Rate</span>
+            <span class="stat-value" id="stat-hit-rate">88%</span>
+            <span class="stat-delta neutral" id="stat-hit-detail">Queries served without reloading</span>
+            <div class="stat-bar positive"><span id="stat-hit-bar" style="width: 88%;"></span></div>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Idle Storage After Last Hit</span>
+            <span class="stat-value" id="stat-idle-min">0 min</span>
+            <span class="stat-delta compare" id="stat-idle-note">Unused cache retention</span>
+          </div>
+        </div>
+
+        <figcaption class="source">
+          Source mechanics: Gemini Context Caching (3:00:54–3:02:17). Conceptual index models an explicit cache over an 8-hour horizon where TTL resets or expires relative to active queries, illustrating why TTL should match workload lifespan.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- SECTION 4: PRACTICAL TAKEAWAYS -->
+    <section class="narrative-section" aria-labelledby="sec-4-heading">
+      <div class="section-header">
+        <p class="kicker">04 · Summary Rulebook</p>
+        <h2 id="sec-4-heading">Matching caching strategy to how your requests repeat</h2>
+      </div>
+
+      <ul class="takeaway-list">
+        <li>
+          <span class="takeaway-key">Implicit</span>
+          <span>Leave implicit caching on by default when you want automatic cost and latency savings on repeated prompts with zero setup overhead.</span>
+        </li>
+        <li>
+          <span class="takeaway-key">Explicit</span>
+          <span>Create an explicit cache and point requests at it when you need certainty over exactly which system instruction or document is reused and for how long.</span>
+        </li>
+        <li>
+          <span class="takeaway-key">60m Default</span>
+          <span>Remember that an explicit cache expires after 60 minutes by default—after which the next request pays the full processing cost again to reload it.</span>
+        </li>
+        <li>
+          <span class="takeaway-key">Custom TTL</span>
+          <span>Align custom TTLs to the active relevance window of your material—long enough to span shared queries over hours or days, without paying storage for an abandoned cache.</span>
+        </li>
+      </ul>
+    </section>
+
+    <footer class="doc-footer">
+      <p class="source">
+        Source material: Excerpts from “45. Gemini Context Caching” (time range 2:59:05–3:02:17). All interactive charts depict conceptual token-volume and lifecycle trade-offs derived directly from the mechanisms described in the source.
+      </p>
+    </footer>
+
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    /* =========================================================================
+       SECTION 1: REQUEST SEQUENCE SIMULATOR STATE & HANDLERS
+       ========================================================================= */
+    const sim1State = {
+      refTokens: 50000,
+      queryTokens: 1000,
+      requestsShown: 3,
+      maxRequests: 8
+    };
+
+    const SIM1_PRESETS = {
+      sys: { refTokens: 20000, queryTokens: 800, id: `preset-sys` },
+      manual: { refTokens: 50000, queryTokens: 1000, id: `preset-manual` },
+      policy: { refTokens: 90000, queryTokens: 1200, id: `preset-policy` }
+    };
+
+    function formatInt(n) {
+      return Math.round(n).toLocaleString(`en-US`);
+    }
+
+    function applySim1Preset(key) {
+      const p = SIM1_PRESETS[key];
+      if (!p) return;
+      sim1State.refTokens = p.refTokens;
+      sim1State.queryTokens = p.queryTokens;
+
+      const sRef = document.getElementById(`slider-ref-tokens`);
+      const nRef = document.getElementById(`input-ref-tokens`);
+      const sQ = document.getElementById(`slider-query-tokens`);
+      const nQ = document.getElementById(`input-query-tokens`);
+      if (sRef) sRef.value = String(p.refTokens);
+      if (nRef) nRef.value = String(p.refTokens);
+      if (sQ) sQ.value = String(p.queryTokens);
+      if (nQ) nQ.value = String(p.queryTokens);
+
+      Object.keys(SIM1_PRESETS).forEach(function (k) {
+        const btn = document.getElementById(SIM1_PRESETS[k].id);
+        if (btn) btn.setAttribute(`aria-pressed`, k === key ? `true` : `false`);
+      });
+
+      renderSim1();
+    }
+
+    function clearSim1PresetHighlight() {
+      Object.keys(SIM1_PRESETS).forEach(function (k) {
+        const btn = document.getElementById(SIM1_PRESETS[k].id);
+        if (btn) btn.setAttribute(`aria-pressed`, `false`);
+      });
+    }
+
+    function syncRefFromSlider(val) {
+      const parsed = Math.max(10000, Math.min(100000, Number(val) || 50000));
+      sim1State.refTokens = parsed;
+      const inputEl = document.getElementById(`input-ref-tokens`);
+      if (inputEl) inputEl.value = String(parsed);
+      clearSim1PresetHighlight();
+      renderSim1();
+    }
+
+    function syncRefFromNumber(val) {
+      const num = Number(val);
+      if (Number.isNaN(num)) return;
+      const clamped = Math.max(10000, Math.min(100000, num));
+      sim1State.refTokens = clamped;
+      const sliderEl = document.getElementById(`slider-ref-tokens`);
+      if (sliderEl) sliderEl.value = String(clamped);
+      clearSim1PresetHighlight();
+      renderSim1();
+    }
+
+    function syncQueryFromSlider(val) {
+      const parsed = Math.max(200, Math.min(4000, Number(val) || 1000));
+      sim1State.queryTokens = parsed;
+      const inputEl = document.getElementById(`input-query-tokens`);
+      if (inputEl) inputEl.value = String(parsed);
+      clearSim1PresetHighlight();
+      renderSim1();
+    }
+
+    function syncQueryFromNumber(val) {
+      const num = Number(val);
+      if (Number.isNaN(num)) return;
+      const clamped = Math.max(200, Math.min(4000, num));
+      sim1State.queryTokens = clamped;
+      const sliderEl = document.getElementById(`slider-query-tokens`);
+      if (sliderEl) sliderEl.value = String(clamped);
+      clearSim1PresetHighlight();
+      renderSim1();
+    }
+
+    function stepRequestForward() {
+      if (sim1State.requestsShown < sim1State.maxRequests) {
+        sim1State.requestsShown += 1;
+        renderSim1();
+      }
+    }
+
+    function resetRequests() {
+      sim1State.requestsShown = 1;
+      renderSim1();
+    }
+
+    function renderSim1() {
+      const ref = sim1State.refTokens;
+      const q = sim1State.queryTokens;
+      const count = sim1State.requestsShown;
+      const fullPerReq = ref + q;
+
+      const subEl = document.getElementById(`sim1-subtitle`);
+      if (subEl) {
+        subEl.textContent = `Illustrative model · Reference block ${formatInt(ref)} tokens + new prompt ${formatInt(q)} tokens per request`;
+      }
+
+      const sendBtn = document.getElementById(`btn-send-req`);
+      if (sendBtn) {
+        if (count >= sim1State.maxRequests) {
+          sendBtn.textContent = `Sequence Complete (#${sim1State.maxRequests})`;
+          sendBtn.disabled = true;
+        } else {
+          sendBtn.textContent = `Send Request #${count + 1}`;
+          sendBtn.disabled = false;
+        }
+      }
+
+      const statusEl = document.getElementById(`sim1-req-status`);
+      if (statusEl) {
+        statusEl.textContent = count === 1
+          ? `Showing Request #1 (initial cold read) of ${sim1State.maxRequests}`
+          : `Showing requests #1 through #${count} of ${sim1State.maxRequests}`;
+      }
+
+      // Compute cumulative arrays
+      const uncachedPts = [];
+      const cachedPts = [];
+      for (let i = 1; i <= sim1State.maxRequests; i++) {
+        uncachedPts.push(i * fullPerReq);
+        cachedPts.push(fullPerReq + (i - 1) * q);
+      }
+
+      const cumUncached = uncachedPts[count - 1];
+      const cumCached = cachedPts[count - 1];
+      const savedPct = cumUncached > 0 ? ((cumUncached - cumCached) / cumUncached) * 100 : 0;
+
+      // Update per-request anatomy bar
+      const anatomyHead = document.getElementById(`anatomy-heading`);
+      const barUncached = document.getElementById(`bar-uncached`);
+      const barStored = document.getElementById(`bar-stored`);
+      const barNew = document.getElementById(`bar-new`);
+      const numUncached = document.getElementById(`num-uncached`);
+      const numCached = document.getElementById(`num-cached`);
+
+      if (anatomyHead) {
+        anatomyHead.textContent = count === 1
+          ? `Work performed on Request #1 (first read pays full cost either way)`
+          : `Work performed on Request #${count} alone (cached block reused)`;
+      }
+      if (barUncached) barUncached.style.width = `100%`;
+      if (numUncached) numUncached.textContent = `${formatInt(fullPerReq)} tokens`;
+
+      if (count === 1) {
+        if (barStored) barStored.style.width = `0%`;
+        if (barNew) barNew.style.width = `100%`;
+        if (numCached) numCached.textContent = `${formatInt(fullPerReq)} full read`;
+      } else {
+        const storedPct = (ref / fullPerReq) * 100;
+        const newPct = (q / fullPerReq) * 100;
+        if (barStored) barStored.style.width = `${storedPct.toFixed(2)}%`;
+        if (barNew) barNew.style.width = `${newPct.toFixed(2)}%`;
+        if (numCached) numCached.textContent = `${formatInt(q)} new`;
+      }
+
+      // Update summary stats
+      const elCumUncached = document.getElementById(`stat-cum-uncached`);
+      const elCumCached = document.getElementById(`stat-cum-cached`);
+      const elSavedPct = document.getElementById(`stat-saved-pct`);
+      const elSavedBar = document.getElementById(`stat-saved-bar`);
+      const elLatDrop = document.getElementById(`stat-latency-drop`);
+      const elLatNote = document.getElementById(`stat-latency-note`);
+
+      if (elCumUncached) elCumUncached.textContent = formatInt(cumUncached);
+      if (elCumCached) elCumCached.textContent = formatInt(cumCached);
+      if (elSavedPct) {
+        elSavedPct.textContent = count === 1
+          ? `0.0% saved on Request #1 (cache priming)`
+          : `${savedPct.toFixed(1)}% fewer tokens processed`;
+      }
+      if (elSavedBar) elSavedBar.style.width = `${savedPct.toFixed(1)}%`;
+
+      const reqDropPct = count === 1 ? 0 : ((fullPerReq - q) / fullPerReq) * 100;
+      if (elLatDrop) elLatDrop.textContent = count === 1 ? `0.0%` : `−${reqDropPct.toFixed(1)}%`;
+      if (elLatNote) {
+        elLatNote.textContent = count === 1
+          ? `First request must read all ${formatInt(fullPerReq)} tokens`
+          : `Pre-response tokens cut from ${formatInt(fullPerReq)} to ${formatInt(q)}`;
+      }
+
+      // Render SVG chart
+      drawSim1Svg(uncachedPts, cachedPts, count, sim1State.maxRequests);
+    }
+
+    function drawSim1Svg(uncachedPts, cachedPts, activeCount, maxReq) {
+      const svg = document.getElementById(`sim1-chart`);
+      if (!svg) return;
+
+      const W = 840;
+      const H = 310;
+      const padL = 74;
+      const padR = 176;
+      const padT = 26;
+      const padB = 40;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const maxY = uncachedPts[maxReq - 1] * 1.08;
+      function xPos(reqIdx) {
+        return padL + ((reqIdx - 1) / (maxReq - 1)) * plotW;
+      }
+      function yPos(val) {
+        return padT + plotH - (val / maxY) * plotH;
+      }
+
+      let out = ``;
+
+      // Gridlines (4 horizontal levels)
+      const ticks = 4;
+      for (let t = 0; t <= ticks; t++) {
+        const val = (maxY / ticks) * t;
+        const y = yPos(val);
+        if (t === 0) {
+          out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="baseline" />`;
+        } else {
+          out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="gridline" />`;
+        }
+        const label = val >= 1000 ? `${Math.round(val / 1000)}k` : `${Math.round(val)}`;
+        out += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" class="axis-text">${label}</text>`;
+      }
+
+      // X-axis labels (Req 1 .. 8)
+      for (let i = 1; i <= maxReq; i++) {
+        const x = xPos(i);
+        const yBase = yPos(0);
+        out += `<line x1="${x}" y1="${yBase}" x2="${x}" y2="${yBase + 5}" class="baseline" />`;
+        out += `<text x="${x}" y="${yBase + 20}" text-anchor="middle" class="axis-text">Req #${i}</text>`;
+      }
+
+      // Faint context projection lines to maxReq
+      let uncachedFullPath = ``;
+      let cachedFullPath = ``;
+      for (let i = 1; i <= maxReq; i++) {
+        const cmd = i === 1 ? `M` : `L`;
+        uncachedFullPath += `${cmd}${xPos(i).toFixed(1)},${yPos(uncachedPts[i - 1]).toFixed(1)} `;
+        cachedFullPath += `${cmd}${xPos(i).toFixed(1)},${yPos(cachedPts[i - 1]).toFixed(1)} `;
+      }
+      out += `<path d="${uncachedFullPath}" class="series-context" stroke-dasharray="4 4" />`;
+      out += `<path d="${cachedFullPath}" class="series-context" stroke-dasharray="4 4" />`;
+
+      // Active solid lines up to activeCount
+      let uncachedActivePath = ``;
+      let cachedActivePath = ``;
+      for (let i = 1; i <= activeCount; i++) {
+        const cmd = i === 1 ? `M` : `L`;
+        uncachedActivePath += `${cmd}${xPos(i).toFixed(1)},${yPos(uncachedPts[i - 1]).toFixed(1)} `;
+        cachedActivePath += `${cmd}${xPos(i).toFixed(1)},${yPos(cachedPts[i - 1]).toFixed(1)} `;
+      }
+
+      if (activeCount === 1) {
+        const x1 = xPos(1);
+        const y1 = yPos(uncachedPts[0]);
+        out += `<circle cx="${x1}" cy="${y1}" r="5" class="series-compare-end" />`;
+        out += `<circle cx="${x1}" cy="${y1}" r="4" class="series-story-end" />`;
+      } else {
+        out += `<path d="${uncachedActivePath}" class="series-compare" />`;
+        out += `<path d="${cachedActivePath}" class="series-story" />`;
+      }
+
+      // Endpoints at activeCount
+      const ex = xPos(activeCount);
+      const eyU = yPos(uncachedPts[activeCount - 1]);
+      const eyC = yPos(cachedPts[activeCount - 1]);
+      out += `<circle cx="${ex}" cy="${eyU}" r="4.5" class="series-compare-end" />`;
+      out += `<circle cx="${ex}" cy="${eyC}" r="5" class="series-story-end" />`;
+
+      // Direct endpoint labels (prevent vertical overlap on Req #1)
+      if (activeCount === 1) {
+        out += `<text x="${ex + 12}" y="${eyU - 6}" class="label-compare">Without caching: ${formatInt(uncachedPts[0])}</text>`;
+        out += `<text x="${ex + 12}" y="${eyC + 14}" class="label-story">With caching: ${formatInt(cachedPts[0])} (first read)</text>`;
+      } else {
+        out += `<text x="${ex + 12}" y="${eyU + 4}" class="label-compare">Without caching: ${formatInt(uncachedPts[activeCount - 1])}</text>`;
+        out += `<text x="${ex + 12}" y="${eyC + 4}" class="label-story">With caching: ${formatInt(cachedPts[activeCount - 1])}</text>`;
+
+        // Annotation at Request #1 diverging point
+        const x1 = xPos(1);
+        const y1 = yPos(cachedPts[0]);
+        out += `<line x1="${x1}" y1="${y1 - 8}" x2="${x1 + 18}" y2="${y1 - 28}" class="leader-line" />`;
+        out += `<text x="${x1 + 22}" y="${y1 - 31}" class="label-ink">Req #1 pays full read once</text>`;
+      }
+
+      svg.innerHTML = out;
+    }
+
+    /* =========================================================================
+       SECTION 2: IMPLICIT VS EXPLICIT MODE SWITCHER
+       ========================================================================= */
+    function setCacheModeView(mode) {
+      const btnBoth = document.getElementById(`mode-both`);
+      const btnImp = document.getElementById(`mode-implicit`);
+      const btnExp = document.getElementById(`mode-explicit`);
+      const laneImp = document.getElementById(`lane-implicit`);
+      const laneExp = document.getElementById(`lane-explicit`);
+
+      if (btnBoth) btnBoth.setAttribute(`aria-pressed`, mode === `both` ? `true` : `false`);
+      if (btnImp) btnImp.setAttribute(`aria-pressed`, mode === `implicit` ? `true` : `false`);
+      if (btnExp) btnExp.setAttribute(`aria-pressed`, mode === `explicit` ? `true` : `false`);
+
+      if (!laneImp || !laneExp) return;
+      laneImp.classList.remove(`is-highlighted-2`, `is-dimmed`);
+      laneExp.classList.remove(`is-highlighted-1`, `is-dimmed`);
+
+      if (mode === `both`) {
+        laneImp.classList.add(`is-highlighted-2`);
+        laneExp.classList.add(`is-highlighted-1`);
+      } else if (mode === `implicit`) {
+        laneImp.classList.add(`is-highlighted-2`);
+        laneExp.classList.add(`is-dimmed`);
+      } else if (mode === `explicit`) {
+        laneExp.classList.add(`is-highlighted-1`);
+        laneImp.classList.add(`is-dimmed`);
+      }
+    }
+
+    /* =========================================================================
+       SECTION 3: EXPLICIT CACHE TTL TRADE-OFF LAB
+       ========================================================================= */
+    const ttlState = {
+      ttl: 60,
+      span: 360,
+      gap: 45,
+      horizon: 480
+    };
+
+    const TTL_PRESETS = {
+      short: { ttl: 60, span: 60, gap: 15, id: `ttl-preset-short` },
+      workday: { ttl: 360, span: 360, gap: 45, id: `ttl-preset-workday` },
+      mismatch: { ttl: 60, span: 360, gap: 45, id: `ttl-preset-mismatch` }
+    };
+
+    function clearTtlPresetHighlight() {
+      Object.keys(TTL_PRESETS).forEach(function (k) {
+        const btn = document.getElementById(TTL_PRESETS[k].id);
+        if (btn) btn.setAttribute(`aria-pressed`, `false`);
+      });
+    }
+
+    function applyTtlPreset(key) {
+      const p = TTL_PRESETS[key];
+      if (!p) return;
+      ttlState.ttl = p.ttl;
+      ttlState.span = p.span;
+      ttlState.gap = p.gap;
+
+      const sT = document.getElementById(`slider-ttl`);
+      const nT = document.getElementById(`input-ttl`);
+      const sS = document.getElementById(`slider-span`);
+      const nS = document.getElementById(`input-span`);
+      const sG = document.getElementById(`slider-gap`);
+      const nG = document.getElementById(`input-gap`);
+      if (sT) sT.value = String(p.ttl);
+      if (nT) nT.value = String(p.ttl);
+      if (sS) sS.value = String(p.span);
+      if (nS) nS.value = String(p.span);
+      if (sG) sG.value = String(p.gap);
+      if (nG) nG.value = String(p.gap);
+
+      Object.keys(TTL_PRESETS).forEach(function (k) {
+        const btn = document.getElementById(TTL_PRESETS[k].id);
+        if (btn) btn.setAttribute(`aria-pressed`, k === key ? `true` : `false`);
+      });
+
+      renderTtlLab();
+    }
+
+    function syncTtlFromSlider(val) {
+      const clamped = Math.max(15, Math.min(480, Number(val) || 60));
+      ttlState.ttl = clamped;
+      const n = document.getElementById(`input-ttl`);
+      if (n) n.value = String(clamped);
+      clearTtlPresetHighlight();
+      renderTtlLab();
+    }
+
+    function syncTtlFromNumber(val) {
+      const num = Number(val);
+      if (Number.isNaN(num)) return;
+      const clamped = Math.max(15, Math.min(480, num));
+      ttlState.ttl = clamped;
+      const s = document.getElementById(`slider-ttl`);
+      if (s) s.value = String(clamped);
+      clearTtlPresetHighlight();
+      renderTtlLab();
+    }
+
+    function syncSpanFromSlider(val) {
+      const clamped = Math.max(30, Math.min(480, Number(val) || 360));
+      ttlState.span = clamped;
+      const n = document.getElementById(`input-span`);
+      if (n) n.value = String(clamped);
+      clearTtlPresetHighlight();
+      renderTtlLab();
+    }
+
+    function syncSpanFromNumber(val) {
+      const num = Number(val);
+      if (Number.isNaN(num)) return;
+      const clamped = Math.max(30, Math.min(480, num));
+      ttlState.span = clamped;
+      const s = document.getElementById(`slider-span`);
+      if (s) s.value = String(clamped);
+      clearTtlPresetHighlight();
+      renderTtlLab();
+    }
+
+    function syncGapFromSlider(val) {
+      const clamped = Math.max(15, Math.min(120, Number(val) || 45));
+      ttlState.gap = clamped;
+      const n = document.getElementById(`input-gap`);
+      if (n) n.value = String(clamped);
+      clearTtlPresetHighlight();
+      renderTtlLab();
+    }
+
+    function syncGapFromNumber(val) {
+      const num = Number(val);
+      if (Number.isNaN(num)) return;
+      const clamped = Math.max(15, Math.min(120, num));
+      ttlState.gap = clamped;
+      const s = document.getElementById(`slider-gap`);
+      if (s) s.value = String(clamped);
+      clearTtlPresetHighlight();
+      renderTtlLab();
+    }
+
+    /* Fixed explicit-cache lifetime model: cache starts at t=0 with fixed TTL.
+       When it expires before the workload ends, the next incoming request creates
+       a fresh cache with the same TTL and pays full reload cost. */
+    function simulateTtlScenario(ttlVal, spanVal, gapVal) {
+      const queries = [];
+      for (let t = 0; t <= spanVal; t += gapVal) {
+        queries.push(t);
+      }
+
+      let cacheExpiresAt = -1;
+      let reloads = 0;
+      let hits = 0;
+      const events = [];
+      const segments = [];
+
+      for (let i = 0; i < queries.length; i++) {
+        const qt = queries[i];
+        if (qt > cacheExpiresAt) {
+          reloads += 1;
+          const prevExpire = cacheExpiresAt;
+          if (i > 0 && prevExpire < qt) {
+            segments.push({ start: prevExpire, end: qt, kind: `cold` });
+          }
+          cacheExpiresAt = qt + ttlVal;
+          segments.push({ start: qt, end: Math.min(cacheExpiresAt, ttlState.horizon), kind: `warm` });
+          events.push({ t: qt, type: `reload` });
+        } else {
+          hits += 1;
+          events.push({ t: qt, type: `hit` });
+        }
+      }
+
+      const lastQuery = queries[queries.length - 1];
+      const idleMinutes = Math.max(0, cacheExpiresAt - lastQuery);
+      const totalQueries = queries.length;
+      const hitRate = totalQueries > 0 ? (hits / totalQueries) * 100 : 0;
+
+      // Normalized relative cost index:
+      // Reload = 100 units, Hit query = 4 units, Storage = 0.22 units per cache-minute kept alive
+      const activeStorageMins = Math.min(cacheExpiresAt, ttlState.horizon);
+      const reloadCost = reloads * 100;
+      const queryCost = hits * 4;
+      const storageCost = activeStorageMins * 0.22;
+      const idleStorageCost = Math.min(idleMinutes, ttlState.horizon - lastQuery) * 0.22;
+      const totalCostIndex = reloadCost + queryCost + storageCost;
+
+      return {
+        queries: queries,
+        reloads: reloads,
+        hits: hits,
+        hitRate: hitRate,
+        idleMinutes: idleMinutes,
+        cacheExpiresAt: cacheExpiresAt,
+        lastQuery: lastQuery,
+        events: events,
+        segments: segments,
+        reloadCost: reloadCost,
+        idleStorageCost: idleStorageCost,
+        totalCostIndex: totalCostIndex
+      };
+    }
+
+    function renderTtlLab() {
+      const ttl = ttlState.ttl;
+      const span = ttlState.span;
+      const gap = ttlState.gap;
+
+      const subEl = document.getElementById(`ttl-subtitle`);
+      if (subEl) {
+        subEl.textContent = `480-minute (8-hour) window · TTL = ${ttl}m · Active span = ${span}m · Query every ${gap}m`;
+      }
+
+      const res = simulateTtlScenario(ttl, span, gap);
+
+      // Update stat blocks
+      const elReloads = document.getElementById(`stat-reloads`);
+      const elReloadNote = document.getElementById(`stat-reload-note`);
+      const elHitRate = document.getElementById(`stat-hit-rate`);
+      const elHitDetail = document.getElementById(`stat-hit-detail`);
+      const elHitBar = document.getElementById(`stat-hit-bar`);
+      const elIdleMin = document.getElementById(`stat-idle-min`);
+      const elIdleNote = document.getElementById(`stat-idle-note`);
+
+      if (elReloads) elReloads.textContent = `${res.reloads}×`;
+      if (elReloadNote) {
+        const extra = res.reloads - 1;
+        elReloadNote.textContent = extra === 0
+          ? `1 initial load · 0 mid-workload expirations`
+          : `1 initial load + ${extra} mid-workload reload${extra > 1 ? `s` : ``}`;
+      }
+      if (elHitRate) elHitRate.textContent = `${res.hitRate.toFixed(0)}%`;
+      if (elHitDetail) elHitDetail.textContent = `${res.hits} of ${res.queries.length} requests hit warm cache`;
+      if (elHitBar) elHitBar.style.width = `${res.hitRate.toFixed(1)}%`;
+      if (elIdleMin) elIdleMin.textContent = `${res.idleMinutes} min`;
+      if (elIdleNote) {
+        elIdleNote.textContent = res.idleMinutes > 90
+          ? `Paying storage long after last query`
+          : `Cache expires shortly after workload ends`;
+      }
+
+      // Diagnosis verdict
+      const vBox = document.getElementById(`ttl-verdict-box`);
+      const vTitle = document.getElementById(`ttl-verdict-title`);
+      const vBody = document.getElementById(`ttl-verdict-body`);
+      if (vBox && vTitle && vBody) {
+        vBox.classList.remove(`is-optimal`, `is-short`, `is-long`);
+        if (res.reloads > 1 && res.idleMinutes <= 90) {
+          vBox.classList.add(`is-short`);
+          vTitle.textContent = `TTL Too Short — Paying Repeated Reload Costs`;
+          vBody.textContent = `At ${ttl} minutes, the cache expires before the ${span}-minute workload finishes, forcing ${res.reloads - 1} full reload${res.reloads - 1 > 1 ? `s` : ``}. Raising TTL closer to ${span} minutes eliminates those reload penalties.`;
+        } else if (res.idleMinutes > 120) {
+          vBox.classList.add(`is-long`);
+          vTitle.textContent = `TTL Too Long — Paying Storage on an Idle Cache`;
+          vBody.textContent = `The workload ends at minute ${res.lastQuery}, yet the cache remains stored for another ${res.idleMinutes} minutes with nobody hitting it. Trimming TTL closer to ${Math.max(30, res.lastQuery + 15)} minutes avoids idle storage waste.`;
+        } else if (res.reloads > 1 && res.idleMinutes > 90) {
+          vBox.classList.add(`is-short`);
+          vTitle.textContent = `Misaligned TTL — Both Reloads & Idle Tail`;
+          vBody.textContent = `The ${ttl}-minute TTL still drops mid-workload (${res.reloads} total loads) and leaves a ${res.idleMinutes}-minute idle tail at the end.`;
+        } else {
+          vBox.classList.add(`is-optimal`);
+          vTitle.textContent = `Well-Matched TTL — Single Load, Minimal Idle Waste`;
+          vBody.textContent = `Your ${ttl}-minute TTL covers the ${span}-minute active window on one initial load and expires within ${res.idleMinutes} minutes of the final query.`;
+        }
+      }
+
+      drawTtlTimelineSvg(res);
+      drawTtlCurveSvg(ttl, span, gap);
+    }
+
+    function drawTtlTimelineSvg(res) {
+      const svg = document.getElementById(`ttl-timeline-svg`);
+      if (!svg) return;
+
+      const W = 840;
+      const padL = 74;
+      const padR = 40;
+      const plotW = W - padL - padR;
+      const horizon = ttlState.horizon;
+
+      function xAt(min) {
+        return padL + (Math.min(horizon, Math.max(0, min)) / horizon) * plotW;
+      }
+
+      let out = ``;
+      const trackY = 44;
+      const trackH = 26;
+
+      // Track label
+      out += `<text x="${padL}" y="22" class="label-ink">8-Hour Cache Timeline (0–480 min)</text>`;
+
+      // Background track (no cache)
+      out += `<rect x="${padL}" y="${trackY}" width="${plotW}" height="${trackH}" fill="var(--surface-container-low)" stroke="var(--outline-variant)" stroke-width="1" />`;
+
+      // Warm segments and idle tail
+      res.segments.forEach(function (seg) {
+        if (seg.kind === `warm`) {
+          const sx = xAt(seg.start);
+          const sw = Math.max(2, xAt(seg.end) - sx);
+          out += `<rect x="${sx}" y="${trackY}" width="${sw}" height="${trackH}" fill="color-mix(in srgb, var(--data-3) 22%, var(--background))" stroke="var(--data-3)" stroke-width="1.2" />`;
+        }
+      });
+
+      // Highlight idle tail after lastQuery
+      if (res.idleMinutes > 0 && res.lastQuery < horizon) {
+        const ix = xAt(res.lastQuery);
+        const iEnd = xAt(Math.min(horizon, res.cacheExpiresAt));
+        if (iEnd > ix) {
+          out += `<rect x="${ix}" y="${trackY}" width="${iEnd - ix}" height="${trackH}" fill="color-mix(in srgb, var(--data-2) 18%, var(--background))" stroke="var(--data-2)" stroke-width="1" stroke-dasharray="3 2" />`;
+        }
+      }
+
+      // Query event ticks
+      res.events.forEach(function (ev) {
+        const qx = xAt(ev.t);
+        if (ev.type === `reload`) {
+          out += `<line x1="${qx}" y1="${trackY - 8}" x2="${qx}" y2="${trackY + trackH + 8}" stroke="var(--data-1)" stroke-width="2.5" />`;
+          out += `<circle cx="${qx}" cy="${trackY - 10}" r="4" class="series-story-end" />`;
+        } else {
+          out += `<line x1="${qx}" y1="${trackY + 4}" x2="${qx}" y2="${trackY + trackH - 4}" stroke="var(--data-3)" stroke-width="2" />`;
+        }
+      });
+
+      // Time axis ticks
+      const axisY = trackY + trackH + 22;
+      for (let m = 0; m <= horizon; m += 60) {
+        const x = xAt(m);
+        out += `<line x1="${x}" y1="${trackY + trackH}" x2="${x}" y2="${trackY + trackH + 5}" class="baseline" />`;
+        out += `<text x="${x}" y="${axisY}" text-anchor="middle" class="axis-text">${m}m</text>`;
+      }
+
+      // Inline key at bottom
+      const legY = 120;
+      out += `<circle cx="${padL + 6}" cy="${legY - 4}" r="4" class="series-story-end" />`;
+      out += `<text x="${padL + 16}" y="${legY}" class="label-story">Full load / reload</text>`;
+      out += `<rect x="${padL + 150}" y="${legY - 10}" width="12" height="10" fill="color-mix(in srgb, var(--data-3) 22%, var(--background))" stroke="var(--data-3)" stroke-width="1" />`;
+      out += `<text x="${padL + 168}" y="${legY}" class="label-ink">Warm cache hit window</text>`;
+      out += `<rect x="${padL + 335}" y="${legY - 10}" width="12" height="10" fill="color-mix(in srgb, var(--data-2) 18%, var(--background))" stroke="var(--data-2)" stroke-width="1" stroke-dasharray="3 2" />`;
+      out += `<text x="${padL + 353}" y="${legY}" class="label-compare">Idle storage after last query</text>`;
+
+      svg.innerHTML = out;
+    }
+
+    function drawTtlCurveSvg(currentTtl, span, gap) {
+      const svg = document.getElementById(`ttl-curve-svg`);
+      if (!svg) return;
+
+      const W = 840;
+      const H = 270;
+      const padL = 74;
+      const padR = 160;
+      const padT = 24;
+      const padB = 42;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const pts = [];
+      let maxCost = 100;
+      let minCost = Infinity;
+      let bestTtl = 60;
+
+      for (let t = 15; t <= 480; t += 15) {
+        const s = simulateTtlScenario(t, span, gap);
+        pts.push({ ttl: t, total: s.totalCostIndex, reload: s.reloadCost, idle: s.idleStorageCost });
+        if (s.totalCostIndex > maxCost) maxCost = s.totalCostIndex;
+        if (s.totalCostIndex < minCost) {
+          minCost = s.totalCostIndex;
+          bestTtl = t;
+        }
+      }
+
+      const maxY = maxCost * 1.12;
+      function xPos(t) {
+        return padL + ((t - 15) / (480 - 15)) * plotW;
+      }
+      function yPos(val) {
+        return padT + plotH - (val / maxY) * plotH;
+      }
+
+      let out = ``;
+
+      // Gridlines
+      for (let i = 0; i <= 4; i++) {
+        const val = (maxY / 4) * i;
+        const y = yPos(val);
+        out += i === 0
+          ? `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="baseline" />`
+          : `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="gridline" />`;
+        out += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" class="axis-text">${Math.round(val)}</text>`;
+      }
+
+      // X ticks every 60m
+      for (let m = 60; m <= 480; m += 60) {
+        const x = xPos(m);
+        const y0 = yPos(0);
+        out += `<line x1="${x}" y1="${y0}" x2="${x}" y2="${y0 + 5}" class="baseline" />`;
+        out += `<text x="${x}" y="${y0 + 20}" text-anchor="middle" class="axis-text">${m}m</text>`;
+      }
+
+      // 60m Default reference line
+      const xDef = xPos(60);
+      out += `<line x1="${xDef}" y1="${padT}" x2="${xDef}" y2="${yPos(0)}" class="ref-line-default" />`;
+      out += `<text x="${xDef + 6}" y="${padT + 12}" class="label-muted">60m default</text>`;
+
+      // Context series: reload cost component & idle storage component
+      let reloadPath = ``;
+      let idlePath = ``;
+      let totalPath = ``;
+      pts.forEach(function (pt, idx) {
+        const cmd = idx === 0 ? `M` : `L`;
+        const x = xPos(pt.ttl).toFixed(1);
+        reloadPath += `${cmd}${x},${yPos(pt.reload).toFixed(1)} `;
+        idlePath += `${cmd}${x},${yPos(pt.idle).toFixed(1)} `;
+        totalPath += `${cmd}${x},${yPos(pt.total).toFixed(1)} `;
+      });
+
+      out += `<path d="${reloadPath}" class="series-context" />`;
+      out += `<path d="${idlePath}" class="series-compare" stroke-dasharray="4 3" />`;
+      out += `<path d="${totalPath}" class="series-story" />`;
+
+      // Direct labels at right end (with vertical collision guard)
+      const lastPt = pts[pts.length - 1];
+      const lx = xPos(lastPt.ttl);
+      const yTot = yPos(lastPt.total) + 4;
+      const yRel = yPos(lastPt.reload) + 4;
+      const yIdle = yPos(lastPt.idle) + 4;
+      out += `<text x="${lx + 10}" y="${yTot}" class="label-story">Total cost index</text>`;
+      if (Math.abs(yRel - yTot) > 16 && Math.abs(yRel - yIdle) > 16) {
+        out += `<text x="${lx + 10}" y="${yRel}" class="label-muted">Reload penalty</text>`;
+      }
+      out += `<text x="${lx + 10}" y="${Math.abs(yIdle - yTot) < 16 ? yTot + 16 : yIdle}" class="label-compare">Idle storage cost</text>`;
+
+      // Mark optimal sweet spot
+      const bx = xPos(bestTtl);
+      const by = yPos(minCost);
+      out += `<circle cx="${bx}" cy="${by}" r="4.5" class="series-positive-dot" />`;
+      out += `<line x1="${bx}" y1="${by + 6}" x2="${bx}" y2="${yPos(0)}" stroke="var(--data-3)" stroke-width="1" stroke-dasharray="2 2" />`;
+      if (Math.abs(bestTtl - currentTtl) >= 45) {
+        const optAnchor = bx > padL + plotW * 0.72 ? `end` : `start`;
+        const optDx = optAnchor === `end` ? -8 : 8;
+        out += `<text x="${bx + optDx}" y="${Math.min(yPos(0) - 8, by + 16)}" text-anchor="${optAnchor}" class="label-ink">Optimal match: ${bestTtl}m</text>`;
+      }
+
+      // Current configured TTL marker
+      const curSim = simulateTtlScenario(currentTtl, span, gap);
+      const cx = xPos(currentTtl);
+      const cy = yPos(curSim.totalCostIndex);
+      out += `<circle cx="${cx}" cy="${cy}" r="6" class="series-story-end" stroke="var(--background)" stroke-width="2" />`;
+      const labelAnchor = cx > padL + plotW * 0.68 ? `end` : `start`;
+      const labelDx = labelAnchor === `end` ? -10 : 10;
+      out += `<text x="${cx + labelDx}" y="${Math.max(padT + 14, cy - 12)}" text-anchor="${labelAnchor}" class="label-ink">Your TTL (${currentTtl}m): ${Math.round(curSim.totalCostIndex)}</text>`;
+
+      svg.innerHTML = out;
+    }
+
+    /* =========================================================================
+       INITIALIZATION
+       ========================================================================= */
+    function initPage() {
+      renderSim1();
+      setCacheModeView(`both`);
+      renderTtlLab();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    if (document.readyState === `loading`) {
+      document.addEventListener(`DOMContentLoaded`, initPage);
+    } else {
+      initPage();
+    }
+  </script>
+</body>
+</html>

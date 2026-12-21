@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>BigQuery &amp; Cloud SQL — Managed Relational Databases on Google Cloud</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-hover: #0353e9;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-info: 3px solid var(--primary);
+      --state-bar-success: 3px solid var(--tertiary);
+      --state-bar-error: 3px solid var(--error);
+      --state-bar-warning: 3px solid var(--warning);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #805b00;
+      --focus: #0f62fe;
+
+      /* Type scale — Narrative */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.18;
+      margin: 0;
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .display-title {
+      font-size: var(--display-size);
+      max-width: 22ch;
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      max-width: 32ch;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+    .muted-note {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+
+    /* Masthead & Section Framing */
+    .masthead {
+      display: grid;
+      gap: var(--space-md);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .tag-neutral {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .lede {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0;
+    }
+
+    /* Section nav jump strip */
+    .section-index {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+    }
+
+    .index-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      text-decoration: none;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-bottom: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .index-link:hover {
+      background-color: var(--surface-container-high);
+      border-bottom: var(--indicator);
+    }
+
+    /* Flat gray layers */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background-color: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    /* Grids */
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .equal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Section Structure */
+    .chapter {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .subsection-head {
+      display: grid;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-sm);
+    }
+
+    /* Carbon Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .btn-danger {
+      background-color: var(--error);
+      color: var(--on-error);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Tabs (Carbon: plain text over gray 20 baseline, active gets 2px blue bar + 600) */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Chip / Format Selector Buttons */
+    .format-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+      gap: var(--space-xs);
+    }
+
+    .format-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      border: 0;
+      border-bottom: 2px solid var(--outline-variant);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .format-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+    .format-btn.is-active {
+      background-color: var(--primary-container);
+      border-bottom: var(--indicator);
+    }
+    .format-btn .format-name {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .format-btn .format-kind {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .format-btn.is-active .format-kind {
+      color: var(--on-primary-container);
+    }
+
+    /* Form Controls */
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .carbon-select {
+      height: 44px;
+      width: 100%;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      cursor: pointer;
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .carbon-range {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .range-readout {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      background-color: var(--background);
+      padding: var(--space-xs) var(--space-sm);
+      border-bottom: var(--rule);
+      min-width: 10ch;
+      text-align: right;
+    }
+
+    /* Toggle Button Group */
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .seg-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      border: 0;
+      border-bottom: 2px solid var(--outline-variant);
+      color: var(--on-surface-variant);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .seg-btn:hover {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .seg-btn[aria-pressed="true"] {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Notifications / Callout Strips */
+    .notice {
+      background-color: var(--background);
+      padding: var(--space-md);
+      border-left: var(--state-bar-info);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .notice-in-gray {
+      background-color: var(--background);
+    }
+    .notice-success { border-left: var(--state-bar-success); }
+    .notice-error { border-left: var(--state-bar-error); }
+    .notice-warning { border-left: var(--state-bar-warning); }
+
+    .notice-title {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Code / SQL Preview Block */
+    .code-panel {
+      background-color: var(--background);
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Scaling Visual Bars */
+    .meter-track {
+      height: 16px;
+      width: 100%;
+      background-color: var(--surface-container-high);
+      position: relative;
+    }
+    .meter-fill {
+      height: 100%;
+      background-color: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .meter-fill-compute {
+      background-color: var(--data-2);
+    }
+    .meter-fill-tertiary {
+      background-color: var(--data-3);
+    }
+
+    /* Architectural Diagram Canvas */
+    .diagram-box {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+    .diagram-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* List separators */
+    .hairline-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .hairline-list > li {
+      padding: var(--space-sm) 0;
+    }
+    .hairline-list > li + li {
+      border-top: var(--rule);
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+      flex-wrap: wrap;
+    }
+    .kv-key {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .kv-val {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    /* ACID Ledger & Transaction Log */
+    .ledger-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .ledger-cell {
+      background-color: var(--background);
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .ledger-cell.is-locked {
+      border-bottom: var(--indicator);
+    }
+    .ledger-cell.is-committed {
+      border-bottom: 2px solid var(--tertiary);
+    }
+    .ledger-cell.is-rolled-back {
+      border-bottom: 2px solid var(--error);
+    }
+
+    .tx-log {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      min-height: 150px;
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .tx-line {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: baseline;
+    }
+    .tx-status-ok { color: var(--tertiary); font-weight: 600; }
+    .tx-status-err { color: var(--error); font-weight: 600; }
+    .tx-status-info { color: var(--primary); font-weight: 600; }
+
+    /* Carbon Comparison Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background-color: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      border-top: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+    .carbon-table tbody td:first-child {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      width: 24%;
+    }
+    .carbon-table tbody tr.is-highlighted td {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Workload Matcher */
+    .matcher-wrapper {
+      container-type: inline-size;
+    }
+    .matcher-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    @container (max-width: 680px) {
+      .matcher-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Quiz Check */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .quiz-card {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+      align-content: space-between;
+    }
+    .quiz-feedback {
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      font-size: 0.875rem;
+      border-left: var(--state-bar-info);
+      display: none;
+    }
+    .quiz-feedback.is-visible {
+      display: block;
+    }
+    .quiz-feedback.is-correct {
+      border-left: var(--state-bar-success);
+    }
+    .quiz-feedback.is-wrong {
+      border-left: var(--state-bar-error);
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Container queries for internal interactive panels */
+    .panel-container {
+      container-type: inline-size;
+    }
+    @container (max-width: 680px) {
+      .split-grid,
+      .equal-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-sm) var(--space-2xl);
+        gap: var(--space-lg);
+      }
+      .split-grid,
+      .equal-grid,
+      .matcher-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .layer {
+        padding: var(--space-md);
+      }
+      .segmented {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-meta">
+        <span class="label">Google Cloud Platform · Data Storage &amp; Analytics</span>
+        <span class="tag">Chapter 25</span>
+        <span class="tag tag-neutral">1:57:57 – 2:01:02</span>
+      </div>
+
+      <h1 class="headline display-title">
+        <strong>BigQuery</strong> &amp; <strong>Cloud SQL</strong>: Two Relational Engines, Two Distinct Workloads
+      </h1>
+
+      <p class="lede">
+        Both BigQuery and Cloud SQL are fully managed relational databases on Google Cloud—meaning Google handles the underlying infrastructure so engineering teams can focus on their data. Yet they solve opposite architectural needs: petabyte-scale analytical warehousing versus ACID-compliant transactional lift-and-shift.
+      </p>
+
+      <div class="tile-grid" aria-label="Core service overview">
+        <div class="layer key-tile">
+          <p class="label">BigQuery · Analytical</p>
+          <p class="key-value">Petabytes</p>
+          <p class="muted-note">Serverless data warehouse; auto-scales storage &amp; compute; queried via ANSI SQL.</p>
+        </div>
+        <div class="layer key-tile">
+          <p class="label">Cloud SQL · Transactional</p>
+          <p class="key-value">Small–Medium</p>
+          <p class="muted-note">Cost-effective managed MySQL, PostgreSQL &amp; SQL Server; single-region, ACID-compliant.</p>
+        </div>
+        <div class="layer">
+          <p class="label">Shared Operational Model</p>
+          <p class="key-value">Fully Managed</p>
+          <p class="muted-note">Zero manual hardware provisioning; Google Cloud operates the underlying infrastructure.</p>
+        </div>
+        <div class="layer">
+          <p class="label">Native Import Formats</p>
+          <p class="key-value">7 Formats</p>
+          <p class="muted-note">BigQuery loads Avro, Parquet, ORC, CSV, JSON, Datastore &amp; Firestore without conversion.</p>
+        </div>
+      </div>
+
+      <nav class="section-index" aria-label="Page sections">
+        <a class="index-link" href="#bigquery">01 · BigQuery Warehouse</a>
+        <a class="index-link" href="#cloud-sql">02 · Cloud SQL Transactional</a>
+        <a class="index-link" href="#comparison">03 · Comparison &amp; Matcher</a>
+      </nav>
+    </header>
+
+    <!-- SECTION 1: BIGQUERY -->
+    <section id="bigquery" class="chapter" aria-labelledby="bq-heading">
+      <div class="section-head">
+        <p class="label">01 · Cornerstone of GCP Data Analytics</p>
+        <h2 id="bq-heading" class="headline section-title">
+          BigQuery separates and <strong>auto-scales storage and compute</strong> at petabyte scale
+        </h2>
+      </div>
+
+      <div class="panel-container">
+        <div class="split-grid">
+          <div>
+            <p class="prose">
+              BigQuery is a flagship GCP data warehouse and a fully managed, serverless relational database. Because it is serverless, there is no cluster sizing, provisioning, or infrastructure maintenance to perform—Google handles all behind-the-scenes orchestration.
+            </p>
+            <p class="prose">
+              Its defining architectural strength is independent auto-scaling for both storage and compute. BigQuery comfortably houses petabytes of data while executing complex analytical queries at high speed using Standard SQL (ANSI SQL). Teams frequently adopt GCP specifically for BigQuery, or plug BigQuery into multi-cloud architectures whose other components run on different cloud providers.
+            </p>
+          </div>
+
+          <aside class="layer">
+            <div class="subsection-head">
+              <p class="label">BigQuery Core Traits</p>
+            </div>
+            <ul class="hairline-list">
+              <li class="kv-row">
+                <span class="kv-key">Architecture</span>
+                <span class="kv-val">Serverless Warehouse</span>
+              </li>
+              <li class="kv-row">
+                <span class="kv-key">Scaling</span>
+                <span class="kv-val">Auto-scales Storage &amp; Compute</span>
+              </li>
+              <li class="kv-row">
+                <span class="kv-key">Query Language</span>
+                <span class="kv-val">Standard SQL (ANSI SQL)</span>
+              </li>
+              <li class="kv-row">
+                <span class="kv-key">Data Scale</span>
+                <span class="kv-val">Up to Petabytes</span>
+              </li>
+              <li class="kv-row">
+                <span class="kv-key">Cloud Footprint</span>
+                <span class="kv-val">GCP &amp; Multi-Cloud Ready</span>
+              </li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Interactive 1A: Serverless Auto-Scaling & Multi-Cloud Visualizer -->
+      <div class="layer panel-container">
+        <div class="subsection-head">
+          <p class="label">Interactive Model · Independent Storage &amp; Compute Scaling</p>
+          <h3 class="subhead">Test how BigQuery adapts without manual infrastructure changes</h3>
+          <p class="muted-note">
+            Adjust dataset volume and query complexity independently to observe how serverless storage and compute scale separately—and toggle multi-cloud architecture to see how external platforms connect.
+          </p>
+        </div>
+
+        <div class="split-grid">
+          <div class="layer">
+            <div class="control-group" style="margin-bottom: var(--space-md);">
+              <label class="control-label" for="bq-storage-slider">Dataset Volume (Storage Tier)</label>
+              <div class="range-row">
+                <input class="carbon-range" type="range" id="bq-storage-slider" min="1" max="3" step="1" value="2" oninput="updateBqScaler()">
+                <span class="range-readout" id="bq-storage-readout">Terabytes</span>
+              </div>
+            </div>
+
+            <div class="control-group" style="margin-bottom: var(--space-md);">
+              <label class="control-label" for="bq-compute-slider">Analytical Query Load (Compute Tier)</label>
+              <div class="range-row">
+                <input class="carbon-range" type="range" id="bq-compute-slider" min="1" max="3" step="1" value="2" oninput="updateBqScaler()">
+                <span class="range-readout" id="bq-compute-readout">Complex Joins</span>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Architecture Context</span>
+              <div class="segmented" role="group" aria-label="Cloud architecture context">
+                <button type="button" class="seg-btn" id="arch-gcp-btn" aria-pressed="true" onclick="setBqArch('gcp')">
+                  GCP-Native Pipeline
+                </button>
+                <button type="button" class="seg-btn" id="arch-multi-btn" aria-pressed="false" onclick="setBqArch('multicloud')">
+                  Multi-Cloud Integration
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="diagram-box">
+            <div style="display: grid; gap: var(--space-md);">
+              <div>
+                <div class="kv-row" style="margin-bottom: var(--space-xs);">
+                  <span class="label">Allocated Storage Pool</span>
+                  <span class="kv-val" id="bq-storage-label">TB-Scale Managed Storage</span>
+                </div>
+                <div class="meter-track" aria-hidden="true">
+                  <div class="meter-fill" id="bq-storage-bar" style="width: 66%;"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="kv-row" style="margin-bottom: var(--space-xs);">
+                  <span class="label">Serverless Compute Capacity</span>
+                  <span class="kv-val" id="bq-compute-label">Auto-Scaled Analytical Workers</span>
+                </div>
+                <div class="meter-track" aria-hidden="true">
+                  <div class="meter-fill meter-fill-compute" id="bq-compute-bar" style="width: 66%;"></div>
+                </div>
+              </div>
+
+              <div class="notice" id="bq-scaler-note">
+                <p class="notice-title" id="bq-scaler-title">Zero-Ops Serverless Execution</p>
+                <p class="muted-note" id="bq-scaler-desc">
+                  Storage expands to accommodate terabytes while compute bursts independently for complex ANSI SQL joins—without resizing a database instance.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 1B: Flexible Ingestion & 7 Formats Explorer -->
+      <div class="layer panel-container">
+        <div class="subsection-head">
+          <p class="label">Interactive Explorer · Batch, Streaming &amp; Zero-Conversion Import</p>
+          <h3 class="subhead">Load data directly from 7 native formats without pre-conversion</h3>
+          <p class="muted-note">
+            Select an ingestion mode and any supported source format to inspect how BigQuery accepts existing data and queries it with Standard SQL (ANSI SQL).
+          </p>
+        </div>
+
+        <div style="display: grid; gap: var(--space-md);">
+          <div class="control-group">
+            <span class="control-label">Step 1 · Choose Load Pattern</span>
+            <div class="segmented" role="group" aria-label="Ingestion load pattern">
+              <button type="button" class="seg-btn" id="mode-batch-btn" aria-pressed="true" onclick="setIngestionMode('batch')">
+                Batch Load — Scheduled or bulk file imports
+              </button>
+              <button type="button" class="seg-btn" id="mode-stream-btn" aria-pressed="false" onclick="setIngestionMode('streaming')">
+                Streaming Load — Continuous real-time event ingestion
+              </button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Step 2 · Select Native Source Format</span>
+            <div class="format-grid" id="format-buttons" role="group" aria-label="Supported BigQuery import formats">
+              <button type="button" class="format-btn is-active" onclick="selectFormat('parquet', this)">
+                <span class="format-name">Parquet</span>
+                <span class="format-kind">Columnar binary</span>
+              </button>
+              <button type="button" class="format-btn" onclick="selectFormat('avro', this)">
+                <span class="format-name">Avro</span>
+                <span class="format-kind">Row binary + schema</span>
+              </button>
+              <button type="button" class="format-btn" onclick="selectFormat('orc', this)">
+                <span class="format-name">ORC</span>
+                <span class="format-kind">Optimized columnar</span>
+              </button>
+              <button type="button" class="format-btn" onclick="selectFormat('csv', this)">
+                <span class="format-name">CSV</span>
+                <span class="format-kind">Delimited text</span>
+              </button>
+              <button type="button" class="format-btn" onclick="selectFormat('json', this)">
+                <span class="format-name">JSON</span>
+                <span class="format-kind">Semi-structured</span>
+              </button>
+              <button type="button" class="format-btn" onclick="selectFormat('datastore', this)">
+                <span class="format-name">Datastore</span>
+                <span class="format-kind">GCP NoSQL export</span>
+              </button>
+              <button type="button" class="format-btn" onclick="selectFormat('firestore', this)">
+                <span class="format-name">Firestore</span>
+                <span class="format-kind">Document export</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="equal-grid">
+            <div class="notice">
+              <p class="label" id="format-mode-tag">Batch Load · Direct Import</p>
+              <p class="notice-title" id="format-title">Parquet — Loaded directly with zero pre-conversion</p>
+              <p class="muted-note" id="format-desc">
+                BigQuery ingests Parquet files natively, preserving schema and columnar layout so analytical scans begin immediately without running an external format-conversion pipeline first.
+              </p>
+            </div>
+
+            <div>
+              <p class="label" style="margin-bottom: var(--space-xs);">Standard SQL (ANSI SQL) Query Preview</p>
+              <pre class="code-panel" id="format-sql">SELECT
+  region,
+  COUNT(*) AS event_count,
+  ROUND(AVG(latency_ms), 2) AS avg_latency_ms
+FROM `analytics.ingested_parquet_events`
+GROUP BY region
+ORDER BY event_count DESC;</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: CLOUD SQL -->
+    <section id="cloud-sql" class="chapter" aria-labelledby="csql-heading">
+      <div class="section-head">
+        <p class="label">02 · Managed Transactional Lift &amp; Shift</p>
+        <h2 id="csql-heading" class="headline section-title">
+          Cloud SQL runs familiar relational engines with <strong>strong consistency and ACID compliance</strong>
+        </h2>
+      </div>
+
+      <div class="panel-container">
+        <div class="split-grid">
+          <div>
+            <p class="prose">
+              Cloud SQL is Google Cloud’s cost-effective, fully managed relational database service built for traditional operational workloads. Where BigQuery targets petabyte-scale analytics, Cloud SQL excels at small to medium-sized datasets, single-region deployments, and transactional use cases requiring strong consistency and fast queries.
+            </p>
+            <p class="prose">
+              Because Google Cloud manages the underlying infrastructure, automated backups, and software patches, organizations using familiar relational databases—MySQL, PostgreSQL, or SQL Server—can perform a direct lift-and-shift into a managed cloud environment without re-architecting their application queries.
+            </p>
+          </div>
+
+          <aside class="layer">
+            <div class="subsection-head">
+              <p class="label">Cloud SQL Core Traits</p>
+            </div>
+            <ul class="hairline-list">
+              <li class="kv-row">
+                <span class="kv-key">Use Case</span>
+                <span class="kv-val">Transactional (OLTP)</span>
+              </li>
+              <li class="kv-row">
+                <span class="kv-key">Dataset Size</span>
+                <span class="kv-val">Small to Medium</span>
+              </li>
+              <li class="kv-row">
+                <span class="kv-key">Deployment Scope</span>
+                <span class="kv-val">Single-Region</span>
+              </li>
+              <li class="kv-row">
+                <span class="kv-key">Data Integrity</span>
+                <span class="kv-val">Strong Consistency · ACID</span>
+              </li>
+              <li class="kv-row">
+                <span class="kv-key">Google-Managed Ops</span>
+                <span class="kv-val">Infra, Backups &amp; Patches</span>
+              </li>
+            </ul>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Interactive 2A: Supported Engines & Lift-and-Shift Parity -->
+      <div class="layer panel-container">
+        <div class="subsection-head">
+          <p class="label">Interactive Matrix · Lift-and-Shift Engine Support</p>
+          <h3 class="subhead">Compare supported relational engines in Cloud SQL</h3>
+          <p class="muted-note">
+            MySQL and PostgreSQL offer direct lift-and-shift support; SQL Server is also supported with noted limitations compared to the first two.
+          </p>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="Cloud SQL database engines">
+          <button type="button" class="tab-btn" role="tab" id="tab-mysql" aria-selected="true" onclick="selectEngine('mysql')">MySQL</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-postgres" aria-selected="false" onclick="selectEngine('postgres')">PostgreSQL</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-sqlserver" aria-selected="false" onclick="selectEngine('sqlserver')">SQL Server</button>
+        </div>
+
+        <div class="equal-grid" style="margin-top: var(--space-md);">
+          <div class="notice" id="engine-notice">
+            <p class="label" id="engine-badge">Direct Lift &amp; Shift · Full Cloud SQL Parity</p>
+            <p class="notice-title" id="engine-title">MySQL on Cloud SQL</p>
+            <p class="muted-note" id="engine-desc">
+              Ideal for existing MySQL transactional applications moving to Google Cloud without rewriting schemas or queries. Google Cloud manages the infrastructure, automated backups, and patching.
+            </p>
+          </div>
+
+          <div class="layer" style="background-color: var(--background);">
+            <ul class="hairline-list">
+              <li class="kv-row">
+                <span class="kv-key">Migration Pattern</span>
+                <span class="kv-val" id="engine-migration">Direct Lift &amp; Shift</span>
+              </li>
+              <li class="kv-row">
+                <span class="kv-key">Feature Parity</span>
+                <span class="kv-val" id="engine-parity">Primary Tier (Full Support)</span>
+              </li>
+              <li class="kv-row">
+                <span class="kv-key">Managed Services</span>
+                <span class="kv-val">Infrastructure, Backups, Patches</span>
+              </li>
+              <li class="kv-row">
+                <span class="kv-key">Consistency Guarantee</span>
+                <span class="kv-val">Strong Consistency · ACID</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 2B: ACID Compliance & Failure Resilience Simulator -->
+      <div class="layer panel-container">
+        <div class="subsection-head">
+          <p class="label">Interactive Simulation · ACID Compliance Under Concurrency &amp; Failures</p>
+          <h3 class="subhead">See how Cloud SQL protects data integrity when concurrent transactions collide or fail</h3>
+          <p class="muted-note">
+            Cloud SQL is built to ACID compliance (Atomicity, Consistency, Isolation, Durability). Run two concurrent debit transactions—with or without an injected mid-flight failure—to observe how integrity is preserved.
+          </p>
+        </div>
+
+        <div class="split-grid">
+          <div style="display: grid; gap: var(--space-md);">
+            <div class="control-group">
+              <span class="control-label">Failure Injection Control</span>
+              <div class="segmented" role="group" aria-label="Transaction failure mode">
+                <button type="button" class="seg-btn" id="acid-healthy-btn" aria-pressed="true" onclick="setAcidFailure(false)">
+                  Healthy Execution (Commit Both)
+                </button>
+                <button type="button" class="seg-btn" id="acid-fail-btn" aria-pressed="false" onclick="setAcidFailure(true)">
+                  Inject Crash Mid-Transaction B
+                </button>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="acid-run-btn" onclick="stepAcidSim()">
+                Run Concurrent Transactions
+              </button>
+              <button type="button" class="btn btn-secondary" onclick="resetAcidSim()">
+                Reset Ledger
+              </button>
+            </div>
+
+            <div class="ledger-grid" aria-live="polite">
+              <div class="ledger-cell" id="cell-checking">
+                <p class="label">Account A · Checking</p>
+                <p class="key-value" id="val-checking">$500</p>
+                <p class="muted-note" id="state-checking">Initial committed balance</p>
+              </div>
+              <div class="ledger-cell" id="cell-reserve">
+                <p class="label">Account B · Reserve</p>
+                <p class="key-value" id="val-reserve">$200</p>
+                <p class="muted-note" id="state-reserve">Initial committed balance</p>
+              </div>
+              <div class="ledger-cell" id="cell-total">
+                <p class="label">Invariant Sum (A + B)</p>
+                <p class="key-value" id="val-total">$700</p>
+                <p class="muted-note" id="state-total">Total must remain $700</p>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: grid; gap: var(--space-sm);">
+            <p class="label">Transaction Execution Log (ACID Trace)</p>
+            <div class="tx-log" id="acid-log" aria-live="polite">
+              <div class="tx-line"><span class="tx-status-info">[READY]</span><span>Awaiting concurrent transfers: Tx 1 ($150 A→B) &amp; Tx 2 ($100 A→B).</span></div>
+              <div class="tx-line"><span class="tx-status-info">[ACID]</span><span>Strong consistency enforced for single-region transactional state.</span></div>
+            </div>
+            <div class="notice" id="acid-summary-notice">
+              <p class="notice-title" id="acid-summary-title">Integrity Baseline</p>
+              <p class="muted-note" id="acid-summary-desc">
+                Under ACID rules, either all steps of a transaction commit cleanly or none take effect—never leaving half-written transfers behind.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: COMPARISON & WORKLOAD MATCHER -->
+    <section id="comparison" class="chapter" aria-labelledby="cmp-heading">
+      <div class="section-head">
+        <p class="label">03 · Side-by-Side Architecture &amp; Decision Guide</p>
+        <h2 id="cmp-heading" class="headline section-title">
+          Match the database to the <strong>scale, consistency, and query shape</strong> of the workload
+        </h2>
+      </div>
+
+      <p class="prose">
+        Choosing between BigQuery and Cloud SQL rarely comes down to which database is “better”—they sit on opposite sides of the relational spectrum. The matrix below summarizes every distinction covered in the lesson, followed by an interactive workload matcher and comprehension check.
+      </p>
+
+      <div class="table-wrap">
+        <table class="carbon-table" id="comparison-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">BigQuery</th>
+              <th scope="col">Cloud SQL</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-row="role">
+              <td>Primary Role</td>
+              <td>Fully managed, serverless data warehouse for storage and complex analytics</td>
+              <td>Cost-effective, fully managed relational database for transactional workloads</td>
+            </tr>
+            <tr data-row="scale">
+              <td>Dataset Scale</td>
+              <td>Comfortably houses petabytes of data</td>
+              <td>Small to medium-sized datasets</td>
+            </tr>
+            <tr data-row="scaling">
+              <td>Scaling Model</td>
+              <td>Auto-scales both storage and compute independently</td>
+              <td>Managed single-region relational instances</td>
+            </tr>
+            <tr data-row="ops">
+              <td>Managed Operations</td>
+              <td>Serverless—Google handles all behind-the-scenes infrastructure</td>
+              <td>Google Cloud manages infrastructure, backups, and patches</td>
+            </tr>
+            <tr data-row="engines">
+              <td>SQL &amp; Engines</td>
+              <td>Standard SQL (ANSI SQL)</td>
+              <td>MySQL, PostgreSQL (direct lift-and-shift), and SQL Server (with some limitations)</td>
+            </tr>
+            <tr data-row="ingest">
+              <td>Data Ingestion</td>
+              <td>Batch and streaming loads; native Avro, Parquet, ORC, CSV, JSON, Datastore, Firestore</td>
+              <td>Live transactional reads/writes and lift-and-shift database migration</td>
+            </tr>
+            <tr data-row="consistency">
+              <td>Consistency &amp; Integrity</td>
+              <td>High-speed complex analytical queries across massive datasets</td>
+              <td>Strong consistency, fast queries, and full ACID compliance under concurrency or failures</td>
+            </tr>
+            <tr data-row="footprint">
+              <td>Deployment &amp; Ecosystem</td>
+              <td>Flagship GCP service; often integrated into multi-cloud architectures</td>
+              <td>Particularly suited for single-region deployments</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Interactive 3A: Workload Matcher -->
+      <div class="layer matcher-wrapper">
+        <div class="subsection-head">
+          <p class="label">Interactive Decision Tool · Workload Matcher</p>
+          <h3 class="subhead">Configure your workload profile to see which service fits—and why</h3>
+        </div>
+
+        <div class="matcher-layout">
+          <div class="layer" style="display: grid; gap: var(--space-md);">
+            <div class="control-group">
+              <label class="control-label" for="match-goal">1. Primary Workload Shape</label>
+              <select class="carbon-select" id="match-goal" onchange="updateMatcher()">
+                <option value="analytics">Complex Analytical Queries &amp; Data Warehousing</option>
+                <option value="oltp">Transactional Application State (ACID / Strong Consistency)</option>
+                <option value="hybrid">Operational App + Petabyte Historical Analytics</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="match-scale">2. Expected Dataset Volume</label>
+              <select class="carbon-select" id="match-scale" onchange="updateMatcher()">
+                <option value="petabyte">Multi-Terabyte to Petabyte Scale</option>
+                <option value="smallmed">Small to Medium-Sized Dataset</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="match-source">3. Existing Stack or File Formats</label>
+              <select class="carbon-select" id="match-source" onchange="updateMatcher()">
+                <option value="files">Avro, Parquet, ORC, CSV, JSON, Datastore, or Firestore</option>
+                <option value="mysqlpg">Existing MySQL or PostgreSQL (Lift &amp; Shift)</option>
+                <option value="sqlserver">Existing SQL Server Workload</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="match-region">4. Deployment Footprint</label>
+              <select class="carbon-select" id="match-region" onchange="updateMatcher()">
+                <option value="multicloud">Serverless Analytics or Multi-Cloud Architecture</option>
+                <option value="singleregion">Single-Region Managed Deployment</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display: grid; gap: var(--space-md);">
+            <div class="layer key-tile" style="background-color: var(--background);" id="matcher-card">
+              <p class="label" id="matcher-kicker">Recommended Architecture</p>
+              <p class="key-value" id="matcher-result">BigQuery</p>
+              <p class="prose" id="matcher-summary" style="font-size: 0.9375rem;">
+                Your profile aligns directly with BigQuery: a serverless, auto-scaling data warehouse built to store petabytes of native file formats and query them with ANSI SQL.
+              </p>
+            </div>
+
+            <div class="notice" id="matcher-caveat-box">
+              <p class="notice-title" id="matcher-caveat-title">Key Implementation Note</p>
+              <p class="muted-note" id="matcher-caveat-text">
+                BigQuery accepts both batch and streaming loads—no pre-conversion required for Avro, Parquet, ORC, CSV, JSON, Datastore, or Firestore.
+              </p>
+            </div>
+
+            <div class="layer" style="background-color: var(--background);">
+              <p class="label" style="margin-bottom: var(--space-xs);">Matched Source Signals</p>
+              <ul class="hairline-list" id="matcher-signals">
+                <li class="kv-row"><span class="kv-key">Compute &amp; Storage</span><span class="kv-val">Auto-scaling serverless</span></li>
+                <li class="kv-row"><span class="kv-key">Query Standard</span><span class="kv-val">Standard SQL (ANSI SQL)</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive 3B: Scenario Self-Check -->
+      <div class="chapter" style="padding-top: var(--space-md);">
+        <div class="subsection-head">
+          <p class="label">Comprehension Check · Apply the Criteria</p>
+          <h3 class="subhead">Test your intuition on three real-world migration scenarios</h3>
+        </div>
+
+        <div class="quiz-grid">
+          <article class="quiz-card">
+            <div style="display: grid; gap: var(--space-sm);">
+              <span class="label">Scenario 01</span>
+              <h4 class="subhead">Multi-Cloud Telemetry Archive</h4>
+              <p class="muted-note">
+                A team running most workloads on another cloud provider needs a serverless warehouse for petabytes of Parquet and JSON logs queried with ANSI SQL.
+              </p>
+            </div>
+            <div style="display: grid; gap: var(--space-sm);">
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" onclick="answerQuiz(1, 'bq', this)">BigQuery</button>
+                <button type="button" class="btn btn-secondary" onclick="answerQuiz(1, 'csql', this)">Cloud SQL</button>
+              </div>
+              <div class="quiz-feedback" id="quiz-fb-1" aria-live="polite"></div>
+            </div>
+          </article>
+
+          <article class="quiz-card">
+            <div style="display: grid; gap: var(--space-sm);">
+              <span class="label">Scenario 02</span>
+              <h4 class="subhead">Single-Region Billing Ledger</h4>
+              <p class="muted-note">
+                An application with a medium-sized PostgreSQL database requires a direct lift-and-shift, automated patches/backups, and strict ACID compliance under concurrent writes.
+              </p>
+            </div>
+            <div style="display: grid; gap: var(--space-sm);">
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" onclick="answerQuiz(2, 'bq', this)">BigQuery</button>
+                <button type="button" class="btn btn-secondary" onclick="answerQuiz(2, 'csql', this)">Cloud SQL</button>
+              </div>
+              <div class="quiz-feedback" id="quiz-fb-2" aria-live="polite"></div>
+            </div>
+          </article>
+
+          <article class="quiz-card">
+            <div style="display: grid; gap: var(--space-sm);">
+              <span class="label">Scenario 03</span>
+              <h4 class="subhead">SQL Server Migration Caveat</h4>
+              <p class="muted-note">
+                A company migrating a traditional SQL Server instance to Cloud SQL expects identical feature parity to MySQL and PostgreSQL. Should they check engine limitations first?
+              </p>
+            </div>
+            <div style="display: grid; gap: var(--space-sm);">
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" onclick="answerQuiz(3, 'yes', this)">Yes — check limitations</button>
+                <button type="button" class="btn btn-secondary" onclick="answerQuiz(3, 'no', this)">No — identical parity</button>
+              </div>
+              <div class="quiz-feedback" id="quiz-fb-3" aria-live="polite"></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <footer class="doc-footer">
+      <p class="label">Source Attribution</p>
+      <p class="muted-note">
+        Content grounded exclusively in Lecture Excerpt “25. BigQuery and Cloud SQL” (Time Range 1:57:57 – 2:01:02). Interactive visualizations illustrate conceptual architectural behavior described in the source material.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    // --- Section 1A: BigQuery Scaler ---
+    let bqArchMode = 'gcp';
+
+    const storageTiers = {
+      1: { readout: `Gigabytes`, label: `GB-Scale Serverless Storage`, pct: `28%`, desc: `Small initial footprint provisioned automatically with zero manual disk sizing.` },
+      2: { readout: `Terabytes`, label: `TB-Scale Managed Storage`, pct: `62%`, desc: `Storage grows seamlessly into terabytes without downtime or cluster resharding.` },
+      3: { readout: `Petabytes`, label: `PB-Scale Petabyte Warehouse`, pct: `96%`, desc: `BigQuery comfortably houses petabytes of data while remaining fully serverless.` }
+    };
+
+    const computeTiers = {
+      1: { readout: `Ad-hoc Lookups`, label: `Baseline Serverless Compute`, pct: `28%`, desc: `Light ANSI SQL queries execute rapidly without idle dedicated servers.` },
+      2: { readout: `Complex Joins`, label: `Auto-Scaled Analytical Workers`, pct: `64%`, desc: `Compute scales up automatically for multi-table aggregations and scans.` },
+      3: { readout: `Heavy Analytics`, label: `High-Concurrency Burst Compute`, pct: `96%`, desc: `Massive parallel compute executes complex petabyte queries at high speed.` }
+    };
+
+    function setBqArch(mode) {
+      bqArchMode = mode;
+      const gcpBtn = document.getElementById('arch-gcp-btn');
+      const multiBtn = document.getElementById('arch-multi-btn');
+      if (gcpBtn) gcpBtn.setAttribute('aria-pressed', mode === 'gcp' ? 'true' : 'false');
+      if (multiBtn) multiBtn.setAttribute('aria-pressed', mode === 'multicloud' ? 'true' : 'false');
+      updateBqScaler();
+    }
+
+    function updateBqScaler() {
+      const sSlider = document.getElementById('bq-storage-slider');
+      const cSlider = document.getElementById('bq-compute-slider');
+      if (!sSlider || !cSlider) return;
+
+      const sVal = sSlider.value;
+      const cVal = cSlider.value;
+      const sInfo = storageTiers[sVal] || storageTiers[2];
+      const cInfo = computeTiers[cVal] || computeTiers[2];
+
+      const sReadout = document.getElementById('bq-storage-readout');
+      const cReadout = document.getElementById('bq-compute-readout');
+      const sLabel = document.getElementById('bq-storage-label');
+      const cLabel = document.getElementById('bq-compute-label');
+      const sBar = document.getElementById('bq-storage-bar');
+      const cBar = document.getElementById('bq-compute-bar');
+      const noteTitle = document.getElementById('bq-scaler-title');
+      const noteDesc = document.getElementById('bq-scaler-desc');
+
+      if (sReadout) sReadout.textContent = sInfo.readout;
+      if (cReadout) cReadout.textContent = cInfo.readout;
+      if (sLabel) sLabel.textContent = sInfo.label;
+      if (cLabel) cLabel.textContent = cInfo.label;
+      if (sBar) sBar.style.width = sInfo.pct;
+      if (cBar) cBar.style.width = cInfo.pct;
+
+      if (noteTitle && noteDesc) {
+        if (bqArchMode === 'multicloud') {
+          noteTitle.textContent = `Multi-Cloud Flagship Analytics (${sInfo.readout} · ${cInfo.readout})`;
+          noteDesc.textContent = `Organizations frequently incorporate BigQuery as their analytics hub alongside architectures running predominantly on other cloud platforms—still getting serverless ${sInfo.readout.toLowerCase()} storage and independent ${cInfo.readout.toLowerCase()} compute.`;
+        } else {
+          noteTitle.textContent = `Zero-Ops Serverless Execution (${sInfo.readout} · ${cInfo.readout})`;
+          noteDesc.textContent = `${sInfo.desc} Meanwhile, ${cInfo.desc.toLowerCase()}`;
+        }
+      }
+    }
+
+    // --- Section 1B: BigQuery Ingestion & Formats ---
+    let currentIngestionMode = 'batch';
+    let currentFormatKey = 'parquet';
+
+    const formatData = {
+      parquet: {
+        name: `Parquet`,
+        batchDesc: `BigQuery ingests Parquet files directly via batch load, preserving columnar layout without requiring format conversion before import.`,
+        streamDesc: `After streaming micro-batches or landing Parquet exports, BigQuery immediately exposes columns for Standard SQL (ANSI SQL) queries.`,
+        sql: `SELECT\n  region,\n  COUNT(*) AS event_count,\n  ROUND(AVG(latency_ms), 2) AS avg_latency_ms\nFROM \`analytics.ingested_parquet_events\`\nGROUP BY region\nORDER BY event_count DESC;`
+      },
+      avro: {
+        name: `Avro`,
+        batchDesc: `Avro files import natively with embedded schema definitions, avoiding brittle manual CSV column mapping during batch ingestion.`,
+        streamDesc: `Avro payloads align cleanly with streaming and event-driven pipelines into BigQuery tables queried via ANSI SQL.`,
+        sql: `SELECT\n  schema_version,\n  COUNT(DISTINCT device_id) AS active_devices\nFROM \`analytics.ingested_avro_telemetry\`\nWHERE event_date >= CURRENT_DATE() - 7\nGROUP BY schema_version;`
+      },
+      orc: {
+        name: `ORC`,
+        batchDesc: `Optimized Row Columnar (ORC) datasets load straight into BigQuery storage without needing an external ETL pre-conversion step.`,
+        streamDesc: `Analytical pipelines combining streaming ingestion with historical ORC archives unify inside BigQuery’s Standard SQL engine.`,
+        sql: `SELECT\n  product_category,\n  SUM(gross_revenue) AS total_revenue\nFROM \`warehouse.historical_orc_sales\`\nGROUP BY product_category\nORDER BY total_revenue DESC;`
+      },
+      csv: {
+        name: `CSV`,
+        batchDesc: `Traditional delimited CSV exports from existing systems load directly into BigQuery via batch import with no prior format rewrite.`,
+        streamDesc: `Even teams transitioning from legacy CSV drops can pair batch CSV loads with streaming feeds in the same BigQuery dataset.`,
+        sql: `SELECT\n  country_code,\n  COUNT(*) AS row_count\nFROM \`staging.imported_csv_records\`\nWHERE status = 'ACTIVE'\nGROUP BY country_code;`
+      },
+      json: {
+        name: `JSON`,
+        batchDesc: `Newline-delimited JSON files import directly into BigQuery, keeping nested fields queryable with Standard SQL (ANSI SQL).`,
+        streamDesc: `JSON is a natural fit for streaming loads, letting BigQuery ingest live application events and query them seconds later.`,
+        sql: `SELECT\n  event_type,\n  JSON_VALUE(payload, '$.source') AS origin\nFROM \`events.live_json_stream\`\nGROUP BY event_type, origin;`
+      },
+      datastore: {
+        name: `Datastore`,
+        batchDesc: `Datastore exports import directly into BigQuery so operational NoSQL entities can be analyzed at petabyte scale with ANSI SQL.`,
+        streamDesc: `Teams pair Datastore batch snapshots with streaming updates to analyze application entities alongside real-time metrics.`,
+        sql: `SELECT\n  entity_kind,\n  COUNT(*) AS entity_total\nFROM \`exports.datastore_entities\`\nGROUP BY entity_kind\nORDER BY entity_total DESC;`
+      },
+      firestore: {
+        name: `Firestore`,
+        batchDesc: `Firestore exports load straight into BigQuery without manual transformation, bridging document databases and analytical SQL.`,
+        streamDesc: `Streaming event mirrors alongside Firestore exports allow unified Standard SQL reporting across mobile and web workloads.`,
+        sql: `SELECT\n  document_status,\n  COUNT(*) AS documents\nFROM \`exports.firestore_collection\`\nGROUP BY document_status;`
+      }
+    };
+
+    function setIngestionMode(mode) {
+      currentIngestionMode = mode;
+      const bBtn = document.getElementById('mode-batch-btn');
+      const sBtn = document.getElementById('mode-stream-btn');
+      if (bBtn) bBtn.setAttribute('aria-pressed', mode === 'batch' ? 'true' : 'false');
+      if (sBtn) sBtn.setAttribute('aria-pressed', mode === 'streaming' ? 'true' : 'false');
+      renderFormatDetails();
+    }
+
+    function selectFormat(key, btnEl) {
+      currentFormatKey = key;
+      const group = document.getElementById('format-buttons');
+      if (group) {
+        const allBtns = group.querySelectorAll('.format-btn');
+        allBtns.forEach(function(btn) {
+          btn.classList.remove('is-active');
+        });
+      }
+      if (btnEl) btnEl.classList.add('is-active');
+      renderFormatDetails();
+    }
+
+    function renderFormatDetails() {
+      const info = formatData[currentFormatKey] || formatData.parquet;
+      const modeTag = document.getElementById('format-mode-tag');
+      const title = document.getElementById('format-title');
+      const desc = document.getElementById('format-desc');
+      const sql = document.getElementById('format-sql');
+
+      const modeLabel = currentIngestionMode === 'batch' ? `Batch Load · Direct Import` : `Streaming Load · Continuous Ingest`;
+      if (modeTag) modeTag.textContent = modeLabel;
+      if (title) title.textContent = `${info.name} — Loaded directly with zero pre-conversion`;
+      if (desc) desc.textContent = currentIngestionMode === 'batch' ? info.batchDesc : info.streamDesc;
+      if (sql) sql.textContent = info.sql;
+    }
+
+    // --- Section 2A: Cloud SQL Engines ---
+    const engineDetails = {
+      mysql: {
+        badge: `Direct Lift & Shift · Full Cloud SQL Parity`,
+        title: `MySQL on Cloud SQL`,
+        desc: `Ideal for traditional MySQL transactional workloads moving to a managed cloud environment. Google Cloud manages the infrastructure, automated backups, and software patches.`,
+        migration: `Direct Lift & Shift`,
+        parity: `Primary Tier (Full Support)`,
+        noticeClass: `notice`
+      },
+      postgres: {
+        badge: `Direct Lift & Shift · Full Cloud SQL Parity`,
+        title: `PostgreSQL on Cloud SQL`,
+        desc: `Built for direct lift-and-shift of traditional PostgreSQL applications requiring strong consistency, fast transactional queries, and ACID compliance without operational maintenance overhead.`,
+        migration: `Direct Lift & Shift`,
+        parity: `Primary Tier (Full Support)`,
+        noticeClass: `notice`
+      },
+      sqlserver: {
+        badge: `Supported with Noted Limitations`,
+        title: `SQL Server on Cloud SQL`,
+        desc: `Cloud SQL supports migrating SQL Server workloads to a managed environment, though there are some limitations compared to MySQL and PostgreSQL support.`,
+        migration: `Supported Migration`,
+        parity: `Some Limitations vs. MySQL & PostgreSQL`,
+        noticeClass: `notice notice-warning`
+      }
+    };
+
+    function selectEngine(engineKey) {
+      const tabs = ['mysql', 'postgres', 'sqlserver'];
+      tabs.forEach(function(t) {
+        const el = document.getElementById(`tab-${t}`);
+        if (el) el.setAttribute('aria-selected', t === engineKey ? 'true' : 'false');
+      });
+
+      const info = engineDetails[engineKey] || engineDetails.mysql;
+      const notice = document.getElementById('engine-notice');
+      const badge = document.getElementById('engine-badge');
+      const title = document.getElementById('engine-title');
+      const desc = document.getElementById('engine-desc');
+      const mig = document.getElementById('engine-migration');
+      const parity = document.getElementById('engine-parity');
+
+      if (notice) notice.className = info.noticeClass;
+      if (badge) badge.textContent = info.badge;
+      if (title) title.textContent = info.title;
+      if (desc) desc.textContent = info.desc;
+      if (mig) mig.textContent = info.migration;
+      if (parity) parity.textContent = info.parity;
+    }
+
+    // --- Section 2B: ACID Simulator ---
+    let acidInjectFailure = false;
+    let acidStep = 0;
+
+    function setAcidFailure(shouldFail) {
+      acidInjectFailure = shouldFail;
+      const hBtn = document.getElementById('acid-healthy-btn');
+      const fBtn = document.getElementById('acid-fail-btn');
+      if (hBtn) hBtn.setAttribute('aria-pressed', !shouldFail ? 'true' : 'false');
+      if (fBtn) fBtn.setAttribute('aria-pressed', shouldFail ? 'true' : 'false');
+      resetAcidSim();
+    }
+
+    function resetAcidSim() {
+      acidStep = 0;
+      const valA = document.getElementById('val-checking');
+      const valB = document.getElementById('val-reserve');
+      const valT = document.getElementById('val-total');
+      const stA = document.getElementById('state-checking');
+      const stB = document.getElementById('state-reserve');
+      const stT = document.getElementById('state-total');
+      const cA = document.getElementById('cell-checking');
+      const cB = document.getElementById('cell-reserve');
+      const cT = document.getElementById('cell-total');
+      const log = document.getElementById('acid-log');
+      const sumNotice = document.getElementById('acid-summary-notice');
+      const sumTitle = document.getElementById('acid-summary-title');
+      const sumDesc = document.getElementById('acid-summary-desc');
+      const runBtn = document.getElementById('acid-run-btn');
+
+      if (valA) valA.textContent = `$500`;
+      if (valB) valB.textContent = `$200`;
+      if (valT) valT.textContent = `$700`;
+      if (stA) stA.textContent = `Initial committed balance`;
+      if (stB) stB.textContent = `Initial committed balance`;
+      if (stT) stT.textContent = `Total must remain $700`;
+
+      if (cA) cA.className = `ledger-cell`;
+      if (cB) cB.className = `ledger-cell`;
+      if (cT) cT.className = `ledger-cell`;
+
+      if (log) {
+        log.innerHTML = `<div class="tx-line"><span class="tx-status-info">[READY]</span><span>Awaiting concurrent transfers: Tx 1 ($150 A→B) &amp; Tx 2 ($100 A→B).</span></div>` +
+                        `<div class="tx-line"><span class="tx-status-info">[MODE]</span><span>${acidInjectFailure ? 'Mid-flight failure injection armed on Tx 2.' : 'Healthy execution mode selected.'}</span></div>`;
+      }
+      if (sumNotice) sumNotice.className = `notice`;
+      if (sumTitle) sumTitle.textContent = `Integrity Baseline`;
+      if (sumDesc) sumDesc.textContent = `Under ACID rules, either all steps of a transaction commit cleanly or none take effect—never leaving half-written transfers behind.`;
+      if (runBtn) {
+        runBtn.disabled = false;
+        runBtn.textContent = `Run Concurrent Transactions`;
+      }
+    }
+
+    function stepAcidSim() {
+      const valA = document.getElementById('val-checking');
+      const valB = document.getElementById('val-reserve');
+      const valT = document.getElementById('val-total');
+      const stA = document.getElementById('state-checking');
+      const stB = document.getElementById('state-reserve');
+      const stT = document.getElementById('state-total');
+      const cA = document.getElementById('cell-checking');
+      const cB = document.getElementById('cell-reserve');
+      const cT = document.getElementById('cell-total');
+      const log = document.getElementById('acid-log');
+      const sumNotice = document.getElementById('acid-summary-notice');
+      const sumTitle = document.getElementById('acid-summary-title');
+      const sumDesc = document.getElementById('acid-summary-desc');
+      const runBtn = document.getElementById('acid-run-btn');
+
+      acidStep += 1;
+
+      if (acidStep === 1) {
+        // Step 1: Tx 1 commits atomically while Tx 2 waits in isolation
+        if (valA) valA.textContent = `$350`;
+        if (valB) valB.textContent = `$350`;
+        if (valT) valT.textContent = `$700`;
+        if (stA) stA.textContent = `Tx 1 committed (-$150)`;
+        if (stB) stB.textContent = `Tx 1 committed (+$150)`;
+        if (stT) stT.textContent = `Invariant preserved ($700)`;
+        if (cA) cA.className = `ledger-cell is-locked`;
+        if (cB) cB.className = `ledger-cell is-locked`;
+        if (cT) cT.className = `ledger-cell is-committed`;
+
+        if (log) {
+          log.innerHTML = `<div class="tx-line"><span class="tx-status-info">[ISOLATION]</span><span>Tx 1 acquires row lock on Account A; Tx 2 waits safely in queue.</span></div>` +
+                          `<div class="tx-line"><span class="tx-status-ok">[COMMIT]</span><span>Tx 1 completed ($500→$350, $200→$350). Durable on disk.</span></div>` +
+                          `<div class="tx-line"><span class="tx-status-info">[NEXT]</span><span>Tx 2 ($100 A→B) begins execution…</span></div>`;
+        }
+        if (sumNotice) sumNotice.className = `notice`;
+        if (sumTitle) sumTitle.textContent = `Step 1 · Isolation Prevents Lost Updates`;
+        if (sumDesc) sumDesc.textContent = `Because Cloud SQL isolates concurrent transactions, Tx 2 reads the committed $350 balance rather than overwriting Tx 1’s update.`;
+        if (runBtn) runBtn.textContent = `Complete Tx 2`;
+      } else {
+        if (acidInjectFailure) {
+          // Step 2 with failure: Tx 2 debits A temporarily then crashes -> Atomicity rolls back completely!
+          if (valA) valA.textContent = `$350`;
+          if (valB) valB.textContent = `$350`;
+          if (valT) valT.textContent = `$700`;
+          if (stA) stA.textContent = `Rolled back to $350`;
+          if (stB) stB.textContent = `Unchanged at $350`;
+          if (stT) stT.textContent = `Zero money lost ($700)`;
+          if (cA) cA.className = `ledger-cell is-rolled-back`;
+          if (cB) cB.className = `ledger-cell is-rolled-back`;
+          if (cT) cT.className = `ledger-cell is-committed`;
+
+          if (log) {
+            log.innerHTML = `<div class="tx-line"><span class="tx-status-ok">[TX 1 COMMIT]</span><span>Account A = $350, Account B = $350.</span></div>` +
+                            `<div class="tx-line"><span class="tx-status-err">[FAILURE]</span><span>Tx 2 debited $100 from A, then node failed before crediting B!</span></div>` +
+                            `<div class="tx-line"><span class="tx-status-ok">[ROLLBACK]</span><span>ACID Atomicity reversed Tx 2 completely. Final sum = $700.</span></div>`;
+          }
+          if (sumNotice) sumNotice.className = `notice notice-error`;
+          if (sumTitle) sumTitle.textContent = `Failure Handled · Atomicity Rolled Back Partial Write`;
+          if (sumDesc) sumDesc.textContent = `Without ACID compliance, $100 would have vanished between debit and credit. Cloud SQL rolled back Tx 2 automatically so both accounts stay consistent.`;
+        } else {
+          // Step 2 healthy: Tx 2 commits cleanly
+          if (valA) valA.textContent = `$250`;
+          if (valB) valB.textContent = `$450`;
+          if (valT) valT.textContent = `$700`;
+          if (stA) stA.textContent = `Tx 2 committed (-$100)`;
+          if (stB) stB.textContent = `Tx 2 committed (+$100)`;
+          if (stT) stT.textContent = `Invariant preserved ($700)`;
+          if (cA) cA.className = `ledger-cell is-committed`;
+          if (cB) cB.className = `ledger-cell is-committed`;
+          if (cT) cT.className = `ledger-cell is-committed`;
+
+          if (log) {
+            log.innerHTML = `<div class="tx-line"><span class="tx-status-ok">[TX 1 COMMIT]</span><span>Account A = $350, Account B = $350.</span></div>` +
+                            `<div class="tx-line"><span class="tx-status-ok">[TX 2 COMMIT]</span><span>Account A = $250, Account B = $450.</span></div>` +
+                            `<div class="tx-line"><span class="tx-status-ok">[DURABLE]</span><span>Both concurrent transfers committed with strong consistency.</span></div>`;
+          }
+          if (sumNotice) sumNotice.className = `notice notice-success`;
+          if (sumTitle) sumTitle.textContent = `All Concurrent Transactions Committed Cleanly`;
+          if (sumDesc) sumDesc.textContent = `Strong consistency and ACID guarantees ensure every concurrent transfer updates balances accurately and persists durably.`;
+        }
+        if (runBtn) {
+          runBtn.disabled = true;
+          runBtn.textContent = `Simulation Complete (Reset to Replay)`;
+        }
+      }
+    }
+
+    // --- Section 3A: Workload Matcher ---
+    function updateMatcher() {
+      const goalEl = document.getElementById('match-goal');
+      const scaleEl = document.getElementById('match-scale');
+      const sourceEl = document.getElementById('match-source');
+      const regionEl = document.getElementById('match-region');
+      if (!goalEl || !scaleEl || !sourceEl || !regionEl) return;
+
+      const goal = goalEl.value;
+      const scale = scaleEl.value;
+      const source = sourceEl.value;
+      const region = regionEl.value;
+
+      const kicker = document.getElementById('matcher-kicker');
+      const result = document.getElementById('matcher-result');
+      const summary = document.getElementById('matcher-summary');
+      const caveatBox = document.getElementById('matcher-caveat-box');
+      const caveatTitle = document.getElementById('matcher-caveat-title');
+      const caveatText = document.getElementById('matcher-caveat-text');
+      const signals = document.getElementById('matcher-signals');
+
+      // Highlight relevant comparison table rows
+      const table = document.getElementById('comparison-table');
+      if (table) {
+        table.querySelectorAll('tbody tr').forEach(function(tr) {
+          tr.classList.remove('is-highlighted');
+        });
+      }
+
+      if (goal === 'hybrid' || (goal === 'oltp' && scale === 'petabyte') || (goal === 'analytics' && source !== 'files')) {
+        if (kicker) kicker.textContent = `Complementary Two-Tier Fit`;
+        if (result) result.textContent = `Cloud SQL + BigQuery`;
+        if (summary) summary.textContent = `Your requirements span both transactional state and large-scale analytics: use Cloud SQL for single-region, ACID-compliant operational writes, and BigQuery as the serverless petabyte data warehouse for analytical queries.`;
+        if (caveatBox) caveatBox.className = source === 'sqlserver' ? `notice notice-warning` : `notice`;
+        if (caveatTitle) caveatTitle.textContent = source === 'sqlserver' ? `SQL Server Note & Analytical Offload` : `Why Separate OLTP and Analytics`;
+        if (caveatText) caveatText.textContent = source === 'sqlserver'
+          ? `Cloud SQL supports SQL Server with some limitations compared to MySQL and PostgreSQL. Offloading heavy analytical reporting to BigQuery keeps transactional queries fast.`
+          : `Cloud SQL handles small-to-medium operational datasets with strong consistency, while BigQuery auto-scales storage and compute for petabyte-scale ANSI SQL analysis.`;
+        if (signals) {
+          signals.innerHTML = `<li class="kv-row"><span class="kv-key">Transactional Tier</span><span class="kv-val">Cloud SQL (ACID · Strong Consistency)</span></li>` +
+                              `<li class="kv-row"><span class="kv-key">Analytical Tier</span><span class="kv-val">BigQuery (Serverless · Auto-Scaling)</span></li>`;
+        }
+      } else if (goal === 'oltp' || source === 'mysqlpg' || source === 'sqlserver') {
+        if (kicker) kicker.textContent = `Recommended Service`;
+        if (result) result.textContent = `Cloud SQL`;
+        if (summary) summary.textContent = `Cloud SQL is the direct fit for cost-effective, fully managed transactional workloads on small to medium-sized datasets—delivering strong consistency, fast queries, and ACID compliance.`;
+        if (caveatBox) caveatBox.className = source === 'sqlserver' ? `notice notice-warning` : `notice notice-success`;
+        if (caveatTitle) caveatTitle.textContent = source === 'sqlserver' ? `SQL Server Limitation Advisory` : `Direct Lift & Shift Ready`;
+        if (caveatText) caveatText.textContent = source === 'sqlserver'
+          ? `Cloud SQL supports SQL Server, but there are some limitations compared to MySQL and PostgreSQL. Verify engine-specific requirements before migrating.`
+          : `Google Cloud manages infrastructure, backups, and patches automatically—making MySQL and PostgreSQL migrations a smooth transition into a managed cloud environment.`;
+        if (signals) {
+          signals.innerHTML = `<li class="kv-row"><span class="kv-key">Deployment Scope</span><span class="kv-val">${region === 'singleregion' ? 'Single-Region Match' : 'Single-Region Recommended'}</span></li>` +
+                              `<li class="kv-row"><span class="kv-key">Data Integrity</span><span class="kv-val">ACID Compliance · Strong Consistency</span></li>`;
+        }
+      } else {
+        if (kicker) kicker.textContent = `Recommended Service`;
+        if (result) result.textContent = `BigQuery`;
+        if (summary) summary.textContent = `BigQuery is purpose-built for this workload: a serverless, fully managed data warehouse that auto-scales both storage and compute across petabytes of data using Standard SQL (ANSI SQL).`;
+        if (caveatBox) caveatBox.className = `notice`;
+        if (caveatTitle) caveatTitle.textContent = region === 'multicloud' ? `Multi-Cloud & Zero-Conversion Advantage` : `Flexible Batch & Streaming Ingestion`;
+        if (caveatText) caveatText.textContent = region === 'multicloud'
+          ? `BigQuery is a flagship GCP product frequently integrated into multi-cloud architectures, accepting Avro, Parquet, ORC, CSV, JSON, Datastore, and Firestore without pre-conversion.`
+          : `BigQuery supports both batch and streaming loads and handles all behind-the-scenes infrastructure automatically so your team focuses solely on data.`;
+        if (signals) {
+          signals.innerHTML = `<li class="kv-row"><span class="kv-key">Scaling Model</span><span class="kv-val">Auto-Scales Storage &amp; Compute</span></li>` +
+                              `<li class="kv-row"><span class="kv-key">Query Standard</span><span class="kv-val">Standard SQL (ANSI SQL)</span></li>`;
+        }
+      }
+    }
+
+    // --- Section 3B: Quiz Check ---
+    const quizAnswers = {
+      1: {
+        correct: 'bq',
+        rightMsg: `Correct — BigQuery is a flagship GCP serverless warehouse built for petabyte-scale Parquet/JSON ingestion and ANSI SQL analytics, often used in multi-cloud architectures.`,
+        wrongMsg: `Not quite — Cloud SQL is for small-to-medium single-region transactional databases, whereas BigQuery handles petabyte Parquet/JSON files and multi-cloud analytics.`
+      },
+      2: {
+        correct: 'csql',
+        rightMsg: `Correct — Cloud SQL provides a direct lift-and-shift for PostgreSQL with managed backups, patches, strong consistency, and ACID compliance.`,
+        wrongMsg: `Not quite — BigQuery is an analytical data warehouse, not a transactional lift-and-shift target for PostgreSQL ACID workloads.`
+      },
+      3: {
+        correct: 'yes',
+        rightMsg: `Correct — While Cloud SQL supports SQL Server migration, the source notes there are some limitations compared to MySQL and PostgreSQL.`,
+        wrongMsg: `Careful — Cloud SQL supports SQL Server, but there are some limitations compared to MySQL and PostgreSQL.`
+      }
+    };
+
+    function answerQuiz(qNum, choice, btnEl) {
+      const card = btnEl ? btnEl.closest('.quiz-card') : null;
+      if (card) {
+        card.querySelectorAll('.btn').forEach(function(b) {
+          b.className = 'btn btn-secondary';
+        });
+        btnEl.className = 'btn btn-primary';
+      }
+      const fb = document.getElementById(`quiz-fb-${qNum}`);
+      const qa = quizAnswers[qNum];
+      if (!fb || !qa) return;
+
+      const isRight = choice === qa.correct;
+      fb.className = `quiz-feedback is-visible ${isRight ? 'is-correct' : 'is-wrong'}`;
+      fb.textContent = isRight ? qa.rightMsg : qa.wrongMsg;
+    }
+
+    // Initialize dynamic views on load
+    updateBqScaler();
+    renderFormatDetails();
+    selectEngine('mysql');
+    updateMatcher();
+  </script>
+</body>
+</html>

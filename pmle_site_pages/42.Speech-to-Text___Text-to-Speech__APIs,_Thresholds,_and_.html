@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>Speech-to-Text &amp; Text-to-Speech: APIs, Thresholds, and Sample Rates</title>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --control-border: 1px solid var(--outline);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+
+      /* Shared semantic tokens */
+      --positive: #146c53;
+      --positive-bg: color-mix(in srgb, var(--positive) 10%, var(--background));
+      --warning: #9a5b00;
+      --error-bg: color-mix(in srgb, var(--error) 8%, var(--background));
+      --focus: #121212;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.4rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.5rem);
+      --subhead-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.45rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Prose column */
+    .prose-col {
+      max-width: 65ch;
+    }
+
+    /* Masthead / Header */
+    .masthead {
+      border-bottom: var(--ink-rule);
+      padding-bottom: var(--space-xl);
+    }
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm);
+    }
+    h1 {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin: 0 0 var(--space-md);
+      max-width: 18ch;
+      color: var(--on-surface);
+    }
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 58ch;
+      margin: 0 0 var(--space-lg);
+    }
+    .meta-line {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+    }
+
+    /* Key figure strip */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+    }
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .figure-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.2;
+      color: var(--on-surface);
+      display: block;
+      margin-top: var(--space-xs);
+    }
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: block;
+      margin-top: var(--space-xs);
+    }
+    .stat-delta.story { color: var(--tertiary); }
+    .stat-delta.compare { color: var(--secondary); }
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-sm);
+    }
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .stat-bar.blue > span {
+      background: var(--data-2);
+    }
+
+    /* Sections */
+    .story-section {
+      padding-top: var(--space-xl);
+      border-top: var(--hairline);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+    .section-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-xs);
+    }
+    h2 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      margin: 0 0 var(--space-md);
+      max-width: 28ch;
+      color: var(--on-surface);
+    }
+    h3 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+    p {
+      margin: 0 0 var(--space-md);
+    }
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Color-keyed text highlights */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 var(--space-xs);
+    }
+
+    /* Figure wrapper */
+    .figure-block {
+      padding: var(--space-lg) 0;
+      border-top: var(--ink-rule);
+      border-bottom: var(--hairline);
+      container-type: inline-size;
+    }
+    .figure-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      margin: 0 0 var(--space-xs);
+    }
+    .chart-sub, .source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .figure-block .source {
+      margin-top: var(--space-sm);
+    }
+
+    /* Controls panel (aside / genuine tool panel uses --surface-container-low) */
+    .controls-panel {
+      background: var(--surface-container-low);
+      padding: var(--space-md);
+      border-radius: var(--rounded-lg);
+      border-top: var(--hairline);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md) var(--space-lg);
+      align-items: flex-end;
+      margin-bottom: var(--space-md);
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Buttons & Segmented tabs */
+    .seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .btn {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--control-border);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover {
+      background: var(--surface-container);
+      border-color: var(--on-surface);
+    }
+    .btn:active {
+      background: var(--primary-container);
+    }
+    .btn.is-active, .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover, .btn.is-active:hover {
+      background: color-mix(in srgb, var(--primary) 85%, var(--on-surface-variant));
+    }
+    .btn.is-story {
+      background: var(--tertiary);
+      color: var(--on-primary);
+      border-color: var(--tertiary);
+    }
+    .btn.is-compare {
+      background: var(--secondary);
+      color: var(--on-primary);
+      border-color: var(--secondary);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Inputs */
+    .text-input, .select-input {
+      font-family: var(--font-body);
+      font-size: 1rem;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: var(--control-border);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      width: 100%;
+    }
+    .mono-input {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.9375rem;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: var(--control-border);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      width: 7.5rem;
+    }
+    .range-input {
+      width: 100%;
+      min-height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Pipeline Grid (Figure 1) */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .pipeline-stage {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+    }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+    .chip {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      border: var(--hairline);
+    }
+    .chip.is-highlight {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Transcript / Output feed */
+    .transcript-box {
+      border-left: 2px solid var(--on-surface);
+      padding: var(--space-sm) 0 var(--space-sm) var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .turn-row {
+      display: grid;
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0;
+      border-bottom: var(--hairline);
+    }
+    .turn-row:last-child {
+      border-bottom: 0;
+    }
+    .speaker-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .speaker-1 { color: var(--tertiary); }
+    .speaker-2 { color: var(--secondary); }
+    .speaker-flat { color: var(--on-surface-variant); }
+
+    /* SVG chart styling (Figure rules) */
+    .svg-wrap {
+      width: 100%;
+      overflow: hidden;
+    }
+    .chart-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .series-context { stroke: var(--data-context); stroke-width: var(--context-stroke); fill: none; }
+    .series-compare { stroke: var(--data-2); stroke-width: var(--compare-stroke); fill: none; }
+    .series-story   { stroke: var(--data-1); stroke-width: var(--story-stroke); fill: none; stroke-linejoin: round; }
+    .series-story-end { fill: var(--data-1); }
+    .series-compare-end { fill: var(--data-2); }
+    .label-story   { fill: var(--tertiary);  font-family: var(--font-label); font-weight: 500; font-size: 12px; }
+    .label-compare { fill: var(--secondary); font-family: var(--font-label); font-weight: 500; font-size: 12px; }
+    .label-axis    { fill: var(--on-surface-variant); font-family: var(--font-label); font-size: 12px; }
+    .label-ink     { fill: var(--on-surface); font-family: var(--font-label); font-weight: 500; font-size: 12px; }
+    .gridline { stroke: var(--outline-variant); stroke-width: 1; stroke-dasharray: var(--grid-dash); }
+    .baseline { stroke: var(--on-surface); stroke-width: 1; }
+    .leader-line { stroke: var(--on-surface); stroke-width: 1; fill: none; }
+
+    /* Table styling (Figure rules: no vertical lines, no zebra fills, ink rule under header, hairlines between rows) */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: var(--space-md);
+    }
+    .data-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: left;
+      color: var(--on-surface-variant);
+      border-bottom: var(--ink-rule);
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+    }
+    .data-table td {
+      font-family: var(--font-body);
+      font-size: 1rem;
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+    }
+    .data-table td.mono-cell, .data-table th.num-col, .data-table td.num-col {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+    }
+    .data-table th.num-col, .data-table td.num-col {
+      text-align: right;
+      padding-right: 0;
+    }
+
+    /* Sequence diagram steps for 60s rule */
+    .seq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .seq-step {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+    }
+    .seq-step.is-story { border-top: 2px solid var(--data-1); }
+    .seq-step.is-compare { border-top: 2px solid var(--data-2); }
+    .seq-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: block;
+      margin-bottom: var(--space-xs);
+    }
+    .seq-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      margin: 0 0 var(--space-xs);
+    }
+    .seq-desc {
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Scenario quiz section */
+    .quiz-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+    .quiz-item {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+    }
+    .quiz-prompt {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      margin: 0 0 var(--space-md);
+      max-width: 56ch;
+    }
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .quiz-opt {
+      font-family: var(--font-body);
+      font-size: 1rem;
+      text-align: left;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: var(--control-border);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      background: var(--surface-container-low);
+      border-color: var(--on-surface);
+    }
+    .quiz-opt.is-correct {
+      background: var(--positive-bg);
+      border-color: var(--positive);
+      color: var(--on-surface);
+    }
+    .quiz-opt.is-wrong {
+      background: var(--error-bg);
+      border-color: var(--error);
+      color: var(--on-surface);
+    }
+    .quiz-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      margin-top: var(--space-sm);
+      min-height: 1.4em;
+    }
+    .quiz-feedback.ok { color: var(--positive); }
+    .quiz-feedback.bad { color: var(--error); }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Container queries */
+    @container (max-width: 680px) {
+      .pipeline-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .turn-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+    }
+
+    /* Page-level mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-lg);
+      }
+      .stat-strip {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-md);
+      }
+      .controls-panel {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .mono-input {
+        width: 100%;
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <p class="kicker">Cloud Speech APIs &middot; Exam Reference</p>
+      <h1>Two Directions, One Threshold, and Sixteen Kilohertz</h1>
+      <p class="deck">
+        Speech-to-Text and Text-to-Speech mirror each other around shared model families like Chirp—but your architecture hinges on two hard numbers: a 60-second recognition boundary and a 16,000 Hz capture floor.
+      </p>
+      <div class="meta-line">
+        <span>SOURCE: LECTURE 42 &middot; 02:49:05 &ndash; 02:51:37</span>
+        <span>SCOPE: API ROLES &middot; CHIRP &middot; SPEAKER LABELING &middot; SYNC/ASYNC &middot; SAMPLE RATE</span>
+      </div>
+
+      <div class="stat-strip" aria-label="Core exam thresholds">
+        <div class="stat">
+          <span class="stat-label">Batch Sync Limit</span>
+          <span class="figure-value">&lt; 60 s</span>
+          <span class="stat-delta story">Same response below 60s; async above</span>
+          <div class="stat-bar" aria-hidden="true"><span style="width: 35%;"></span></div>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Capture Sample Rate</span>
+          <span class="figure-value">&ge; 16,000 Hz</span>
+          <span class="stat-delta compare">Clean speech band; never upsample 8 kHz</span>
+          <div class="stat-bar blue" aria-hidden="true"><span style="width: 100%;"></span></div>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Shared Model Family</span>
+          <span class="figure-value">Chirp</span>
+          <span class="stat-delta">Selectable on both STT and TTS</span>
+          <div class="stat-bar" aria-hidden="true"><span style="width: 68%;"></span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: BIDIRECTIONAL SPEECH APIS + CHIRP + SPEAKER LABELING -->
+    <section class="story-section" aria-labelledby="sec1-heading">
+      <div class="prose-col">
+        <p class="section-kicker">01 &middot; Bidirectional Voice Architecture</p>
+        <h2 id="sec1-heading">Speech-to-Text transcribes incoming audio; Text-to-Speech synthesizes outgoing voice</h2>
+        <p>
+          The two speech APIs operate as exact inverses. <span class="hl-1">Speech-to-Text (STT)</span> accepts an audio recording or live stream of human speech and returns a written transcript—powering live captions, voice commands, and call center logs. <span class="hl-2">Text-to-Speech (TTS)</span> performs the reverse: it takes written text and synthesizes human-like speech with configurable voice, pitch, and speed for virtual assistants and reading apps.
+        </p>
+        <p>
+          Both APIs let you select which model handles the request based on your use case. <strong>Chirp</strong> is one of Google&rsquo;s model families available on either side. On the Speech-to-Text side, you also gain <strong>speaker labeling</strong>—identifying which segments of a conversation belong to Speaker 1 versus Speaker 2—alongside support for both real-time streaming and batch files.
+        </p>
+      </div>
+
+      <figure class="figure-block" aria-labelledby="fig1-title">
+        <div class="figure-head">
+          <div>
+            <p class="chart-title" id="fig1-title">Figure 1. Interactive API Pipeline &amp; Model Inspector</p>
+            <p class="chart-sub">Switch API direction, toggle Chirp model selection, and test speaker labeling or TTS prosody</p>
+          </div>
+          <div class="seg-group" role="group" aria-label="Select API direction">
+            <button type="button" class="btn is-story" id="btn-mode-stt" onclick="setPipelineMode('stt')">
+              <i data-lucide="mic" aria-hidden="true"></i>
+              <span>Speech-to-Text</span>
+            </button>
+            <button type="button" class="btn" id="btn-mode-tts" onclick="setPipelineMode('tts')">
+              <i data-lucide="volume-2" aria-hidden="true"></i>
+              <span>Text-to-Speech</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="controls-panel" id="fig1-controls">
+          <div class="control-group">
+            <label class="control-label" for="select-model-family">Model Selection</label>
+            <select id="select-model-family" class="select-input" onchange="updatePipelineView()">
+              <option value="chirp">Chirp (Available on STT &amp; TTS)</option>
+              <option value="usecase">Use-case specific model option</option>
+            </select>
+          </div>
+
+          <!-- STT-specific controls -->
+          <div class="control-group" id="stt-scenario-group">
+            <label class="control-label" for="select-stt-usecase">STT Use Case</label>
+            <select id="select-stt-usecase" class="select-input" onchange="updatePipelineView()">
+              <option value="callcenter">Call center log (multi-speaker)</option>
+              <option value="captions">Live captions (real-time stream)</option>
+              <option value="command">Voice command (short clip)</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="stt-diarization-group">
+            <span class="control-label">Speaker Labeling</span>
+            <button type="button" class="btn is-active" id="btn-speaker-toggle" onclick="toggleSpeakerLabeling()">
+              <span>Speaker Labeling: On</span>
+            </button>
+          </div>
+
+          <!-- TTS-specific controls (hidden in STT mode) -->
+          <div class="control-group" id="tts-usecase-group" hidden>
+            <label class="control-label" for="select-tts-usecase">TTS Use Case</label>
+            <select id="select-tts-usecase" class="select-input" onchange="updatePipelineView()">
+              <option value="assistant">Virtual assistant</option>
+              <option value="reader">Reading app</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="tts-pitch-group" hidden>
+            <label class="control-label" for="slider-pitch">Pitch (<span id="val-pitch">0 st</span>)</label>
+            <input type="range" id="slider-pitch" class="range-input" min="-6" max="6" step="1" value="0" oninput="onPitchChange(this.value)">
+          </div>
+
+          <div class="control-group" id="tts-speed-group" hidden>
+            <label class="control-label" for="slider-speed">Speed (<span id="val-speed">1.00&times;</span>)</label>
+            <input type="range" id="slider-speed" class="range-input" min="0.75" max="1.5" step="0.05" value="1.0" oninput="onSpeedChange(this.value)">
+          </div>
+
+          <div class="control-group" id="tts-play-group" hidden>
+            <span class="control-label">Audio Preview</span>
+            <button type="button" class="btn btn-primary" id="btn-tts-preview" onclick="playTtsPreview()">
+              <i data-lucide="play" aria-hidden="true"></i>
+              <span>Play Cadence</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="pipeline-grid">
+          <div class="pipeline-stage">
+            <span class="stat-label" id="fig1-left-label">INPUT SIGNAL &middot; RECORDED AUDIO</span>
+            <div class="svg-wrap" style="min-height: 150px; margin-top: var(--space-sm);">
+              <svg id="svg-pipeline-wave" class="chart-svg" viewBox="0 0 520 150" aria-label="Audio signal waveform"></svg>
+            </div>
+            <div class="tag-row" id="fig1-left-tags"></div>
+          </div>
+
+          <div class="pipeline-stage">
+            <span class="stat-label" id="fig1-right-label">API OUTPUT &middot; TRANSCRIPTION</span>
+            <div id="fig1-output-panel" class="transcript-box"></div>
+            <div class="tag-row" id="fig1-right-tags"></div>
+          </div>
+        </div>
+
+        <table class="data-table" aria-label="Speech-to-Text and Text-to-Speech comparison">
+          <thead>
+            <tr>
+              <th>API</th>
+              <th>Input &rarr; Output</th>
+              <th>Key Controls / Features</th>
+              <th>Target Applications</th>
+              <th class="num-col">Chirp Support</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Speech-to-Text</strong></td>
+              <td>Audio &rarr; Text</td>
+              <td>Model choice, speaker labeling, real-time &amp; batch</td>
+              <td>Captions, voice commands, call center logs</td>
+              <td class="num-col">Yes</td>
+            </tr>
+            <tr>
+              <td><strong>Text-to-Speech</strong></td>
+              <td>Text &rarr; Audio</td>
+              <td>Model choice, voice, pitch, speed</td>
+              <td>Virtual assistants, reading apps</td>
+              <td class="num-col">Yes</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="source">Source: Lecture 42, 02:49:06&ndash;02:50:20. Speaker labeling distinguishes turns (Speaker 1, Speaker 2).</p>
+      </figure>
+    </section>
+
+    <!-- SECTION 2: STREAMING VS BATCH & THE 60-SECOND RULE -->
+    <section class="story-section" aria-labelledby="sec2-heading">
+      <div class="prose-col">
+        <p class="section-kicker">02 &middot; Real-Time vs. Batch Recognition</p>
+        <h2 id="sec2-heading">Below 60 seconds returns in the same response; longer audio requires a long-running operation</h2>
+        <p>
+          Speech-to-Text supports both live streaming for real-time audio and batch processing for pre-recorded files. Inside the batch workflow, a strict <strong>60-second threshold</strong> divides how your application receives the transcript.
+        </p>
+        <p>
+          For recordings under 60 seconds, Speech-to-Text uses <span class="hl-1">synchronous recognition</span>, returning the finished transcript directly inside the same HTTP response. Once a recording exceeds 60 seconds—such as an hour-long team meeting—it must take the <span class="hl-2">asynchronous recognition</span> path: the API initiates a long-running operation and your application checks back later to retrieve the completed transcript.
+        </p>
+      </div>
+
+      <figure class="figure-block" aria-labelledby="fig2-title">
+        <div class="figure-head">
+          <div>
+            <p class="chart-title" id="fig2-title">Figure 2. Batch Duration Threshold &amp; Request Lifecycle</p>
+            <p class="chart-sub">Adjust recording length (1 s &ndash; 3,600 s) or switch to live streaming to trace the API path</p>
+          </div>
+          <div class="seg-group" role="group" aria-label="Transcription mode">
+            <button type="button" class="btn is-active" id="btn-rec-batch" onclick="setRecMode('batch')">Batch (Pre-Recorded)</button>
+            <button type="button" class="btn" id="btn-rec-stream" onclick="setRecMode('stream')">Real-Time Stream</button>
+          </div>
+        </div>
+
+        <div class="controls-panel">
+          <div class="control-group" style="flex: 1 1 240px;">
+            <label class="control-label" for="slider-duration">Audio Duration (Seconds)</label>
+            <input type="range" id="slider-duration" class="range-input" min="1" max="3600" step="1" value="42" oninput="onDurationSlider(this.value)">
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="input-duration">Exact Seconds</label>
+            <input type="number" id="input-duration" class="mono-input" min="1" max="3600" step="1" value="42" oninput="onDurationNumber(this.value)">
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Lecture Presets</span>
+            <div class="seg-group">
+              <button type="button" class="btn" onclick="applyDurationPreset(8)">8s Command</button>
+              <button type="button" class="btn" onclick="applyDurationPreset(45)">45s Clip</button>
+              <button type="button" class="btn" onclick="applyDurationPreset(61)">61s Boundary</button>
+              <button type="button" class="btn" onclick="applyDurationPreset(3600)">3,600s Meeting</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="svg-wrap" style="min-height: 210px;">
+          <svg id="svg-duration-axis" class="chart-svg" viewBox="0 0 880 210" aria-label="60-second recognition boundary chart"></svg>
+        </div>
+
+        <div class="stat-strip" aria-live="polite">
+          <div class="stat">
+            <span class="stat-label">Selected Duration</span>
+            <span class="figure-value" id="readout-duration">42 s</span>
+            <span class="stat-delta" id="readout-duration-human">0 min 42 s</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Recognition Path</span>
+            <span class="figure-value" id="readout-path">Synchronous</span>
+            <span class="stat-delta story" id="readout-path-note">Below 60s batch threshold</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Response Delivery</span>
+            <span class="figure-value" id="readout-delivery">Same Response</span>
+            <span class="stat-delta" id="readout-delivery-note">No polling required</span>
+          </div>
+        </div>
+
+        <div class="seq-grid" id="seq-steps" aria-label="API request sequence"></div>
+        <p class="source">Source: Lecture 42, 02:50:20&ndash;02:50:56. Recordings above 60s require asynchronous long-running operations.</p>
+      </figure>
+    </section>
+
+    <!-- SECTION 3: SAMPLE RATE BEST PRACTICE (16 KHZ & NEVER RESAMPLE) -->
+    <section class="story-section" aria-labelledby="sec3-heading">
+      <div class="prose-col">
+        <p class="section-kicker">03 &middot; Audio Fidelity &amp; Sample Rate</p>
+        <h2 id="sec3-heading">Capture new speech at 16,000 Hz or higher, and never upsample existing 8,000 Hz audio</h2>
+        <p>
+          A recording&rsquo;s sample rate determines how much of the original acoustic signal was actually captured. As a best practice, capture new speech at <span class="hl-1">16,000 Hz (16 kHz) or higher</span>, because 16 kHz cleanly preserves the frequency band that carries human speech—especially the crisp upper consonants that distinguish words.
+        </p>
+        <p>
+          Equally important for the exam: <strong>do not resample existing audio</strong>. If you have legacy 8,000 Hz recordings, <span class="hl-2">upsampling from 8 kHz to 16 kHz</span> cannot recover frequencies that were never recorded in the first place. Send existing files at their native sample rate instead.
+        </p>
+      </div>
+
+      <figure class="figure-block" aria-labelledby="fig3-title">
+        <div class="figure-head">
+          <div>
+            <p class="chart-title" id="fig3-title">Figure 3. Speech Frequency Capture vs. Resampling Illusion</p>
+            <p class="chart-sub">Acoustic frequency span (0&ndash;8 kHz Nyquist limit) across capture and resampling workflows</p>
+          </div>
+          <div class="seg-group" role="group" aria-label="Sample rate scenario">
+            <button type="button" class="btn is-story" id="btn-sr-16k" onclick="setSampleRateMode('16k')">16,000 Hz Native (Capture)</button>
+            <button type="button" class="btn" id="btn-sr-8k" onclick="setSampleRateMode('8k')">8,000 Hz Native (Send As-Is)</button>
+            <button type="button" class="btn" id="btn-sr-upsample" onclick="setSampleRateMode('upsample')">8 kHz &rarr; 16 kHz (Resampled)</button>
+          </div>
+        </div>
+
+        <div class="controls-panel">
+          <div class="control-group" style="flex: 1 1 320px;">
+            <span class="control-label">Acoustic Comparison</span>
+            <p class="chart-sub" id="sr-explanation" style="color: var(--on-surface);">
+              Native 16,000 Hz capture records frequencies up to 8 kHz, preserving both vowel formants and upper speech consonants cleanly.
+            </p>
+          </div>
+          <div class="control-group">
+            <span class="control-label">Listen (Synthesized Filter Demo)</span>
+            <button type="button" class="btn btn-primary" id="btn-sr-audio" onclick="playSampleRateTone()">
+              <i data-lucide="volume-2" aria-hidden="true"></i>
+              <span>Hear Bandwidth</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="svg-wrap" style="min-height: 260px;">
+          <svg id="svg-spectrum" class="chart-svg" viewBox="0 0 880 260" aria-label="Speech frequency spectrum by sample rate"></svg>
+        </div>
+
+        <div class="stat-strip">
+          <div class="stat">
+            <span class="stat-label">File Sample Rate</span>
+            <span class="figure-value" id="sr-file-rate">16,000 Hz</span>
+            <span class="stat-delta" id="sr-file-note">Container header rate</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Actual Recorded Speech Band</span>
+            <span class="figure-value" id="sr-captured-band">0 &ndash; 8.0 kHz</span>
+            <span class="stat-delta story" id="sr-band-note">Full speech frequencies present</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">API Recommendation</span>
+            <span class="figure-value" id="sr-verdict">Recommended</span>
+            <span class="stat-delta" id="sr-verdict-note">Best practice for new capture</span>
+          </div>
+        </div>
+        <p class="source">Source: Lecture 42, 02:50:56&ndash;02:51:35. Nyquist limit equals half the sample rate; upsampling adds zero unrecorded detail.</p>
+      </figure>
+    </section>
+
+    <!-- SECTION 4: EXAM READINESS CHECK -->
+    <section class="story-section" aria-labelledby="sec4-heading">
+      <div class="prose-col">
+        <p class="section-kicker">04 &middot; Exam Readiness Check</p>
+        <h2 id="sec4-heading">Four architectural decisions from the lecture</h2>
+        <p>
+          Test each rule against concrete engineering choices. Every answer maps directly to the Speech-to-Text and Text-to-Speech criteria covered above.
+        </p>
+      </div>
+
+      <figure class="figure-block" aria-labelledby="fig4-title">
+        <div class="figure-head">
+          <div>
+            <p class="chart-title" id="fig4-title">Scenario Practice</p>
+            <p class="chart-sub" id="quiz-score-line">Score: 0 / 4 answered</p>
+          </div>
+          <button type="button" class="btn" id="btn-quiz-reset" onclick="resetQuiz(this)">Reset Answers</button>
+        </div>
+
+        <div class="quiz-list" id="quiz-container"></div>
+      </figure>
+    </section>
+
+    <footer class="doc-footer">
+      <p class="source">Source material: Lecture 42, &ldquo;Speech-to-Text and Text-to-Speech&rdquo; (2:49:05 &ndash; 2:51:37).</p>
+      <p class="source">Interactive synthesis uses local Web Audio API tones; no external audio requests are made.</p>
+    </footer>
+  </main>
+
+  <script>
+    /* ============================
+       STATE & DATA (BACKTICK STRINGS)
+       ============================ */
+    const state = {
+      pipelineMode: `stt`,
+      speakerLabeling: true,
+      pitchSemitones: 0,
+      speedRate: 1.0,
+      recMode: `batch`,
+      durationSec: 42,
+      sampleRateMode: `16k`,
+      quizAnswers: {}
+    };
+
+    const sttUseCases = {
+      callcenter: {
+        tagsLeft: [`Pre-recorded or live`, `16,000 Hz native`, `Two speakers`],
+        turns: [
+          { speaker: 1, text: `Hi, I need to update the billing address on my account.` },
+          { speaker: 2, text: `I can help with that—could you confirm your ZIP code?` },
+          { speaker: 1, text: `Sure, it is 94107.` }
+        ],
+        tagsRight: [`Text transcript`, `Speaker 1 / Speaker 2`, `Call center log`]
+      },
+      captions: {
+        tagsLeft: [`Live audio stream`, `Continuous chunks`, `Real-time mode`],
+        turns: [
+          { speaker: 1, text: `Welcome everyone—let's review the latency numbers from Tuesday's run.` },
+          { speaker: 2, text: `Audio streaming stays under threshold while batch handles longer archives.` }
+        ],
+        tagsRight: [`Interim & final captions`, `Low-latency stream`, `Captions`]
+      },
+      command: {
+        tagsLeft: [`4-second clip`, `Synchronous (< 60s)`, `Single speaker`],
+        turns: [
+          { speaker: 1, text: `Set a reminder for tomorrow at 9 AM to submit the report.` }
+        ],
+        tagsRight: [`Same-response transcript`, `Voice command`, `Instant intent`]
+      }
+    };
+
+    const ttsUseCases = {
+      assistant: {
+        text: `Your afternoon meeting begins in fifteen minutes in Room 4B.`,
+        tagsLeft: [`Written text`, `Voice customization`, `Virtual assistant`],
+        tagsRight: [`Human-like audio`, `Adjustable pitch & speed`, `Chirp / Use-case model`]
+      },
+      reader: {
+        text: `Sample rate determines how much of the original acoustic signal was recorded.`,
+        tagsLeft: [`Written text`, `Long-form narration`, `Reading app`],
+        tagsRight: [`Natural pacing`, `Adjustable pitch & speed`, `Chirp / Use-case model`]
+      }
+    };
+
+    const quizQuestions = [
+      {
+        id: `q1`,
+        prompt: `1. You need a batch transcript for an hour-long (3,600-second) pre-recorded company meeting. Which recognition path must Speech-to-Text use?`,
+        options: [
+          `Synchronous recognition, returning the full transcript in the same HTTP response`,
+          `Asynchronous recognition, starting a long-running operation you check back on later`,
+          `Resample the meeting up to 32,000 Hz so synchronous mode finishes faster`,
+          `Text-to-Speech Chirp streaming`
+        ],
+        correctIdx: 1,
+        explain: `Correct: audio above 60 seconds (such as an hour-long meeting) must use asynchronous recognition, which starts a long-running operation.`
+      },
+      {
+        id: `q2`,
+        prompt: `2. Your team receives legacy call center recordings captured at 8,000 Hz. What is the best practice before sending them to Speech-to-Text?`,
+        options: [
+          `Resample the files up to 16,000 Hz to recover high-frequency consonant clarity`,
+          `Send the files at their native 8,000 Hz sample rate without resampling`,
+          `Convert the files to Text-to-Speech and re-record them at 16,000 Hz`,
+          `Pad the files with silence until they exceed 60 seconds`
+        ],
+        correctIdx: 1,
+        explain: `Correct: resampling 8 kHz audio up to 16 kHz cannot recover detail that was never recorded—send existing audio at its native rate.`
+      },
+      {
+        id: `q3`,
+        prompt: `3. Which Speech-to-Text capability identifies which parts of a recorded conversation belong to Speaker 1 versus Speaker 2?`,
+        options: [
+          `Pitch and speed normalization`,
+          `Speaker labeling`,
+          `Synchronous chunking`,
+          `Native resampling`
+        ],
+        correctIdx: 1,
+        explain: `Correct: speaker labeling separates turns across participants (Speaker 1, Speaker 2) in multi-speaker audio.`
+      },
+      {
+        id: `q4`,
+        prompt: `4. Which Google model family mentioned in the lecture is available on both the Speech-to-Text and Text-to-Speech APIs?`,
+        options: [
+          `Chirp`,
+          `Nyquist`,
+          `DiarizeNet`,
+          `SyncStream`
+        ],
+        correctIdx: 0,
+        explain: `Correct: Chirp is available on either side (both Speech-to-Text and Text-to-Speech), alongside other use-case model options.`
+      }
+    ];
+
+    /* ============================
+       FIGURE 1: PIPELINE INSPECTOR
+       ============================ */
+    function setPipelineMode(mode) {
+      state.pipelineMode = mode;
+      const btnStt = document.getElementById(`btn-mode-stt`);
+      const btnTts = document.getElementById(`btn-mode-tts`);
+      if (btnStt) {
+        btnStt.classList.toggle(`is-story`, mode === `stt`);
+      }
+      if (btnTts) {
+        btnTts.classList.toggle(`is-compare`, mode === `tts`);
+      }
+
+      const sttGroups = [`stt-scenario-group`, `stt-diarization-group`];
+      const ttsGroups = [`tts-usecase-group`, `tts-pitch-group`, `tts-speed-group`, `tts-play-group`];
+      sttGroups.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.hidden = mode !== `stt`;
+      });
+      ttsGroups.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.hidden = mode !== `tts`;
+      });
+
+      updatePipelineView();
+    }
+
+    function toggleSpeakerLabeling() {
+      state.speakerLabeling = !state.speakerLabeling;
+      const btn = document.getElementById(`btn-speaker-toggle`);
+      if (btn) {
+        btn.classList.toggle(`is-active`, state.speakerLabeling);
+        btn.innerHTML = state.speakerLabeling
+          ? `<span>Speaker Labeling: On</span>`
+          : `<span>Speaker Labeling: Off</span>`;
+      }
+      updatePipelineView();
+    }
+
+    function onPitchChange(val) {
+      state.pitchSemitones = parseInt(val, 10) || 0;
+      const label = document.getElementById(`val-pitch`);
+      if (label) {
+        const sign = state.pitchSemitones > 0 ? `+` : ``;
+        label.textContent = `${sign}${state.pitchSemitones} st`;
+      }
+      updatePipelineView();
+    }
+
+    function onSpeedChange(val) {
+      state.speedRate = parseFloat(val) || 1.0;
+      const label = document.getElementById(`val-speed`);
+      if (label) {
+        label.textContent = `${state.speedRate.toFixed(2)}\u00d7`;
+      }
+      updatePipelineView();
+    }
+
+    function updatePipelineView() {
+      const modelSelect = document.getElementById(`select-model-family`);
+      const modelVal = modelSelect ? modelSelect.value : `chirp`;
+      const modelLabel = modelVal === `chirp` ? `Model: Chirp` : `Model: Use-case option`;
+
+      const leftLabel = document.getElementById(`fig1-left-label`);
+      const rightLabel = document.getElementById(`fig1-right-label`);
+      const leftTags = document.getElementById(`fig1-left-tags`);
+      const rightTags = document.getElementById(`fig1-right-tags`);
+      const outputPanel = document.getElementById(`fig1-output-panel`);
+
+      if (state.pipelineMode === `stt`) {
+        const useCaseEl = document.getElementById(`select-stt-usecase`);
+        const ucKey = useCaseEl ? useCaseEl.value : `callcenter`;
+        const uc = sttUseCases[ucKey] || sttUseCases.callcenter;
+
+        if (leftLabel) leftLabel.textContent = `INPUT SIGNAL \u00b7 AUDIO RECORDING`;
+        if (rightLabel) rightLabel.textContent = `API OUTPUT \u00b7 WRITTEN TRANSCRIPT`;
+
+        if (leftTags) {
+          leftTags.innerHTML = uc.tagsLeft.map(function (t) {
+            return `<span class="chip">${t}</span>`;
+          }).join(``);
+        }
+        if (rightTags) {
+          const allRight = [modelLabel].concat(uc.tagsRight);
+          rightTags.innerHTML = allRight.map(function (t, i) {
+            return `<span class="chip ${i === 0 && modelVal === `chirp` ? `is-highlight` : ``}">${t}</span>`;
+          }).join(``);
+        }
+
+        if (outputPanel) {
+          outputPanel.innerHTML = uc.turns.map(function (turn) {
+            const labelText = state.speakerLabeling ? `Speaker ${turn.speaker}` : `Transcript`;
+            const badgeClass = state.speakerLabeling
+              ? (turn.speaker === 1 ? `speaker-1` : `speaker-2`)
+              : `speaker-flat`;
+            return `<div class="turn-row"><span class="speaker-badge ${badgeClass}">${labelText}</span><span>${turn.text}</span></div>`;
+          }).join(``);
+        }
+        drawPipelineWave(`stt`, ucKey === `callcenter` && state.speakerLabeling);
+      } else {
+        const ttsEl = document.getElementById(`select-tts-usecase`);
+        const ttsKey = ttsEl ? ttsEl.value : `assistant`;
+        const tts = ttsUseCases[ttsKey] || ttsUseCases.assistant;
+
+        if (leftLabel) leftLabel.textContent = `INPUT PAYLOAD \u00b7 WRITTEN TEXT`;
+        if (rightLabel) rightLabel.textContent = `API OUTPUT \u00b7 SYNTHESIZED HUMAN-LIKE AUDIO`;
+
+        if (leftTags) {
+          leftTags.innerHTML = tts.tagsLeft.map(function (t) {
+            return `<span class="chip">${t}</span>`;
+          }).join(``);
+        }
+        if (rightTags) {
+          const sign = state.pitchSemitones > 0 ? `+` : ``;
+          const customTags = [
+            modelLabel,
+            `Pitch: ${sign}${state.pitchSemitones} st`,
+            `Speed: ${state.speedRate.toFixed(2)}\u00d7`,
+            tts.tagsRight[0]
+          ];
+          rightTags.innerHTML = customTags.map(function (t, i) {
+            return `<span class="chip ${i === 0 && modelVal === `chirp` ? `is-highlight` : ``}">${t}</span>`;
+          }).join(``);
+        }
+
+        if (outputPanel) {
+          outputPanel.innerHTML = `<div class="turn-row"><span class="speaker-badge speaker-2">Prompt Text</span><span>${tts.text}</span></div><div class="turn-row"><span class="speaker-badge speaker-flat">Synthesis</span><span>Audio envelope modulated to ${state.speedRate.toFixed(2)}\u00d7 tempo and ${state.pitchSemitones >= 0 ? `+` : ``}${state.pitchSemitones} semitones via ${modelVal === `chirp` ? `Chirp` : `selected voice model`}.</span></div>`;
+        }
+        drawPipelineWave(`tts`, false);
+      }
+    }
+
+    function drawPipelineWave(mode, multiSpeaker) {
+      const svg = document.getElementById(`svg-pipeline-wave`);
+      if (!svg) return;
+
+      const w = 520;
+      const h = 150;
+      const mid = h / 2;
+      const bars = 56;
+      const step = (w - 20) / bars;
+      const freqScale = mode === `tts` ? state.speedRate : 1.0;
+      const ampScale = mode === `tts` ? (1 + state.pitchSemitones * 0.04) : 1.0;
+
+      let out = `<line x1="10" y1="${mid}" x2="${w - 10}" y2="${mid}" class="baseline" />`;
+      for (let i = 0; i < bars; i++) {
+        const x = 10 + i * step;
+        const phase = (i / bars) * Math.PI * 5 * freqScale;
+        const env = Math.sin((i / bars) * Math.PI);
+        const rawAmp = (0.25 + 0.65 * Math.abs(Math.sin(phase) * Math.cos(phase * 0.43))) * env * ampScale;
+        const barH = Math.max(4, Math.min(56, rawAmp * 52));
+        let fillVar = mode === `stt` ? `var(--data-1)` : `var(--data-2)`;
+        if (multiSpeaker && i > 22 && i < 40) {
+          fillVar = `var(--data-2)`;
+        }
+        out += `<rect x="${x.toFixed(1)}" y="${(mid - barH).toFixed(1)}" width="${(step * 0.62).toFixed(1)}" height="${(barH * 2).toFixed(1)}" fill="${fillVar}" />`;
+      }
+
+      if (mode === `stt` && multiSpeaker) {
+        out += `<text x="12" y="18" class="label-story">SPEAKER 1</text>`;
+        out += `<text x="216" y="18" class="label-compare">SPEAKER 2</text>`;
+        out += `<text x="380" y="18" class="label-story">SPEAKER 1</text>`;
+      } else if (mode === `stt`) {
+        out += `<text x="12" y="18" class="label-story">INCOMING SPEECH STREAM / FILE</text>`;
+      } else {
+        out += `<text x="12" y="18" class="label-compare">SYNTHESIZED WAVEFORM (${state.speedRate.toFixed(2)}x SPEED)</text>`;
+      }
+
+      svg.innerHTML = out;
+    }
+
+    /* Web Audio API safe helper */
+    let activeAudioCtx = null;
+    function getAudioCtx() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!activeAudioCtx) {
+        activeAudioCtx = new Ctx();
+      }
+      if (activeAudioCtx.state === `suspended`) {
+        activeAudioCtx.resume();
+      }
+      return activeAudioCtx;
+    }
+
+    function playTtsPreview() {
+      const ctx = getAudioCtx();
+      const btn = document.getElementById(`btn-tts-preview`);
+      if (!ctx) {
+        if (btn) btn.textContent = `Audio unavailable here`;
+        return;
+      }
+
+      const now = ctx.currentTime;
+      const baseFreq = 165 * Math.pow(2, state.pitchSemitones / 12);
+      const syllableDur = 0.14 / state.speedRate;
+      const intervals = [1.0, 1.12, 1.25, 1.08, 0.94];
+
+      intervals.forEach(function (ratio, idx) {
+        const start = now + idx * (syllableDur * 1.15);
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+
+        osc.type = `sawtooth`;
+        osc.frequency.setValueAtTime(baseFreq * ratio, start);
+        filter.type = `bandpass`;
+        filter.frequency.setValueAtTime(850, start);
+        filter.Q.setValueAtTime(2.5, start);
+
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.08, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + syllableDur);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + syllableDur + 0.02);
+      });
+    }
+
+    /* ============================
+       FIGURE 2: 60-SECOND RULE
+       ============================ */
+    function setRecMode(mode) {
+      state.recMode = mode;
+      const btnBatch = document.getElementById(`btn-rec-batch`);
+      const btnStream = document.getElementById(`btn-rec-stream`);
+      if (btnBatch) btnBatch.classList.toggle(`is-active`, mode === `batch`);
+      if (btnStream) btnStream.classList.toggle(`is-active`, mode === `stream`);
+      renderDurationSection();
+    }
+
+    function onDurationSlider(val) {
+      const n = clampDuration(val);
+      state.durationSec = n;
+      const numEl = document.getElementById(`input-duration`);
+      if (numEl) numEl.value = n;
+      if (state.recMode !== `batch`) setRecMode(`batch`);
+      else renderDurationSection();
+    }
+
+    function onDurationNumber(val) {
+      const n = clampDuration(val);
+      state.durationSec = n;
+      const sliderEl = document.getElementById(`slider-duration`);
+      if (sliderEl) sliderEl.value = n;
+      if (state.recMode !== `batch`) setRecMode(`batch`);
+      else renderDurationSection();
+    }
+
+    function applyDurationPreset(sec) {
+      state.durationSec = sec;
+      const sliderEl = document.getElementById(`slider-duration`);
+      const numEl = document.getElementById(`input-duration`);
+      if (sliderEl) sliderEl.value = sec;
+      if (numEl) numEl.value = sec;
+      setRecMode(`batch`);
+    }
+
+    function clampDuration(val) {
+      const parsed = parseInt(val, 10);
+      if (isNaN(parsed) || parsed < 1) return 1;
+      if (parsed > 3600) return 3600;
+      return parsed;
+    }
+
+    function formatHumanDuration(sec) {
+      const mins = Math.floor(sec / 60);
+      const rem = sec % 60;
+      if (mins === 0) return `0 min ${rem} s`;
+      return `${mins} min ${rem} s`;
+    }
+
+    function renderDurationSection() {
+      const sec = state.durationSec;
+      const isStream = state.recMode === `stream`;
+      const isSync = !isStream && sec < 60;
+
+      const rDur = document.getElementById(`readout-duration`);
+      const rHuman = document.getElementById(`readout-duration-human`);
+      const rPath = document.getElementById(`readout-path`);
+      const rPathNote = document.getElementById(`readout-path-note`);
+      const rDeliv = document.getElementById(`readout-delivery`);
+      const rDelivNote = document.getElementById(`readout-delivery-note`);
+
+      if (rDur) rDur.textContent = isStream ? `Live` : `${sec.toLocaleString()} s`;
+      if (rHuman) rHuman.textContent = isStream ? `Continuous audio stream` : formatHumanDuration(sec);
+
+      if (isStream) {
+        if (rPath) rPath.textContent = `Real-Time Stream`;
+        if (rPathNote) {
+          rPathNote.textContent = `No 60s batch ceiling applies`;
+          rPathNote.className = `stat-delta`;
+        }
+        if (rDeliv) rDeliv.textContent = `Live Chunks`;
+        if (rDelivNote) rDelivNote.textContent = `Transcript emitted as speaker talks`;
+      } else if (isSync) {
+        if (rPath) rPath.textContent = `Synchronous`;
+        if (rPathNote) {
+          rPathNote.textContent = `Below 60s batch threshold`;
+          rPathNote.className = `stat-delta story`;
+        }
+        if (rDeliv) rDeliv.textContent = `Same Response`;
+        if (rDelivNote) rDelivNote.textContent = `Transcript returns immediately`;
+      } else {
+        if (rPath) rPath.textContent = `Asynchronous`;
+        if (rPathNote) {
+          rPathNote.textContent = sec === 60 ? `At/above 60s threshold` : `Exceeds 60s batch limit`;
+          rPathNote.className = `stat-delta compare`;
+        }
+        if (rDeliv) rDeliv.textContent = `Long-Running Op`;
+        if (rDelivNote) rDelivNote.textContent = `Check back when finished`;
+      }
+
+      renderSequenceSteps(isStream, isSync);
+      drawDurationChart(sec, isStream);
+    }
+
+    function renderSequenceSteps(isStream, isSync) {
+      const container = document.getElementById(`seq-steps`);
+      if (!container) return;
+
+      let steps = [];
+      if (isStream) {
+        steps = [
+          { num: `STEP 01`, title: `Open Bidirectional Stream`, desc: `Client establishes a real-time connection to Speech-to-Text.`, cls: `` },
+          { num: `STEP 02`, title: `Stream Audio Frames`, desc: `Microphone or live feed sends continuous audio packets.`, cls: `` },
+          { num: `STEP 03`, title: `Receive Live Transcript`, desc: `Transcript arrives incrementally in real time as speech unfolds.`, cls: `` }
+        ];
+      } else if (isSync) {
+        steps = [
+          { num: `STEP 01`, title: `Upload Audio (< 60s)`, desc: `Client sends pre-recorded audio in a single synchronous request.`, cls: `is-story` },
+          { num: `STEP 02`, title: `API Processes Immediately`, desc: `Speech-to-Text runs recognition within the open request lifecycle.`, cls: `is-story` },
+          { num: `STEP 03`, title: `Transcript in Same Response`, desc: `Full transcription returns immediately—no separate polling step.`, cls: `is-story` }
+        ];
+      } else {
+        steps = [
+          { num: `STEP 01`, title: `Submit Audio (\u2265 60s)`, desc: `Client sends long pre-recorded file (e.g., an hour-long meeting).`, cls: `is-compare` },
+          { num: `STEP 02`, title: `Long-Running Operation Starts`, desc: `API immediately returns an operation handle instead of blocking.`, cls: `is-compare` },
+          { num: `STEP 03`, title: `Check Back for Result`, desc: `Client polls or checks operation status and fetches the transcript when finished.`, cls: `is-compare` }
+        ];
+      }
+
+      container.innerHTML = steps.map(function (s) {
+        return `<div class="seq-step ${s.cls}"><span class="seq-num">${s.num}</span><h3 class="seq-title">${s.title}</h3><p class="seq-desc">${s.desc}</p></div>`;
+      }).join(``);
+    }
+
+    function drawDurationChart(sec, isStream) {
+      const svg = document.getElementById(`svg-duration-axis`);
+      if (!svg) return;
+
+      /* Piecewise scale so 0-120s gets half the chart width and 120-3600s gets the other half */
+      const padL = 56;
+      const padR = 40;
+      const w = 880;
+      const plotW = w - padL - padR;
+      const splitX = padL + plotW * 0.48;
+
+      function mapX(s) {
+        if (s <= 120) {
+          return padL + (s / 120) * (splitX - padL);
+        }
+        return splitX + ((s - 120) / (3600 - 120)) * (padL + plotW - splitX);
+      }
+
+      const x60 = mapX(60);
+      const x120 = mapX(120);
+      const xCur = mapX(sec);
+      const baseY = 152;
+      const topY = 48;
+
+      let out = ``;
+      /* Horizontal dashed gridlines */
+      out += `<line x1="${padL}" y1="62" x2="${w - padR}" y2="62" class="gridline" />`;
+      out += `<line x1="${padL}" y1="107" x2="${w - padR}" y2="107" class="gridline" />`;
+
+      /* Shaded zones */
+      out += `<rect x="${padL}" y="${topY}" width="${(x60 - padL).toFixed(1)}" height="${baseY - topY}" fill="var(--data-1)" opacity="0.10" />`;
+      out += `<rect x="${x60.toFixed(1)}" y="${topY}" width="${(w - padR - x60).toFixed(1)}" height="${baseY - topY}" fill="var(--data-2)" opacity="0.08" />`;
+
+      /* 60s Threshold line */
+      out += `<line x1="${x60.toFixed(1)}" y1="24" x2="${x60.toFixed(1)}" y2="${baseY}" stroke="var(--on-surface)" stroke-width="1.5" stroke-dasharray="4 3" />`;
+      out += `<text x="${(x60 + 8).toFixed(1)}" y="34" class="label-ink">60 s BATCH THRESHOLD</text>`;
+
+      /* Zone direct labels */
+      out += `<text x="${padL + 8}" y="78" class="label-story">SYNCHRONOUS (&lt; 60 s)</text>`;
+      out += `<text x="${padL + 8}" y="94" class="label-axis">Same HTTP response</text>`;
+      out += `<text x="${(x60 + 12).toFixed(1)}" y="78" class="label-compare">ASYNCHRONOUS (&gt; 60 s)</text>`;
+      out += `<text x="${(x60 + 12).toFixed(1)}" y="94" class="label-axis">Long-running operation &rarr; check back</text>`;
+
+      /* Baseline */
+      out += `<line x1="${padL}" y1="${baseY}" x2="${w - padR}" y2="${baseY}" class="baseline" />`;
+
+      /* Tick marks */
+      const ticks = [
+        { s: 1, label: `1s` },
+        { s: 30, label: `30s` },
+        { s: 60, label: `60s` },
+        { s: 120, label: `2m` },
+        { s: 900, label: `15m` },
+        { s: 1800, label: `30m` },
+        { s: 3600, label: `60m (1 hr)` }
+      ];
+      ticks.forEach(function (t) {
+        const tx = mapX(t.s);
+        const anchor = t.s === 3600 ? `end` : `middle`;
+        out += `<line x1="${tx.toFixed(1)}" y1="${baseY}" x2="${tx.toFixed(1)}" y2="${baseY + 6}" class="baseline" />`;
+        out += `<text x="${tx.toFixed(1)}" y="${baseY + 22}" text-anchor="${anchor}" class="label-axis">${t.label}</text>`;
+      });
+
+      /* Scale break indicator at 120s */
+      out += `<text x="${x120.toFixed(1)}" y="${baseY + 42}" text-anchor="middle" class="label-axis">axis compresses above 2 min</text>`;
+
+      /* Current duration marker (when batch mode) */
+      if (!isStream) {
+        const isSync = sec < 60;
+        const markerColor = isSync ? `var(--data-1)` : `var(--data-2)`;
+        const labelCls = isSync ? `label-story` : `label-compare`;
+        const anchor = xCur > w - 160 ? `end` : `start`;
+        const dx = xCur > w - 160 ? -10 : 10;
+
+        out += `<line x1="${padL}" y1="128" x2="${xCur.toFixed(1)}" y2="128" stroke="${markerColor}" stroke-width="4" />`;
+        out += `<circle cx="${xCur.toFixed(1)}" cy="128" r="6" fill="${markerColor}" />`;
+        out += `<line x1="${xCur.toFixed(1)}" y1="128" x2="${xCur.toFixed(1)}" y2="${baseY}" stroke="${markerColor}" stroke-width="1.5" />`;
+        out += `<text x="${(xCur + dx).toFixed(1)}" y="122" text-anchor="${anchor}" class="${labelCls}">${sec}s (${isSync ? `Sync` : `Async`})</text>`;
+      } else {
+        out += `<text x="${padL + 8}" y="132" class="label-ink">REAL-TIME STREAM ACTIVE: audio streams continuously without batch length limit</text>`;
+      }
+
+      svg.innerHTML = out;
+    }
+
+    /* ============================
+       FIGURE 3: SAMPLE RATE SPECTRUM
+       ============================ */
+    const sampleRateInfo = {
+      '16k': {
+        fileRate: `16,000 Hz`,
+        fileNote: `Capture target (\u2265 16 kHz)`,
+        band: `0 \u2013 8.0 kHz`,
+        bandNote: `Speech frequencies captured cleanly`,
+        verdict: `Recommended`,
+        verdictNote: `Best practice for new audio`,
+        explain: `Native 16,000 Hz capture records frequencies up to 8 kHz, preserving both vowel formants and upper speech consonants cleanly.`
+      },
+      '8k': {
+        fileRate: `8,000 Hz`,
+        fileNote: `Existing legacy file`,
+        band: `0 \u2013 4.0 kHz`,
+        bandNote: `Upper frequencies never recorded`,
+        verdict: `Send As-Is`,
+        verdictNote: `Send at native rate; do not resample`,
+        explain: `Existing 8,000 Hz audio only captured frequencies up to 4 kHz. Send it at its native rate rather than resampling.`
+      },
+      'upsample': {
+        fileRate: `16,000 Hz (Resampled)`,
+        fileNote: `Inflated from 8,000 Hz`,
+        band: `0 \u2013 4.0 kHz`,
+        bandNote: `4\u20138 kHz remains empty`,
+        verdict: `Avoid Resampling`,
+        verdictNote: `Recovers zero lost detail`,
+        explain: `Upsampling 8 kHz audio to 16 kHz widens the container to 8 kHz, but the 4\u20138 kHz speech detail was never recorded and cannot be recovered.`
+      }
+    };
+
+    function setSampleRateMode(mode) {
+      state.sampleRateMode = mode;
+      const b16 = document.getElementById(`btn-sr-16k`);
+      const b8 = document.getElementById(`btn-sr-8k`);
+      const bUp = document.getElementById(`btn-sr-upsample`);
+      if (b16) b16.classList.toggle(`is-story`, mode === `16k`);
+      if (b8) b8.classList.toggle(`is-compare`, mode === `8k`);
+      if (bUp) bUp.classList.toggle(`is-active`, mode === `upsample`);
+
+      const info = sampleRateInfo[mode] || sampleRateInfo[`16k`];
+      const setEl = function (id, txt) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      };
+      setEl(`sr-file-rate`, info.fileRate);
+      setEl(`sr-file-note`, info.fileNote);
+      setEl(`sr-captured-band`, info.band);
+      setEl(`sr-band-note`, info.bandNote);
+      setEl(`sr-verdict`, info.verdict);
+      setEl(`sr-verdict-note`, info.verdictNote);
+      setEl(`sr-explanation`, info.explain);
+
+      drawSpectrumChart(mode);
+    }
+
+    function drawSpectrumChart(mode) {
+      const svg = document.getElementById(`svg-spectrum`);
+      if (!svg) return;
+
+      const padL = 56;
+      const padR = 36;
+      const w = 880;
+      const plotW = w - padL - padR;
+      const baseY = 216;
+      const topY = 44;
+      const height = baseY - topY;
+
+      function xFreq(khz) {
+        return padL + (khz / 8.0) * plotW;
+      }
+
+      /* Natural speech energy curve 0..8 kHz (normalized 0..1) */
+      function speechEnergy(khz) {
+        const vowel = 0.88 * Math.exp(-Math.pow((khz - 0.9) / 1.1, 2));
+        const mid = 0.56 * Math.exp(-Math.pow((khz - 2.6) / 1.2, 2));
+        const consonant = 0.42 * Math.exp(-Math.pow((khz - 5.4) / 1.5, 2));
+        return Math.min(0.95, vowel + mid + consonant + 0.06);
+      }
+
+      /* Build full 16kHz reference curve path (context gray) */
+      const steps = 80;
+      let refPoints = [];
+      let activePoints = [];
+      const cutoffKhz = mode === `16k` ? 8.0 : 4.0;
+
+      for (let i = 0; i <= steps; i++) {
+        const khz = (i / steps) * 8.0;
+        const x = xFreq(khz);
+        const yRef = baseY - speechEnergy(khz) * height;
+        refPoints.push(`${x.toFixed(1)},${yRef.toFixed(1)}`);
+        if (khz <= cutoffKhz + 0.05) {
+          activePoints.push(`${x.toFixed(1)},${yRef.toFixed(1)}`);
+        }
+      }
+
+      let out = ``;
+      /* Gridlines */
+      [0.25, 0.5, 0.75, 1.0].forEach(function (frac) {
+        const gy = baseY - frac * height;
+        out += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${w - padR}" y2="${gy.toFixed(1)}" class="gridline" />`;
+      });
+
+      /* 4 kHz telephony ceiling line */
+      const x4 = xFreq(4.0);
+      const x8 = xFreq(8.0);
+      out += `<line x1="${x4.toFixed(1)}" y1="${topY - 14}" x2="${x4.toFixed(1)}" y2="${baseY}" stroke="var(--outline)" stroke-width="1" stroke-dasharray="3 3" />`;
+      out += `<text x="${x4.toFixed(1)}" y="${topY - 20}" text-anchor="middle" class="label-axis">4.0 kHz (8,000 Hz ceiling)</text>`;
+
+      /* Context gray full speech envelope */
+      out += `<polyline points="${refPoints.join(` `)}" class="series-context" />`;
+
+      /* Active area + curve */
+      const lastActiveX = xFreq(cutoffKhz);
+      const areaPts = `${padL},${baseY} ` + activePoints.join(` `) + ` ${lastActiveX.toFixed(1)},${baseY}`;
+      const seriesCls = mode === `16k` ? `series-story` : `series-compare`;
+      const fillColor = mode === `16k` ? `var(--data-1)` : `var(--data-2)`;
+
+      out += `<polygon points="${areaPts}" fill="${fillColor}" opacity="0.12" />`;
+      out += `<polyline points="${activePoints.join(` `)}" class="${seriesCls}" />`;
+
+      /* Endpoint dot */
+      const endY = baseY - speechEnergy(cutoffKhz) * height;
+      out += `<circle cx="${lastActiveX.toFixed(1)}" cy="${endY.toFixed(1)}" r="5" fill="${fillColor}" />`;
+
+      /* Mode-specific direct annotations */
+      if (mode === `16k`) {
+        out += `<text x="${x8 - 6}" y="${endY - 12}" text-anchor="end" class="label-story">16 kHz captures speech up to 8 kHz</text>`;
+        out += `<text x="${xFreq(5.6).toFixed(1)}" y="114" text-anchor="middle" class="label-ink">Crisp consonant energy preserved</text>`;
+        out += `<line x1="${xFreq(5.6).toFixed(1)}" y1="120" x2="${xFreq(5.6).toFixed(1)}" y2="146" class="leader-line" />`;
+      } else if (mode === `8k`) {
+        out += `<text x="${x4 - 10}" y="82" text-anchor="end" class="label-compare">Native 8 kHz stops at 4 kHz</text>`;
+        out += `<text x="${xFreq(6.0).toFixed(1)}" y="112" text-anchor="middle" class="label-axis">Original upper speech lost at recording</text>`;
+      } else {
+        /* Upsample anti-pattern: flat zero-detail zone from 4 kHz to 8 kHz */
+        out += `<rect x="${x4.toFixed(1)}" y="${topY}" width="${(x8 - x4).toFixed(1)}" height="${height}" fill="var(--surface-container-high)" opacity="0.65" />`;
+        out += `<line x1="${x4.toFixed(1)}" y1="${baseY - 2}" x2="${x8.toFixed(1)}" y2="${baseY - 2}" stroke="var(--error)" stroke-width="2.5" stroke-dasharray="5 3" />`;
+        out += `<text x="${xFreq(6.0).toFixed(1)}" y="116" text-anchor="middle" class="label-ink">RESAMPLING ZONE (4&ndash;8 kHz)</text>`;
+        out += `<text x="${xFreq(6.0).toFixed(1)}" y="134" text-anchor="middle" class="label-story">Zero unrecorded detail recovered</text>`;
+        out += `<text x="${x4 - 10}" y="82" text-anchor="end" class="label-compare">Source stopped at 4 kHz</text>`;
+      }
+
+      /* Baseline and frequency ticks */
+      out += `<line x1="${padL}" y1="${baseY}" x2="${w - padR}" y2="${baseY}" class="baseline" />`;
+      [0, 1, 2, 3, 4, 5, 6, 7, 8].forEach(function (khz) {
+        const tx = xFreq(khz);
+        out += `<line x1="${tx.toFixed(1)}" y1="${baseY}" x2="${tx.toFixed(1)}" y2="${baseY + 5}" class="baseline" />`;
+        out += `<text x="${tx.toFixed(1)}" y="${baseY + 22}" text-anchor="middle" class="label-axis">${khz} kHz</text>`;
+      });
+
+      /* Y-axis unit label */
+      out += `<text x="${padL}" y="22" class="label-axis">RELATIVE SPEECH ENERGY</text>`;
+
+      svg.innerHTML = out;
+    }
+
+    function playSampleRateTone() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const oscLow = ctx.createOscillator();
+      const oscHigh = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      oscLow.type = `sawtooth`;
+      oscLow.frequency.setValueAtTime(220, now);
+      oscHigh.type = `triangle`;
+      oscHigh.frequency.setValueAtTime(5400, now);
+
+      filter.type = `lowpass`;
+      /* 16k allows 5.4 kHz tone through; 8k and upsample both cut off at ~3.6 kHz */
+      const cutoff = state.sampleRateMode === `16k` ? 7500 : 3500;
+      filter.frequency.setValueAtTime(cutoff, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.07, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+      oscLow.connect(filter);
+      oscHigh.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      oscLow.start(now);
+      oscHigh.start(now);
+      oscLow.stop(now + 0.58);
+      oscHigh.stop(now + 0.58);
+    }
+
+    /* ============================
+       SECTION 4: EXAM QUIZ
+       ============================ */
+    function renderQuiz() {
+      const container = document.getElementById(`quiz-container`);
+      if (!container) return;
+
+      container.innerHTML = quizQuestions.map(function (q) {
+        const chosen = state.quizAnswers[q.id];
+        const hasChoice = typeof chosen === `number`;
+        const isCorrect = hasChoice && chosen === q.correctIdx;
+
+        const optionsHtml = q.options.map(function (opt, idx) {
+          let cls = ``;
+          if (hasChoice) {
+            if (idx === q.correctIdx) cls = `is-correct`;
+            else if (idx === chosen) cls = `is-wrong`;
+          }
+          return `<button type="button" class="quiz-opt ${cls}" onclick="selectQuizAnswer('${q.id}', ${idx})">${opt}</button>`;
+        }).join(``);
+
+        const fbText = hasChoice ? (isCorrect ? q.explain : `Not quite — ${q.explain}`) : ``;
+        const fbCls = hasChoice ? (isCorrect ? `ok` : `bad`) : ``;
+
+        return `<div class="quiz-item"><p class="quiz-prompt">${q.prompt}</p><div class="quiz-options">${optionsHtml}</div><p class="quiz-feedback ${fbCls}">${fbText}</p></div>`;
+      }).join(``);
+
+      updateQuizScore();
+    }
+
+    function selectQuizAnswer(qId, idx) {
+      state.quizAnswers[qId] = idx;
+      renderQuiz();
+    }
+
+    function updateQuizScore() {
+      const el = document.getElementById(`quiz-score-line`);
+      if (!el) return;
+      const total = quizQuestions.length;
+      let answered = 0;
+      let correct = 0;
+      quizQuestions.forEach(function (q) {
+        if (typeof state.quizAnswers[q.id] === `number`) {
+          answered += 1;
+          if (state.quizAnswers[q.id] === q.correctIdx) correct += 1;
+        }
+      });
+      el.textContent = `Score: ${correct} / ${total} correct (${answered} answered)`;
+    }
+
+    function resetQuiz(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Click again to reset`;
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Reset Answers`;
+      }
+      state.quizAnswers = {};
+      renderQuiz();
+    }
+
+    /* ============================
+       INIT
+       ============================ */
+    document.addEventListener(`DOMContentLoaded`, function () {
+      if (typeof lucide !== `undefined` && lucide.createIcons) {
+        lucide.createIcons();
+      }
+      setPipelineMode(`stt`);
+      renderDurationSection();
+      setSampleRateMode(`16k`);
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>

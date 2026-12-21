@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Consumption Options for Generative Models</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-primary: 3px solid var(--primary);
+      --state-bar-positive: 3px solid var(--tertiary);
+      --state-bar-warning: 3px solid var(--warning);
+      --state-bar-error: 3px solid var(--error);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #945800;
+      --warning-container: #fff2cc;
+      --positive-container: #defbe6;
+      --error-container: #ffd7d9;
+      --focus: #0f62fe;
+      --primary-hover: #0353e9;
+
+      /* Type scale (Narrative tuned for IBM Plex) */
+      --display-size: clamp(2.125rem, 1.35rem + 3vw, 3.5rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.3vw, 2.0625rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-2xl);
+      max-width: 1160px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .mono-value {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface);
+      max-width: 24ch;
+    }
+    .display-title strong {
+      font-weight: 600;
+    }
+
+    .lede {
+      font-size: var(--subhead-size);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-title strong {
+      font-weight: 600;
+    }
+
+    .sub-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Masthead & Hero KPI Strip */
+    .masthead {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .tile {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .tile .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin: var(--space-xs) 0 0;
+    }
+
+    /* Carbon Layers & Panels */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer-nested {
+      background-color: var(--surface-container-high);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer-white {
+      background-color: var(--background);
+      border: var(--rule);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+
+    /* Controls: Carbon Inputs, Selects, Buttons */
+    .control-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+      gap: var(--space-lg);
+      align-items: end;
+      background-color: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    .field-group {
+      display: grid;
+      gap: var(--space-sm);
+      align-content: end;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    button {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-toggle {
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      text-align: left;
+    }
+    .btn-toggle:hover {
+      background-color: var(--surface-container-high);
+    }
+    .btn-toggle[aria-pressed="true"] {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .btn-toggle[aria-pressed="true"]:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-preset {
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-size: 0.875rem;
+    }
+    .btn-preset:hover {
+      background-color: var(--surface-container-high);
+    }
+    .btn-preset.is-active {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+
+    .carbon-select {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      background-color: var(--background);
+      border: none;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded) var(--rounded) 0 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      width: 100%;
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--on-surface) 50%),
+                        linear-gradient(135deg, var(--on-surface) 50%, transparent 50%);
+      background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+      cursor: pointer;
+    }
+    .carbon-select:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    /* Section 1: Pool Architecture Simulator */
+    .sim-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .svg-stage {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      min-height: 360px;
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .pool-svg {
+      width: 100%;
+      height: auto;
+      min-height: 300px;
+      display: block;
+    }
+
+    .sim-readout-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .status-row {
+      background-color: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      border-left: var(--state-bar-primary);
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .status-row[data-tone="positive"] { border-left: var(--state-bar-positive); }
+    .status-row[data-tone="warning"] { border-left: var(--state-bar-warning); }
+    .status-row[data-tone="error"] { border-left: var(--state-bar-error); }
+    .status-row[data-tone="neutral"] { border-left: 3px solid var(--outline); }
+
+    .status-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .status-row-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    .status-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 2px var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .status-badge[data-tone="positive"] {
+      background-color: var(--positive-container);
+      color: var(--positive);
+    }
+    .status-badge[data-tone="warning"] {
+      background-color: var(--warning-container);
+      color: var(--warning);
+    }
+    .status-badge[data-tone="error"] {
+      background-color: var(--error-container);
+      color: var(--error);
+    }
+    .status-badge[data-tone="primary"] {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Section 2: Matrix Table & Trade-Off Explorer */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+    .carbon-table tbody tr {
+      background-color: var(--background);
+      border-bottom: var(--rule);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+    .carbon-table tbody tr:hover {
+      background-color: var(--surface-container-high);
+    }
+    .carbon-table tbody tr.is-selected {
+      background-color: var(--primary-container);
+    }
+    .carbon-table tbody tr.is-selected td:first-child {
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+    .carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .carbon-table td.mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .explorer-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .tradeoff-chart-box {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      min-height: 330px;
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .tradeoff-svg {
+      width: 100%;
+      height: auto;
+      min-height: 260px;
+      display: block;
+    }
+    .plot-node {
+      cursor: pointer;
+    }
+    .plot-node:focus-visible {
+      outline: 2px solid var(--focus);
+    }
+
+    .dossier-panel {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      border-top: var(--indicator);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .dossier-specs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+      padding: var(--space-sm) 0;
+    }
+    .spec-item {
+      display: grid;
+      gap: 2px;
+    }
+    .spec-val {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    /* Section 3: PayGo Spectrum */
+    .paygo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .paygo-card {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+      border-top: 2px solid var(--outline);
+    }
+    .paygo-card.is-highlighted {
+      border-top: var(--indicator);
+    }
+
+    .meter-track {
+      height: 8px;
+      background-color: var(--surface-container-high);
+      width: 100%;
+      position: relative;
+    }
+    .meter-fill {
+      height: 100%;
+      background-color: var(--primary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .meter-fill.is-muted {
+      background-color: var(--data-context);
+    }
+    .meter-fill.is-purple {
+      background-color: var(--data-2);
+    }
+    .meter-fill.is-teal {
+      background-color: var(--data-3);
+    }
+    .meter-fill.is-error {
+      background-color: var(--error);
+    }
+
+    /* Section 4: Decision Navigator */
+    .navigator-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .recommendation-panel {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      border-left: var(--state-bar-primary);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .alt-box {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .axis-checklist {
+      display: grid;
+      gap: var(--space-xs);
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+    }
+    .axis-row {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-size: 0.875rem;
+      padding: var(--space-xs) 0;
+      border-bottom: var(--rule);
+    }
+    .axis-row:last-child {
+      border-bottom: none;
+    }
+
+    /* Footer */
+    .artifact-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .sim-layout,
+      .explorer-split,
+      .navigator-grid {
+        grid-template-columns: 1fr;
+      }
+      .paygo-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .dossier-specs {
+        grid-template-columns: 1fr;
+      }
+      .axis-row {
+        flex-direction: column;
+        gap: 2px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Masthead -->
+    <header class="masthead">
+      <div>
+        <p class="mono-label">Compute Provisioning Architecture · 5 Tiers</p>
+        <h1 class="display-title">Consumption Options for <strong>Generative Models</strong></h1>
+        <p class="lede">
+          Five ways to provision model compute, trading off how you pay, how much capacity is guaranteed, and how quickly requests get served.
+        </p>
+      </div>
+
+      <div class="kpi-grid" aria-label="Architecture summary metrics">
+        <div class="tile key-tile">
+          <p class="mono-label">Provisioning Options</p>
+          <p class="key-value">5</p>
+          <p class="helper-text">1 Dedicated, 1 Async Batch, 3 Elastic PayGo tiers</p>
+        </div>
+        <div class="tile">
+          <p class="mono-label">Shared-Pool Tiers</p>
+          <p class="key-value">3</p>
+          <p class="helper-text">Priority, Standard, and Flex share dynamic pool capacity</p>
+        </div>
+        <div class="tile">
+          <p class="mono-label">Flex PayGo Rate</p>
+          <p class="key-value">~0.5×</p>
+          <p class="helper-text">Roughly half the Standard rate when extra wait is acceptable</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Pool Architecture & Simulator -->
+    <section class="section-block" aria-labelledby="sec-pool-title">
+      <div class="section-head">
+        <p class="mono-label">01 · Capacity Isolation &amp; Throttling</p>
+        <h2 id="sec-pool-title" class="section-title">Why a shared compute pool throttles — and <strong>how each option handles a surge</strong></h2>
+      </div>
+
+      <p class="prose">
+        The fundamental divide across the five consumption options is whether your traffic shares capacity with other customers. <strong>Provisioned Throughput</strong> carves out dedicated compute that sits outside the shared pool, so another customer's traffic spike cannot throttle your requests. <strong>PayGo</strong> options (Priority, Standard, and Flex) draw dynamically from one shared capacity pool—making them elastic with no upfront commitment, at the cost of queue priority contention during heavy demand. <strong>Batch Inference</strong> steps outside real-time request queues altogether, executing bulk datasets asynchronously when nobody is waiting synchronously.
+      </p>
+
+      <div class="control-bar" role="region" aria-label="Compute pool simulator controls">
+        <div class="field-group">
+          <label class="mono-label" id="lbl-pool-demand">Shared Pool Demand from Other Customers</label>
+          <div class="btn-row" role="group" aria-labelledby="lbl-pool-demand">
+            <button type="button" class="btn-toggle" id="btn-load-calm" onclick="setPoolLoad('calm')" aria-pressed="false">Calm (35%)</button>
+            <button type="button" class="btn-toggle" id="btn-load-busy" onclick="setPoolLoad('busy')" aria-pressed="true">Busy Peak (75%)</button>
+            <button type="button" class="btn-toggle" id="btn-load-surge" onclick="setPoolLoad('surge')" aria-pressed="false">Heavy Surge (98%)</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="mono-label" for="select-sim-workload">Your Incoming Workload Pattern</label>
+          <select id="select-sim-workload" class="carbon-select" onchange="setSimWorkload(this.value)">
+            <option value="critical">Critical real-time traffic (steady peaks)</option>
+            <option value="spiky">Variable / unpredictable user traffic</option>
+            <option value="background">Background tasks (wait time acceptable)</option>
+            <option value="dataset">Large stored dataset (overnight job)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sim-layout">
+        <div class="svg-stage">
+          <div style="display:flex; justify-content:space-between; align-items:baseline; gap:var(--space-sm); flex-wrap:wrap;">
+            <h3 class="sub-heading">Live Compute Routing &amp; Queue State</h3>
+            <span class="mono-label" id="sim-stage-subtitle">Shared Pool Load: 75% · Busy Peak</span>
+          </div>
+
+          <svg id="pool-diagram" class="pool-svg" viewBox="0 0 640 330" role="img" aria-label="Diagram comparing dedicated capacity, shared pool queue priority, and offline batch execution">
+            <!-- Dedicated Zone -->
+            <rect x="10" y="14" width="620" height="72" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+            <rect id="svg-ded-bar" x="10" y="14" width="4" height="72" fill="var(--tertiary)"/>
+            <text x="26" y="34" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)" letter-spacing="1">ISOLATED CAPACITY · OUTSIDE SHARED POOL</text>
+            <text x="26" y="54" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--on-surface)">Provisioned Throughput</text>
+            <text id="svg-ded-note" x="26" y="72" font-family="var(--font-label)" font-size="11" fill="var(--tertiary)">Dedicated throughput reserved · 0% neighbor impact</text>
+            <!-- Dedicated traffic blocks -->
+            <rect x="410" y="28" width="204" height="44" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"/>
+            <rect id="svg-ded-fill" x="414" y="34" width="130" height="32" fill="var(--tertiary)"/>
+            <text id="svg-ded-metric" x="512" y="54" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-primary)">LOW LATENCY</text>
+
+            <!-- Shared Pool Zone -->
+            <rect x="10" y="102" width="620" height="148" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+            <rect x="10" y="102" width="4" height="148" fill="var(--primary)"/>
+            <text x="26" y="122" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)" letter-spacing="1">DYNAMIC SHARED POOL · ALLOCATED ACROSS CUSTOMERS</text>
+
+            <!-- Shared Pool Utilization Meter -->
+            <rect x="26" y="132" width="368" height="14" fill="var(--surface-container-high)"/>
+            <rect id="svg-pool-meter" x="26" y="132" width="276" height="14" fill="var(--primary)"/>
+            <text id="svg-pool-pct" x="404" y="143" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">75% POOL DEMAND</text>
+
+            <!-- 3 PayGo Lanes -->
+            <!-- Priority -->
+            <rect x="26" y="158" width="588" height="24" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"/>
+            <text x="36" y="174" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">1. Priority PayGo</text>
+            <rect id="svg-prio-bar" x="190" y="163" width="260" height="14" fill="var(--primary)"/>
+            <text id="svg-prio-status" x="604" y="174" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--primary)">SERVED FIRST</text>
+
+            <!-- Standard -->
+            <rect x="26" y="188" width="588" height="24" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"/>
+            <text x="36" y="204" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">2. Standard PayGo</text>
+            <rect id="svg-std-bar" x="190" y="193" width="180" height="14" fill="var(--warning)"/>
+            <text id="svg-std-status" x="604" y="204" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--warning)">MODERATE QUEUE</text>
+
+            <!-- Flex -->
+            <rect x="26" y="218" width="588" height="24" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"/>
+            <text x="36" y="234" font-family="var(--font-headline)" font-size="12" font-weight="600" fill="var(--on-surface)">3. Flex PayGo</text>
+            <rect id="svg-flex-bar" x="190" y="223" width="95" height="14" fill="var(--data-context)"/>
+            <text id="svg-flex-status" x="604" y="234" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">WAITS BEHIND PRIORITY/STD</text>
+
+            <!-- Batch Zone -->
+            <rect x="10" y="264" width="620" height="56" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+            <rect x="10" y="264" width="4" height="56" fill="var(--data-3)"/>
+            <text x="26" y="283" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)" letter-spacing="1">ASYNCHRONOUS BULK EXECUTION · WHOLE DATASET AT ONCE</text>
+            <text x="26" y="304" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--on-surface)">Batch Inference</text>
+            <rect x="410" y="276" width="204" height="32" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"/>
+            <text id="svg-batch-status" x="512" y="296" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--data-3)">OFFLINE JOB · REDUCED COST</text>
+          </svg>
+
+          <p class="helper-text" id="sim-takeaway-note">
+            Under Busy Peak (75%), Priority PayGo stays ahead of Standard requests in the shared pool, while Provisioned Throughput remains unaffected outside the pool.
+          </p>
+        </div>
+
+        <div class="sim-readout-list" id="sim-readout-list" aria-live="polite">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Complete 5-Option Matrix & Dossier -->
+    <section class="section-block" aria-labelledby="sec-matrix-title">
+      <div class="section-head">
+        <p class="mono-label">02 · Complete Tier Matrix</p>
+        <h2 id="sec-matrix-title" class="section-title">How all five options compare on <strong>price, capacity, and speed</strong></h2>
+      </div>
+
+      <p class="prose">
+        Every tier makes an explicit contract between billing commitment and execution timing. Click any row in the table or any node on the trade-off plot below to inspect its exact mechanics and ideal workload fit.
+      </p>
+
+      <div class="table-wrap">
+        <table class="carbon-table" aria-label="Comparison of the five generative model consumption options">
+          <thead>
+            <tr>
+              <th scope="col">Consumption Option</th>
+              <th scope="col">How You Pay</th>
+              <th scope="col">Capacity &amp; Pool</th>
+              <th scope="col">Serving Speed</th>
+              <th scope="col">Primary Fit</th>
+            </tr>
+          </thead>
+          <tbody id="tier-table-body">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="explorer-split">
+        <div class="tradeoff-chart-box">
+          <div style="display:flex; justify-content:space-between; align-items:baseline; gap:var(--space-sm); flex-wrap:wrap;">
+            <h3 class="sub-heading">Cost Efficiency vs. Latency &amp; Capacity Guarantee</h3>
+            <span class="mono-label">Click a node to inspect</span>
+          </div>
+          <svg id="tradeoff-svg" class="tradeoff-svg" viewBox="0 0 520 280" role="img" aria-label="Scatter plot positioning the five consumption options by per-token cost efficiency and latency guarantee">
+            <!-- Gridlines -->
+            <line x1="64" y1="36" x2="488" y2="36" stroke="var(--outline-variant)" stroke-width="1"/>
+            <line x1="64" y1="88" x2="488" y2="88" stroke="var(--outline-variant)" stroke-width="1"/>
+            <line x1="64" y1="140" x2="488" y2="140" stroke="var(--outline-variant)" stroke-width="1"/>
+            <line x1="64" y1="192" x2="488" y2="192" stroke="var(--outline-variant)" stroke-width="1"/>
+            <!-- Baseline -->
+            <line x1="64" y1="234" x2="488" y2="234" stroke="var(--outline)" stroke-width="1"/>
+            <line x1="64" y1="24" x2="64" y2="234" stroke="var(--outline)" stroke-width="1"/>
+
+            <!-- Axis Labels -->
+            <text x="64" y="254" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">FIXED / PREMIUM RATE</text>
+            <text x="488" y="254" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">REDUCED / DISCOUNTED TOKEN COST</text>
+            <text x="276" y="272" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">TOKEN COST EFFICIENCY →</text>
+
+            <text x="56" y="40" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">GUARANTEED</text>
+            <text x="56" y="140" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">ELASTIC</text>
+            <text x="56" y="232" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">DEFERRED</text>
+
+            <!-- Plotted Nodes rendered by JS -->
+            <g id="tradeoff-nodes"></g>
+          </svg>
+        </div>
+
+        <aside class="dossier-panel" id="tier-dossier" aria-live="polite">
+          <!-- Populated by JS -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 3: PayGo Spectrum -->
+    <section class="section-block" aria-labelledby="sec-paygo-title">
+      <div class="section-head">
+        <p class="mono-label">03 · Elastic Pay-Per-Token Tiers</p>
+        <h2 id="sec-paygo-title" class="section-title">Inside PayGo: <strong>Priority, Standard, and Flex</strong></h2>
+      </div>
+
+      <p class="prose">
+        All three PayGo options bill strictly per token sent and received with zero upfront commitment. What changes is your <strong>queue position inside the shared pool</strong> and the <strong>token rate</strong> you pay for it. Priority PayGo solves the toughest middle-ground problem: traffic that is too critical for Standard's throttling risk, yet too unpredictable to justify reserving dedicated capacity.
+      </p>
+
+      <div class="btn-row" role="group" aria-label="PayGo pool demand comparison toggle">
+        <span class="mono-label" style="margin-right:var(--space-sm);">Inspect Queue Behavior During:</span>
+        <button type="button" class="btn-preset is-active" id="btn-paygo-offpeak" onclick="setPaygoScenario('offpeak')" aria-pressed="true">Normal Shared Pool Demand</button>
+        <button type="button" class="btn-preset" id="btn-paygo-peak" onclick="setPaygoScenario('peak')" aria-pressed="false">Heavy Pool Contention</button>
+      </div>
+
+      <div class="paygo-grid" id="paygo-cards">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Section 4: Workload Decision Navigator -->
+    <section class="section-block" aria-labelledby="sec-nav-title">
+      <div class="section-head">
+        <p class="mono-label">04 · Workload Decision Navigator</p>
+        <h2 id="sec-nav-title" class="section-title">Match your workload constraints to <strong>the right option</strong></h2>
+      </div>
+
+      <p class="prose">
+        Pick a real-world scenario preset or tune the three workload dimensions below to verify which consumption option fits best—and why its closest alternative falls short.
+      </p>
+
+      <div>
+        <p class="mono-label" style="margin-bottom:var(--space-sm);">Common Workload Presets</p>
+        <div class="btn-row" role="group" aria-label="Common workload presets">
+          <button type="button" class="btn-preset is-active" id="preset-critical" onclick="applyPreset('critical')">Peak-Hour Critical App</button>
+          <button type="button" class="btn-preset" id="preset-archive" onclick="applyPreset('archive')">Overnight Archive Summaries</button>
+          <button type="button" class="btn-preset" id="preset-middle" onclick="applyPreset('middle')">Unpredictable High-Stakes Traffic</button>
+          <button type="button" class="btn-preset" id="preset-standard" onclick="applyPreset('standard')">Variable General Workload</button>
+          <button type="button" class="btn-preset" id="preset-background" onclick="applyPreset('background')">Cost-Sensitive Background Task</button>
+        </div>
+      </div>
+
+      <div class="navigator-grid">
+        <div class="layer" style="display:grid; gap:var(--space-md);">
+          <div class="field-group">
+            <label class="mono-label" for="nav-latency">1. Latency &amp; Timing Requirement</label>
+            <select id="nav-latency" class="carbon-select" onchange="onManualNavigatorChange()">
+              <option value="consistent">Consistent low latency during traffic peaks</option>
+              <option value="reliable">Stronger real-time reliability (less throttling)</option>
+              <option value="elastic">Standard real-time (occasional throttling OK)</option>
+              <option value="slow">Slower response times acceptable</option>
+              <option value="offline">Offline bulk job (nobody waiting)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="mono-label" for="nav-traffic">2. Traffic &amp; Submission Pattern</label>
+            <select id="nav-traffic" class="carbon-select" onchange="onManualNavigatorChange()">
+              <option value="predictable">High/critical volume justifying reservation</option>
+              <option value="unpredictable">Variable or unpredictable demand</option>
+              <option value="batch">Entire stored dataset submitted at once</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="mono-label" for="nav-budget">3. Pricing &amp; Commitment Preference</label>
+            <select id="nav-budget" class="carbon-select" onchange="onManualNavigatorChange()">
+              <option value="fixed">Fixed commitment for guaranteed capacity</option>
+              <option value="premium">Pay-per-token premium rate, no commitment</option>
+              <option value="standard">Pay-per-token standard rate, no commitment</option>
+              <option value="discount">Lowest pay-per-token or bulk rate</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="recommendation-panel" id="nav-output" aria-live="polite">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <footer class="artifact-footer">
+      <span>Source: Lecture 61, &ldquo;Consumption Options for Generative Models&rdquo; (3:48:39&ndash;3:52:29).</span>
+      <span class="mono-label">5 Tiers · Cost · Capacity · Serving Speed</span>
+    </footer>
+  </main>
+
+  <script>
+    const TIERS = [
+      {
+        id: `provisioned`,
+        name: `Provisioned Throughput`,
+        category: `Dedicated Capacity`,
+        payModel: `Fixed commitment`,
+        payDetail: `Reserve throughput ahead of time; fixed price whether or not all capacity is used.`,
+        poolModel: `Outside shared pool`,
+        poolDetail: `Dedicated compute capacity isolated from demand spikes caused by other customers.`,
+        speedModel: `Consistent low latency`,
+        speedDetail: `Guaranteed performance during traffic peaks with no shared-pool throttling.`,
+        bestFor: `Critical workloads requiring consistent low latency and guaranteed peak performance.`,
+        watchOut: `You pay the fixed commitment even if your actual usage drops below the reserved throughput.`,
+        plotX: 115,
+        plotY: 42,
+        tone: `positive`,
+        colorToken: `var(--tertiary)`
+      },
+      {
+        id: `priority`,
+        name: `PayGo — Priority`,
+        category: `Elastic Shared Pool`,
+        payModel: `Premium per-token`,
+        payDetail: `Pay per token with no upfront commitment, at a higher rate than Standard.`,
+        poolModel: `Shared pool (front of queue)`,
+        poolDetail: `No dedicated reservation, but prioritized ahead of Standard PayGo requests.`,
+        speedModel: `High reliability`,
+        speedDetail: `Served ahead of Standard requests, making throttling less likely under demand.`,
+        bestFor: `Important workloads too critical for Standard yet too unpredictable to reserve capacity for.`,
+        watchOut: `Costs a premium token rate without the ironclad isolation of reserved throughput.`,
+        plotX: 205,
+        plotY: 88,
+        tone: `primary`,
+        colorToken: `var(--primary)`
+      },
+      {
+        id: `standard`,
+        name: `PayGo — Standard`,
+        category: `Elastic Shared Pool`,
+        payModel: `Standard per-token`,
+        payDetail: `Flexible pay-per-token billing with no upfront commitment; billed only for tokens sent and received.`,
+        poolModel: `Shared pool (dynamic)`,
+        poolDetail: `Allocated dynamically across customers from a large shared pool, making it elastic.`,
+        speedModel: `Elastic (throttling risk)`,
+        speedDetail: `Fast when pool headroom exists; requests can be throttled under heavy shared demand.`,
+        bestFor: `Standard workloads with variable or unpredictable traffic demands.`,
+        watchOut: `Heavy shared-pool demand from other customers can throttle your requests.`,
+        plotX: 295,
+        plotY: 142,
+        tone: `warning`,
+        colorToken: `var(--warning)`
+      },
+      {
+        id: `flex`,
+        name: `PayGo — Flex`,
+        category: `Elastic Shared Pool`,
+        payModel: `~0.5× Standard rate`,
+        payDetail: `Discounted pay-per-token rate—roughly half the Standard rate—with no commitment.`,
+        poolModel: `Shared pool (lowest priority)`,
+        poolDetail: `Served only once higher-priority traffic in the shared pool has been handled.`,
+        speedModel: `Considerably longer wait`,
+        speedDetail: `Lower processing priority means individual responses can take considerably longer.`,
+        bestFor: `Cost-sensitive request-by-request background tasks where extra wait time is acceptable.`,
+        watchOut: `Unpredictable wait times during busy hours as higher-priority traffic jumps ahead.`,
+        plotX: 375,
+        plotY: 184,
+        tone: `neutral`,
+        colorToken: `var(--data-2)`
+      },
+      {
+        id: `batch`,
+        name: `Batch Inference`,
+        category: `Asynchronous Bulk`,
+        payModel: `Reduced token cost`,
+        payDetail: `Lower token bill earned by trading away real-time immediacy for offline job execution.`,
+        poolModel: `Bulk async job queue`,
+        poolDetail: `Submit an entire dataset at once; results return when the job completes rather than request by request.`,
+        speedModel: `Offline job completion`,
+        speedDetail: `Real-time execution is unnecessary because nobody is waiting on the other end.`,
+        bestFor: `Overnight summaries of stored document archives or labeling a training dataset.`,
+        watchOut: `Not suited for interactive or single-request workflows needing an immediate answer.`,
+        plotX: 465,
+        plotY: 220,
+        tone: `neutral`,
+        colorToken: `var(--data-3)`
+      }
+    ];
+
+    const SIM_LOADS = {
+      calm: {
+        pct: 35,
+        label: `Shared Pool Load: 35% · Calm`,
+        meterWidth: 128,
+        meterColor: `var(--tertiary)`,
+        prioWidth: 290,
+        prioStatus: `IMMEDIATE · NO CONTENTION`,
+        prioColor: `var(--primary)`,
+        stdWidth: 270,
+        stdStatus: `SMOOTH · NO THROTTLING`,
+        stdColor: `var(--tertiary)`,
+        flexWidth: 210,
+        flexStatus: `SLIGHT DELAY · ~0.5× RATE`,
+        flexColor: `var(--on-surface-variant)`,
+        takeaway: `At 35% pool demand, Standard PayGo runs smoothly without throttling, while Flex PayGo still captures ~50% savings with minimal wait.`,
+        statuses: {
+          provisioned: { badge: `Dedicated · Uncontested`, tone: `positive`, detail: `Consistent low latency; isolated outside the shared pool.` },
+          priority: { badge: `Served First`, tone: `primary`, detail: `Immediate serving, though paying a premium over Standard when headroom is already ample.` },
+          standard: { badge: `Elastic · Fast`, tone: `positive`, detail: `Ample shared-pool capacity; requests execute without throttling.` },
+          flex: { badge: `Short Wait · ~0.5× Rate`, tone: `neutral`, detail: `Lower priority yields slightly slower responses while cutting token rates roughly in half.` },
+          batch: { badge: `Async Job · Reduced Cost`, tone: `positive`, detail: `Whole dataset executes offline; returns all results upon job completion.` }
+        }
+      },
+      busy: {
+        pct: 75,
+        label: `Shared Pool Load: 75% · Busy Peak`,
+        meterWidth: 276,
+        meterColor: `var(--primary)`,
+        prioWidth: 275,
+        prioStatus: `SERVED FIRST · LOW RISK`,
+        prioColor: `var(--primary)`,
+        stdWidth: 175,
+        stdStatus: `MODERATE QUEUE · RISK RISING`,
+        stdColor: `var(--warning)`,
+        flexWidth: 95,
+        flexStatus: `DELAYED · WAITS FOR HIGHER TIERS`,
+        flexColor: `var(--on-surface-variant)`,
+        takeaway: `Under Busy Peak (75%), Priority PayGo stays ahead of Standard requests in the shared pool, while Provisioned Throughput remains untouched outside the pool.`,
+        statuses: {
+          provisioned: { badge: `Dedicated · 0% Slowdown`, tone: `positive`, detail: `Reserved capacity sits outside the shared pool; neighbor demand cannot slow your traffic.` },
+          priority: { badge: `Ahead of Standard`, tone: `primary`, detail: `Prioritized processing reduces throttling risk compared to Standard PayGo.` },
+          standard: { badge: `Variable · Queueing`, tone: `warning`, detail: `Shared pool headroom tightens; bursts face rising latency or throttling.` },
+          flex: { badge: `Considerable Wait`, tone: `warning`, detail: `Requests wait until Priority and Standard traffic clear the pool.` },
+          batch: { badge: `Async Job · Reduced Cost`, tone: `positive`, detail: `Unaffected by interactive SLA pressure; processes dataset offline.` }
+        }
+      },
+      surge: {
+        pct: 98,
+        label: `Shared Pool Load: 98% · Heavy Surge`,
+        meterWidth: 360,
+        meterColor: `var(--error)`,
+        prioWidth: 235,
+        prioStatus: `PRIORITIZED · LESS THROTTLING`,
+        prioColor: `var(--primary)`,
+        stdWidth: 92,
+        stdStatus: `THROTTLED UNDER DEMAND`,
+        stdColor: `var(--error)`,
+        flexWidth: 36,
+        flexStatus: `DEFERRED · LONG WAIT`,
+        flexColor: `var(--error)`,
+        takeaway: `At 98% Heavy Surge, Standard PayGo requests get throttled and Flex waits behind all higher-priority traffic. Only Provisioned Throughput guarantees consistent low latency.`,
+        statuses: {
+          provisioned: { badge: `Guaranteed · 0% Throttled`, tone: `positive`, detail: `Sits outside the congested shared pool—peak traffic from others has zero impact.` },
+          priority: { badge: `Prioritized · Lower Risk`, tone: `primary`, detail: `Served ahead of Standard requests, making throttling less likely during the surge.` },
+          standard: { badge: `Throttled`, tone: `error`, detail: `Shared pool under heavy demand; Standard requests experience throttling.` },
+          flex: { badge: `Long Delay · ~0.5× Rate`, tone: `error`, detail: `Lowest priority waits considerably longer until all higher-priority traffic clears.` },
+          batch: { badge: `Async Job · No SLA Wait`, tone: `positive`, detail: `Bulk dataset completes asynchronously; nobody is waiting synchronously.` }
+        }
+      }
+    };
+
+    const WORKLOAD_HINTS = {
+      critical: `For critical real-time traffic, Provisioned Throughput guarantees low latency under peaks, while Priority PayGo protects unpredictable bursts.`,
+      spiky: `For variable or unpredictable traffic, PayGo avoids paying for idle reservations—choose Standard for normal reliability or Priority if spikes are critical.`,
+      background: `For background tasks where extra wait time is acceptable, Flex PayGo cuts token rates roughly in half.`,
+      dataset: `For an entire stored dataset where nobody is waiting, Batch Inference trades immediacy for reduced token costs.`
+    };
+
+    const PRESETS = {
+      critical: {
+        latency: `consistent`,
+        traffic: `predictable`,
+        budget: `fixed`
+      },
+      archive: {
+        latency: `offline`,
+        traffic: `batch`,
+        budget: `discount`
+      },
+      middle: {
+        latency: `reliable`,
+        traffic: `unpredictable`,
+        budget: `premium`
+      },
+      standard: {
+        latency: `elastic`,
+        traffic: `unpredictable`,
+        budget: `standard`
+      },
+      background: {
+        latency: `slow`,
+        traffic: `unpredictable`,
+        budget: `discount`
+      }
+    };
+
+    let currentLoad = `busy`;
+    let currentWorkload = `critical`;
+    let selectedTierId = `provisioned`;
+    let paygoScenario = `offpeak`;
+
+    function setPoolLoad(loadKey) {
+      if (!SIM_LOADS[loadKey]) return;
+      currentLoad = loadKey;
+      const keys = [`calm`, `busy`, `surge`];
+      keys.forEach((k) => {
+        const btn = document.getElementById(`btn-load-${k}`);
+        if (btn) btn.setAttribute(`aria-pressed`, k === loadKey ? `true` : `false`);
+      });
+      renderSimulator();
+    }
+
+    function setSimWorkload(val) {
+      currentWorkload = val;
+      renderSimulator();
+    }
+
+    function renderSimulator() {
+      const cfg = SIM_LOADS[currentLoad];
+      if (!cfg) return;
+
+      const subEl = document.getElementById(`sim-stage-subtitle`);
+      if (subEl) subEl.textContent = cfg.label;
+
+      const meterEl = document.getElementById(`svg-pool-meter`);
+      if (meterEl) {
+        meterEl.setAttribute(`width`, String(cfg.meterWidth));
+        meterEl.setAttribute(`fill`, cfg.meterColor);
+      }
+      const pctEl = document.getElementById(`svg-pool-pct`);
+      if (pctEl) pctEl.textContent = `${cfg.pct}% POOL DEMAND`;
+
+      const prioBar = document.getElementById(`svg-prio-bar`);
+      const prioSt = document.getElementById(`svg-prio-status`);
+      if (prioBar) prioBar.setAttribute(`width`, String(cfg.prioWidth));
+      if (prioSt) {
+        prioSt.textContent = cfg.prioStatus;
+        prioSt.setAttribute(`fill`, cfg.prioColor);
+      }
+
+      const stdBar = document.getElementById(`svg-std-bar`);
+      const stdSt = document.getElementById(`svg-std-status`);
+      if (stdBar) {
+        stdBar.setAttribute(`width`, String(cfg.stdWidth));
+        stdBar.setAttribute(`fill`, cfg.stdColor);
+      }
+      if (stdSt) {
+        stdSt.textContent = cfg.stdStatus;
+        stdSt.setAttribute(`fill`, cfg.stdColor);
+      }
+
+      const flexBar = document.getElementById(`svg-flex-bar`);
+      const flexSt = document.getElementById(`svg-flex-status`);
+      if (flexBar) flexBar.setAttribute(`width`, String(cfg.flexWidth));
+      if (flexSt) {
+        flexSt.textContent = cfg.flexStatus;
+        flexSt.setAttribute(`fill`, cfg.flexColor);
+      }
+
+      const dedNote = document.getElementById(`svg-ded-note`);
+      if (dedNote) {
+        dedNote.textContent = currentWorkload === `spiky` || currentWorkload === `background`
+          ? `Dedicated capacity reserved · Fixed price paid even if under-utilized`
+          : `Dedicated throughput reserved · 0% neighbor impact`;
+      }
+
+      const takeaway = document.getElementById(`sim-takeaway-note`);
+      if (takeaway) {
+        const hint = WORKLOAD_HINTS[currentWorkload] || ``;
+        takeaway.textContent = `${cfg.takeaway} ${hint}`;
+      }
+
+      const listEl = document.getElementById(`sim-readout-list`);
+      if (!listEl) return;
+
+      listEl.innerHTML = TIERS.map((tier) => {
+        const st = cfg.statuses[tier.id];
+        return `
+          <div class="status-row" data-tone="${st.tone}">
+            <div class="status-row-head">
+              <span class="status-row-title">${tier.name}</span>
+              <span class="status-badge" data-tone="${st.tone}">${st.badge}</span>
+            </div>
+            <p class="helper-text">${st.detail}</p>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function selectTier(tierId) {
+      const found = TIERS.find((t) => t.id === tierId);
+      if (!found) return;
+      selectedTierId = tierId;
+      renderTableAndPlot();
+      renderDossier();
+    }
+
+    function renderTableAndPlot() {
+      const tbody = document.getElementById(`tier-table-body`);
+      if (tbody) {
+        tbody.innerHTML = TIERS.map((t) => {
+          const isSel = t.id === selectedTierId;
+          return `
+            <tr class="${isSel ? `is-selected` : ``}" onclick="selectTier('${t.id}')" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectTier('${t.id}');}">
+              <td><strong>${t.name}</strong><br><span class="mono-label">${t.category}</span></td>
+              <td class="mono-cell">${t.payModel}</td>
+              <td>${t.poolModel}</td>
+              <td class="mono-cell">${t.speedModel}</td>
+              <td>${t.bestFor}</td>
+            </tr>
+          `;
+        }).join(``);
+      }
+
+      const nodesGroup = document.getElementById(`tradeoff-nodes`);
+      if (nodesGroup) {
+        nodesGroup.innerHTML = TIERS.map((t) => {
+          const isSel = t.id === selectedTierId;
+          const r = isSel ? 10 : 7;
+          const labelY = t.plotY > 175 ? t.plotY - 14 : t.plotY + 20;
+          const anchor = t.plotX > 410 ? `end` : (t.plotX < 140 ? `start` : `middle`);
+          return `
+            <g class="plot-node" role="button" tabindex="0" aria-label="Inspect ${t.name}" onclick="selectTier('${t.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectTier('${t.id}');}">
+              ${isSel ? `<circle cx="${t.plotX}" cy="${t.plotY}" r="16" fill="none" stroke="var(--primary)" stroke-width="2"/>` : ``}
+              <circle cx="${t.plotX}" cy="${t.plotY}" r="${r}" fill="${isSel ? `var(--primary)` : t.colorToken}"/>
+              <text x="${t.plotX}" y="${labelY}" text-anchor="${anchor}" font-family="var(--font-label)" font-size="11" font-weight="${isSel ? `600` : `400`}" fill="var(--on-surface)">${t.name.replace(`PayGo — `, `PayGo: `)}</text>
+            </g>
+          `;
+        }).join(``);
+      }
+    }
+
+    function renderDossier() {
+      const t = TIERS.find((item) => item.id === selectedTierId) || TIERS[0];
+      const dossier = document.getElementById(`tier-dossier`);
+      if (!dossier) return;
+
+      dossier.innerHTML = `
+        <div>
+          <p class="mono-label">${t.category} · Selected Tier</p>
+          <h3 class="sub-heading" style="margin-top:var(--space-xs);">${t.name}</h3>
+        </div>
+        <div class="dossier-specs">
+          <div class="spec-item">
+            <span class="mono-label">Pricing</span>
+            <span class="spec-val">${t.payModel}</span>
+          </div>
+          <div class="spec-item">
+            <span class="mono-label">Serving Speed</span>
+            <span class="spec-val">${t.speedModel}</span>
+          </div>
+        </div>
+        <div style="display:grid; gap:var(--space-sm);">
+          <div>
+            <p class="mono-label">Billing &amp; Commitment</p>
+            <p class="helper-text" style="color:var(--on-surface); margin-top:2px;">${t.payDetail}</p>
+          </div>
+          <div>
+            <p class="mono-label">Capacity &amp; Execution Mechanics</p>
+            <p class="helper-text" style="color:var(--on-surface); margin-top:2px;">${t.poolDetail} ${t.speedDetail}</p>
+          </div>
+          <div class="layer-nested">
+            <p class="mono-label">Ideal Use Case</p>
+            <p class="helper-text" style="color:var(--on-surface); margin-top:2px;">${t.bestFor}</p>
+          </div>
+          <div>
+            <p class="mono-label">Trade-Off to Watch</p>
+            <p class="helper-text" style="margin-top:2px;">${t.watchOut}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function setPaygoScenario(mode) {
+      paygoScenario = mode;
+      const offBtn = document.getElementById(`btn-paygo-offpeak`);
+      const peakBtn = document.getElementById(`btn-paygo-peak`);
+      if (offBtn) {
+        offBtn.classList.toggle(`is-active`, mode === `offpeak`);
+        offBtn.setAttribute(`aria-pressed`, mode === `offpeak` ? `true` : `false`);
+      }
+      if (peakBtn) {
+        peakBtn.classList.toggle(`is-active`, mode === `peak`);
+        peakBtn.setAttribute(`aria-pressed`, mode === `peak` ? `true` : `false`);
+      }
+      renderPaygoCards();
+    }
+
+    function renderPaygoCards() {
+      const container = document.getElementById(`paygo-cards`);
+      if (!container) return;
+
+      const isPeak = paygoScenario === `peak`;
+      const cards = [
+        {
+          title: `Priority PayGo`,
+          tag: `Premium Rate · No Commitment`,
+          highlight: isPeak,
+          costLabel: `Premium (>1× Standard)`,
+          costPct: 88,
+          costClass: `is-purple`,
+          speedLabel: isPeak ? `Served ahead of Standard (low throttling)` : `Immediate queue priority`,
+          speedPct: isPeak ? 86 : 96,
+          speedClass: ``,
+          summary: `Best middle ground when traffic is too critical for Standard's throttling risk, yet too unpredictable to reserve dedicated capacity.`
+        },
+        {
+          title: `Standard PayGo`,
+          tag: `Baseline Rate · No Commitment`,
+          highlight: !isPeak,
+          costLabel: `1.0× Standard Token Rate`,
+          costPct: 60,
+          costClass: ``,
+          speedLabel: isPeak ? `Throttling possible under heavy pool demand` : `Elastic real-time serving`,
+          speedPct: isPeak ? 42 : 85,
+          speedClass: isPeak ? `is-error` : ``,
+          summary: `Billed strictly for tokens sent and received from the dynamically allocated shared pool. Built for variable workloads.`
+        },
+        {
+          title: `Flex PayGo`,
+          tag: `~0.5× Standard Rate · No Commitment`,
+          highlight: false,
+          costLabel: `~0.5× Standard Token Rate`,
+          costPct: 30,
+          costClass: `is-teal`,
+          speedLabel: isPeak ? `Considerably longer wait behind priority traffic` : `Waits for higher-priority traffic`,
+          speedPct: isPeak ? 16 : 48,
+          speedClass: `is-muted`,
+          summary: `Discounted token pricing for cost-sensitive background tasks that tolerate slower response times.`
+        }
+      ];
+
+      container.innerHTML = cards.map((c) => `
+        <article class="paygo-card ${c.highlight ? `is-highlighted` : ``}">
+          <div>
+            <p class="mono-label">${c.tag}</p>
+            <h3 class="sub-heading" style="margin-top:var(--space-xs);">${c.title}</h3>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; gap:var(--space-sm); margin-bottom:4px;">
+              <span class="mono-label">Token Rate</span>
+              <span class="mono-label" style="color:var(--on-surface);">${c.costLabel}</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill ${c.costClass}" style="width:${c.costPct}%;"></div></div>
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; gap:var(--space-sm); margin-bottom:4px;">
+              <span class="mono-label">Serving Priority</span>
+              <span class="mono-label" style="color:var(--on-surface);">${isPeak ? `Contested` : `Headroom`}</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill ${c.speedClass}" style="width:${c.speedPct}%;"></div></div>
+            <p class="helper-text" style="margin-top:var(--space-xs); color:var(--on-surface);">${c.speedLabel}</p>
+          </div>
+          <p class="helper-text">${c.summary}</p>
+        </article>
+      `).join(``);
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+
+      const latEl = document.getElementById(`nav-latency`);
+      const trafEl = document.getElementById(`nav-traffic`);
+      const budEl = document.getElementById(`nav-budget`);
+      if (latEl) latEl.value = p.latency;
+      if (trafEl) trafEl.value = p.traffic;
+      if (budEl) budEl.value = p.budget;
+
+      Object.keys(PRESETS).forEach((k) => {
+        const btn = document.getElementById(`preset-${k}`);
+        if (btn) btn.classList.toggle(`is-active`, k === key);
+      });
+
+      updateNavigator();
+    }
+
+    function onManualNavigatorChange() {
+      const latEl = document.getElementById(`nav-latency`);
+      const trafEl = document.getElementById(`nav-traffic`);
+      const budEl = document.getElementById(`nav-budget`);
+      if (latEl && trafEl && budEl) {
+        Object.keys(PRESETS).forEach((k) => {
+          const p = PRESETS[k];
+          const matches = p.latency === latEl.value && p.traffic === trafEl.value && p.budget === budEl.value;
+          const btn = document.getElementById(`preset-${k}`);
+          if (btn) btn.classList.toggle(`is-active`, matches);
+        });
+      }
+      updateNavigator();
+    }
+
+    function updateNavigator() {
+      const latEl = document.getElementById(`nav-latency`);
+      const trafEl = document.getElementById(`nav-traffic`);
+      const budEl = document.getElementById(`nav-budget`);
+      const outEl = document.getElementById(`nav-output`);
+      if (!latEl || !trafEl || !budEl || !outEl) return;
+
+      const lat = latEl.value;
+      const traf = trafEl.value;
+      const bud = budEl.value;
+
+      let recId = `standard`;
+      let why = ``;
+      let runnerUp = ``;
+      let runnerUpDiff = ``;
+
+      if (lat === `offline` || traf === `batch`) {
+        recId = `batch`;
+        why = `Your job processes an entire stored dataset asynchronously with nobody waiting synchronously, so Batch Inference gives you reduced token costs by returning results when the whole job finishes.`;
+        runnerUp = `PayGo — Flex`;
+        runnerUpDiff = `Flex PayGo still handles requests one by one in the shared pool (~0.5× Standard rate); Batch Inference is built for submitting an entire dataset as one offline job.`;
+      } else if (lat === `consistent` && (traf === `predictable` || bud === `fixed`)) {
+        recId = `provisioned`;
+        why = `You require consistent low latency and guaranteed performance during traffic peaks. Provisioned Throughput reserves dedicated capacity outside the shared pool so other customers' demand spikes never throttle your traffic.`;
+        runnerUp = `PayGo — Priority`;
+        runnerUpDiff = `Priority PayGo reduces throttling risk without commitment, but only Provisioned Throughput guarantees dedicated isolated capacity outside the shared pool.`;
+      } else if (lat === `consistent` && traf === `unpredictable`) {
+        recId = `priority`;
+        why = `Your traffic is too critical for Standard PayGo, yet too unpredictable to commit to reserved capacity. Priority PayGo serves requests ahead of Standard without requiring an upfront reservation.`;
+        runnerUp = `Provisioned Throughput`;
+        runnerUpDiff = `If traffic becomes predictable enough that paying for fixed capacity stays well utilized, upgrading to Provisioned Throughput eliminates shared-pool contention entirely.`;
+      } else if (lat === `reliable` || bud === `premium`) {
+        recId = `priority`;
+        why = `Priority PayGo gives your important workload stronger reliability and lower throttling risk by placing requests ahead of Standard PayGo in the shared pool, with zero upfront commitment.`;
+        runnerUp = `PayGo — Standard`;
+        runnerUpDiff = `Standard PayGo costs less per token, but shares the pool without priority—making throttling more likely when shared demand spikes.`;
+      } else if (lat === `slow` || bud === `discount`) {
+        recId = `flex`;
+        why = `Your task is cost-sensitive and tolerates slower responses. Flex PayGo cuts token rates roughly in half compared to Standard by running after higher-priority traffic finishes.`;
+        runnerUp = `Batch Inference`;
+        runnerUpDiff = `If you can bundle all inputs into a single dataset and wait for an offline job completion instead of individual responses, Batch Inference fits bulk processing even better.`;
+      } else {
+        recId = `standard`;
+        why = `Standard PayGo matches variable or unpredictable workloads with elastic shared-pool capacity and pure pay-per-token billing (paying only for tokens actually sent and received).`;
+        runnerUp = `PayGo — Priority`;
+        runnerUpDiff = `Upgrade to Priority PayGo only if shared-pool throttling during demand spikes becomes unacceptable for your workload.`;
+      }
+
+      const tier = TIERS.find((t) => t.id === recId) || TIERS[2];
+
+      outEl.innerHTML = `
+        <div>
+          <p class="mono-label">Recommended Consumption Option</p>
+          <h3 class="section-title" style="margin-top:var(--space-xs);"><strong>${tier.name}</strong></h3>
+          <p class="mono-label" style="margin-top:var(--space-xs); color:var(--primary);">${tier.payModel} · ${tier.poolModel}</p>
+        </div>
+        <p class="prose" style="font-size:0.9375rem;">${why}</p>
+        <div class="alt-box">
+          <p class="mono-label">Closest Alternative: ${runnerUp}</p>
+          <p class="helper-text" style="color:var(--on-surface);">${runnerUpDiff}</p>
+        </div>
+        <div class="axis-checklist">
+          <div class="axis-row">
+            <span class="mono-label">How You Pay</span>
+            <span class="mono-value" style="font-size:0.875rem;">${tier.payModel}</span>
+          </div>
+          <div class="axis-row">
+            <span class="mono-label">Capacity Guarantee</span>
+            <span class="mono-value" style="font-size:0.875rem;">${tier.poolModel}</span>
+          </div>
+          <div class="axis-row">
+            <span class="mono-label">Serving Speed</span>
+            <span class="mono-value" style="font-size:0.875rem;">${tier.speedModel}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    /* Initial render */
+    renderSimulator();
+    renderTableAndPlot();
+    renderDossier();
+    renderPaygoCards();
+    updateNavigator();
+  </script>
+</body>
+</html>

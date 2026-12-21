@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="showroom">
+  <title>Gemini: Inside Google’s Flagship Foundation Model</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@100..900&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Showroom) */
+      --background: #fbfbfd;
+      --surface-container-low: #f5f5f7;
+      --surface-container: #e8e8ed;
+      --surface-container-high: #dcdce1;
+
+      /* Ink */
+      --on-surface: #1d1d1f;
+      --on-surface-variant: #6e6e73;
+
+      /* Rules */
+      --outline: #d2d2d7;
+      --outline-variant: #e5e5ea;
+
+      /* Accents */
+      --primary: #006bd6;
+      --on-primary: #ffffff;
+      --primary-hover: #0058b0;
+      --primary-container: #e8f1fd;
+      --on-primary-container: #0058b0;
+      --secondary: #bf4800;
+      --tertiary: #1d1d1f;
+      --error: #d70015;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #006bd6;
+      --data-2: #bf4800;
+      --data-3: #248a3d;
+      --data-4: #8944ab;
+      --data-context: #aeaeb2;
+
+      /* Semantic & containers */
+      --positive: #248a3d;
+      --positive-container: #eaf6ed;
+      --on-positive-container: #18632b;
+      --warning: #bf4800;
+      --warning-container: #fdf0e8;
+      --on-warning-container: #8f3600;
+      --error-container: #fdecee;
+      --on-error-container: #a80011;
+      --focus: #006bd6;
+
+      /* Fonts */
+      --font-headline: 'Inter Tight', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Inter', sans-serif;
+
+      /* Shape */
+      --rounded: 9999px;
+      --rounded-md: 0.75rem;
+      --rounded-lg: 1.25rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --headline-tracking: -0.035em;
+      --subhead-tracking: -0.02em;
+      --figure-tracking: -0.03em;
+      --tile-shadow-hover: 0 8px 28px rgb(0 0 0 / 0.08);
+      --focus-ring: 0 0 0 3px rgb(0 107 214 / 0.28);
+      --chevron: " \203A";
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.75rem, 1.5rem + 4.5vw, 4.75rem);
+      --headline-size: clamp(1.875rem, 1.25rem + 2.2vw, 2.75rem);
+      --subhead-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.58;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* Page container & bands */
+    .band {
+      width: 100%;
+      padding-block: var(--space-2xl);
+      background: var(--background);
+    }
+    .band.alt {
+      background: var(--surface-container-low);
+    }
+    .band.alt .tile {
+      background: var(--background);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding-inline: var(--space-lg);
+    }
+    .container * { min-width: 0; }
+
+    /* Top quick jump bar inside header (static, minimal) */
+    .top-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-block: var(--space-lg);
+      max-width: 1080px;
+      margin: 0 auto;
+      padding-inline: var(--space-lg);
+    }
+    .brand-mark {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.0625rem;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: 0;
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+    .nav-pill:hover {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+    }
+
+    /* Treatment 1: Centered headline stack */
+    .headline-stack {
+      text-align: center;
+      padding-block: var(--space-xl) var(--space-xl);
+    }
+    .headline-stack.hero {
+      padding-block: var(--space-xl) var(--space-2xl);
+    }
+    .eyebrow {
+      display: block;
+      margin-bottom: var(--space-sm);
+      color: var(--secondary);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    .headline-stack h1 {
+      margin: 0 auto;
+      max-width: 16ch;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      letter-spacing: var(--headline-tracking);
+      line-height: 1.04;
+      color: var(--on-surface);
+    }
+    .headline-stack h2 {
+      margin: 0 auto;
+      max-width: 24ch;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: var(--subhead-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+    }
+    .headline-stack .lede {
+      color: var(--on-surface-variant);
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.5;
+      max-width: 52ch;
+      margin: var(--space-md) auto 0;
+    }
+
+    /* Treatment 3: Pill action with chevron link */
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: var(--space-lg);
+      margin-top: var(--space-xl);
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--rounded);
+      border: 0;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: var(--rounded);
+      border: 0;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container-high);
+    }
+    .link-more {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding-inline: var(--space-xs);
+      border: 0;
+      background: transparent;
+      color: var(--primary);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .link-more::after {
+      content: var(--chevron);
+      margin-left: var(--space-xs);
+    }
+    .link-more:hover {
+      text-decoration: underline;
+    }
+
+    /* Treatment 2: Borderless rounded tiles */
+    .tile {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl) var(--space-lg);
+      border: 0;
+      transition: transform var(--dur-long) var(--ease-out), opacity var(--dur-long) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    .tile.interactive:hover {
+      box-shadow: var(--tile-shadow-hover);
+    }
+    .tile.figure {
+      text-align: center;
+      padding: var(--space-xl) var(--space-lg);
+    }
+    .tile.figure .label {
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+    .tile.figure .value {
+      margin-top: var(--space-sm);
+      font-family: var(--font-headline);
+      font-size: clamp(2.5rem, 2rem + 1.5vw, 3.5rem);
+      font-weight: 700;
+      letter-spacing: var(--figure-tracking);
+      line-height: 1.05;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .tile.figure .caption {
+      margin-top: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+      font-weight: 500;
+    }
+
+    /* Grid patterns */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+    .asymmetric-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .prose-measure {
+      max-width: 64ch;
+      margin: 0 auto var(--space-xl);
+      color: var(--on-surface);
+    }
+    .prose-measure p {
+      margin: 0 0 var(--space-md);
+    }
+    .prose-measure p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Chips & status indicators */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: var(--space-xs) 0.75rem;
+      border-radius: var(--rounded);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+    .chip.warning {
+      background: var(--warning-container);
+      color: var(--on-warning-container);
+    }
+    .chip.positive {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+    }
+    .chip.error {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    /* Segmented controls */
+    .seg-track {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      padding: var(--space-xs);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+    }
+    .seg-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: 0;
+      background: transparent;
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-in-out), color var(--dur-short) var(--ease-in-out);
+    }
+    .seg-btn.active {
+      background: var(--background);
+      color: var(--on-surface);
+    }
+
+    /* Surface selector list */
+    .surface-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .surface-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--rounded-lg);
+      border: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out);
+    }
+    .surface-btn:hover {
+      box-shadow: var(--tile-shadow-hover);
+    }
+    .surface-btn.active {
+      background: var(--primary-container);
+    }
+    .surface-btn .surface-title {
+      font-family: var(--font-headline);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--on-surface);
+    }
+    .surface-btn.active .surface-title {
+      color: var(--on-primary-container);
+    }
+    .surface-btn .surface-sub {
+      margin-top: var(--space-xs);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    .detail-heading {
+      margin: var(--space-md) 0 var(--space-sm);
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .rule-divider {
+      height: 1px;
+      background: var(--outline-variant);
+      margin-block: var(--space-lg);
+    }
+
+    .hosting-verdict {
+      padding: var(--space-md);
+      border-radius: var(--rounded-md);
+      margin-top: var(--space-md);
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+      font-size: 0.9375rem;
+      font-weight: 500;
+    }
+    .hosting-verdict.blocked {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+
+    /* Pipeline Schematic */
+    .pipeline-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .scenario-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .scenario-pill {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: 0;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    }
+    .scenario-pill.active {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .pipeline-stage-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+    .stage-box {
+      background: var(--background);
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .stage-step {
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .stage-title {
+      font-family: var(--font-headline);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--on-surface);
+    }
+    .stage-body {
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      line-height: 1.48;
+    }
+    .token-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      margin-top: var(--space-xs);
+    }
+    .reasoning-trace {
+      margin-top: var(--space-lg);
+      padding: var(--space-lg);
+      border-radius: var(--rounded-md);
+      background: var(--background);
+    }
+    .trace-steps {
+      margin: var(--space-sm) 0 0;
+      padding-left: 1.25rem;
+      color: var(--on-surface);
+      font-size: 0.9375rem;
+    }
+    .trace-steps li {
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Tier Comparison & Matcher */
+    .tier-card h3 {
+      margin: var(--space-sm) 0 var(--space-xs);
+      font-family: var(--font-headline);
+      font-size: 1.625rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: var(--space-md);
+      font-variant-numeric: tabular-nums;
+    }
+    .spec-table th, .spec-table td {
+      text-align: left;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--outline-variant);
+      font-size: 0.9375rem;
+      vertical-align: top;
+    }
+    .spec-table tr:last-child th,
+    .spec-table tr:last-child td {
+      border-bottom: 0;
+    }
+    .spec-table th {
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      width: 42%;
+      padding-right: var(--space-md);
+    }
+
+    .matcher-tile {
+      margin-top: var(--space-xl);
+      container-type: inline-size;
+    }
+    .matcher-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-lg);
+    }
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .control-label {
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+    .control-val {
+      font-family: var(--font-headline);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      min-height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .select-field {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.625rem 2.25rem 0.625rem 1rem;
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      font-size: 0.9375rem;
+      font-weight: 500;
+    }
+
+    /* Clean Showroom Bar Visualization */
+    .bar-chart {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-track {
+      height: 14px;
+      width: 100%;
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: var(--rounded);
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .bar-fill.orange {
+      background: var(--data-2);
+    }
+
+    /* Live API Timeline & Language Simulator */
+    .timeline-box {
+      margin-top: var(--space-lg);
+      padding: var(--space-lg);
+      border-radius: var(--rounded-md);
+      background: var(--background);
+    }
+    .timeline-lanes {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .lane-row {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: center;
+    }
+    .lane-name {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .lane-track {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: 40px;
+      padding: var(--space-xs);
+      border-radius: var(--rounded-md);
+      background: var(--surface-container-low);
+      overflow-x: auto;
+    }
+    .stream-block {
+      padding: 0.375rem 0.75rem;
+      border-radius: var(--rounded);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      white-space: nowrap;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .stream-block.pause {
+      background: var(--error-container);
+      color: var(--on-error-container);
+      flex: 1;
+      text-align: center;
+    }
+    .stream-block.tool {
+      background: var(--warning-container);
+      color: var(--on-warning-container);
+    }
+    .stream-block.speech {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+    }
+
+    .lang-sim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: var(--space-lg);
+      margin-top: var(--space-xl);
+      align-items: start;
+    }
+    .chat-log {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .chat-msg {
+      padding: var(--space-md);
+      border-radius: var(--rounded-md);
+      background: var(--background);
+    }
+    .chat-speaker {
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .chat-text {
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    /* Concept Check Quiz */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+    .quiz-card h3 {
+      margin: 0 0 var(--space-md);
+      font-family: var(--font-headline);
+      font-size: 1.1875rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      line-height: 1.3;
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .quiz-opt {
+      text-align: left;
+      min-height: 44px;
+      padding: 0.625rem var(--space-md);
+      border-radius: var(--rounded-md);
+      border: 0;
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-short) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      background: var(--surface-container);
+    }
+    .quiz-opt.correct {
+      background: var(--positive-container);
+      color: var(--on-positive-container);
+    }
+    .quiz-opt.incorrect {
+      background: var(--error-container);
+      color: var(--on-error-container);
+    }
+    .quiz-feedback {
+      margin-top: var(--space-md);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.5;
+    }
+    .quiz-summary {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    /* Footer */
+    .source-footer {
+      text-align: center;
+      padding-block: var(--space-xl);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px) scale(0.99);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Container queries */
+    @container (max-width: 620px) {
+      .matcher-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Responsive mobile breakpoint */
+    @media (max-width: 640px) {
+      .band {
+        padding-block: var(--space-xl);
+      }
+      .grid-3, .grid-2, .asymmetric-split, .pipeline-stage-grid, .lang-sim-grid, .quiz-grid {
+        grid-template-columns: 1fr;
+      }
+      .lane-row {
+        grid-template-columns: 1fr;
+        gap: var(--space-xs);
+      }
+      .top-nav {
+        justify-content: center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <nav class="top-nav" aria-label="Section navigation">
+      <span class="brand-mark">Gemini Architecture Guide</span>
+      <div class="nav-links">
+        <button type="button" class="nav-pill" onclick="scrollToSection('ecosystem')">Access & Hosting</button>
+        <button type="button" class="nav-pill" onclick="scrollToSection('multimodal')">Multimodal Engine</button>
+        <button type="button" class="nav-pill" onclick="scrollToSection('tiers')">Flash vs. Pro</button>
+        <button type="button" class="nav-pill" onclick="scrollToSection('live-api')">Live API</button>
+        <button type="button" class="nav-pill" onclick="scrollToSection('check')">Concept Check</button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero Band -->
+    <section class="band">
+      <div class="container">
+        <div class="headline-stack hero">
+          <span class="eyebrow">Google foundation model family</span>
+          <h1>Gemini: Native multimodality, built for reasoning</h1>
+          <p class="lede">
+            Google’s flagship foundation model family processes text, images, audio, and video together in a single pass—powering consumer apps, Workspace tools, and Google Cloud workloads through managed endpoints.
+          </p>
+          <div class="action-row">
+            <button type="button" class="btn-primary" onclick="scrollToSection('multimodal')">Explore the engine</button>
+            <button type="button" class="link-more" onclick="scrollToSection('tiers')">Compare Flash and Pro</button>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="tile figure reveal">
+            <div class="label">Native modalities</div>
+            <div class="value">4</div>
+            <div class="caption">Text, images, audio, and video processed together</div>
+          </div>
+          <div class="tile figure reveal">
+            <div class="label">Model tiers</div>
+            <div class="value">2</div>
+            <div class="caption">Flash for speed and cost; Pro for complex reasoning</div>
+          </div>
+          <div class="tile figure reveal">
+            <div class="label">Self-hosted weights</div>
+            <div class="value">0</div>
+            <div class="caption">Proprietary family served via managed endpoints</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Access & Proprietary Boundary -->
+    <section id="ecosystem" class="band alt">
+      <div class="container">
+        <div class="headline-stack">
+          <h2>Five access surfaces, zero self-hosted weights</h2>
+          <p class="lede">
+            Gemini sits at the center of Google’s AI strategy—from the enterprise platform on GCP to Workspace—but every request travels through Google’s managed infrastructure.
+          </p>
+        </div>
+
+        <div class="asymmetric-split">
+          <div class="surface-list" role="tablist" aria-label="Gemini access surfaces">
+            <button type="button" class="surface-btn active" data-surface="webapp" onclick="selectSurface('webapp')">
+              <span class="surface-title">Gemini Web App</span>
+              <span class="surface-sub">Consumer and everyday browser access</span>
+            </button>
+            <button type="button" class="surface-btn" data-surface="enterprise" onclick="selectSurface('enterprise')">
+              <span class="surface-title">Gemini Enterprise Platform</span>
+              <span class="surface-sub">Core AI service on Google Cloud Platform</span>
+            </button>
+            <button type="button" class="surface-btn" data-surface="api" onclick="selectSurface('api')">
+              <span class="surface-title">Gemini API</span>
+              <span class="surface-sub">Direct programmatic access for developers</span>
+            </button>
+            <button type="button" class="surface-btn" data-surface="workspace" onclick="selectSurface('workspace')">
+              <span class="surface-title">Gemini for Workspace</span>
+              <span class="surface-sub">Integrated into Google productivity tools</span>
+            </button>
+            <button type="button" class="surface-btn" data-surface="gcp" onclick="selectSurface('gcp')">
+              <span class="surface-title">Gemini for GCP</span>
+              <span class="surface-sub">Assistant embedded inside the Cloud Console</span>
+            </button>
+          </div>
+
+          <div class="tile reveal">
+            <span id="surface-badge" class="chip">Managed endpoint</span>
+            <h3 id="surface-title" class="detail-heading">Gemini Web App</h3>
+            <p id="surface-desc">
+              Provides direct consumer and business users with an interactive conversational interface backed by Gemini’s multimodal and reasoning models.
+            </p>
+            <p id="surface-note" class="stage-body">
+              Most widely used across consumers and businesses, carrying the model family’s capabilities into everyday workflows.
+            </p>
+
+            <div class="rule-divider"></div>
+
+            <div>
+              <div class="control-label" id="hosting-label">Test infrastructure constraint</div>
+              <p class="stage-body" style="margin: var(--space-xs) 0 var(--space-md);">
+                Because Gemini is proprietary, you cannot download weights to run on private servers. Toggle your deployment requirement below:
+              </p>
+              <div class="seg-track" role="group" aria-labelledby="hosting-label">
+                <button type="button" class="seg-btn active" id="host-managed" onclick="setHostingMode('managed')">Google-managed endpoints</button>
+                <button type="button" class="seg-btn" id="host-self" onclick="setHostingMode('self')">Fully self-hosted required</button>
+              </div>
+              <div id="hosting-verdict" class="hosting-verdict">
+                Compatible: All five Gemini surfaces route securely to Google’s managed endpoints.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Reasoning & Native Multimodality -->
+    <section id="multimodal" class="band">
+      <div class="container">
+        <div class="headline-stack">
+          <h2>Intermediate reasoning meets native multimodality</h2>
+          <p class="lede">
+            Unlike other Google foundation models, Gemini works through problems step by step before answering—and reasons across video, images, audio, and text without converting them to text first.
+          </p>
+        </div>
+
+        <div class="prose-measure">
+          <p>
+            Two architectural traits separate Gemini from earlier models. First, its <strong>large context window</strong> continues to expand with each model release, letting it hold substantial files and rich media relative to other foundation models. Second, <strong>native multimodality</strong> works in both directions: video, text, and images can serve as combined inputs and come back out in those same formats.
+          </p>
+        </div>
+
+        <div class="tile reveal">
+          <div class="pipeline-controls">
+            <div class="seg-track" role="group" aria-label="Architecture comparison">
+              <button type="button" class="seg-btn active" id="arch-gemini" onclick="setArchMode('gemini')">Gemini: Native + Reasoning</button>
+              <button type="button" class="seg-btn" id="arch-legacy" onclick="setArchMode('legacy')">Single-Pass Text Pipeline</button>
+            </div>
+
+            <div class="scenario-tabs" role="group" aria-label="Multimodal scenarios">
+              <button type="button" class="scenario-pill active" id="scen-compare" onclick="setScenario('compare')">Image vs. Document</button>
+              <button type="button" class="scenario-pill" id="scen-video" onclick="setScenario('video')">Video + Audio + Text</button>
+              <button type="button" class="scenario-pill" id="scen-context" onclick="setScenario('context')">Large Context Window</button>
+            </div>
+          </div>
+
+          <div class="pipeline-stage-grid" id="pipeline-stages">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="reasoning-trace" id="reasoning-trace">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Flash vs. Pro -->
+    <section id="tiers" class="band alt">
+      <div class="container">
+        <div class="headline-stack">
+          <h2>Flash optimizes speed and cost; Pro unlocks complex reasoning</h2>
+          <p class="lede">
+            Selecting a Gemini tier comes down to trading computation per request against problem-solving depth and agentic capability.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="tile tier-card reveal">
+            <span class="chip">High speed & efficiency</span>
+            <h3>Gemini Flash</h3>
+            <p class="stage-body">
+              Delivers frontier-class performance comparable to larger models at high speed and a fraction of the cost.
+            </p>
+            <table class="spec-table">
+              <tbody>
+                <tr>
+                  <th>Architecture footprint</th>
+                  <td>Smaller, lighter model</td>
+                </tr>
+                <tr>
+                  <th>Compute per request</th>
+                  <td>Less computation required</td>
+                </tr>
+                <tr>
+                  <th>Latency & price</th>
+                  <td>Lower latency and lower price</td>
+                </tr>
+                <tr>
+                  <th>Best fit</th>
+                  <td>Speed and cost matter most; task does not demand the strongest reasoning available</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="tile tier-card reveal">
+            <span class="chip warning">Maximum capability</span>
+            <h3>Gemini Pro</h3>
+            <p class="stage-body">
+              Brings advanced intelligence, complex problem-solving skills, and strong agentic capabilities to demanding tasks.
+            </p>
+            <table class="spec-table">
+              <tbody>
+                <tr>
+                  <th>Intelligence tier</th>
+                  <td>Most capable model available</td>
+                </tr>
+                <tr>
+                  <th>Problem solving</th>
+                  <td>Deep, multi-step complex reasoning</td>
+                </tr>
+                <tr>
+                  <th>Agency</th>
+                  <td>Strong agentic tool-use capabilities</td>
+                </tr>
+                <tr>
+                  <th>Best fit</th>
+                  <td>Demanding tasks where capability outweighs raw request speed or lowest unit cost</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tile matcher-tile reveal">
+          <div class="matcher-layout">
+            <div>
+              <span class="eyebrow">Interactive tier selector</span>
+              <h3 class="detail-heading" style="margin-top: 0;">Match a workload to Flash or Pro</h3>
+
+              <div class="control-group">
+                <label class="control-label" for="preset-select">Workload preset</label>
+                <select id="preset-select" class="select-field" onchange="applyWorkloadPreset(this.value)">
+                  <option value="custom">Custom priority sliders</option>
+                  <option value="triage">High-volume support routing (speed & cost)</option>
+                  <option value="agent">Autonomous multi-step agent workflow</option>
+                  <option value="extract">Real-time document & image tagging</option>
+                  <option value="debug">Complex cross-system root-cause analysis</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <label class="control-label" for="slider-speed">Speed & cost sensitivity</label>
+                  <span class="control-val" id="val-speed">70%</span>
+                </div>
+                <input type="range" id="slider-speed" min="0" max="100" value="70" oninput="updateTierMatcher()">
+              </div>
+
+              <div class="control-group" style="margin-bottom: 0;">
+                <div class="control-label-row">
+                  <label class="control-label" for="slider-depth">Reasoning & agentic complexity</label>
+                  <span class="control-val" id="val-depth">35%</span>
+                </div>
+                <input type="range" id="slider-depth" min="0" max="100" value="35" oninput="updateTierMatcher()">
+              </div>
+            </div>
+
+            <div>
+              <span id="tier-rec-chip" class="chip">Recommended tier</span>
+              <h3 id="tier-rec-title" class="detail-heading">Gemini Flash</h3>
+              <p id="tier-rec-reason" class="stage-body">
+                High speed and cost sensitivity favors Flash’s smaller, lighter architecture with lower computation per request.
+              </p>
+
+              <div class="bar-chart">
+                <div class="bar-row">
+                  <div class="bar-meta">
+                    <span>Gemini Flash fit</span>
+                    <span id="flash-score-label">78%</span>
+                  </div>
+                  <div class="bar-track">
+                    <div id="flash-bar" class="bar-fill" style="width: 78%;"></div>
+                  </div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-meta">
+                    <span>Gemini Pro fit</span>
+                    <span id="pro-score-label">42%</span>
+                  </div>
+                  <div class="bar-track">
+                    <div id="pro-bar" class="bar-fill orange" style="width: 42%;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Gemini Live API & Language Handling -->
+    <section id="live-api" class="band">
+      <div class="container">
+        <div class="headline-stack">
+          <h2>Low-latency live sessions without waiting for a turn to end</h2>
+          <p class="lede">
+            Natural conversations break down if you wait several seconds for a full answer. The Gemini Live API processes simultaneous voice, video, and text streams—and calls tools mid-conversation.
+          </p>
+        </div>
+
+        <div class="tile reveal">
+          <div class="pipeline-controls">
+            <div>
+              <h3 class="detail-heading" style="margin: 0;">Turn latency & mid-session tool execution</h3>
+              <p class="stage-body" style="margin: var(--space-xs) 0 0;">
+                Compare a traditional request-response call against a continuous Live API session.
+              </p>
+            </div>
+            <div class="seg-track" role="group" aria-label="API latency mode">
+              <button type="button" class="seg-btn active" id="mode-live" onclick="setApiMode('live')">Gemini Live API</button>
+              <button type="button" class="seg-btn" id="mode-standard" onclick="setApiMode('standard')">Standard Request-Response</button>
+            </div>
+          </div>
+
+          <div class="timeline-box" id="timeline-view">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="tile lang-sim-grid reveal">
+          <div>
+            <span class="eyebrow">Language handling simulator</span>
+            <h3 class="detail-heading" style="margin-top: 0;">Native audio vs. non-native audio models</h3>
+            <p class="stage-body">
+              How Gemini responds when a speaker switches languages mid-session depends on whether the model uses native audio or a fixed speech configuration.
+            </p>
+
+            <div class="control-group" style="margin-top: var(--space-lg);">
+              <span class="control-label">Audio model type</span>
+              <div class="seg-track" role="group" aria-label="Audio model type" style="margin-top: var(--space-xs);">
+                <button type="button" class="seg-btn active" id="lang-native" onclick="setLangModel('native')">Native audio model</button>
+                <button type="button" class="seg-btn" id="lang-nonnative" onclick="setLangModel('nonnative')">Non-native audio model</button>
+              </div>
+            </div>
+
+            <div class="control-group" id="native-lock-group">
+              <label class="control-label" for="native-lock-select">System instructions policy</label>
+              <select id="native-lock-select" class="select-field" onchange="renderLangSimulation()">
+                <option value="auto">Adaptive (follow user’s language naturally)</option>
+                <option value="locked">System instruction: Stay in English only</option>
+              </select>
+            </div>
+
+            <div class="control-group" id="nonnative-config-group" style="display: none;">
+              <label class="control-label" for="speech-config-select">speechConfig.languageCode (fixed for session)</label>
+              <select id="speech-config-select" class="select-field" onchange="renderLangSimulation()">
+                <option value="pt-BR">pt-BR (Brazilian Portuguese)</option>
+                <option value="ja-JP">ja-JP (Japanese)</option>
+              </select>
+            </div>
+
+            <div class="control-group" style="margin-bottom: 0;">
+              <span class="control-label">Simulate user mid-session utterance</span>
+              <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xs);">
+                <button type="button" class="scenario-pill active" id="utt-en" onclick="setUtterance('en')">1. User speaks English</button>
+                <button type="button" class="scenario-pill" id="utt-es" onclick="setUtterance('es')">2. User switches to Spanish</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <span id="lang-behavior-chip" class="chip positive">Automatic mid-session switching</span>
+            <div class="chat-log" id="lang-chat-log">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Concept Check -->
+    <section id="check" class="band alt">
+      <div class="container">
+        <div class="headline-stack">
+          <h2>Verify your architectural instincts</h2>
+          <p class="lede">
+            Test four core distinctions from the Gemini overview—each scenario maps directly to model selection, hosting constraints, and Live API behavior.
+          </p>
+        </div>
+
+        <div class="quiz-summary">
+          <div id="quiz-score-text" class="chip">0 of 4 answered</div>
+          <button type="button" class="btn-secondary" id="reset-quiz-btn" onclick="resetQuiz(this)">Reset answers</button>
+        </div>
+
+        <div class="quiz-grid" id="quiz-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="band">
+    <div class="container source-footer">
+      Source: Excerpts from "44_gemini.md" (02:52:40 – 02:59:05), covering the Gemini foundation model family, Flash and Pro tiers, and the Gemini Live API.
+    </div>
+  </footer>
+
+  <api-shim></api-shim>
+  <script>
+    // Data grounded strictly in 44_gemini.md
+    const SURFACE_DATA = {
+      webapp: {
+        badge: `Consumer & business interface`,
+        title: `Gemini Web App`,
+        desc: `Direct browser experience where consumers and business users interact with Gemini’s reasoning and multimodal capabilities.`,
+        note: `Gemini is Google’s most widely used foundation model family across consumers and businesses.`
+      },
+      enterprise: {
+        badge: `Core GCP AI service`,
+        title: `Gemini Enterprise Platform`,
+        desc: `Google Cloud Platform’s flagship AI service carries Gemini right in its name, reflecting how central the model family is to Google’s AI strategy.`,
+        note: `Provides managed enterprise access to Gemini tiers, tooling, and large-context multimodal workflows.`
+      },
+      api: {
+        badge: `Developer endpoint`,
+        title: `Gemini API`,
+        desc: `Direct programmatic access to Gemini’s text, image, audio, and video capabilities—including the low-latency Live API.`,
+        note: `All requests run against Google’s managed endpoints rather than downloadable model weights.`
+      },
+      workspace: {
+        badge: `Productivity integration`,
+        title: `Gemini for Workspace`,
+        desc: `Brings Gemini directly into Google’s productivity tools so teams work with AI assistance inside everyday documents and collaboration flows.`,
+        note: `One of the primary channels driving Gemini’s wide integration across Google’s own products.`
+      },
+      gcp: {
+        badge: `Cloud Console assistant`,
+        title: `Gemini for GCP`,
+        desc: `Functions as an assistant directly inside the Google Cloud Console to support cloud configuration, debugging, and operations.`,
+        note: `Embeds Gemini’s reasoning directly into cloud administration workflows.`
+      }
+    };
+
+    const SCENARIO_DATA = {
+      compare: {
+        label: `Comparing an image against a document`,
+        inputs: [`Product photo (Image)`, `Specification sheet (Document)`],
+        geminiStages: [
+          {
+            step: `1. Multimodal Intake`,
+            title: `Raw image + document`,
+            body: `Gemini ingests the image and text directly inside its expanding context window without converting the image to text first.`
+          },
+          {
+            step: `2. Same-Pass Processing`,
+            title: `Cross-modal comparison`,
+            body: `Processes visual features and document clauses together in a single unified pass.`
+          },
+          {
+            step: `3. Intermediate Reasoning`,
+            title: `Step-by-step verification`,
+            body: `Works through discrepancies between what it sees in the image and what the document states before committing.`
+          },
+          {
+            step: `4. Bidirectional Output`,
+            title: `Text, image, or video`,
+            body: `Returns grounded findings—capable of producing text, images, or video on the output side.`
+          }
+        ],
+        legacyStages: [
+          {
+            step: `1. Pre-conversion`,
+            title: `Convert image to text`,
+            body: `Requires a separate OCR or captioning step to turn visual content into text before the model can read it.`
+          },
+          {
+            step: `2. Lossy Context`,
+            title: `Text-only prompt`,
+            body: `Visual nuance lost during transcription cannot be directly cross-examined against the document.`
+          },
+          {
+            step: `3. Single-Pass Jump`,
+            title: `No intermediate steps`,
+            body: `Other Google foundation models without reasoning produce an answer in a single pass without step-by-step checks.`
+          },
+          {
+            step: `4. Narrow Output`,
+            title: `Text response`,
+            body: `Produces a single-pass response without native multimodal verification.`
+          }
+        ],
+        geminiTrace: [
+          `Step 1: Inspect connector layout visible in the uploaded photograph.`,
+          `Step 2: Cross-reference pin count against Section 3 of the attached specification document.`,
+          `Step 3: Flag mismatch before generating the final summary.`
+        ],
+        legacyTrace: [
+          `Single pass: Generate answer immediately from pre-converted text summary without intermediate reasoning.`
+        ]
+      },
+      video: {
+        label: `Simultaneous video, audio, and text streams`,
+        inputs: [`Camera feed (Video)`, `Spoken question (Audio)`, `Context note (Text)`],
+        geminiStages: [
+          {
+            step: `1. Combined Input`,
+            title: `Any media mix`,
+            body: `Accepts video, audio, images, and text in whatever combination the task requires.`
+          },
+          {
+            step: `2. Unified Context`,
+            title: `Simultaneous stream`,
+            body: `Aligns spoken intent with visual frames and written notes in the same pass.`
+          },
+          {
+            step: `3. Stepwise Reasoning`,
+            title: `Contextual diagnosis`,
+            body: `Breaks the question into intermediate steps using cues from both audio and video.`
+          },
+          {
+            step: `4. Flexible Output`,
+            title: `Audio + text together`,
+            body: `Generates natural speech audio and text simultaneously—or outputs video, images, and text.`
+          }
+        ],
+        legacyStages: [
+          {
+            step: `1. Separate Pipelines`,
+            title: `Transcript + frame tags`,
+            body: `Audio must be transcribed and video sampled into text descriptions separately.`
+          },
+          {
+            step: `2. Fragmented Context`,
+            title: `Stitched text prompt`,
+            body: `Multiple conversion stages add latency and separate what the user says from what they show.`
+          },
+          {
+            step: `3. Single Pass`,
+            title: `Immediate generation`,
+            body: `Commits to an answer in one pass rather than reasoning through intermediate steps.`
+          },
+          {
+            step: `4. Single Modality`,
+            title: `Locked output format`,
+            body: `Typically forces choosing one output format up front.`
+          }
+        ],
+        geminiTrace: [
+          `Step 1: Track object highlighted in the video stream.`,
+          `Step 2: Pair spoken question with the written troubleshooting note.`,
+          `Step 3: Synthesize guidance delivered as both natural speech and text.`
+        ],
+        legacyTrace: [
+          `Single pass: Answer directly from stitched speech-to-text and frame caption text.`
+        ]
+      },
+      context: {
+        label: `Large files in a growing context window`,
+        inputs: [`Large media files`, `Long documents`, `Reference assets`],
+        geminiStages: [
+          {
+            step: `1. Large Capacity`,
+            title: `Expanding window`,
+            body: `Gemini’s context window grows with each release, accommodating large data and file sizes.`
+          },
+          {
+            step: `2. No Pre-Chunking Loss`,
+            title: `Direct file ingestion`,
+            body: `Holds substantial multimodal inputs together relative to other foundation models.`
+          },
+          {
+            step: `3. Cross-File Reasoning`,
+            title: `Multi-step synthesis`,
+            body: `Reasons across distant sections of large inputs before committing to conclusions.`
+          },
+          {
+            step: `4. Grounded Output`,
+            title: `Comprehensive response`,
+            body: `Delivers unified answers grounded across the entire multimodal context.`
+          }
+        ],
+        legacyStages: [
+          {
+            step: `1. Tight Window`,
+            title: `Aggressive truncation`,
+            body: `Smaller context windows force splitting or summarizing large files beforehand.`
+          },
+          {
+            step: `2. Text Conversion`,
+            title: `Format flattening`,
+            body: `Non-text assets must be converted to text before fitting into context.`
+          },
+          {
+            step: `3. Single-Pass Reply`,
+            title: `Surface matching`,
+            body: `Produces an immediate single-pass answer without intermediate verification.`
+          },
+          {
+            step: `4. Partial Coverage`,
+            title: `Fragmented view`,
+            body: `Higher risk of missing cross-file relationships across large datasets.`
+          }
+        ],
+        geminiTrace: [
+          `Step 1: Load full multimodal dataset directly into the large context window.`,
+          `Step 2: Trace relationships across documents, images, and video segments in one pass.`,
+          `Step 3: Verify consistency across sources before outputting the answer.`
+        ],
+        legacyTrace: [
+          `Single pass: Generate answer from truncated, text-converted excerpts.`
+        ]
+      }
+    };
+
+    const QUIZ_QUESTIONS = [
+      {
+        id: `q1`,
+        prompt: `A healthcare team requires a foundation model whose weights can be downloaded and run strictly on their own self-hosted infrastructure. Should they choose Gemini?`,
+        options: [
+          `Yes, using Gemini Flash downloaded locally`,
+          `No—Gemini is proprietary and runs only on Google’s managed endpoints`,
+          `Yes, through Gemini for GCP with offline weights`
+        ],
+        correctIdx: 1,
+        explanation: `Gemini is a proprietary model family. You cannot download its weights to run on your own infrastructure; every use goes through Google’s managed endpoints.`
+      },
+      {
+        id: `q2`,
+        prompt: `What key capability does Gemini offer that Google’s other foundation models do not?`,
+        options: [
+          `Step-by-step reasoning in intermediate steps before committing to an answer`,
+          `Single-pass text-only generation`,
+          `Downloading weights for local fine-tuning`
+        ],
+        correctIdx: 0,
+        explanation: `Gemini includes reasoning capabilities—working through a problem in intermediate steps before committing to an answer, rather than responding in a single pass.`
+      },
+      {
+        id: `q3`,
+        prompt: `You need low latency and low cost for a high-volume task that does not demand the strongest reasoning available. Which tier fits best?`,
+        options: [
+          `Gemini Pro`,
+          `Gemini Flash`,
+          `Non-native audio Live API only`
+        ],
+        correctIdx: 1,
+        explanation: `Gemini Flash is a smaller, lighter model requiring less computation per request, delivering frontier-class speed at lower latency and lower price.`
+      },
+      {
+        id: `q4`,
+        prompt: `During a Live API session, a user switches from English to Spanish mid-conversation. Which model follows them automatically without extra parameters?`,
+        options: [
+          `A non-native audio Gemini model using speechConfig.languageCode`,
+          `A native audio Gemini model (unless restricted by system instructions)`,
+          `Any standard request-response endpoint`
+        ],
+        correctIdx: 1,
+        explanation: `Native audio Gemini models switch languages naturally mid-session (locked only via system instructions). Non-native audio models remain fixed to speechConfig.languageCode for the whole session.`
+      }
+    ];
+
+    // App State
+    const appState = {
+      surface: `webapp`,
+      hosting: `managed`,
+      archMode: `gemini`,
+      scenario: `compare`,
+      speedWeight: 70,
+      depthWeight: 35,
+      preset: `custom`,
+      apiMode: `live`,
+      langModel: `native`,
+      nativeLock: `auto`,
+      speechConfig: `pt-BR`,
+      utterance: `en`,
+      quizAnswers: {}
+    };
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        try {
+          await window.notebookAppApi.setAppState(appState);
+        } catch (e) {
+          // Graceful no-op outside host
+        }
+      }
+    }
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: `smooth`, block: `start` });
+      }
+    }
+
+    // Section 1: Access Surfaces & Hosting Mode
+    function selectSurface(key) {
+      if (!SURFACE_DATA[key]) return;
+      appState.surface = key;
+
+      const btns = document.querySelectorAll(`.surface-btn`);
+      btns.forEach(function(btn) {
+        btn.classList.toggle(`active`, btn.dataset.surface === key);
+      });
+
+      const data = SURFACE_DATA[key];
+      const badgeEl = document.getElementById(`surface-badge`);
+      const titleEl = document.getElementById(`surface-title`);
+      const descEl = document.getElementById(`surface-desc`);
+      const noteEl = document.getElementById(`surface-note`);
+
+      if (badgeEl) badgeEl.textContent = data.badge;
+      if (titleEl) titleEl.textContent = data.title;
+      if (descEl) descEl.textContent = data.desc;
+      if (noteEl) noteEl.textContent = data.note;
+
+      persistState();
+    }
+
+    function setHostingMode(mode) {
+      appState.hosting = mode;
+      const managedBtn = document.getElementById(`host-managed`);
+      const selfBtn = document.getElementById(`host-self`);
+      const verdictEl = document.getElementById(`hosting-verdict`);
+
+      if (managedBtn) managedBtn.classList.toggle(`active`, mode === `managed`);
+      if (selfBtn) selfBtn.classList.toggle(`active`, mode === `self`);
+
+      if (verdictEl) {
+        if (mode === `self`) {
+          verdictEl.classList.add(`blocked`);
+          verdictEl.textContent = `Not compatible: Gemini is a proprietary model family. You cannot download weights to run on your own infrastructure—consider an open-weight alternative when self-hosting is mandatory.`;
+        } else {
+          verdictEl.classList.remove(`blocked`);
+          verdictEl.textContent = `Compatible: All five Gemini surfaces route securely to Google’s managed endpoints.`;
+        }
+      }
+      persistState();
+    }
+
+    // Section 2: Multimodal + Reasoning Inspector
+    function setArchMode(mode) {
+      appState.archMode = mode;
+      const gemBtn = document.getElementById(`arch-gemini`);
+      const legBtn = document.getElementById(`arch-legacy`);
+      if (gemBtn) gemBtn.classList.toggle(`active`, mode === `gemini`);
+      if (legBtn) legBtn.classList.toggle(`active`, mode === `legacy`);
+      renderPipeline();
+      persistState();
+    }
+
+    function setScenario(scen) {
+      if (!SCENARIO_DATA[scen]) return;
+      appState.scenario = scen;
+      const pills = [`compare`, `video`, `context`];
+      pills.forEach(function(p) {
+        const el = document.getElementById(`scen-` + p);
+        if (el) el.classList.toggle(`active`, p === scen);
+      });
+      renderPipeline();
+      persistState();
+    }
+
+    function renderPipeline() {
+      const scen = SCENARIO_DATA[appState.scenario] || SCENARIO_DATA.compare;
+      const stages = appState.archMode === `gemini` ? scen.geminiStages : scen.legacyStages;
+      const trace = appState.archMode === `gemini` ? scen.geminiTrace : scen.legacyTrace;
+
+      const stagesEl = document.getElementById(`pipeline-stages`);
+      const traceEl = document.getElementById(`reasoning-trace`);
+
+      if (stagesEl) {
+        stagesEl.innerHTML = stages.map(function(s, idx) {
+          const inputsHtml = idx === 0
+            ? `<div class="token-list">${scen.inputs.map(function(inp) {
+                return `<span class="chip">${inp}</span>`;
+              }).join(``)}</div>`
+            : ``;
+          return `
+            <div class="stage-box">
+              <span class="stage-step">${s.step}</span>
+              <span class="stage-title">${s.title}</span>
+              <span class="stage-body">${s.body}</span>
+              ${inputsHtml}
+            </div>
+          `;
+        }).join(``);
+      }
+
+      if (traceEl) {
+        const badgeClass = appState.archMode === `gemini` ? `chip positive` : `chip warning`;
+        const badgeLabel = appState.archMode === `gemini`
+          ? `Intermediate reasoning active — works through steps before answering`
+          : `Single-pass mode — responds immediately without intermediate reasoning`;
+        traceEl.innerHTML = `
+          <span class="${badgeClass}">${badgeLabel}</span>
+          <ol class="trace-steps">
+            ${trace.map(function(item) { return `<li>${item}</li>`; }).join(``)}
+          </ol>
+        `;
+      }
+    }
+
+    // Section 3: Flash vs. Pro Matcher
+    function applyWorkloadPreset(preset) {
+      appState.preset = preset;
+      const speedSlider = document.getElementById(`slider-speed`);
+      const depthSlider = document.getElementById(`slider-depth`);
+
+      const presets = {
+        triage: { speed: 92, depth: 20 },
+        agent: { speed: 25, depth: 95 },
+        extract: { speed: 85, depth: 30 },
+        debug: { speed: 20, depth: 90 }
+      };
+
+      if (presets[preset] && speedSlider && depthSlider) {
+        speedSlider.value = presets[preset].speed;
+        depthSlider.value = presets[preset].depth;
+      }
+      updateTierMatcher(true);
+    }
+
+    function updateTierMatcher(fromPreset) {
+      const speedSlider = document.getElementById(`slider-speed`);
+      const depthSlider = document.getElementById(`slider-depth`);
+      const presetSelect = document.getElementById(`preset-select`);
+
+      if (!speedSlider || !depthSlider) return;
+
+      const speedVal = Number(speedSlider.value);
+      const depthVal = Number(depthSlider.value);
+      appState.speedWeight = speedVal;
+      appState.depthWeight = depthVal;
+
+      if (!fromPreset && presetSelect) {
+        presetSelect.value = `custom`;
+        appState.preset = `custom`;
+      }
+
+      const valSpeedEl = document.getElementById(`val-speed`);
+      const valDepthEl = document.getElementById(`val-depth`);
+      if (valSpeedEl) valSpeedEl.textContent = `${speedVal}%`;
+      if (valDepthEl) valDepthEl.textContent = `${depthVal}%`;
+
+      const flashFit = Math.max(10, Math.min(98, Math.round((speedVal * 0.72) + ((100 - depthVal) * 0.28))));
+      const proFit = Math.max(10, Math.min(98, Math.round((depthVal * 0.78) + ((100 - speedVal) * 0.22))));
+
+      const flashBar = document.getElementById(`flash-bar`);
+      const proBar = document.getElementById(`pro-bar`);
+      const flashLabel = document.getElementById(`flash-score-label`);
+      const proLabel = document.getElementById(`pro-score-label`);
+      const recChip = document.getElementById(`tier-rec-chip`);
+      const recTitle = document.getElementById(`tier-rec-title`);
+      const recReason = document.getElementById(`tier-rec-reason`);
+
+      if (flashBar) flashBar.style.width = `${flashFit}%`;
+      if (proBar) proBar.style.width = `${proFit}%`;
+      if (flashLabel) flashLabel.textContent = `${flashFit}%`;
+      if (proLabel) proLabel.textContent = `${proFit}%`;
+
+      if (proFit > flashFit) {
+        if (recChip) {
+          recChip.className = `chip warning`;
+          recChip.textContent = `Recommended: High capability`;
+        }
+        if (recTitle) recTitle.textContent = `Gemini Pro`;
+        if (recReason) {
+          recReason.textContent = `This workload demands deep problem-solving or strong agentic capabilities where having the most capable model outweighs unit latency and cost.`;
+        }
+      } else {
+        if (recChip) {
+          recChip.className = `chip`;
+          recChip.textContent = `Recommended: High speed & efficiency`;
+        }
+        if (recTitle) recTitle.textContent = `Gemini Flash`;
+        if (recReason) {
+          recReason.textContent = `Speed and cost priorities favor Flash’s smaller, lighter footprint—delivering frontier-class performance with less computation per request.`;
+        }
+      }
+      persistState();
+    }
+
+    // Section 4A: Live API Timeline
+    function setApiMode(mode) {
+      appState.apiMode = mode;
+      const liveBtn = document.getElementById(`mode-live`);
+      const stdBtn = document.getElementById(`mode-standard`);
+      if (liveBtn) liveBtn.classList.toggle(`active`, mode === `live`);
+      if (stdBtn) stdBtn.classList.toggle(`active`, mode === `standard`);
+      renderTimeline();
+      persistState();
+    }
+
+    function renderTimeline() {
+      const el = document.getElementById(`timeline-view`);
+      if (!el) return;
+
+      if (appState.apiMode === `live`) {
+        el.innerHTML = `
+          <div class="timeline-lanes">
+            <div class="lane-row">
+              <span class="lane-name">User streams</span>
+              <div class="lane-track">
+                <span class="stream-block">Voice stream</span>
+                <span class="stream-block">Live camera video</span>
+                <span class="stream-block">Typed text</span>
+              </div>
+            </div>
+            <div class="lane-row">
+              <span class="lane-name">Mid-turn tools</span>
+              <div class="lane-track">
+                <span class="stream-block tool">Google Search lookup (no turn end)</span>
+                <span class="stream-block tool">Function calling triggered</span>
+              </div>
+            </div>
+            <div class="lane-row">
+              <span class="lane-name">Model output</span>
+              <div class="lane-track">
+                <span class="stream-block speech">Natural speech audio</span>
+                <span class="stream-block">Synchronized text in same session</span>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        el.innerHTML = `
+          <div class="timeline-lanes">
+            <div class="lane-row">
+              <span class="lane-name">User input</span>
+              <div class="lane-track">
+                <span class="stream-block">Send complete prompt</span>
+              </div>
+            </div>
+            <div class="lane-row">
+              <span class="lane-name">Turn pause</span>
+              <div class="lane-track">
+                <span class="stream-block pause">Several-second wait — natural conversation stalls</span>
+              </div>
+            </div>
+            <div class="lane-row">
+              <span class="lane-name">Model output</span>
+              <div class="lane-track">
+                <span class="stream-block">Wait for full answer before speaking</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Section 4B: Language Simulator
+    function setLangModel(model) {
+      appState.langModel = model;
+      const natBtn = document.getElementById(`lang-native`);
+      const nonBtn = document.getElementById(`lang-nonnative`);
+      const lockGroup = document.getElementById(`native-lock-group`);
+      const configGroup = document.getElementById(`nonnative-config-group`);
+
+      if (natBtn) natBtn.classList.toggle(`active`, model === `native`);
+      if (nonBtn) nonBtn.classList.toggle(`active`, model === `nonnative`);
+      if (lockGroup) lockGroup.style.display = model === `native` ? `flex` : `none`;
+      if (configGroup) configGroup.style.display = model === `nonnative` ? `flex` : `none`;
+
+      renderLangSimulation();
+      persistState();
+    }
+
+    function setUtterance(lang) {
+      appState.utterance = lang;
+      const enBtn = document.getElementById(`utt-en`);
+      const esBtn = document.getElementById(`utt-es`);
+      if (enBtn) enBtn.classList.toggle(`active`, lang === `en`);
+      if (esBtn) esBtn.classList.toggle(`active`, lang === `es`);
+      renderLangSimulation();
+      persistState();
+    }
+
+    function renderLangSimulation() {
+      const lockSelect = document.getElementById(`native-lock-select`);
+      const configSelect = document.getElementById(`speech-config-select`);
+      const chipEl = document.getElementById(`lang-behavior-chip`);
+      const logEl = document.getElementById(`lang-chat-log`);
+
+      if (lockSelect) appState.nativeLock = lockSelect.value;
+      if (configSelect) appState.speechConfig = configSelect.value;
+      if (!logEl || !chipEl) return;
+
+      const userLine = appState.utterance === `en`
+        ? `"Can you check what is on my desk and look up the part specs?"`
+        : `"¿Y puedes explicarme cómo instalarlo paso a paso?" (Switched to Spanish mid-session)`;
+
+      let modelTitle = ``;
+      let modelReply = ``;
+      let note = ``;
+
+      if (appState.langModel === `native`) {
+        if (appState.nativeLock === `auto`) {
+          chipEl.className = `chip positive`;
+          chipEl.textContent = `Native audio: switches languages naturally`;
+          modelTitle = `Gemini Native Audio (Natural speech + text)`;
+          modelReply = appState.utterance === `en`
+            ? `"I see the controller module on your desk—let me check the latest specs via Google Search right now."`
+            : `"Claro, con mucho gusto. Primero alinea el conector principal con la ranura..." (Follows into Spanish automatically without being told)`;
+          note = `Native audio Gemini models detect the language change mid-session and follow naturally.`;
+        } else {
+          chipEl.className = `chip`;
+          chipEl.textContent = `Native audio: locked via system instructions`;
+          modelTitle = `Gemini Native Audio (System instructions enforced)`;
+          modelReply = appState.utterance === `en`
+            ? `"I see the controller module on your desk—checking the specifications now."`
+            : `"I understood your Spanish question, and per system instructions I will continue answering in English: First align the main connector..."`;
+          note = `To keep a native audio model in a single language, enforce the constraint in system instructions.`;
+        }
+      } else {
+        const code = appState.speechConfig;
+        const langLabel = code === `pt-BR` ? `Brazilian Portuguese (pt-BR)` : `Japanese (ja-JP)`;
+        chipEl.className = `chip warning`;
+        chipEl.textContent = `Non-native audio: fixed to speechConfig.languageCode = ${code}`;
+        modelTitle = `Gemini Non-Native Audio (${code} session config)`;
+        if (code === `pt-BR`) {
+          modelReply = `"Posso ajudar com a instalação passo a passo em português brasileiro..." (Remains in pt-BR regardless of user language)`;
+        } else {
+          modelReply = `"順番に設置手順をご案内します..." (Remains in ja-JP regardless of user language)`;
+        }
+        note = `Non-native audio models do not switch on their own. The ${langLabel} parameter is fixed for the entire session regardless of what the user speaks.`;
+      }
+
+      logEl.innerHTML = `
+        <div class="chat-msg">
+          <div class="chat-speaker">User live audio + camera input</div>
+          <div class="chat-text">${userLine}</div>
+        </div>
+        <div class="chat-msg">
+          <div class="chat-speaker">${modelTitle}</div>
+          <div class="chat-text">${modelReply}</div>
+        </div>
+        <div class="chat-msg">
+          <div class="chat-speaker">Session behavior rule</div>
+          <div class="chat-text">${note}</div>
+        </div>
+      `;
+    }
+
+    // Section 5: Concept Check
+    function renderQuiz() {
+      const grid = document.getElementById(`quiz-grid`);
+      const scoreEl = document.getElementById(`quiz-score-text`);
+      if (!grid) return;
+
+      let answered = 0;
+      let correct = 0;
+
+      grid.innerHTML = QUIZ_QUESTIONS.map(function(q, qIdx) {
+        const chosen = appState.quizAnswers[q.id];
+        const hasChosen = typeof chosen === `number`;
+        if (hasChosen) {
+          answered += 1;
+          if (chosen === q.correctIdx) correct += 1;
+        }
+
+        const optionsHtml = q.options.map(function(opt, oIdx) {
+          let cls = `quiz-opt`;
+          if (hasChosen) {
+            if (oIdx === q.correctIdx) cls += ` correct`;
+            else if (oIdx === chosen) cls += ` incorrect`;
+          }
+          return `<button type="button" class="${cls}" onclick="answerQuiz('${q.id}', ${oIdx})">${opt}</button>`;
+        }).join(``);
+
+        const feedbackHtml = hasChosen
+          ? `<div class="quiz-feedback">${chosen === q.correctIdx ? `Correct — ` : `Review — `}${q.explanation}</div>`
+          : `<div class="quiz-feedback">Select an option to verify.</div>`;
+
+        return `
+          <div class="tile quiz-card reveal visible">
+            <h3>${qIdx + 1}. ${q.prompt}</h3>
+            <div class="quiz-options">${optionsHtml}</div>
+            ${feedbackHtml}
+          </div>
+        `;
+      }).join(``);
+
+      if (scoreEl) {
+        scoreEl.className = answered === QUIZ_QUESTIONS.length && correct === QUIZ_QUESTIONS.length
+          ? `chip positive`
+          : `chip`;
+        scoreEl.textContent = `${answered} of ${QUIZ_QUESTIONS.length} answered (${correct} correct)`;
+      }
+    }
+
+    function answerQuiz(qid, optIdx) {
+      appState.quizAnswers[qid] = optIdx;
+      const resetBtn = document.getElementById(`reset-quiz-btn`);
+      if (resetBtn) {
+        resetBtn.dataset.armed = `false`;
+        resetBtn.textContent = `Reset answers`;
+      }
+      renderQuiz();
+      persistState();
+    }
+
+    function resetQuiz(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Click again to reset`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reset answers`;
+      appState.quizAnswers = {};
+      renderQuiz();
+      persistState();
+    }
+
+    // Intersection Observer for subtle Showroom reveals
+    function setupRevealObserver() {
+      const els = document.querySelectorAll(`.reveal`);
+      if (!(`IntersectionObserver` in window)) {
+        els.forEach(function(el) { el.classList.add(`visible`); });
+        return;
+      }
+      const observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add(`visible`);
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      els.forEach(function(el) { observer.observe(el); });
+    }
+
+    async function initApp() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.surface) appState.surface = saved.surface;
+            if (saved.hosting) appState.hosting = saved.hosting;
+            if (saved.archMode) appState.archMode = saved.archMode;
+            if (saved.scenario) appState.scenario = saved.scenario;
+            if (typeof saved.speedWeight === `number`) appState.speedWeight = saved.speedWeight;
+            if (typeof saved.depthWeight === `number`) appState.depthWeight = saved.depthWeight;
+            if (saved.preset) appState.preset = saved.preset;
+            if (saved.apiMode) appState.apiMode = saved.apiMode;
+            if (saved.langModel) appState.langModel = saved.langModel;
+            if (saved.nativeLock) appState.nativeLock = saved.nativeLock;
+            if (saved.speechConfig) appState.speechConfig = saved.speechConfig;
+            if (saved.utterance) appState.utterance = saved.utterance;
+            if (saved.quizAnswers && typeof saved.quizAnswers === `object`) {
+              appState.quizAnswers = saved.quizAnswers;
+            }
+          }
+        } catch (e) {
+          // Proceed with defaults
+        }
+      }
+
+      const speedSlider = document.getElementById(`slider-speed`);
+      const depthSlider = document.getElementById(`slider-depth`);
+      const presetSelect = document.getElementById(`preset-select`);
+      const lockSelect = document.getElementById(`native-lock-select`);
+      const configSelect = document.getElementById(`speech-config-select`);
+
+      if (speedSlider) speedSlider.value = appState.speedWeight;
+      if (depthSlider) depthSlider.value = appState.depthWeight;
+      if (presetSelect) presetSelect.value = appState.preset;
+      if (lockSelect) lockSelect.value = appState.nativeLock;
+      if (configSelect) configSelect.value = appState.speechConfig;
+
+      selectSurface(appState.surface);
+      setHostingMode(appState.hosting);
+      setArchMode(appState.archMode);
+      setScenario(appState.scenario);
+      updateTierMatcher(true);
+      setApiMode(appState.apiMode);
+      setLangModel(appState.langModel);
+      setUtterance(appState.utterance);
+      renderQuiz();
+      setupRevealObserver();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

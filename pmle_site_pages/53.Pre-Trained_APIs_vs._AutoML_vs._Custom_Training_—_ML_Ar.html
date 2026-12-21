@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Pre-Trained APIs vs. AutoML vs. Custom Training — ML Architecture Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Semantic */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-positive: 3px solid var(--positive);
+      --indicator-warning: 3px solid var(--warning);
+      --indicator-error: 3px solid var(--error);
+      --indicator-info: 3px solid var(--primary);
+
+      /* Type scale (Narrative, adjusted for IBM Plex Sans) */
+      --display-size: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.4vw, 2.125rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1160px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Carbon typography & treatments */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.18;
+      margin: 0;
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .display-title {
+      font-size: var(--display-size);
+      line-height: 1.12;
+      max-width: 22ch;
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .mono-inline {
+      font-family: var(--font-label);
+      font-size: 0.875em;
+    }
+
+    /* Flat gray layers */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background-color: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .section-block {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Masthead / Hero */
+    .hero {
+      display: grid;
+      gap: var(--space-lg);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm) var(--space-md);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: var(--label-size);
+      font-weight: 400;
+      letter-spacing: 0.02em;
+    }
+
+    .tag-neutral {
+      background-color: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+
+    .hero-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+    }
+
+    .summary-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      border-bottom: 2px solid transparent;
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+      border-top: 0;
+      border-left: 0;
+      border-right: 0;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .summary-tile:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .summary-tile.is-active {
+      border-bottom: var(--indicator);
+    }
+
+    /* Interactive Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: left;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background-color: var(--surface-container);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Section 1: Pipeline Responsibility Diagram */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .pipeline-canvas {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .pipeline-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .swatch-user { background-color: var(--primary); }
+    .swatch-shared { background-color: var(--primary-container); border: 1px solid var(--primary); }
+    .swatch-platform { background-color: var(--surface-container-high); border: 1px solid var(--outline); }
+
+    .stage-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .stage-row {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      border-left: 3px solid var(--outline-variant);
+      transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+
+    .stage-row.owner-user {
+      border-left-color: var(--primary);
+    }
+
+    .stage-row.owner-shared {
+      border-left-color: var(--data-2);
+    }
+
+    .stage-row.owner-platform {
+      border-left-color: var(--outline);
+      background-color: var(--surface-container-high);
+    }
+
+    .stage-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .stage-name {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    .stage-desc {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .owner-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: var(--space-xs) var(--space-sm);
+      white-space: nowrap;
+    }
+
+    .owner-user .owner-badge {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .owner-shared .owner-badge {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .owner-platform .owner-badge {
+      background-color: var(--background);
+      color: var(--on-surface-variant);
+    }
+
+    .pipeline-detail {
+      container-type: inline-size;
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      border-top: var(--indicator);
+    }
+
+    .detail-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+
+    @container (max-width: 280px) {
+      .detail-metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-cell {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Section 2: Tier Deep-Dive & Matrix */
+    .tier-columns {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .tier-card {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+      border-top: 2px solid var(--outline-variant);
+    }
+
+    .tier-card.is-highlighted {
+      border-top: var(--indicator);
+    }
+
+    .tier-card-header {
+      display: grid;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+
+    .tier-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .fit-block {
+      display: grid;
+      gap: var(--space-xs);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+
+    .fit-label-good {
+      color: var(--tertiary);
+    }
+
+    .fit-label-avoid {
+      color: var(--error);
+    }
+
+    .tier-list {
+      margin: 0;
+      padding-left: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    /* Data Table (Carbon style) */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+
+    .comparison-table thead th {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .comparison-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+
+    .comparison-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-top: var(--rule);
+      vertical-align: top;
+    }
+
+    .comparison-table tbody td:first-child {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      width: 22%;
+    }
+
+    .comparison-table thead th.col-active {
+      border-bottom: var(--indicator);
+    }
+
+    .comparison-table tbody tr td.col-active {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Section 3: Interactive Project Fit Evaluator */
+    .evaluator-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .controls-panel {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .preset-row {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .preset-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .btn {
+      appearance: none;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-secondary[aria-pressed="true"] {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .field-select {
+      appearance: none;
+      width: 100%;
+      height: 44px;
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-size: 0.9375rem;
+      cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, var(--on-surface) 50%),
+                        linear-gradient(135deg, var(--on-surface) 50%, transparent 50%);
+      background-position: calc(100% - 18px) 19px, calc(100% - 13px) 19px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+
+    .field-select:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .output-panel {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      border-bottom: var(--indicator);
+    }
+
+    .output-header {
+      display: grid;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .score-bars {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .score-row {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .score-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+
+    .score-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .score-pct {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .bar-track {
+      height: 10px;
+      background-color: var(--surface-container-high);
+      width: 100%;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background-color: var(--data-context);
+      transition: width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+
+    .bar-fill.is-winner {
+      background-color: var(--data-1);
+    }
+
+    .notification {
+      background-color: var(--background);
+      padding: var(--space-md);
+      border-left: var(--indicator-info);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .notification.is-warning {
+      border-left: var(--indicator-warning);
+    }
+
+    .notification.is-positive {
+      border-left: var(--indicator-positive);
+    }
+
+    /* Section 4: Quick-Check Scenarios */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .quiz-card {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-option {
+      appearance: none;
+      width: 100%;
+      min-height: 44px;
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-option:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .quiz-option.is-correct {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: inset 3px 0 0 var(--positive);
+    }
+
+    .quiz-option.is-incorrect {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+      box-shadow: inset 3px 0 0 var(--error);
+    }
+
+    .quiz-feedback {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      border-left: 3px solid var(--outline);
+      display: none;
+    }
+
+    .quiz-feedback.is-visible {
+      display: block;
+    }
+
+    .quiz-feedback.is-pass {
+      border-left-color: var(--positive);
+    }
+
+    .quiz-feedback.is-fail {
+      border-left-color: var(--error);
+    }
+
+    .quiz-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      background-color: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+    }
+
+    /* Footer */
+    .footer-note {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 860px) {
+      .pipeline-grid,
+      .evaluator-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .hero-tiles {
+        grid-template-columns: 1fr;
+      }
+      .detail-metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Hero / Opening Thesis -->
+    <header class="hero">
+      <div class="hero-meta">
+        <span class="label">Section 53 · ML Model Strategy</span>
+        <span class="tag">03:18:57 – 03:20:42</span>
+      </div>
+
+      <h1 class="headline display-title">
+        Three paths to a working model: <strong>Pre-Trained APIs, AutoML, or Custom Training</strong>
+      </h1>
+
+      <p class="prose">
+        Every machine learning architecture choice balances how much control you need over data and model internals against how much ML code and engineering time you are willing to invest. Choosing the right tier means matching the task’s novelty—and your team’s expertise—to the right boundary of automation.
+      </p>
+
+      <div class="hero-tiles" role="group" aria-label="Jump to approach summary">
+        <button type="button" class="summary-tile is-active" id="tile-api" onclick="selectPipelineMode('api', true)">
+          <span class="label">01 · Out of the Box</span>
+          <span class="subhead">Pre-Trained APIs</span>
+          <span class="helper-text">Zero training required for standard, general tasks like image labeling or speech transcription.</span>
+        </button>
+
+        <button type="button" class="summary-tile" id="tile-automl" onclick="selectPipelineMode('automl', true)">
+          <span class="label">02 · Middle Ground</span>
+          <span class="subhead">AutoML</span>
+          <span class="helper-text">Build custom models with minimal ML code and preprocessing, trading internal control and higher cost for speed.</span>
+        </button>
+
+        <button type="button" class="summary-tile" id="tile-custom" onclick="selectPipelineMode('custom', true)">
+          <span class="label">03 · Full Control</span>
+          <span class="subhead">Custom Training</span>
+          <span class="helper-text">Complete authority over training data, custom architectures, and model internals for novel or research work.</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Section 1: Interactive Pipeline Responsibility Spectrum -->
+    <section class="section-block" id="pipeline-section" aria-labelledby="sec-pipeline-heading">
+      <div class="section-head">
+        <span class="label">01 · Architectural Boundary</span>
+        <h2 class="headline section-title" id="sec-pipeline-heading">
+          Where <strong>your responsibility ends</strong> and automation takes over
+        </h2>
+      </div>
+
+      <p class="prose">
+        Select an approach below to inspect which stages of the machine learning workflow remain in your hands and which stages are handled automatically by the platform.
+      </p>
+
+      <div class="tab-bar" role="tablist" aria-label="ML Pipeline Mode">
+        <button type="button" class="tab-btn" role="tab" id="tab-api" aria-selected="true" onclick="selectPipelineMode('api', false)">Pre-Trained APIs</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-automl" aria-selected="false" onclick="selectPipelineMode('automl', false)">AutoML</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-custom" aria-selected="false" onclick="selectPipelineMode('custom', false)">Custom Training</button>
+      </div>
+
+      <div class="pipeline-grid">
+        <div class="pipeline-canvas">
+          <div class="pipeline-legend" aria-label="Responsibility legend">
+            <span class="legend-item"><span class="swatch swatch-user" aria-hidden="true"></span> User-Controlled</span>
+            <span class="legend-item"><span class="swatch swatch-shared" aria-hidden="true"></span> Guided / Minimal Input</span>
+            <span class="legend-item"><span class="swatch swatch-platform" aria-hidden="true"></span> Platform / Automated</span>
+          </div>
+
+          <div class="stage-list" id="pipeline-stages">
+            <!-- Populated by script -->
+          </div>
+        </div>
+
+        <aside class="pipeline-detail" id="pipeline-detail" aria-live="polite">
+          <!-- Populated by script -->
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 2: Narrative Deep Dive & Comparative Matrix -->
+    <section class="section-block" aria-labelledby="sec-tiers-heading">
+      <div class="section-head">
+        <span class="label">02 · Comparative Breakdown</span>
+        <h2 class="headline section-title" id="sec-tiers-heading">
+          How the three tiers trade <strong>customization, speed, and expertise</strong>
+        </h2>
+      </div>
+
+      <div class="tier-columns">
+        <article class="tier-card" id="card-api">
+          <div class="tier-card-header">
+            <div class="tier-meta-row">
+              <span class="label">Tier 01 · 03:18:57</span>
+              <span class="tag tag-neutral">No Training</span>
+            </div>
+            <h3 class="subhead">Pre-Trained APIs</h3>
+          </div>
+          <p class="helper-text">
+            Built to work out of the box when your input data and problem type are fairly general—you send inputs and receive predictions without training a model.
+          </p>
+          <div class="fit-block">
+            <span class="label fit-label-good">Ideal Fit</span>
+            <ul class="tier-list">
+              <li>Common, standard tasks such as image labeling or speech transcription</li>
+              <li>General input data that does not require domain adaptation</li>
+            </ul>
+          </div>
+          <div class="fit-block">
+            <span class="label fit-label-avoid">Not a Fit When</span>
+            <ul class="tier-list">
+              <li>You need domain-specific customization</li>
+              <li>You require control over how the model works internally</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="tier-card" id="card-automl">
+          <div class="tier-card-header">
+            <div class="tier-meta-row">
+              <span class="label">Tier 02 · 03:19:34</span>
+              <span class="tag tag-neutral">Middle Ground</span>
+            </div>
+            <h3 class="subhead">AutoML</h3>
+          </div>
+          <p class="helper-text">
+            Positioned as the middle ground for teams who want to build their own models on their own data without writing a lot of ML code.
+          </p>
+          <div class="fit-block">
+            <span class="label fit-label-good">Ideal Fit</span>
+            <ul class="tier-list">
+              <li>Minimizing data preprocessing and reducing model development time</li>
+              <li>Accepting automated choices without controlling model internals</li>
+            </ul>
+          </div>
+          <div class="fit-block">
+            <span class="label fit-label-avoid">Key Trade-Off</span>
+            <ul class="tier-list">
+              <li>Simplifies the development process, though it may come at a higher cost</li>
+              <li>No direct control over internal model mechanics</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="tier-card" id="card-custom">
+          <div class="tier-card-header">
+            <div class="tier-meta-row">
+              <span class="label">Tier 03 · 03:20:10</span>
+              <span class="tag tag-neutral">Full Authority</span>
+            </div>
+            <h3 class="subhead">Custom Training</h3>
+          </div>
+          <p class="helper-text">
+            Designed for advanced practitioners who need complete control over both the training data pipeline and the internal architecture of the model.
+          </p>
+          <div class="fit-block">
+            <span class="label fit-label-good">Ideal Fit</span>
+            <ul class="tier-list">
+              <li>Novel or complex problems that APIs and AutoML cannot address</li>
+              <li>Building custom model architectures or conducting research-level work</li>
+            </ul>
+          </div>
+          <div class="fit-block">
+            <span class="label fit-label-avoid">Prerequisites</span>
+            <ul class="tier-list">
+              <li>Requires a team with dedicated ML expertise</li>
+              <li>Full responsibility for preprocessing, training code, and tuning</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <div class="table-wrap" role="region" aria-label="Side-by-side comparison table">
+        <table class="comparison-table" id="comparison-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col" data-tier="api">Pre-Trained APIs</th>
+              <th scope="col" data-tier="automl">AutoML</th>
+              <th scope="col" data-tier="custom">Custom Training</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Problem Scope</td>
+              <td data-tier="api">Common, standard tasks (image labeling, speech transcription)</td>
+              <td data-tier="automl">Domain-specific problems suited to automated model search</td>
+              <td data-tier="custom">Novel, complex, or research-level problems</td>
+            </tr>
+            <tr>
+              <td>Customization</td>
+              <td data-tier="api">None — works out of the box</td>
+              <td data-tier="automl">Middle ground — trained on your dataset</td>
+              <td data-tier="custom">Full — custom data, architectures, and training loops</td>
+            </tr>
+            <tr>
+              <td>Model Internals</td>
+              <td data-tier="api">Opaque — no internal control</td>
+              <td data-tier="automl">Abstracted — AutoML figures it out</td>
+              <td data-tier="custom">Full control over model internals</td>
+            </tr>
+            <tr>
+              <td>ML Code Required</td>
+              <td data-tier="api">None — API integration only</td>
+              <td data-tier="automl">Minimal ML code</td>
+              <td data-tier="custom">Extensive ML code and engineering</td>
+            </tr>
+            <tr>
+              <td>Preprocessing &amp; Speed</td>
+              <td data-tier="api">Instant readiness; no training phase</td>
+              <td data-tier="automl">Minimizes preprocessing and reduces development time</td>
+              <td data-tier="custom">Full manual control over data preparation and iteration</td>
+            </tr>
+            <tr>
+              <td>Team &amp; Cost Note</td>
+              <td data-tier="api">No ML specialization needed</td>
+              <td data-tier="automl">Simplifies development; may carry a higher cost</td>
+              <td data-tier="custom">Requires a team with strong ML expertise</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Interactive Project Fit Evaluator -->
+    <section class="section-block" aria-labelledby="sec-evaluator-heading">
+      <div class="section-head">
+        <span class="label">03 · Decision Tool</span>
+        <h2 class="headline section-title" id="sec-evaluator-heading">
+          Evaluate your project’s <strong>constraints and priorities</strong>
+        </h2>
+      </div>
+
+      <p class="prose">
+        Adjust the four project conditions below—or load a common scenario preset—to see which modeling path aligns best and what trade-offs follow from that choice.
+      </p>
+
+      <div class="evaluator-grid">
+        <div class="controls-panel">
+          <div class="preset-row">
+            <span class="label">Load Reference Scenario</span>
+            <div class="preset-buttons">
+              <button type="button" class="btn btn-secondary" id="preset-standard" aria-pressed="true" onclick="applyPreset('standard')">General Image Labeling</button>
+              <button type="button" class="btn btn-secondary" id="preset-domain-fast" aria-pressed="false" onclick="applyPreset('domain-fast')">Domain Data, Fast Build</button>
+              <button type="button" class="btn btn-secondary" id="preset-research" aria-pressed="false" onclick="applyPreset('research')">Novel Architecture</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="label" for="ctrl-task">1. Task &amp; Data Specificity</label>
+            <select class="field-select" id="ctrl-task" onchange="onManualControlChange()">
+              <option value="standard">Standard task, general input data (e.g., speech transcription)</option>
+              <option value="domain">Domain-specific dataset requiring custom predictions</option>
+              <option value="novel">Novel or complex problem beyond off-the-shelf tools</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="label" for="ctrl-control">2. Required Control Over Model Internals</label>
+            <select class="field-select" id="ctrl-control" onchange="onManualControlChange()">
+              <option value="none">None — out-of-the-box behavior is sufficient</option>
+              <option value="auto">Moderate — okay letting AutoML figure out internals</option>
+              <option value="full">Full — need custom architectures and internal access</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="label" for="ctrl-team">3. Available ML Expertise &amp; Code Capacity</label>
+            <select class="field-select" id="ctrl-team" onchange="onManualControlChange()">
+              <option value="app">General developers — no model training desired</option>
+              <option value="minimal">Small team — want to avoid writing lots of ML code</option>
+              <option value="expert">Dedicated ML experts ready for research/custom code</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="label" for="ctrl-priority">4. Development Speed &amp; Preprocessing Goal</label>
+            <select class="field-select" id="ctrl-priority" onchange="onManualControlChange()">
+              <option value="instant">Immediate deployment with zero training</option>
+              <option value="simplified">Minimize preprocessing &amp; cut development time (cost flexible)</option>
+              <option value="precision">Full control over training data &amp; custom pipeline</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="output-panel" aria-live="polite">
+          <div class="output-header">
+            <span class="label">Recommended Approach</span>
+            <p class="key-value" id="eval-winner">Pre-Trained APIs</p>
+            <p class="helper-text" id="eval-summary">Best fit when your task is standard and general, requiring zero model training.</p>
+          </div>
+
+          <div class="score-bars">
+            <span class="label">Relative Alignment Score</span>
+
+            <div class="score-row">
+              <div class="score-row-head">
+                <span class="score-name">Pre-Trained APIs</span>
+                <span class="score-pct" id="score-api-txt">100%</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill is-winner" id="bar-api" style="width: 100%;"></div>
+              </div>
+            </div>
+
+            <div class="score-row">
+              <div class="score-row-head">
+                <span class="score-name">AutoML</span>
+                <span class="score-pct" id="score-automl-txt">25%</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" id="bar-automl" style="width: 25%;"></div>
+              </div>
+            </div>
+
+            <div class="score-row">
+              <div class="score-row-head">
+                <span class="score-name">Custom Training</span>
+                <span class="score-pct" id="score-custom-txt">10%</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" id="bar-custom" style="width: 10%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="notification" id="eval-tradeoff">
+            <span class="label" id="eval-note-title">Trade-Off &amp; Rationale</span>
+            <p class="helper-text" id="eval-note-body">
+              Out-of-the-box APIs eliminate training and preprocessing overhead, though you cannot customize internal model behavior.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Quick-Check Scenarios -->
+    <section class="section-block" aria-labelledby="sec-check-heading">
+      <div class="section-head">
+        <span class="label">04 · Applied Diagnostic</span>
+        <h2 class="headline section-title" id="sec-check-heading">
+          Apply the framework to <strong>three real-world scenarios</strong>
+        </h2>
+      </div>
+
+      <div class="quiz-header-bar">
+        <div>
+          <span class="label">Diagnostic Progress</span>
+          <p class="helper-text" id="quiz-score-label">0 of 3 scenarios evaluated</p>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="resetQuiz()">Reset Scenarios</button>
+      </div>
+
+      <div class="quiz-grid" id="quiz-grid">
+        <!-- Populated by script -->
+      </div>
+    </section>
+
+    <!-- Source Attribution Footer -->
+    <footer class="footer-note">
+      <span class="label">Source Attribution</span>
+      <p class="helper-text">
+        Grounded in Lecture Section 53: <em>Pre-Trained APIs vs. AutoML vs. Custom Training</em> (timestamps 03:18:57–03:20:42). Comparative dimensions and pipeline stages reflect the qualitative decision boundaries described in the source material rather than vendor-specific pricing schedules.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    const PIPELINE_DATA = {
+      api: {
+        title: `Pre-Trained APIs`,
+        badge: `03:18:57 · Out of the Box`,
+        summary: `Ideal for common or standard tasks like image labeling or speech transcription where input data and problem types are fairly general. You do not train a model—you consume predictions directly.`,
+        controlLevel: `None`,
+        mlCode: `Zero ML code`,
+        limitation: `Not a fit when you need domain-specific customization or control over how the model works internally.`,
+        stages: [
+          { num: `01`, name: `Input Data & Request`, desc: `Send general inputs (images, audio) to the API`, owner: `user`, label: `User` },
+          { num: `02`, name: `Preprocessing`, desc: `Handled internally by the pre-trained service`, owner: `platform`, label: `Platform` },
+          { num: `03`, name: `Model Architecture`, desc: `Fixed general-purpose architecture`, owner: `platform`, label: `Platform` },
+          { num: `04`, name: `Training & Tuning`, desc: `Already trained; no model training needed`, owner: `platform`, label: `Platform` },
+          { num: `05`, name: `Predictions / Output`, desc: `Receive standard labels or transcripts out of the box`, owner: `shared`, label: `Integrated` }
+        ]
+      },
+      automl: {
+        title: `AutoML`,
+        badge: `03:19:34 · Middle Ground`,
+        summary: `Built for people who want to create their own models without writing a lot of ML code. Minimizes preprocessing and reduces development time by letting AutoML figure out model internals.`,
+        controlLevel: `Abstracted`,
+        mlCode: `Minimal ML code`,
+        limitation: `May come at a higher cost, and you give up direct control over the internal mechanics of the model.`,
+        stages: [
+          { num: `01`, name: `Training Data Supply`, desc: `Provide your domain-specific labeled dataset`, owner: `user`, label: `User` },
+          { num: `02`, name: `Preprocessing`, desc: `Minimized — automated data preparation`, owner: `shared`, label: `Automated` },
+          { num: `03`, name: `Model Architecture`, desc: `AutoML selects and searches architectures`, owner: `platform`, label: `AutoML` },
+          { num: `04`, name: `Training & Tuning`, desc: `AutoML optimizes hyperparameters automatically`, owner: `platform`, label: `AutoML` },
+          { num: `05`, name: `Custom Model Output`, desc: `Your own custom model ready without heavy ML code`, owner: `user`, label: `User` }
+        ]
+      },
+      custom: {
+        title: `Custom Training`,
+        badge: `03:20:10 · Full Control`,
+        summary: `For advanced users and teams with ML expertise who need full control over both training data and model internals to solve novel, complex, or research-level problems.`,
+        controlLevel: `Full Control`,
+        mlCode: `Full ML engineering`,
+        limitation: `Requires a team with ML expertise and significantly greater engineering effort across the entire pipeline.`,
+        stages: [
+          { num: `01`, name: `Training Data Curation`, desc: `Full control over dataset structure and sourcing`, owner: `user`, label: `User` },
+          { num: `02`, name: `Custom Preprocessing`, desc: `Bespoke feature engineering and pipelines`, owner: `user`, label: `User` },
+          { num: `03`, name: `Model Architecture`, desc: `Design custom architectures or research models`, owner: `user`, label: `User` },
+          { num: `04`, name: `Training & Internals`, desc: `Direct control over loss, optimization, and internals`, owner: `user`, label: `User` },
+          { num: `05`, name: `Custom Deployment`, desc: `Tailored inference for novel or complex tasks`, owner: `user`, label: `User` }
+        ]
+      }
+    };
+
+    const SCENARIOS = [
+      {
+        id: `q1`,
+        prompt: `A product team needs to transcribe standard English customer support recordings and extract general image tags, with zero ML engineers on staff.`,
+        correct: `api`,
+        options: [
+          { key: `api`, label: `Pre-Trained APIs` },
+          { key: `automl`, label: `AutoML` },
+          { key: `custom`, label: `Custom Training` }
+        ],
+        explanation: `Speech transcription and general image labeling are standard tasks with general input data—Pre-Trained APIs work out of the box with no training needed.`
+      },
+      {
+        id: `q2`,
+        prompt: `An engineering group has proprietary product images and wants their own model quickly, with minimal preprocessing and without writing heavy ML code.`,
+        correct: `automl`,
+        options: [
+          { key: `api`, label: `Pre-Trained APIs` },
+          { key: `automl`, label: `AutoML` },
+          { key: `custom`, label: `Custom Training` }
+        ],
+        explanation: `AutoML is the middle ground: you build a model on your own data while minimizing preprocessing and ML code, accepting potentially higher cost in exchange for speed.`
+      },
+      {
+        id: `q3`,
+        prompt: `A research team with deep ML expertise needs to invent a novel model architecture and tune internal layer mechanics for a complex problem AutoML cannot solve.`,
+        correct: `custom`,
+        options: [
+          { key: `api`, label: `Pre-Trained APIs` },
+          { key: `automl`, label: `AutoML` },
+          { key: `custom`, label: `Custom Training` }
+        ],
+        explanation: `Custom Training is required whenever you need full control over training data and model internals, custom architectures, or research-level problem solving.`
+      }
+    ];
+
+    const quizAnswers = {};
+
+    function selectPipelineMode(mode, shouldScroll) {
+      const data = PIPELINE_DATA[mode];
+      if (!data) return;
+
+      const modes = [`api`, `automl`, `custom`];
+      modes.forEach(function (m) {
+        const tab = document.getElementById(`tab-` + m);
+        if (tab) tab.setAttribute(`aria-selected`, m === mode ? `true` : `false`);
+
+        const tile = document.getElementById(`tile-` + m);
+        if (tile) tile.classList.toggle(`is-active`, m === mode);
+
+        const card = document.getElementById(`card-` + m);
+        if (card) card.classList.toggle(`is-highlighted`, m === mode);
+      });
+
+      const table = document.getElementById(`comparison-table`);
+      if (table) {
+        const tierCells = table.querySelectorAll(`[data-tier]`);
+        tierCells.forEach(function (cell) {
+          cell.classList.toggle(`col-active`, cell.getAttribute(`data-tier`) === mode);
+        });
+      }
+
+      const stagesContainer = document.getElementById(`pipeline-stages`);
+      if (stagesContainer) {
+        stagesContainer.innerHTML = data.stages.map(function (st) {
+          return `
+            <div class="stage-row owner-${st.owner}">
+              <span class="stage-num">${st.num}</span>
+              <div>
+                <div class="stage-name">${st.name}</div>
+                <div class="stage-desc">${st.desc}</div>
+              </div>
+              <span class="owner-badge">${st.label}</span>
+            </div>
+          `;
+        }).join(``);
+      }
+
+      const detailContainer = document.getElementById(`pipeline-detail`);
+      if (detailContainer) {
+        detailContainer.innerHTML = `
+          <span class="label">${data.badge}</span>
+          <h3 class="subhead">${data.title}</h3>
+          <p class="helper-text">${data.summary}</p>
+          <div class="detail-metrics">
+            <div class="metric-cell">
+              <span class="label">Internal Control</span>
+              <span class="mono-inline"><strong>${data.controlLevel}</strong></span>
+            </div>
+            <div class="metric-cell">
+              <span class="label">Code Effort</span>
+              <span class="mono-inline"><strong>${data.mlCode}</strong></span>
+            </div>
+          </div>
+          <div class="fit-block">
+            <span class="label">Primary Constraint</span>
+            <p class="helper-text">${data.limitation}</p>
+          </div>
+        `;
+      }
+
+      if (shouldScroll) {
+        const sec = document.getElementById(`pipeline-section`);
+        if (sec) sec.scrollIntoView({ behavior: `smooth`, block: `start` });
+      }
+    }
+
+    function applyPreset(presetKey) {
+      const task = document.getElementById(`ctrl-task`);
+      const control = document.getElementById(`ctrl-control`);
+      const team = document.getElementById(`ctrl-team`);
+      const priority = document.getElementById(`ctrl-priority`);
+      if (!task || !control || !team || !priority) return;
+
+      if (presetKey === `standard`) {
+        task.value = `standard`;
+        control.value = `none`;
+        team.value = `app`;
+        priority.value = `instant`;
+      } else if (presetKey === `domain-fast`) {
+        task.value = `domain`;
+        control.value = `auto`;
+        team.value = `minimal`;
+        priority.value = `simplified`;
+      } else if (presetKey === `research`) {
+        task.value = `novel`;
+        control.value = `full`;
+        team.value = `expert`;
+        priority.value = `precision`;
+      }
+      setPresetButtonState(presetKey);
+      evaluateFit();
+    }
+
+    function setPresetButtonState(activeKey) {
+      const keys = [`standard`, `domain-fast`, `research`];
+      keys.forEach(function (k) {
+        const btn = document.getElementById(`preset-` + k);
+        if (btn) btn.setAttribute(`aria-pressed`, k === activeKey ? `true` : `false`);
+      });
+    }
+
+    function onManualControlChange() {
+      setPresetButtonState(null);
+      evaluateFit();
+    }
+
+    function evaluateFit() {
+      const taskEl = document.getElementById(`ctrl-task`);
+      const controlEl = document.getElementById(`ctrl-control`);
+      const teamEl = document.getElementById(`ctrl-team`);
+      const priorityEl = document.getElementById(`ctrl-priority`);
+      if (!taskEl || !controlEl || !teamEl || !priorityEl) return;
+
+      const task = taskEl.value;
+      const control = controlEl.value;
+      const team = teamEl.value;
+      const priority = priorityEl.value;
+
+      let sApi = 0;
+      let sAutoml = 0;
+      let sCustom = 0;
+
+      // Task specificity
+      if (task === `standard`) { sApi += 35; sAutoml += 10; sCustom += 2; }
+      if (task === `domain`)   { sApi += 5;  sAutoml += 32; sCustom += 22; }
+      if (task === `novel`)    { sApi += 0;  sAutoml += 8;  sCustom += 38; }
+
+      // Internal control
+      if (control === `none`) { sApi += 30; sAutoml += 15; sCustom += 0; }
+      if (control === `auto`) { sApi += 5;  sAutoml += 32; sCustom += 12; }
+      if (control === `full`) { sApi += 0;  sAutoml += 4;  sCustom += 36; }
+
+      // Team & code
+      if (team === `app`)     { sApi += 25; sAutoml += 18; sCustom += 0; }
+      if (team === `minimal`) { sApi += 12; sAutoml += 28; sCustom += 8; }
+      if (team === `expert`)  { sApi += 5;  sAutoml += 12; sCustom += 26; }
+
+      // Speed & preprocessing priority
+      if (priority === `instant`)    { sApi += 25; sAutoml += 10; sCustom += 0; }
+      if (priority === `simplified`) { sApi += 8;  sAutoml += 28; sCustom += 6; }
+      if (priority === `precision`)  { sApi += 0;  sAutoml += 8;  sCustom += 28; }
+
+      // Normalize to 0-100% scale cleanly based on max possible (~115-128)
+      const maxRef = 115;
+      const pctApi = Math.min(100, Math.round((sApi / maxRef) * 100));
+      const pctAutoml = Math.min(100, Math.round((sAutoml / 120) * 100));
+      const pctCustom = Math.min(100, Math.round((sCustom / 128) * 100));
+
+      let winnerKey = `api`;
+      let winnerName = `Pre-Trained APIs`;
+      let winnerSummary = `Your problem is standard enough to solve out of the box without training a model.`;
+      let topPct = pctApi;
+
+      if (pctAutoml >= topPct) {
+        winnerKey = `automl`;
+        winnerName = `AutoML`;
+        winnerSummary = `Your project sits in the middle ground: building a model on custom data while minimizing preprocessing and ML code.`;
+        topPct = pctAutoml;
+      }
+      if (pctCustom > topPct) {
+        winnerKey = `custom`;
+        winnerName = `Custom Training`;
+        winnerSummary = `Your requirements demand full control over training data, custom architectures, or model internals.`;
+        topPct = pctCustom;
+      }
+
+      // Check for capability mismatch warnings
+      let noteTitle = `Trade-Off & Rationale`;
+      let noteClass = `notification is-positive`;
+      let noteBody = ``;
+
+      if ((task === `novel` || control === `full`) && team !== `expert`) {
+        noteTitle = `Capability Tension Detected`;
+        noteClass = `notification is-warning`;
+        noteBody = `Solving novel problems or controlling model internals requires Custom Training—which calls for a team with ML expertise. Without ML specialists, consider narrowing scope to fit AutoML.`;
+      } else if (task === `domain` && winnerKey === `api`) {
+        noteTitle = `Customization Warning`;
+        noteClass = `notification is-warning`;
+        noteBody = `Pre-Trained APIs are not a good fit when you need domain-specific customization. Consider AutoML if you want custom data training without heavy ML code.`;
+      } else if (winnerKey === `automl`) {
+        noteBody = `AutoML simplifies development and reduces model build time by handling internals automatically, though it may come at a higher cost than pre-trained APIs.`;
+      } else if (winnerKey === `custom`) {
+        noteBody = `Custom Training unlocks custom architectures and research-level work, provided your ML team can own preprocessing, model code, and training loops.`;
+      } else {
+        noteBody = `Pre-Trained APIs give immediate results for standard tasks like image labeling or speech transcription, with no model training overhead.`;
+      }
+
+      const winnerEl = document.getElementById(`eval-winner`);
+      const summaryEl = document.getElementById(`eval-summary`);
+      const barApi = document.getElementById(`bar-api`);
+      const barAutoml = document.getElementById(`bar-automl`);
+      const barCustom = document.getElementById(`bar-custom`);
+      const txtApi = document.getElementById(`score-api-txt`);
+      const txtAutoml = document.getElementById(`score-automl-txt`);
+      const txtCustom = document.getElementById(`score-custom-txt`);
+      const noteEl = document.getElementById(`eval-tradeoff`);
+      const noteTitleEl = document.getElementById(`eval-note-title`);
+      const noteBodyEl = document.getElementById(`eval-note-body`);
+
+      if (winnerEl) winnerEl.textContent = winnerName;
+      if (summaryEl) summaryEl.textContent = winnerSummary;
+
+      if (barApi) {
+        barApi.style.width = pctApi + `%`;
+        barApi.classList.toggle(`is-winner`, winnerKey === `api`);
+      }
+      if (barAutoml) {
+        barAutoml.style.width = pctAutoml + `%`;
+        barAutoml.classList.toggle(`is-winner`, winnerKey === `automl`);
+      }
+      if (barCustom) {
+        barCustom.style.width = pctCustom + `%`;
+        barCustom.classList.toggle(`is-winner`, winnerKey === `custom`);
+      }
+
+      if (txtApi) txtApi.textContent = pctApi + `%`;
+      if (txtAutoml) txtAutoml.textContent = pctAutoml + `%`;
+      if (txtCustom) txtCustom.textContent = pctCustom + `%`;
+
+      if (noteEl) noteEl.className = noteClass;
+      if (noteTitleEl) noteTitleEl.textContent = noteTitle;
+      if (noteBodyEl) noteBodyEl.textContent = noteBody;
+    }
+
+    function renderQuiz() {
+      const grid = document.getElementById(`quiz-grid`);
+      if (!grid) return;
+
+      grid.innerHTML = SCENARIOS.map(function (sc, idx) {
+        const chosen = quizAnswers[sc.id];
+        const isAnswered = Boolean(chosen);
+        const isCorrect = chosen === sc.correct;
+
+        const optsHtml = sc.options.map(function (opt) {
+          let cls = `quiz-option`;
+          let status = ``;
+          if (isAnswered) {
+            if (opt.key === sc.correct) {
+              cls += ` is-correct`;
+              status = `Recommended`;
+            } else if (opt.key === chosen) {
+              cls += ` is-incorrect`;
+              status = `Selected`;
+            }
+          }
+          return `
+            <button type="button" class="${cls}" onclick="answerScenario('${sc.id}', '${opt.key}')">
+              <span>${opt.label}</span>
+              <span class="label">${status}</span>
+            </button>
+          `;
+        }).join(``);
+
+        const fbClass = isAnswered
+          ? `quiz-feedback is-visible ` + (isCorrect ? `is-pass` : `is-fail`)
+          : `quiz-feedback`;
+
+        const fbPrefix = isCorrect ? `Correct — ` : `Reconsider — `;
+
+        return `
+          <article class="quiz-card">
+            <span class="label">Scenario 0${idx + 1}</span>
+            <p class="helper-text">${sc.prompt}</p>
+            <div class="quiz-options">${optsHtml}</div>
+            <div class="${fbClass}">${isAnswered ? fbPrefix + sc.explanation : ``}</div>
+          </article>
+        `;
+      }).join(``);
+
+      updateQuizScore();
+    }
+
+    function answerScenario(scenarioId, optionKey) {
+      quizAnswers[scenarioId] = optionKey;
+      renderQuiz();
+    }
+
+    function updateQuizScore() {
+      const scoreEl = document.getElementById(`quiz-score-label`);
+      if (!scoreEl) return;
+      let answeredCount = 0;
+      let correctCount = 0;
+      SCENARIOS.forEach(function (sc) {
+        if (quizAnswers[sc.id]) {
+          answeredCount += 1;
+          if (quizAnswers[sc.id] === sc.correct) correctCount += 1;
+        }
+      });
+      if (answeredCount === 0) {
+        scoreEl.textContent = `0 of 3 scenarios evaluated`;
+      } else {
+        scoreEl.textContent = `${correctCount} of ${answeredCount} correct (${SCENARIOS.length} total scenarios)`;
+      }
+    }
+
+    function resetQuiz() {
+      SCENARIOS.forEach(function (sc) {
+        delete quizAnswers[sc.id];
+      });
+      renderQuiz();
+    }
+
+    // Initialize interactive sections on load
+    selectPipelineMode(`api`, false);
+    evaluateFit();
+    renderQuiz();
+  </script>
+</body>
+</html>

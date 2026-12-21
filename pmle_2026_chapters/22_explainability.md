@@ -1,0 +1,32 @@
+# 22. Explainability
+
+**Time Range:** 1:42:44 – 1:50:35  
+**Video Link:** https://www.youtube.com/watch?v=W1o_MSfUwmA&t=6164s
+
+---
+
+[01:42:44] Now explainability. As models become more sophisticated and complex, they often become harder to understand. This creates what we call the black box problem where we can see what goes in and what comes out, but the internal decision making process remains opaque. Explainability is the ability to understand how and why a model makes its predictions. This includes understanding which inputs matter most for a given decision and how the model processes that information to arrive at its final
+
+[01:43:20] output. It's about opening up that black box and making the model's reasoning transparent to humans. When we talk about explainability, it's a little different from traceability and reproducibility. We are focusing more on the inputs and the model itself. This primarily means understanding feature importance, seeing which variables carry the most weight in decisions, and learning how different inputs contribute to the final prediction. For instance, in a medical diagnosis
+
+[01:43:55] system, explainability might show that certain regions of an X-ray contributed 60% to a pneumonia diagnosis, while other factors like patient age contributed only 10 percent. The ultimate goal of explainability is increasing transparency and trust. When stakeholders can understand how a model makes decisions, they are more likely to trust its outputs and use it effectively. This is particularly important when models are deployed in high-stakes environments like healthcare, finance,
+
+[01:44:33] or criminal justice, where understanding the reasoning behind decisions is just as important as the accuracy of those decisions. Asian platform used to include a dedicated explainability feature called Explainable AI, which was deprecated in 2026. [sighs] So you won't see it come up on the PMLE exam as a service you need to configure, but the explainability concepts of this lesson are still relevant. Some models, though, don't need anything added up on top to be understood.
+
+[01:45:10] For example, linear and logistic regression or decision trees are highly interpretable on their own because their coefficients or decision rules directly show how each feature influences a prediction. If you can read the model itself, you already have your explanation. Now, explainability isn't one single technique. There are two broad approaches you will run into, and they answer the question in very different ways. Feature-based explanations break down the contribution of the different
+
+[01:45:45] factors behind a model's prediction. In this bar chart, we see a model predicting delivery duration, and each feature, like traffic congestion, delivery distance, and time of day, has an attribution value. The longer the bar, the more that particular feature influenced the prediction. This approach is useful when working with structured data and helps identify which factors are driving outcomes. Example-based explanations take a different approach by comparing an input
+
+[01:46:20] to similar data points the model has seen before. In this case, an image of a bird was incorrectly classified as a plane. The issue is that the model is relying on shape alone and the silhouette of the bird resembles the silhouettes of planes in the training data. This suggests that the model might need more examples of bird silhouettes to learn the difference. The difference in what you get back is the important part. Feature-based explanations tell you which inputs move the prediction
+
+[01:46:56] while example-based explanations tell you which training data the model is leaning on. That second view is what points you toward a data problem rather than a modeling problem and it's why teams use both to refine models and improve accuracy. And now that we've introduced the idea of feature-based explanations, let's look at the specific feature attribution methods you will come across. There are three main methods and the one you choose depends on the type of model and the type of input your model is
+
+[01:47:32] working with. Starting at the top, we have sample SHAPLY, often just called SHAP. This method is most useful when you're working with models that don't use gradients, things like decision trees, random forests, or other ensemble models such as XGBoost. It's most often applied to tabular data where each input is a clearly defined field. The bar chart here shows how much each feature, like workload score or recent promotion, increased or decreased the predicted
+
+[01:48:09] turnover risk for an employee. There are two settings you need to know for SHAP. The first one is baseline values. This is a reference points representing a typical input, and it's what the method measures against to determine how much each feature changed the prediction. Since every attribution is relative to that baseline, a poorly chosen one will give you misleading explanations. The second one is path counts. This is the number of samples used to estimate each feature's contribution.
+
+[01:48:47] Higher counts give more accurate results, but take longer to compute. Set it too low, and the attributions become noisy, so the same prediction can give you noticeably different explanations on repeated runs. Set it very high, and you're paying real compute time for precision you might not need. Next is integrated gradients. This method is based on gradients, so it works with differentiable models, typically neural networks.
+
+[01:49:23] It can be used with both tabular and image data, but when applied to images, it tells you which individual pixels contributed most to the prediction. In this example, it's highlighting specific parts of the dog's face that were most important in classifying the image. And then there is XRAI, which is a higher-level image explanation method. It also uses gradients under the hood, but instead of focusing on individual pixels, it groups them into meaningful regions,
+
+[01:49:58] things like shapes or textures that a person might recognize. That makes XRAI especially helpful for natural image classification tasks where you want to understand the part of the scene the model is relying on. So to summarize, SHAP works well for tree-based tabular models. Integrated gradients handles both tabular and image models if they are differentiable. And X-ray gives more human interpretable reason-level explanations for image models.

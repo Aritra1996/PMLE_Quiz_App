@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>NVIDIA Triton Inference Server — Unified Multi-Framework Serving on GCP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Semantic & Focus */
+      --positive: #198038;
+      --warning: #8e6a00;
+      --focus: #0f62fe;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --rule-strong: 1px solid var(--outline);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-tertiary: 2px solid var(--tertiary);
+      --state-bar-primary: 3px solid var(--primary);
+      --state-bar-tertiary: 3px solid var(--tertiary);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.35rem, 1.5rem + 3.4vw, 3.85rem);
+      --headline-size: clamp(1.6875rem, 1.25rem + 1.6vw, 2.35rem);
+      --subhead-size: clamp(1.1875rem, 1.08rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xxs: 0.125rem;
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Carbon Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: 0;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .display-title strong { font-weight: 600; }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      color: var(--on-surface);
+      margin: 0;
+      max-width: 34ch;
+    }
+    .section-title strong { font-weight: 600; }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.625rem;
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    code, .mono-inline {
+      font-family: var(--font-label);
+      font-size: 0.9em;
+      background-color: var(--surface-container);
+      padding: var(--space-xxs) var(--space-xs);
+      color: var(--on-surface);
+    }
+
+    /* Header / Opening Block */
+    .hero {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .hero-lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0;
+    }
+
+    .toc-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+
+    .toc-link {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      text-decoration: none;
+      padding: var(--space-xs) 0;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      border-bottom: 2px solid transparent;
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    .toc-link:hover {
+      border-bottom-color: var(--primary);
+    }
+
+    /* Key-Figure Tiles */
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+      border-radius: 0;
+    }
+
+    .tile--primary {
+      border-bottom: var(--indicator);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      width: fit-content;
+    }
+
+    /* Sections */
+    .section {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-equal {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Carbon Layers */
+    .layer {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      border-radius: 0;
+    }
+
+    .layer .layer {
+      background-color: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .layer-white {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+
+    /* Carbon Buttons & Tabs */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-ghost:hover {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Carbon Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      background-color: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background-color: var(--surface-container-high);
+    }
+
+    .tab-btn[aria-selected="true"],
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Section 1 Interactive Architecture Explorer */
+    .arch-shell {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .arch-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+
+    .framework-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .node-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: var(--rule);
+      border-bottom: 2px solid var(--outline-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .node-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .node-btn.is-active {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+
+    .arch-diagram-wrap {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      min-height: 260px;
+      display: grid;
+      align-items: center;
+    }
+
+    .arch-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .arch-detail-panel {
+      background-color: var(--background);
+      border-left: var(--state-bar-primary);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Section 2 GCP Protocol Strip */
+    .gcp-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .gcp-card {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+      border-left: var(--state-bar-primary);
+    }
+
+    .gcp-card--ok {
+      border-left: var(--state-bar-tertiary);
+    }
+
+    /* Section 3 Interactive Pipeline Stepper */
+    .pipeline-shell {
+      display: grid;
+      gap: var(--space-lg);
+      container-type: inline-size;
+    }
+
+    .pipeline-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .select-group {
+      display: grid;
+      gap: var(--space-xs);
+      min-width: 220px;
+    }
+
+    .carbon-select {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      background-color: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      height: 44px;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      border-radius: 0;
+      cursor: pointer;
+    }
+
+    .pipeline-stage-track {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .stage-step-btn {
+      background-color: var(--background);
+      border: var(--rule);
+      border-bottom: 2px solid var(--outline-variant);
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      min-height: 96px;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .stage-step-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .stage-step-btn.is-active {
+      background-color: var(--primary-container);
+      border-color: var(--primary);
+      border-bottom: var(--indicator);
+    }
+
+    .stage-step-btn.is-active .label,
+    .stage-step-btn.is-active .stage-name,
+    .stage-step-btn.is-active .helper-text {
+      color: var(--on-primary-container);
+    }
+
+    .stage-name {
+      font-family: var(--font-headline);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .config-foundation {
+      background-color: var(--background);
+      border: var(--rule);
+      border-left: var(--state-bar-primary);
+      padding: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .config-foundation:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .config-foundation.is-active {
+      background-color: var(--primary-container);
+      border-color: var(--primary);
+    }
+
+    .pipeline-inspector {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    .inspector-card {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+
+    .code-block {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      padding: var(--space-md);
+      margin: 0;
+      overflow-x: auto;
+      white-space: pre;
+      border-left: 2px solid var(--outline);
+    }
+
+    .code-highlight {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      display: inline-block;
+      width: 100%;
+      padding: 0 var(--space-xs);
+    }
+
+    /* Section 4 Comparison Table & Advisor */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+
+    thead th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      background-color: var(--surface-container-high);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    tbody td {
+      padding: var(--space-md);
+      vertical-align: top;
+      border-bottom: var(--rule);
+      color: var(--on-surface);
+    }
+
+    tbody tr:nth-child(even) td {
+      background-color: var(--surface-container);
+    }
+
+    .advisor-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .criteria-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .criterion-row {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .option-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .choice-btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      line-height: 1.35;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border: var(--rule);
+      border-bottom: 2px solid transparent;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .choice-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .choice-btn.is-selected {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+
+    .verdict-panel {
+      background-color: var(--background);
+      border: var(--rule);
+      border-left: var(--state-bar-primary);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .verdict-panel.is-cir {
+      border-left: var(--state-bar-tertiary);
+    }
+
+    .verdict-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-sm);
+      width: fit-content;
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .verdict-panel.is-cir .verdict-badge {
+      background-color: var(--tertiary-container);
+      color: var(--on-surface);
+    }
+
+    .reason-list {
+      margin: 0;
+      padding-left: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Scroll reveal utility */
+    .reveal {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Container & Responsive Breakpoints */
+    @container (max-width: 720px) {
+      .pipeline-stage-track {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .pipeline-inspector {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @container (max-width: 460px) {
+      .pipeline-stage-track {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 820px) {
+      .split-grid,
+      .split-equal,
+      .advisor-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .layer {
+        padding: var(--space-md);
+      }
+      .option-pair {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- OPENING THESIS -->
+    <header class="hero">
+      <p class="label">ML Model Serving Architecture &mdash; GCP Custom Containers</p>
+      <h1 class="display-title"><strong>NVIDIA Triton</strong> Inference Server</h1>
+      <p class="hero-lede">
+        Built by NVIDIA as an open-source model serving platform, Triton standardizes deployments so models trained across PyTorch, TensorFlow, and ONNX run behind one common server on GPUs or CPUs&mdash;maximizing prediction performance without maintaining separate serving stacks.
+      </p>
+
+      <div class="tile-grid" aria-label="Core architecture summary">
+        <div class="tile tile--primary">
+          <p class="label">Frameworks Unified</p>
+          <p class="key-value">PyTorch &middot; TF &middot; ONNX</p>
+          <p class="helper-text">One common server replaces framework-specific serving stacks; PyTorch models can also export to ONNX.</p>
+        </div>
+        <div class="tile">
+          <p class="label">Hardware Targets</p>
+          <p class="key-value">GPUs &amp; CPUs</p>
+          <p class="helper-text">Routes each model to its matching backend to maximize prediction throughput and GPU utilization.</p>
+        </div>
+        <div class="tile">
+          <p class="label">Per-Model Blueprint</p>
+          <p class="key-value">config.pbtxt</p>
+          <p class="helper-text">Sits beneath preprocessing, inference, and postprocessing to define how each model loads and runs.</p>
+        </div>
+      </div>
+
+      <nav class="toc-strip" aria-label="Article sections">
+        <a class="toc-link" href="#consolidation">01 Consolidation</a>
+        <a class="toc-link" href="#gcp-container">02 GCP Integration</a>
+        <a class="toc-link" href="#pipeline">03 Request Pipeline</a>
+        <a class="toc-link" href="#decision-guide">04 Decision Guide</a>
+      </nav>
+    </header>
+
+    <!-- SECTION 1: CONSOLIDATION & ONNX PORTABILITY -->
+    <section id="consolidation" class="section reveal">
+      <div class="section-head">
+        <p class="label">01 / Framework Standardization</p>
+        <h2 class="section-title"><strong>One common server</strong> eliminates separate serving stacks per framework</h2>
+      </div>
+
+      <div class="split-grid">
+        <div>
+          <p class="prose">
+            Without a standardized serving layer, teams deploying models trained in different machine learning frameworks end up building and maintaining a separate serving stack for each one. Triton solves this by placing PyTorch, TensorFlow, and ONNX models behind a single open-source inference server.
+          </p>
+          <p class="prose">
+            Models can be served directly in their native format, or PyTorch models can be exported to <strong>ONNX</strong> first. Because ONNX is a portable format, exporting lets the same trained model run cleanly across different platforms and runtimes before Triton dispatches predictions to GPU or CPU hardware.
+          </p>
+        </div>
+
+        <div class="layer">
+          <p class="label">Key Takeaway</p>
+          <p class="subhead" style="margin-top: var(--space-xs);">Why standardize?</p>
+          <p class="helper-text" style="margin-top: var(--space-sm);">
+            Standardization is not only about operational tidiness&mdash;it exists to <strong>maximize prediction performance</strong> across heterogeneous frameworks and hardware targets without duplicating serving infrastructure.
+          </p>
+        </div>
+      </div>
+
+      <div class="layer arch-shell" aria-label="Interactive architecture comparison">
+        <div class="arch-controls">
+          <div class="tab-bar" role="tablist" aria-label="Serving architecture mode">
+            <button type="button" role="tab" id="tab-unified" class="tab-btn is-active" aria-selected="true" onclick="setArchMode('unified')">
+              Unified Triton Server
+            </button>
+            <button type="button" role="tab" id="tab-fragmented" class="tab-btn" aria-selected="false" onclick="setArchMode('fragmented')">
+              Separate Framework Stacks
+            </button>
+          </div>
+
+          <div class="framework-pills" aria-label="Inspect model path">
+            <button type="button" id="fw-pytorch" class="node-btn is-active" onclick="selectFramework('pytorch')">PyTorch</button>
+            <button type="button" id="fw-onnx" class="node-btn" onclick="selectFramework('onnx')">PyTorch &rarr; ONNX</button>
+            <button type="button" id="fw-tf" class="node-btn" onclick="selectFramework('tf')">TensorFlow</button>
+          </div>
+        </div>
+
+        <div class="arch-diagram-wrap">
+          <svg id="arch-svg" class="arch-svg" viewBox="0 0 860 250" role="img" aria-label="Diagram comparing serving architectures across PyTorch, TensorFlow, and ONNX">
+            <!-- Populated cleanly via renderArchDiagram() -->
+          </svg>
+        </div>
+
+        <div id="arch-detail" class="arch-detail-panel" aria-live="polite">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: GCP INTEGRATION -->
+    <section id="gcp-container" class="section reveal">
+      <div class="section-head">
+        <p class="label">02 / Managed Cloud Deployment</p>
+        <h2 class="section-title"><strong>Pre-packaged for GCP</strong> custom serving container requirements</h2>
+      </div>
+
+      <p class="prose">
+        On Google Cloud Platform, the managed AI platform provides an NVIDIA Triton container built to serve PyTorch, TensorFlow, and ONNX models directly. Rather than assembling container entrypoints or translation proxies by hand, this image is already packaged to satisfy GCP&rsquo;s custom serving container contract.
+      </p>
+
+      <div class="gcp-strip">
+        <article class="gcp-card">
+          <p class="label">Step 01 &mdash; Packaging</p>
+          <h3 class="subhead">NVIDIA Image Meets Container Spec</h3>
+          <p class="helper-text">
+            Offered directly on the GCP managed platform for PyTorch, TensorFlow, and ONNX workloads without custom wrapper containers.
+          </p>
+        </article>
+
+        <article class="gcp-card gcp-card--ok">
+          <p class="label">Step 02 &mdash; Environment Detection</p>
+          <h3 class="subhead">Auto-Detects Managed Runtime</h3>
+          <p class="helper-text">
+            At startup, Triton detects that it is running inside GCP&rsquo;s managed serving environment and configures its runtime behavior accordingly.
+          </p>
+        </article>
+
+        <article class="gcp-card gcp-card--ok">
+          <p class="label">Step 03 &mdash; Protocol Handshake</p>
+          <h3 class="subhead">Speaks Platform Prediction Protocol</h3>
+          <p class="helper-text">
+            Speaks the exact inference protocol the platform expects for prediction requests, bridging external callers directly into Triton&rsquo;s pipeline.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 3: REQUEST PIPELINE & CONFIG.PBTXT -->
+    <section id="pipeline" class="section reveal">
+      <div class="section-head">
+        <p class="label">03 / Serving Layer Anatomy</p>
+        <h2 class="section-title"><strong>Custom pipeline logic</strong> inside Triton, governed by <code>config.pbtxt</code></h2>
+      </div>
+
+      <div class="split-grid">
+        <div>
+          <p class="prose">
+            Triton supports custom logic directly inside the serving layer&mdash;both <strong>preprocessing</strong> before inference and <strong>postprocessing</strong> afterward. While custom inference routines achieve this by handing a Python class to a managed model server, Triton runs pre- and postprocessing as native steps inside its own serving pipeline.
+          </p>
+          <p class="prose">
+            Sitting underneath the entire flow is <code>config.pbtxt</code>. Every model gets its own configuration file telling Triton how to load, configure, and serve that model across its backends.
+          </p>
+        </div>
+
+        <div class="layer">
+          <p class="label">Key Distinction</p>
+          <p class="subhead" style="margin-top: var(--space-xs);">Inside Triton vs. External Wrapper</p>
+          <p class="helper-text" style="margin-top: var(--space-sm);">
+            In custom inference routines, your logic wraps the server as a Python class. In Triton, preprocessing and postprocessing execute as first-class stages inside the server itself.
+          </p>
+        </div>
+      </div>
+
+      <div class="layer pipeline-shell">
+        <div class="pipeline-toolbar">
+          <div class="select-group">
+            <label for="pipeline-model-select" class="label">Active Model Format</label>
+            <select id="pipeline-model-select" class="carbon-select" onchange="setPipelineModel(this.value)">
+              <option value="pytorch">PyTorch Model (Image Classifier)</option>
+              <option value="onnx">PyTorch &rarr; ONNX Portable Model</option>
+              <option value="tensorflow">TensorFlow Model (Tabular Scorer)</option>
+            </select>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" id="btn-prev-stage" class="btn btn-secondary" onclick="stepPipeline(-1)">
+              Previous Stage
+            </button>
+            <button type="button" id="btn-next-stage" class="btn btn-primary" onclick="stepPipeline(1)">
+              Next Stage
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 Pipeline Stages -->
+        <div class="pipeline-stage-track" role="group" aria-label="Prediction request pipeline stages">
+          <button type="button" id="stage-btn-0" class="stage-step-btn is-active" onclick="selectStage(0)">
+            <span class="label">01 / Ingress</span>
+            <span class="stage-name">Prediction Request</span>
+            <span class="helper-text">Platform inference call arrives at Triton.</span>
+          </button>
+
+          <button type="button" id="stage-btn-1" class="stage-step-btn" onclick="selectStage(1)">
+            <span class="label">02 / Custom Logic</span>
+            <span class="stage-name">Preprocessing</span>
+            <span class="helper-text">Reshapes &amp; transforms raw input.</span>
+          </button>
+
+          <button type="button" id="stage-btn-2" class="stage-step-btn" onclick="selectStage(2)">
+            <span class="label">03 / Execution</span>
+            <span class="stage-name">Model Inference</span>
+            <span class="helper-text">Runs on matched framework backend.</span>
+          </button>
+
+          <button type="button" id="stage-btn-3" class="stage-step-btn" onclick="selectStage(3)">
+            <span class="label">04 / Custom Logic</span>
+            <span class="stage-name">Postprocessing</span>
+            <span class="helper-text">Converts raw scores into caller labels.</span>
+          </button>
+        </div>
+
+        <!-- Underlying config.pbtxt Foundation -->
+        <button type="button" id="stage-btn-4" class="config-foundation" onclick="selectStage(4)">
+          <div>
+            <p class="label">Underlying Layer (Click to Inspect)</p>
+            <p class="stage-name" style="margin-top: var(--space-xs);"><code>config.pbtxt</code> &mdash; Per-Model Configuration</p>
+          </div>
+          <span class="tag">1 file per model</span>
+        </button>
+
+        <!-- Synchronized Stage Inspector -->
+        <div class="pipeline-inspector" aria-live="polite">
+          <div class="inspector-card">
+            <p id="inspector-stage-label" class="label">Stage Detail</p>
+            <h3 id="inspector-stage-title" class="subhead">Incoming Prediction Request</h3>
+            <p id="inspector-stage-desc" class="helper-text"></p>
+            <p class="label" style="margin-top: var(--space-sm);">Payload Snapshot</p>
+            <pre id="inspector-payload" class="code-block"></pre>
+          </div>
+
+          <div class="inspector-card">
+            <p class="label">Illustrative <code>config.pbtxt</code> Role</p>
+            <h3 id="inspector-config-title" class="subhead">How Triton Loads &amp; Serves This Model</h3>
+            <p class="helper-text">
+              Illustrative structure showing how each model&rsquo;s <code>config.pbtxt</code> sits beneath the pipeline to govern loading, backend selection, and tensor contracts.
+            </p>
+            <pre id="inspector-config" class="code-block"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: DECISION GUIDE -->
+    <section id="decision-guide" class="section reveal">
+      <div class="section-head">
+        <p class="label">04 / Architectural Trade-Off</p>
+        <h2 class="section-title"><strong>Triton vs. Custom Inference Routines</strong>: choosing the right serving path</h2>
+      </div>
+
+      <p class="prose">
+        Triton is not a mandatory replacement for simpler serving options. If your workload only needs lightweight Python logic wrapped around a single model, custom inference routines remain the simpler path. Reach for Triton when consolidating multiple frameworks behind one server or optimizing GPU inference at scale.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">NVIDIA Triton Inference Server</th>
+              <th scope="col">Custom Inference Routines</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Primary Strength</strong></td>
+              <td>High-performance serving across multiple frameworks and GPU-optimized inference at scale.</td>
+              <td>Simpler path for lightweight Python logic around a single model.</td>
+            </tr>
+            <tr>
+              <td><strong>Framework Consolidation</strong></td>
+              <td>Serves PyTorch, TensorFlow, and ONNX behind one common server without separate stacks.</td>
+              <td>Designed around a single model and its managed Python serving stack.</td>
+            </tr>
+            <tr>
+              <td><strong>Custom Pre / Postprocessing</strong></td>
+              <td>Runs inside Triton itself as dedicated pipeline steps before and after model inference.</td>
+              <td>Implemented as a Python class handed directly to the managed model server.</td>
+            </tr>
+            <tr>
+              <td><strong>Model Configuration</strong></td>
+              <td>Each model includes a <code>config.pbtxt</code> file telling Triton how to load and serve it.</td>
+              <td>Configured alongside the managed server&rsquo;s Python routine package.</td>
+            </tr>
+            <tr>
+              <td><strong>Hardware Targeting</strong></td>
+              <td>Dispatches across GPUs or CPUs while maximizing GPU utilization at scale.</td>
+              <td>Follows the single managed model server&rsquo;s allocated compute target.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="layer">
+        <div class="advisor-grid">
+          <div class="criteria-list">
+            <p class="label">Interactive Workload Advisor</p>
+            <h3 class="subhead">Test your serving requirements</h3>
+
+            <div class="criterion-row">
+              <span class="label">1. Framework Scope</span>
+              <div class="option-pair">
+                <button type="button" id="adv-fw-single" class="choice-btn" onclick="setAdvisor('fw', 'single')">
+                  Single model / single framework
+                </button>
+                <button type="button" id="adv-fw-multi" class="choice-btn is-selected" onclick="setAdvisor('fw', 'multi')">
+                  Consolidating multiple frameworks
+                </button>
+              </div>
+            </div>
+
+            <div class="criterion-row">
+              <span class="label">2. Performance &amp; Hardware Priority</span>
+              <div class="option-pair">
+                <button type="button" id="adv-perf-light" class="choice-btn" onclick="setAdvisor('perf', 'light')">
+                  Simpler setup, lightweight logic
+                </button>
+                <button type="button" id="adv-perf-gpu" class="choice-btn is-selected" onclick="setAdvisor('perf', 'gpu')">
+                  GPU-optimized inference at scale
+                </button>
+              </div>
+            </div>
+
+            <div class="criterion-row">
+              <span class="label">3. Custom Pre/Postprocessing Style</span>
+              <div class="option-pair">
+                <button type="button" id="adv-logic-py" class="choice-btn" onclick="setAdvisor('logic', 'py')">
+                  Python class on managed server
+                </button>
+                <button type="button" id="adv-logic-triton" class="choice-btn is-selected" onclick="setAdvisor('logic', 'triton')">
+                  Native steps inside serving pipeline
+                </button>
+              </div>
+            </div>
+
+            <div class="criterion-row">
+              <span class="label">4. Cross-Runtime Portability</span>
+              <div class="option-pair">
+                <button type="button" id="adv-onnx-no" class="choice-btn" onclick="setAdvisor('onnx', 'no')">
+                  Staying in single native runtime
+                </button>
+                <button type="button" id="adv-onnx-yes" class="choice-btn is-selected" onclick="setAdvisor('onnx', 'yes')">
+                  Exporting PyTorch to ONNX format
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <aside id="verdict-panel" class="verdict-panel" aria-live="polite">
+            <!-- Populated dynamically -->
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <p class="label">Source Attribution</p>
+      <p class="helper-text">
+        Grounded in &ldquo;60. NVIDIA Triton Inference Server&rdquo; (3:45:01&ndash;3:48:39), GCP Model Serving &amp; ML Engineering lecture transcript.
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    /* ============================================================
+       STATE & DATA (Using backtick literals for defensive JS)
+    ============================================================ */
+    const archState = {
+      mode: `unified`,
+      framework: `pytorch`
+    };
+
+    const frameworkDetails = {
+      pytorch: {
+        title: `PyTorch Native Backend`,
+        summary: `Triton serves PyTorch models directly through its PyTorch backend, routing incoming GCP prediction requests to GPU or CPU execution without maintaining a separate TorchServe stack.`,
+        tag: `Direct Backend Execution`
+      },
+      onnx: {
+        title: `PyTorch Exported to ONNX`,
+        summary: `PyTorch models can be exported to ONNX first. Because ONNX is a portable format, the same model runs consistently across different platforms and runtimes inside Triton.`,
+        tag: `Portable Cross-Runtime Format`
+      },
+      tf: {
+        title: `TensorFlow Native Backend`,
+        summary: `TensorFlow models sit side-by-side with PyTorch and ONNX models inside the same Triton server, governed by their own per-model config.pbtxt file.`,
+        tag: `Shared Server Consolidation`
+      }
+    };
+
+    const pipelineState = {
+      model: `pytorch`,
+      stage: 0
+    };
+
+    const pipelineModels = {
+      pytorch: {
+        name: `resnet_classifier`,
+        backend: `pytorch_libtorch`,
+        hardware: `KIND_GPU`,
+        stages: [
+          {
+            label: `01 / Ingress`,
+            title: `Prediction Request Arrives at Triton`,
+            desc: `GCP routes the client prediction request into the pre-packaged Triton container, which speaks the managed platform's inference protocol automatically.`,
+            payload: `POST /predict (GCP Managed Protocol)\n{\n  "instances": [\n    { "raw_image_bytes": "<base64_jpeg_payload>" }\n  ]\n}`,
+            highlightLine: 0
+          },
+          {
+            label: `02 / Custom Logic`,
+            title: `Preprocessing Inside Triton`,
+            desc: `Custom logic inside Triton's serving pipeline decodes, resizes, and reshapes the incoming input into the exact tensor shape the PyTorch model expects.`,
+            payload: `// Input reshaped by Triton preprocessing step\ntensor_name: "INPUT__0"\ndtype: FP32\nshape: [1, 3, 224, 224]\nrange: normalized [0.0 .. 1.0]`,
+            highlightLine: 3
+          },
+          {
+            label: `03 / Execution`,
+            title: `Model Inference on PyTorch Backend`,
+            desc: `Triton hands the transformed tensor to the PyTorch backend and executes the prediction on the target GPU (or CPU) specified in config.pbtxt.`,
+            payload: `// Raw output returned by PyTorch backend\ntensor_name: "OUTPUT__0"\ndtype: FP32\nlogits: [0.02, 0.91, 0.04, 0.03]`,
+            highlightLine: 1
+          },
+          {
+            label: `04 / Custom Logic`,
+            title: `Postprocessing Converts Scores to Labels`,
+            desc: `The raw output passes through Triton's postprocessing step, turning raw class scores into human-readable labels and confidence values the caller needs.`,
+            payload: `// Final response returned to GCP caller\n{\n  "predictions": [\n    { "label": "defect_detected", "confidence": 0.91 }\n  ]\n}`,
+            highlightLine: 4
+          },
+          {
+            label: `Foundation / config.pbtxt`,
+            title: `config.pbtxt Governs Loading & Serving`,
+            desc: `Each model deployed in Triton gets its own config.pbtxt file sitting underneath the entire pipeline, defining how Triton loads the model, maps inputs/outputs, and selects hardware.`,
+            payload: `// Per-model blueprint active across all stages\nmodel: "resnet_classifier"\nscope: "1 config.pbtxt per model"\ncontrols: ["backend", "input/output shapes", "GPU/CPU target"]`,
+            highlightLine: -1
+          }
+        ],
+        configLines: [
+          `name: "resnet_classifier"`,
+          `platform: "pytorch_libtorch"`,
+          `max_batch_size: 32`,
+          `input  [ { name: "INPUT__0",  data_type: TYPE_FP32, dims: [ 3, 224, 224 ] } ]`,
+          `output [ { name: "OUTPUT__0", data_type: TYPE_FP32, dims: [ 4 ] } ]`,
+          `instance_group [ { kind: KIND_GPU } ]`
+        ]
+      },
+      onnx: {
+        name: `portable_vision_onnx`,
+        backend: `onnxruntime_onnx`,
+        hardware: `KIND_GPU / KIND_CPU`,
+        stages: [
+          {
+            label: `01 / Ingress`,
+            title: `Prediction Request for Exported ONNX Model`,
+            desc: `A PyTorch model previously exported to ONNX receives a standard prediction request through Triton's GCP-compatible inference endpoint.`,
+            payload: `POST /predict (GCP Managed Protocol)\n{\n  "instances": [\n    { "frame_patch": [128, 128, 3] }\n  ]\n}`,
+            highlightLine: 0
+          },
+          {
+            label: `02 / Custom Logic`,
+            title: `Preprocessing Reshapes Input Tensor`,
+            desc: `Custom preprocessing inside Triton aligns channel ordering and numeric precision to match the portable ONNX graph's input contract.`,
+            payload: `// Standardized tensor for ONNX Runtime\ntensor_name: "pixel_values"\ndtype: FP32\nshape: [1, 3, 128, 128]`,
+            highlightLine: 3
+          },
+          {
+            label: `03 / Execution`,
+            title: `Model Inference via ONNX Runtime Backend`,
+            desc: `Triton dispatches the input to the ONNX Runtime backend, enabling the exported PyTorch model to run across platforms and hardware targets.`,
+            payload: `// Raw ONNX class scores\ntensor_name: "class_scores"\nvalues: [0.12, 0.08, 0.80]`,
+            highlightLine: 1
+          },
+          {
+            label: `04 / Custom Logic`,
+            title: `Postprocessing Formats Caller Labels`,
+            desc: `Postprocessing inside Triton maps raw class scores to domain labels before returning the response over the GCP prediction protocol.`,
+            payload: `// Caller-ready JSON response\n{\n  "predictions": [\n    { "label": "pass_inspection", "score": 0.80 }\n  ]\n}`,
+            highlightLine: 4
+          },
+          {
+            label: `Foundation / config.pbtxt`,
+            title: `config.pbtxt for Portable ONNX Execution`,
+            desc: `The model's config.pbtxt instructs Triton to load the ONNX Runtime backend and binds the input/output tensor definitions across CPUs or GPUs.`,
+            payload: `// Portable ONNX deployment blueprint\nmodel: "portable_vision_onnx"\nbackend: "onnxruntime_onnx"\nportability: "Cross-platform & cross-runtime"`,
+            highlightLine: -1
+          }
+        ],
+        configLines: [
+          `name: "portable_vision_onnx"`,
+          `platform: "onnxruntime_onnx"`,
+          `max_batch_size: 64`,
+          `input  [ { name: "pixel_values", data_type: TYPE_FP32, dims: [ 3, 128, 128 ] } ]`,
+          `output [ { name: "class_scores", data_type: TYPE_FP32, dims: [ 3 ] } ]`,
+          `instance_group [ { kind: KIND_GPU } ]`
+        ]
+      },
+      tensorflow: {
+        name: `risk_scorer_tf`,
+        backend: `tensorflow_savedmodel`,
+        hardware: `KIND_CPU / KIND_GPU`,
+        stages: [
+          {
+            label: `01 / Ingress`,
+            title: `Prediction Request Routed to TensorFlow Model`,
+            desc: `Served on the exact same Triton instance alongside PyTorch and ONNX models, eliminating a separate TensorFlow Serving stack.`,
+            payload: `POST /predict (GCP Managed Protocol)\n{\n  "instances": [\n    { "tenure_months": 24, "monthly_spend": 84.5 }\n  ]\n}`,
+            highlightLine: 0
+          },
+          {
+            label: `02 / Custom Logic`,
+            title: `Preprocessing Transforms Feature Vector`,
+            desc: `Triton's preprocessing step encodes and scales raw JSON fields into the float feature vector expected by the TensorFlow SavedModel.`,
+            payload: `// Reshaped feature vector\ntensor_name: "features"\ndtype: FP32\nshape: [1, 2]\nvalues: [0.42, 0.71]`,
+            highlightLine: 3
+          },
+          {
+            label: `03 / Execution`,
+            title: `Model Inference on TensorFlow Backend`,
+            desc: `Triton routes the tensor to the TensorFlow backend and executes the prediction on CPU or GPU hardware as configured.`,
+            payload: `// Raw TensorFlow probability output\ntensor_name: "probabilities"\nvalues: [0.19, 0.81]`,
+            highlightLine: 1
+          },
+          {
+            label: `04 / Custom Logic`,
+            title: `Postprocessing Maps Probabilities to Labels`,
+            desc: `Triton's postprocessing converts raw class probabilities into the exact label string required by downstream callers.`,
+            payload: `// Caller-ready response\n{\n  "predictions": [\n    { "label": "low_risk", "probability": 0.81 }\n  ]\n}`,
+            highlightLine: 4
+          },
+          {
+            label: `Foundation / config.pbtxt`,
+            title: `config.pbtxt Defines TensorFlow Loading`,
+            desc: `Sitting below the pipeline, config.pbtxt specifies the TensorFlow SavedModel platform and tensor dimensions so Triton loads it alongside other frameworks.`,
+            payload: `// Multi-framework co-hosting via config.pbtxt\nmodel: "risk_scorer_tf"\nplatform: "tensorflow_savedmodel"\nco_hosted_with: ["PyTorch", "ONNX"]`,
+            highlightLine: -1
+          }
+        ],
+        configLines: [
+          `name: "risk_scorer_tf"`,
+          `platform: "tensorflow_savedmodel"`,
+          `max_batch_size: 16`,
+          `input  [ { name: "features",      data_type: TYPE_FP32, dims: [ 2 ] } ]`,
+          `output [ { name: "probabilities", data_type: TYPE_FP32, dims: [ 2 ] } ]`,
+          `instance_group [ { kind: KIND_CPU } ]`
+        ]
+      }
+    };
+
+    const advisorState = {
+      fw: `multi`,
+      perf: `gpu`,
+      logic: `triton`,
+      onnx: `yes`
+    };
+
+    /* ============================================================
+       SECTION 1: ARCHITECTURE EXPLORER
+    ============================================================ */
+    function setArchMode(mode) {
+      archState.mode = mode;
+      const unifiedBtn = document.getElementById(`tab-unified`);
+      const fragBtn = document.getElementById(`tab-fragmented`);
+      if (unifiedBtn && fragBtn) {
+        const isUnified = mode === `unified`;
+        unifiedBtn.classList.toggle(`is-active`, isUnified);
+        unifiedBtn.setAttribute(`aria-selected`, isUnified ? `true` : `false`);
+        fragBtn.classList.toggle(`is-active`, !isUnified);
+        fragBtn.setAttribute(`aria-selected`, !isUnified ? `true` : `false`);
+      }
+      renderArchDiagram();
+    }
+
+    function selectFramework(fw) {
+      archState.framework = fw;
+      [`pytorch`, `onnx`, `tf`].forEach(function(key) {
+        const btn = document.getElementById(`fw-` + key);
+        if (btn) btn.classList.toggle(`is-active`, key === fw);
+      });
+      renderArchDiagram();
+    }
+
+    function renderArchDiagram() {
+      const svg = document.getElementById(`arch-svg`);
+      const detail = document.getElementById(`arch-detail`);
+      if (!svg || !detail) return;
+
+      const fw = archState.framework;
+      const isUnified = archState.mode === `unified`;
+      const info = frameworkDetails[fw];
+
+      const ptActive = fw === `pytorch`;
+      const onnxActive = fw === `onnx`;
+      const tfActive = fw === `tf`;
+
+      if (isUnified) {
+        svg.innerHTML = `
+          <!-- Left: Trained Models -->
+          <text x="20" y="24" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11" letter-spacing="1.2">TRAINED MODELS</text>
+
+          <rect x="20" y="40" width="175" height="50" fill="${ptActive ? `var(--primary-container)` : `var(--surface-container)`}" stroke="${ptActive ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="${ptActive ? `2` : `1`}"/>
+          <text x="34" y="69" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="14" font-weight="600">PyTorch Model</text>
+
+          <rect x="20" y="104" width="175" height="50" fill="${onnxActive ? `var(--primary-container)` : `var(--surface-container)`}" stroke="${onnxActive ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="${onnxActive ? `2` : `1`}"/>
+          <text x="34" y="127" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="14" font-weight="600">ONNX Format</text>
+          <text x="34" y="144" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">Exported from PyTorch</text>
+
+          <rect x="20" y="168" width="175" height="50" fill="${tfActive ? `var(--primary-container)` : `var(--surface-container)`}" stroke="${tfActive ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="${tfActive ? `2` : `1`}"/>
+          <text x="34" y="197" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="14" font-weight="600">TensorFlow Model</text>
+
+          <!-- PyTorch to ONNX export arrow -->
+          <path d="M 107 90 L 107 104" stroke="${onnxActive ? `var(--primary)` : `var(--outline)`}" stroke-width="1.5" stroke-dasharray="3 2"/>
+
+          <!-- Connector Lines into Triton -->
+          <line x1="195" y1="65" x2="310" y2="105" stroke="${ptActive ? `var(--primary)` : `var(--outline)`}" stroke-width="${ptActive ? `2.5` : `1.2`}"/>
+          <line x1="195" y1="129" x2="310" y2="129" stroke="${onnxActive ? `var(--primary)` : `var(--outline)`}" stroke-width="${onnxActive ? `2.5` : `1.2`}"/>
+          <line x1="195" y1="193" x2="310" y2="153" stroke="${tfActive ? `var(--primary)` : `var(--outline)`}" stroke-width="${tfActive ? `2.5` : `1.2`}"/>
+
+          <!-- Center: Unified Triton Server -->
+          <text x="310" y="24" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11" letter-spacing="1.2">COMMON SERVING LAYER</text>
+          <rect x="310" y="40" width="270" height="178" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="2"/>
+          <rect x="310" y="40" width="270" height="36" fill="var(--primary)"/>
+          <text x="326" y="63" fill="var(--on-primary)" font-family="var(--font-headline)" font-size="14" font-weight="600">NVIDIA Triton Inference Server</text>
+
+          <rect x="326" y="90" width="238" height="32" fill="var(--background)" stroke="var(--outline-variant)"/>
+          <text x="338" y="110" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11">Preprocessing &rarr; Backend &rarr; Postprocessing</text>
+
+          <rect x="326" y="132" width="238" height="32" fill="var(--background)" stroke="var(--outline-variant)"/>
+          <text x="338" y="152" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">Per-model config.pbtxt definitions</text>
+
+          <rect x="326" y="174" width="238" height="30" fill="var(--primary-container)"/>
+          <text x="338" y="193" fill="var(--on-primary-container)" font-family="var(--font-label)" font-size="11">GCP Custom Container Protocol</text>
+
+          <!-- Right: Hardware Targets -->
+          <line x1="580" y1="100" x2="650" y2="85" stroke="var(--primary)" stroke-width="2"/>
+          <line x1="580" y1="158" x2="650" y2="173" stroke="var(--outline)" stroke-width="1.5"/>
+
+          <text x="650" y="24" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11" letter-spacing="1.2">HARDWARE TARGETS</text>
+          <rect x="650" y="46" width="190" height="72" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="1.5"/>
+          <text x="666" y="76" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="15" font-weight="600">GPU Targets</text>
+          <text x="666" y="98" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">Optimized throughput</text>
+
+          <rect x="650" y="136" width="190" height="72" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+          <text x="666" y="166" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="15" font-weight="600">CPU Targets</text>
+          <text x="666" y="188" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">Portable CPU execution</text>
+        `;
+
+        detail.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+            <span class="label">Unified Server &mdash; ${info.title}</span>
+            <span class="tag">${info.tag}</span>
+          </div>
+          <p class="helper-text" style="color:var(--on-surface);">${info.summary}</p>
+        `;
+      } else {
+        svg.innerHTML = `
+          <text x="20" y="24" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11" letter-spacing="1.2">WITHOUT TRITON: DUPLICATED SERVING STACKS</text>
+
+          <!-- Row 1 -->
+          <rect x="20" y="42" width="170" height="48" fill="${ptActive ? `var(--primary-container)` : `var(--surface-container)`}" stroke="${ptActive ? `var(--primary)` : `var(--outline-variant)`}"/>
+          <text x="34" y="70" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="14" font-weight="600">PyTorch Model</text>
+          <line x1="190" y1="66" x2="255" y2="66" stroke="var(--outline)" stroke-width="1.5"/>
+          <rect x="255" y="42" width="325" height="48" fill="var(--surface-container)" stroke="var(--error)" stroke-width="1"/>
+          <text x="270" y="65" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="13" font-weight="600">Separate PyTorch Stack #1</text>
+          <text x="270" y="81" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">Own container, glue code &amp; GPU allocation</text>
+          <line x1="580" y1="66" x2="650" y2="66" stroke="var(--outline)" stroke-width="1.5"/>
+          <rect x="650" y="42" width="190" height="48" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+          <text x="666" y="70" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="12">Isolated GPU / CPU</text>
+
+          <!-- Row 2 -->
+          <rect x="20" y="106" width="170" height="48" fill="${onnxActive ? `var(--primary-container)` : `var(--surface-container)`}" stroke="${onnxActive ? `var(--primary)` : `var(--outline-variant)`}"/>
+          <text x="34" y="134" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="14" font-weight="600">ONNX Model</text>
+          <line x1="190" y1="130" x2="255" y2="130" stroke="var(--outline)" stroke-width="1.5"/>
+          <rect x="255" y="106" width="325" height="48" fill="var(--surface-container)" stroke="var(--error)" stroke-width="1"/>
+          <text x="270" y="129" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="13" font-weight="600">Separate ONNX Stack #2</text>
+          <text x="270" y="145" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">Duplicated protocol adapter &amp; runtime</text>
+          <line x1="580" y1="130" x2="650" y2="130" stroke="var(--outline)" stroke-width="1.5"/>
+          <rect x="650" y="106" width="190" height="48" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+          <text x="666" y="134" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="12">Isolated GPU / CPU</text>
+
+          <!-- Row 3 -->
+          <rect x="20" y="170" width="170" height="48" fill="${tfActive ? `var(--primary-container)` : `var(--surface-container)`}" stroke="${tfActive ? `var(--primary)` : `var(--outline-variant)`}"/>
+          <text x="34" y="198" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="14" font-weight="600">TensorFlow Model</text>
+          <line x1="190" y1="194" x2="255" y2="194" stroke="var(--outline)" stroke-width="1.5"/>
+          <rect x="255" y="170" width="325" height="48" fill="var(--surface-container)" stroke="var(--error)" stroke-width="1"/>
+          <text x="270" y="193" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="13" font-weight="600">Separate TensorFlow Stack #3</text>
+          <text x="270" y="209" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">Third serving stack to maintain &amp; scale</text>
+          <line x1="580" y1="194" x2="650" y2="194" stroke="var(--outline)" stroke-width="1.5"/>
+          <rect x="650" y="170" width="190" height="48" fill="var(--surface-container)" stroke="var(--outline-variant)"/>
+          <text x="666" y="198" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="12">Isolated GPU / CPU</text>
+        `;
+
+        detail.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+            <span class="label">Separate Stacks &mdash; Fragmentation Overhead</span>
+            <span class="tag">3x Serving Infrastructure</span>
+          </div>
+          <p class="helper-text" style="color:var(--on-surface);">
+            Without Triton, PyTorch, ONNX, and TensorFlow each require a separate serving stack, duplicating protocol handling and fragmenting GPU utilization across frameworks.
+          </p>
+        `;
+      }
+    }
+
+    /* ============================================================
+       SECTION 3: PIPELINE STEPPER
+    ============================================================ */
+    function setPipelineModel(modelKey) {
+      if (!pipelineModels[modelKey]) return;
+      pipelineState.model = modelKey;
+      renderPipeline();
+    }
+
+    function selectStage(stageIndex) {
+      pipelineState.stage = stageIndex;
+      renderPipeline();
+    }
+
+    function stepPipeline(delta) {
+      const next = pipelineState.stage + delta;
+      if (next >= 0 && next <= 4) {
+        pipelineState.stage = next;
+        renderPipeline();
+      }
+    }
+
+    function renderPipeline() {
+      const modelData = pipelineModels[pipelineState.model];
+      const stageData = modelData.stages[pipelineState.stage];
+      if (!modelData || !stageData) return;
+
+      for (let i = 0; i <= 4; i++) {
+        const btn = document.getElementById(`stage-btn-` + i);
+        if (btn) btn.classList.toggle(`is-active`, i === pipelineState.stage);
+      }
+
+      const prevBtn = document.getElementById(`btn-prev-stage`);
+      const nextBtn = document.getElementById(`btn-next-stage`);
+      if (prevBtn) prevBtn.disabled = pipelineState.stage <= 0;
+      if (nextBtn) nextBtn.disabled = pipelineState.stage >= 4;
+
+      const stageLabel = document.getElementById(`inspector-stage-label`);
+      const stageTitle = document.getElementById(`inspector-stage-title`);
+      const stageDesc = document.getElementById(`inspector-stage-desc`);
+      const payloadEl = document.getElementById(`inspector-payload`);
+      const configTitleEl = document.getElementById(`inspector-config-title`);
+      const configEl = document.getElementById(`inspector-config`);
+
+      if (stageLabel) stageLabel.textContent = stageData.label;
+      if (stageTitle) stageTitle.textContent = stageData.title;
+      if (stageDesc) stageDesc.textContent = stageData.desc;
+      if (payloadEl) payloadEl.textContent = stageData.payload;
+      if (configTitleEl) {
+        configTitleEl.textContent = modelData.name + ` — config.pbtxt`;
+      }
+
+      if (configEl) {
+        const hl = stageData.highlightLine;
+        const formatted = modelData.configLines.map(function(line, idx) {
+          const safeLine = line
+            .replace(/&/g, `&amp;`)
+            .replace(/</g, `&lt;`)
+            .replace(/>/g, `&gt;`);
+          if (hl === -1 || hl === idx) {
+            return `<span class="code-highlight">` + safeLine + `</span>`;
+          }
+          return safeLine;
+        }).join(`\n`);
+        configEl.innerHTML = formatted;
+      }
+    }
+
+    /* ============================================================
+       SECTION 4: WORKLOAD ADVISOR
+    ============================================================ */
+    function setAdvisor(criterion, value) {
+      advisorState[criterion] = value;
+
+      const pairs = {
+        fw: [`single`, `multi`],
+        perf: [`light`, `gpu`],
+        logic: [`py`, `triton`],
+        onnx: [`no`, `yes`]
+      };
+
+      const opts = pairs[criterion] || [];
+      opts.forEach(function(opt) {
+        const btn = document.getElementById(`adv-` + criterion + `-` + opt);
+        if (btn) btn.classList.toggle(`is-selected`, opt === value);
+      });
+
+      renderAdvisor();
+    }
+
+    function renderAdvisor() {
+      const panel = document.getElementById(`verdict-panel`);
+      if (!panel) return;
+
+      let tritonSignals = 0;
+      const tritonReasons = [];
+      const cirReasons = [];
+
+      if (advisorState.fw === `multi`) {
+        tritonSignals += 2;
+        tritonReasons.push(`Consolidating multiple ML frameworks behind one common server avoids maintaining separate serving stacks.`);
+      } else {
+        cirReasons.push(`Only one model and framework is in play, avoiding multi-framework server overhead.`);
+      }
+
+      if (advisorState.perf === `gpu`) {
+        tritonSignals += 2;
+        tritonReasons.push(`Triton is purpose-built for GPU-optimized inference at scale and maximum prediction throughput.`);
+      } else {
+        cirReasons.push(`Lightweight Python requirements favor a simpler serving setup over maximum-scale GPU tuning.`);
+      }
+
+      if (advisorState.logic === `triton`) {
+        tritonSignals += 1;
+        tritonReasons.push(`Pre- and postprocessing execute as native steps inside Triton's pipeline rather than an external Python wrapper.`);
+      } else {
+        cirReasons.push(`Packaging custom logic as a Python class handed to a managed model server keeps deployment simple.`);
+      }
+
+      if (advisorState.onnx === `yes`) {
+        tritonSignals += 1;
+        tritonReasons.push(`Exporting PyTorch to ONNX gives cross-runtime portability served directly inside Triton.`);
+      } else {
+        cirReasons.push(`No cross-runtime ONNX export requirement.`);
+      }
+
+      const recommendTriton = tritonSignals >= 2;
+      panel.classList.toggle(`is-cir`, !recommendTriton);
+
+      if (recommendTriton) {
+        const items = tritonReasons.map(function(r) {
+          return `<li>` + r + `</li>`;
+        }).join(``);
+        panel.innerHTML = `
+          <span class="verdict-badge">Recommended: NVIDIA Triton Inference Server</span>
+          <h3 class="subhead">Use Triton for unified, high-performance serving</h3>
+          <p class="helper-text">
+            Your workload calls for Triton's standardization across frameworks, native pipeline steps, or GPU-optimized scale. Deploy via GCP's pre-packaged Triton custom container with one <code>config.pbtxt</code> per model.
+          </p>
+          <ul class="reason-list">${items}</ul>
+        `;
+      } else {
+        const items = cirReasons.map(function(r) {
+          return `<li>` + r + `</li>`;
+        }).join(``);
+        panel.innerHTML = `
+          <span class="verdict-badge">Recommended: Custom Inference Routines</span>
+          <h3 class="subhead">Keep the simpler single-model Python path</h3>
+          <p class="helper-text">
+            When you only need lightweight Python logic around a single model without multi-framework consolidation or heavy GPU optimization, custom inference routines are the simpler path.
+          </p>
+          <ul class="reason-list">${items}</ul>
+        `;
+      }
+    }
+
+    /* ============================================================
+       SCROLL REVEAL & INITIALIZATION
+    ============================================================ */
+    function initScrollReveals() {
+      const nodes = document.querySelectorAll(`.reveal`);
+      if (!(`IntersectionObserver` in window)) {
+        nodes.forEach(function(el) { el.classList.add(`is-visible`); });
+        return;
+      }
+      const observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add(`is-visible`);
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      nodes.forEach(function(el) { observer.observe(el); });
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function() {
+      renderArchDiagram();
+      renderPipeline();
+      renderAdvisor();
+      initScrollReveals();
+    });
+  </script>
+</body>
+</html>

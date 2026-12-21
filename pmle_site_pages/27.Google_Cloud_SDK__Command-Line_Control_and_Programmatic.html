@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Google Cloud SDK: Command-Line Control and Programmatic Reach</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --rule-strong: 1px solid var(--outline);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-blank: 2px solid transparent;
+      --state-bar-primary: 3px solid var(--primary);
+      --state-bar-positive: 3px solid var(--tertiary);
+      --state-bar-warning: 3px solid var(--warning);
+      --state-bar-error: 3px solid var(--error);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #8a6300;
+      --focus: var(--primary);
+      --focus-ring: 2px solid var(--focus);
+
+      /* Narrative type scale */
+      --display-size: clamp(2.35rem, 1.35rem + 3.6vw, 4rem);
+      --headline-size: clamp(1.625rem, 1.15rem + 1.8vw, 2.375rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4375rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Structural dimensions */
+      --max-page-width: 75rem;
+      --measure: 65ch;
+      --touch-min: 2.75rem;
+      --tag-height: 1.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      position: static !important;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-2xl);
+      max-width: var(--max-page-width);
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .page-grid * {
+      min-width: 0;
+    }
+
+    /* Focus visibility */
+    :focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+      max-width: 24ch;
+    }
+
+    .display-title strong {
+      font-weight: 600;
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .section-heading strong {
+      font-weight: 600;
+    }
+
+    .sub-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: var(--measure);
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Carbon flat layers */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+
+    .layer .layer {
+      background-color: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    /* Hairline section headers */
+    .section-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-top: var(--space-md);
+    }
+
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    /* Hero section */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .hero-lede {
+      max-width: var(--measure);
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Key figure tiles */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-bottom: var(--indicator-blank);
+    }
+
+    .kpi-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+
+    /* Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: var(--tag-height);
+      padding: 0 var(--space-sm);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      width: fit-content;
+    }
+
+    /* Carbon buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: var(--touch-min);
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border: none;
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    .btn-ghost:hover {
+      background-color: var(--surface-container);
+    }
+
+    /* Architecture explorer layout */
+    .split-asymmetric {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-main-side {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .diagram-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      min-height: var(--touch-min);
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: none;
+      border-bottom: var(--indicator-blank);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background-color: var(--surface-container-high);
+    }
+
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* SVG schematic */
+    .schematic-wrap {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      min-height: 17.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .schematic-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .svg-node {
+      cursor: pointer;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+
+    .svg-node:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .svg-box {
+      fill: var(--surface-container);
+      stroke: var(--outline);
+      stroke-width: 1;
+      transition: fill var(--dur-micro) var(--ease-out), stroke var(--dur-micro) var(--ease-out);
+    }
+
+    .svg-node:hover .svg-box {
+      fill: var(--surface-container-high);
+    }
+
+    .svg-node.is-selected .svg-box {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+
+    .svg-label-mono {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .svg-title {
+      font-family: var(--font-headline);
+      font-size: 14px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+
+    .svg-sub {
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      fill: var(--on-surface-variant);
+    }
+
+    .svg-edge {
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      fill: none;
+      transition: stroke var(--dur-micro) var(--ease-out);
+    }
+
+    .svg-edge.is-highlighted {
+      stroke: var(--primary);
+      stroke-width: 2.5;
+    }
+
+    /* Code / command preview well */
+    .code-well {
+      background-color: var(--surface-container-high);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.84375rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .lang-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .lang-btn {
+      min-height: var(--touch-min);
+      padding: var(--space-xs) var(--space-md);
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: none;
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .lang-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .lang-btn.is-active {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: inset 0 -2px 0 0 var(--primary);
+      font-weight: 600;
+    }
+
+    /* Hairline list */
+    .structured-list {
+      list-style: none;
+      margin: var(--space-md) 0 0;
+      padding: 0;
+    }
+
+    .structured-list > li {
+      padding: var(--space-md) 0;
+      border-top: var(--rule);
+      display: grid;
+      grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: baseline;
+    }
+
+    .structured-list > li:last-child {
+      border-bottom: var(--rule);
+    }
+
+    /* Callout notification strip */
+    .notification-strip {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--state-bar-primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .notification-strip.is-positive {
+      border-left: var(--state-bar-positive);
+    }
+
+    .notification-strip.is-warning {
+      border-left: var(--state-bar-warning);
+    }
+
+    .notification-strip.is-error {
+      border-left: var(--state-bar-error);
+    }
+
+    .notification-head {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .icon-primary {
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .icon-positive {
+      color: var(--tertiary);
+      flex-shrink: 0;
+    }
+
+    .icon-warning {
+      color: var(--warning);
+      flex-shrink: 0;
+    }
+
+    .icon-error {
+      color: var(--error);
+      flex-shrink: 0;
+    }
+
+    /* Carbon data table */
+    .table-scroll {
+      overflow-x: auto;
+      border-bottom: var(--rule);
+    }
+
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+
+    .carbon-table thead th {
+      background-color: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+
+    .carbon-table tbody tr {
+      background-color: var(--background);
+      border-bottom: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+      cursor: pointer;
+    }
+
+    .carbon-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+
+    .carbon-table tbody tr:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .carbon-table tbody tr.is-row-selected {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .carbon-table td {
+      padding: var(--space-md);
+      vertical-align: top;
+    }
+
+    .mono-cell {
+      font-family: var(--font-label);
+      font-weight: 500;
+    }
+
+    /* Workflow Decision Navigator controls */
+    .controls-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: end;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .carbon-select {
+      width: 100%;
+      min-height: var(--touch-min);
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: none;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      cursor: pointer;
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--on-surface) 50%),
+        linear-gradient(135deg, var(--on-surface) 50%, transparent 50%);
+      background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+
+    .carbon-select:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .segment-group {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .segment-btn {
+      min-height: var(--touch-min);
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: none;
+      border-bottom: var(--field-rule);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      cursor: pointer;
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .segment-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .segment-btn.is-active {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+
+    /* Concept check */
+    .quiz-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    .quiz-card {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+
+    .quiz-option {
+      min-height: var(--touch-min);
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: none;
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-option:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    .quiz-option.is-correct {
+      background-color: var(--background);
+      box-shadow: inset 3px 0 0 0 var(--tertiary), inset 0 0 0 1px var(--tertiary);
+      font-weight: 600;
+    }
+
+    .quiz-option.is-wrong {
+      background-color: var(--background);
+      box-shadow: inset 3px 0 0 0 var(--error), inset 0 0 0 1px var(--error);
+    }
+
+    .quiz-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .score-readout {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Subtle reveal animation (progressive enhancement only) */
+    .reveal-ready {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    .reveal-ready.reveal-pending {
+      opacity: 0;
+      transform: translateY(var(--space-sm));
+    }
+
+    .reveal-ready.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Container queries for dense inner panels */
+    .card-wrapper {
+      container-type: inline-size;
+    }
+
+    @container (max-width: 440px) {
+      .segment-group {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 900px) {
+      .split-asymmetric,
+      .split-main-side,
+      .controls-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+
+      .structured-list > li {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- Opening Title & Core Anchor -->
+    <header class="hero">
+      <div class="hero-meta">
+        <span class="label">Engineering Brief · Google Cloud SDK</span>
+        <span class="tag">CLI &amp; Programmatic Tooling</span>
+      </div>
+      <h1 class="display-title">Google Cloud SDK: <strong>Command-Line Control and Programmatic Reach</strong></h1>
+      <p class="hero-lede">
+        Operating Google Cloud Platform (GCP) requires both rapid terminal administration and clean integration inside software applications. The Google Cloud SDK brings both capabilities into one toolkit—combining the general-purpose <strong>gcloud</strong> CLI, language-specific client libraries, and specialized service tools like <strong>bq</strong>.
+      </p>
+
+      <div class="kpi-grid" aria-label="Google Cloud SDK core components">
+        <div class="kpi-tile is-indicated">
+          <span class="label">Primary General CLI</span>
+          <div class="key-value">gcloud</div>
+          <p class="helper-text">Most commonly used SDK tool for resource management, automation, and environment admin.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Client Libraries</span>
+          <div class="key-value">Python · Java · Node.js</div>
+          <p class="helper-text">Programmatic interfaces that simplify building applications interacting with GCP services.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Service-Specific CLI</span>
+          <div class="key-value">bq</div>
+          <p class="helper-text">Dedicated command-line tool for specialized, efficient BigQuery tasks.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: SDK Architecture & Interactive Diagram -->
+    <section class="section-block reveal-ready" aria-labelledby="sec-architecture">
+      <div class="section-head">
+        <span class="label">01 · Toolkit Architecture</span>
+        <h2 class="section-heading" id="sec-architecture">One SDK splits cloud access into <strong>command-line and programmatic paths</strong></h2>
+      </div>
+
+      <p class="prose">
+        <strong>SDK</strong> stands for <strong>Software Development Kit</strong>. Rather than offering only a web console or forcing developers to hand-craft raw API requests, the Google Cloud SDK packages the command-line tools and code libraries needed to manage GCP resources efficiently—whether you are automating operational workflows or writing application logic.
+      </p>
+
+      <div class="split-asymmetric">
+        <div class="layer diagram-panel">
+          <div class="tab-bar" role="tablist" aria-label="Inspect SDK layer">
+            <button type="button" class="tab-btn is-active" id="tab-gcloud" role="tab" aria-selected="true" onclick="selectSdkLayer('gcloud')">
+              <i data-lucide="terminal" width="16" height="16" aria-hidden="true"></i>
+              <span>gcloud CLI</span>
+            </button>
+            <button type="button" class="tab-btn" id="tab-libraries" role="tab" aria-selected="false" onclick="selectSdkLayer('libraries')">
+              <i data-lucide="code-2" width="16" height="16" aria-hidden="true"></i>
+              <span>Client Libraries</span>
+            </button>
+            <button type="button" class="tab-btn" id="tab-bq" role="tab" aria-selected="false" onclick="selectSdkLayer('bq')">
+              <i data-lucide="database" width="16" height="16" aria-hidden="true"></i>
+              <span>bq (Service CLI)</span>
+            </button>
+          </div>
+
+          <div class="schematic-wrap">
+            <svg class="schematic-svg" viewBox="0 0 640 310" role="img" aria-label="Interactive Google Cloud SDK architecture schematic showing gcloud, Client Libraries, and bq">
+              <!-- Edges -->
+              <path id="edge-gcloud" class="svg-edge is-highlighted" d="M 150 155 L 220 155 L 220 62 L 265 62" />
+              <path id="edge-libraries" class="svg-edge" d="M 150 155 L 265 155" />
+              <path id="edge-bq" class="svg-edge" d="M 150 155 L 220 155 L 220 248 L 265 248" />
+
+              <path id="edge-gcloud-gcp" class="svg-edge is-highlighted" d="M 455 62 L 495 62 L 495 135 L 520 135" />
+              <path id="edge-libraries-gcp" class="svg-edge" d="M 455 155 L 520 155" />
+              <path id="edge-bq-gcp" class="svg-edge" d="M 455 248 L 495 248 L 495 175 L 520 175" />
+
+              <!-- Source Node: Google Cloud SDK -->
+              <g>
+                <rect class="svg-box" x="12" y="108" width="138" height="94" />
+                <text class="svg-label-mono" x="24" y="130">TOOLKIT</text>
+                <text class="svg-title" x="24" y="152">Google Cloud</text>
+                <text class="svg-title" x="24" y="170">SDK</text>
+                <text class="svg-sub" x="24" y="190">CLI + Libraries</text>
+              </g>
+
+              <!-- Node: gcloud -->
+              <g class="svg-node is-selected" id="node-gcloud" tabindex="0" role="button" aria-label="Inspect gcloud CLI" onclick="selectSdkLayer('gcloud')" onkeydown="handleNodeKey(event, 'gcloud')">
+                <rect class="svg-box" x="265" y="22" width="190" height="80" />
+                <text class="svg-label-mono" x="279" y="42">COMMAND LINE</text>
+                <text class="svg-title" x="279" y="64">gcloud</text>
+                <text class="svg-sub" x="279" y="84">Resources, admin, automation</text>
+              </g>
+
+              <!-- Node: Client Libraries -->
+              <g class="svg-node" id="node-libraries" tabindex="0" role="button" aria-label="Inspect Client Libraries" onclick="selectSdkLayer('libraries')" onkeydown="handleNodeKey(event, 'libraries')">
+                <rect class="svg-box" x="265" y="115" width="190" height="80" />
+                <text class="svg-label-mono" x="279" y="135">PROGRAMMATIC</text>
+                <text class="svg-title" x="279" y="157">Client Libraries</text>
+                <text class="svg-sub" x="279" y="177">Python · Java · Node.js</text>
+              </g>
+
+              <!-- Node: bq -->
+              <g class="svg-node" id="node-bq" tabindex="0" role="button" aria-label="Inspect bq CLI" onclick="selectSdkLayer('bq')" onkeydown="handleNodeKey(event, 'bq')">
+                <rect class="svg-box" x="265" y="208" width="190" height="80" />
+                <text class="svg-label-mono" x="279" y="228">SERVICE-SPECIFIC CLI</text>
+                <text class="svg-title" x="279" y="250">bq</text>
+                <text class="svg-sub" x="279" y="270">Specialized BigQuery tasks</text>
+              </g>
+
+              <!-- Target Node: GCP -->
+              <g>
+                <rect class="svg-box" x="520" y="108" width="108" height="94" />
+                <text class="svg-label-mono" x="532" y="130">TARGET</text>
+                <text class="svg-title" x="532" y="152">GCP</text>
+                <text class="svg-title" x="532" y="170">Services</text>
+                <text class="svg-sub" id="target-sub" x="532" y="190">All resources</text>
+              </g>
+            </svg>
+          </div>
+          <p class="helper-text">Select a tab above or click any node inside the schematic to inspect its role and interaction pattern.</p>
+        </div>
+
+        <!-- Adjacent Detail Panel -->
+        <aside class="layer" id="layer-detail-panel" aria-live="polite">
+          <div style="display:flex; flex-direction:column; gap:var(--space-md);">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--space-sm); flex-wrap:wrap;">
+              <span class="label" id="detail-kicker">PRIMARY CLI TOOL</span>
+              <span class="tag" id="detail-tag">Command-Line Path</span>
+            </div>
+            <h3 class="sub-heading" id="detail-title">gcloud — General Cloud Administration</h3>
+            <p class="prose" id="detail-summary">
+              Probably the most commonly used part of the Google Cloud SDK, gcloud serves as the primary command-line tool for managing GCP resources, automating operational tasks, and administering cloud environments.
+            </p>
+
+            <div id="detail-lang-row" style="display:none; flex-direction:column; gap:var(--space-xs);">
+              <span class="label">Select Language Example</span>
+              <div class="lang-switch">
+                <button type="button" class="lang-btn is-active" id="lang-python" onclick="selectLibraryLang('python')">Python</button>
+                <button type="button" class="lang-btn" id="lang-java" onclick="selectLibraryLang('java')">Java</button>
+                <button type="button" class="lang-btn" id="lang-nodejs" onclick="selectLibraryLang('nodejs')">Node.js</button>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:var(--space-xs);">
+              <span class="label" id="detail-pattern-label">CONCEPTUAL INTERACTION PATTERN</span>
+              <pre class="code-well" id="detail-code"></pre>
+            </div>
+
+            <div class="notification-strip" id="detail-note">
+              <div class="notification-head">
+                <i data-lucide="info" width="16" height="16" class="icon-primary" aria-hidden="true"></i>
+                <span id="detail-note-title">Operational Scope</span>
+              </div>
+              <p class="helper-text" id="detail-note-body">
+                Covers everyday environment setup, resource lifecycle actions, and repeatable shell automation across GCP.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 2: gcloud responsibilities -->
+    <section class="section-block reveal-ready" aria-labelledby="sec-gcloud">
+      <div class="section-head">
+        <span class="label">02 · Core Command-Line Operations</span>
+        <h2 class="section-heading" id="sec-gcloud"><strong>gcloud</strong> anchors resource management, automation, and environment admin</h2>
+      </div>
+
+      <div class="split-main-side">
+        <div>
+          <p class="prose">
+            Within the SDK, <strong>gcloud</strong> is the everyday workhorse. Whenever an engineer works directly in a terminal or writes shell scripts to orchestrate cloud operations without maintaining a full application codebase, gcloud provides the uniform command-line interface.
+          </p>
+
+          <ul class="structured-list">
+            <li>
+              <span class="label">01 · Resource Management</span>
+              <span>Create, inspect, configure, and update GCP resources directly from the command line across projects.</span>
+            </li>
+            <li>
+              <span class="label">02 · Task Automation</span>
+              <span>Turn manual cloud procedures into repeatable, scriptable commands for predictable operational workflows.</span>
+            </li>
+            <li>
+              <span class="label">03 · Environment Admin</span>
+              <span>Administer cloud environments—switching contexts, configuring defaults, and maintaining consistent operator setups.</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="notification-strip">
+          <div class="notification-head">
+            <i data-lucide="terminal" width="18" height="18" class="icon-primary" aria-hidden="true"></i>
+            <span>Why CLI consistency matters</span>
+          </div>
+          <p class="helper-text">
+            A single command-line grammar lets operators move seamlessly from interactive troubleshooting in a terminal to automated workflows—without rewriting logic into a separate toolset.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Client Libraries & Service-Specific CLIs -->
+    <section class="section-block reveal-ready" aria-labelledby="sec-companions">
+      <div class="section-head">
+        <span class="label">03 · Application Code &amp; Specialized Tools</span>
+        <h2 class="section-heading" id="sec-companions">Client libraries and <strong>bq</strong> serve application builds and BigQuery workflows</h2>
+      </div>
+
+      <p class="prose">
+        Managing an environment from a shell is only half of cloud engineering. Alongside <strong>gcloud</strong>, the Google Cloud SDK provides two complementary layers tailored to software developers and data specialists: language-native <strong>client libraries</strong> for application code, and <strong>service-specific CLIs</strong> such as <strong>bq</strong> for specialized tasks.
+      </p>
+
+      <div class="table-scroll">
+        <table class="carbon-table" aria-label="Comparison of Google Cloud SDK components">
+          <thead>
+            <tr>
+              <th scope="col">SDK Component</th>
+              <th scope="col">Execution Mode</th>
+              <th scope="col">Primary Purpose</th>
+              <th scope="col">Source Examples</th>
+              <th scope="col">Operational Advantage</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="row-gcloud" class="is-row-selected" tabindex="0" onclick="syncTableAndDiagram('gcloud')" onkeydown="handleRowKey(event, 'gcloud')">
+              <td class="mono-cell">gcloud</td>
+              <td>Command Line</td>
+              <td>Managing resources, automating tasks, administering cloud environments</td>
+              <td>Core GCP CLI</td>
+              <td>Most commonly used general-purpose control surface</td>
+            </tr>
+            <tr id="row-libraries" tabindex="0" onclick="syncTableAndDiagram('libraries')" onkeydown="handleRowKey(event, 'libraries')">
+              <td class="mono-cell">Client Libraries</td>
+              <td>Programmatic Code</td>
+              <td>Building applications that interact with GCP services</td>
+              <td>Python, Java, Node.js</td>
+              <td>Simplifies native application integration without shell wrappers</td>
+            </tr>
+            <tr id="row-bq" tabindex="0" onclick="syncTableAndDiagram('bq')" onkeydown="handleRowKey(event, 'bq')">
+              <td class="mono-cell">bq</td>
+              <td>Service-Specific CLI</td>
+              <td>Interacting directly with BigQuery from the command line</td>
+              <td>BigQuery CLI</td>
+              <td>Makes specialized service tasks easier and more efficient</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="helper-text">Tip: Click any row in the comparison table to highlight that component in Section 01 above.</p>
+    </section>
+
+    <!-- Section 4: Interactive Workflow Decision Navigator -->
+    <section class="section-block reveal-ready" aria-labelledby="sec-navigator">
+      <div class="section-head">
+        <span class="label">04 · Interactive Tool Selector</span>
+        <h2 class="section-heading" id="sec-navigator">Match your <strong>cloud task and context</strong> to the right SDK layer</h2>
+      </div>
+
+      <p class="prose">
+        Choosing between <strong>gcloud</strong>, a <strong>client library</strong>, and a specialized tool like <strong>bq</strong> depends on what you are trying to accomplish and whether the work happens inside an application or at the command line. Test different combinations below.
+      </p>
+
+      <div class="layer card-wrapper">
+        <div class="controls-row">
+          <div class="field-group">
+            <label class="label" for="workflow-goal">Workflow Goal</label>
+            <select id="workflow-goal" class="carbon-select" onchange="updateNavigator()">
+              <option value="admin">Administer cloud environments &amp; manage resources</option>
+              <option value="automate">Automate repeatable operational workflows</option>
+              <option value="app">Build an application interacting with GCP services</option>
+              <option value="bigquery">Run specialized BigQuery operations</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <span class="label">Execution Context</span>
+            <div class="segment-group" role="group" aria-label="Execution Context">
+              <button type="button" class="segment-btn is-active" id="ctx-cli" onclick="setNavigatorContext('cli')">
+                <span>Command Line</span>
+                <i data-lucide="terminal" width="16" height="16" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="segment-btn" id="ctx-code" onclick="setNavigatorContext('code')">
+                <span>Application Code</span>
+                <i data-lucide="code-2" width="16" height="16" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: var(--space-lg);">
+          <div class="notification-strip is-positive" id="nav-output" aria-live="polite">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--space-md); flex-wrap:wrap;">
+              <div class="notification-head">
+                <i data-lucide="check-circle-2" width="18" height="18" class="icon-positive" id="nav-icon" aria-hidden="true"></i>
+                <span id="nav-recommendation">Recommended Tool: gcloud CLI</span>
+              </div>
+              <span class="tag" id="nav-badge">Direct Match</span>
+            </div>
+            <p class="prose" id="nav-explanation">
+              Use gcloud when administering cloud environments or managing GCP resources directly from the command line. It is the core CLI built for general resource and environment control.
+            </p>
+            <p class="helper-text" id="nav-companion"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Quick Concept Check -->
+    <section class="section-block reveal-ready" aria-labelledby="sec-check">
+      <div class="section-head">
+        <span class="label">05 · Concept Verification</span>
+        <h2 class="section-heading" id="sec-check">Confirm how the <strong>Google Cloud SDK components</strong> fit together</h2>
+      </div>
+
+      <div class="quiz-header-bar">
+        <span class="score-readout" id="quiz-score">Progress: 0 of 3 answered · 0 correct</span>
+        <button type="button" class="btn btn-ghost" onclick="resetConceptCheck()">
+          <span>Reset answers</span>
+          <i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="quiz-list" id="quiz-container">
+        <!-- Question 1 -->
+        <div class="quiz-card" id="q-card-0">
+          <div style="display:flex; flex-direction:column; gap:var(--space-xs);">
+            <span class="label">Question 01</span>
+            <h3 class="sub-heading">What does SDK stand for, and what two modes of access does the Google Cloud SDK support?</h3>
+          </div>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option" onclick="answerQuestion(0, 0, this)">
+              <span>Software Development Kit — managing GCP resources programmatically or from the command line</span>
+            </button>
+            <button type="button" class="quiz-option" onclick="answerQuestion(0, 1, this)">
+              <span>Server Deployment Kernel — managing local hardware and browser-only dashboards</span>
+            </button>
+            <button type="button" class="quiz-option" onclick="answerQuestion(0, 2, this)">
+              <span>System Data Key — authenticating only BigQuery tables from spreadsheets</span>
+            </button>
+          </div>
+          <div class="notification-strip" id="q-feedback-0" style="display:none;"></div>
+        </div>
+
+        <!-- Question 2 -->
+        <div class="quiz-card" id="q-card-1">
+          <div style="display:flex; flex-direction:column; gap:var(--space-xs);">
+            <span class="label">Question 02</span>
+            <h3 class="sub-heading">A developer is building an application in Python, Java, or Node.js that needs to interact with GCP services. Which SDK component simplifies this?</h3>
+          </div>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option" onclick="answerQuestion(1, 0, this)">
+              <span>The bq BigQuery command-line utility</span>
+            </button>
+            <button type="button" class="quiz-option" onclick="answerQuestion(1, 1, this)">
+              <span>Language-specific Client Libraries</span>
+            </button>
+            <button type="button" class="quiz-option" onclick="answerQuestion(1, 2, this)">
+              <span>Manual environment administration via terminal prompts</span>
+            </button>
+          </div>
+          <div class="notification-strip" id="q-feedback-1" style="display:none;"></div>
+        </div>
+
+        <!-- Question 3 -->
+        <div class="quiz-card" id="q-card-2">
+          <div style="display:flex; flex-direction:column; gap:var(--space-xs);">
+            <span class="label">Question 03</span>
+            <h3 class="sub-heading">Which service-specific command-line tool is included in the Google Cloud SDK to make specialized BigQuery tasks easier and more efficient?</h3>
+          </div>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option" onclick="answerQuestion(2, 0, this)">
+              <span>gcloud</span>
+            </button>
+            <button type="button" class="quiz-option" onclick="answerQuestion(2, 1, this)">
+              <span>Node.js SDK</span>
+            </button>
+            <button type="button" class="quiz-option" onclick="answerQuestion(2, 2, this)">
+              <span>bq</span>
+            </button>
+          </div>
+          <div class="notification-strip" id="q-feedback-2" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Source Attribution Footer -->
+    <footer class="source-footer">
+      <span class="label">Source Provenance</span>
+      <p class="helper-text">
+        Grounded in source material: "27_google_cloud_cli_tools.md" — Section 27, Google Cloud CLI Tools (Time range 02:03:17–02:04:23; YouTube video ID W1o_MSfUwmA at 7397s).
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    const SDK_LAYERS = {
+      gcloud: {
+        kicker: `PRIMARY CLI TOOL`,
+        tag: `Command-Line Path`,
+        title: `gcloud — General Cloud Administration`,
+        summary: `Probably the most commonly used part of the Google Cloud SDK, gcloud serves as the primary command-line tool for managing GCP resources, automating tasks, and administering cloud environments.`,
+        patternLabel: `CONCEPTUAL CLI WORKFLOW`,
+        code: `# Conceptual pattern for gcloud operations\n$ gcloud <service-group> <resource> <action>\n\n# Examples of core roles:\n# 1. Administer cloud environments & active project context\n# 2. Manage GCP resource lifecycles from the terminal\n# 3. Automate repeatable tasks inside shell scripts`,
+        noteTitle: `Operational Scope`,
+        noteBody: `Covers everyday environment setup, resource lifecycle actions, and repeatable shell automation across GCP.`,
+        targetSub: `All resources`,
+        hasLangs: false
+      },
+      libraries: {
+        kicker: `PROGRAMMATIC INTERFACE`,
+        tag: `Application Code Path`,
+        title: `Client Libraries — Application Integration`,
+        summary: `Included alongside gcloud for programming languages such as Python, Java, and Node.js, client libraries simplify building applications that interact directly with GCP services.`,
+        patternLabel: `CONCEPTUAL LANGUAGE PATTERN`,
+        noteTitle: `Developer Focus`,
+        noteBody: `Best suited when GCP interactions belong inside software logic rather than terminal scripts.`,
+        targetSub: `Service APIs`,
+        hasLangs: true
+      },
+      bq: {
+        kicker: `SERVICE-SPECIFIC CLI`,
+        tag: `Specialized Command Line`,
+        title: `bq — Specialized BigQuery Operations`,
+        summary: `Alongside general tools, the SDK includes service-specific command-line utilities like bq for interacting with BigQuery, making specialized tasks easier and more efficient.`,
+        patternLabel: `CONCEPTUAL SERVICE CLI PATTERN`,
+        code: `# Conceptual pattern for the bq BigQuery CLI\n$ bq <bigquery-command> [flags] <dataset_or_table>\n\n# Focused on specialized BigQuery workflows:\n# • Dedicated command vocabulary for BigQuery tasks\n# • Faster, more direct terminal operations than generic calls`,
+        noteTitle: `Efficiency Gain`,
+        noteBody: `Tailored specifically to BigQuery so data practitioners can execute specialized tasks concisely from the command line.`,
+        targetSub: `BigQuery`,
+        hasLangs: false
+      }
+    };
+
+    const LIBRARY_SNIPPETS = {
+      python: `# Conceptual Python Client Library pattern\n# Import the GCP service client in Python application code\nclient = gcp_service.Client()\nresponse = client.perform_service_task(...)`,
+      java: `// Conceptual Java Client Library pattern\n// Instantiate a GCP service client inside Java application code\ntry (ServiceClient client = ServiceClient.create()) {\n  Response res = client.performServiceTask(...);\n}`,
+      nodejs: `// Conceptual Node.js Client Library pattern\n// Use an async GCP client inside Node.js application code\nconst client = new ServiceClient();\nconst [response] = await client.performServiceTask(...);`
+    };
+
+    let currentLayer = `gcloud`;
+    let currentLang = `python`;
+    let navigatorContext = `cli`;
+
+    const QUIZ_DATA = [
+      {
+        correctIndex: 0,
+        correctMsg: `Correct. SDK stands for Software Development Kit, and the Google Cloud SDK supports managing GCP resources either programmatically or from the command line.`,
+        wrongMsg: `Not quite. In the source material, SDK stands for Software Development Kit—designed for managing GCP resources programmatically or from the command line.`
+      },
+      {
+        correctIndex: 1,
+        correctMsg: `Correct. Client libraries for languages like Python, Java, and Node.js simplify building applications that interact with GCP services.`,
+        wrongMsg: `Not quite. While bq and gcloud run at the command line, language Client Libraries (such as Python, Java, and Node.js) simplify building applications that interact with GCP services.`
+      },
+      {
+        correctIndex: 2,
+        correctMsg: `Correct. The bq tool is a service-specific CLI included in the SDK specifically for interacting with BigQuery efficiently.`,
+        wrongMsg: `Not quite. gcloud is the general-purpose CLI and Node.js is an application language; bq is the service-specific command-line tool for BigQuery.`
+      }
+    ];
+
+    const quizAnswers = [null, null, null];
+
+    function selectSdkLayer(layerKey) {
+      if (!SDK_LAYERS[layerKey]) return;
+      currentLayer = layerKey;
+      const data = SDK_LAYERS[layerKey];
+
+      const allKeys = [`gcloud`, `libraries`, `bq`];
+      allKeys.forEach(function(k) {
+        const tab = document.getElementById(`tab-` + k);
+        const node = document.getElementById(`node-` + k);
+        const edgeIn = document.getElementById(`edge-` + k);
+        const edgeOut = document.getElementById(`edge-` + k + `-gcp`);
+        const row = document.getElementById(`row-` + k);
+        const active = k === layerKey;
+
+        if (tab) {
+          tab.classList.toggle(`is-active`, active);
+          tab.setAttribute(`aria-selected`, active ? `true` : `false`);
+        }
+        if (node) node.classList.toggle(`is-selected`, active);
+        if (edgeIn) edgeIn.classList.toggle(`is-highlighted`, active);
+        if (edgeOut) edgeOut.classList.toggle(`is-highlighted`, active);
+        if (row) row.classList.toggle(`is-row-selected`, active);
+      });
+
+      const kickerEl = document.getElementById(`detail-kicker`);
+      const tagEl = document.getElementById(`detail-tag`);
+      const titleEl = document.getElementById(`detail-title`);
+      const summaryEl = document.getElementById(`detail-summary`);
+      const langRowEl = document.getElementById(`detail-lang-row`);
+      const patternLabelEl = document.getElementById(`detail-pattern-label`);
+      const codeEl = document.getElementById(`detail-code`);
+      const noteTitleEl = document.getElementById(`detail-note-title`);
+      const noteBodyEl = document.getElementById(`detail-note-body`);
+      const targetSubEl = document.getElementById(`target-sub`);
+
+      if (kickerEl) kickerEl.textContent = data.kicker;
+      if (tagEl) tagEl.textContent = data.tag;
+      if (titleEl) titleEl.textContent = data.title;
+      if (summaryEl) summaryEl.textContent = data.summary;
+      if (patternLabelEl) patternLabelEl.textContent = data.patternLabel;
+      if (noteTitleEl) noteTitleEl.textContent = data.noteTitle;
+      if (noteBodyEl) noteBodyEl.textContent = data.noteBody;
+      if (targetSubEl) targetSubEl.textContent = data.targetSub;
+
+      if (langRowEl) {
+        langRowEl.style.display = data.hasLangs ? `flex` : `none`;
+      }
+
+      if (codeEl) {
+        codeEl.textContent = data.hasLangs ? LIBRARY_SNIPPETS[currentLang] : data.code;
+      }
+    }
+
+    function selectLibraryLang(langKey) {
+      if (!LIBRARY_SNIPPETS[langKey]) return;
+      currentLang = langKey;
+      const langs = [`python`, `java`, `nodejs`];
+      langs.forEach(function(l) {
+        const btn = document.getElementById(`lang-` + l);
+        if (btn) btn.classList.toggle(`is-active`, l === langKey);
+      });
+      if (currentLayer === `libraries`) {
+        const codeEl = document.getElementById(`detail-code`);
+        if (codeEl) codeEl.textContent = LIBRARY_SNIPPETS[langKey];
+      }
+    }
+
+    function handleNodeKey(event, layerKey) {
+      if (event.key === `Enter` || event.key === ` `) {
+        event.preventDefault();
+        selectSdkLayer(layerKey);
+      }
+    }
+
+    function syncTableAndDiagram(layerKey) {
+      selectSdkLayer(layerKey);
+    }
+
+    function handleRowKey(event, layerKey) {
+      if (event.key === `Enter` || event.key === ` `) {
+        event.preventDefault();
+        syncTableAndDiagram(layerKey);
+      }
+    }
+
+    function setNavigatorContext(ctx) {
+      navigatorContext = ctx;
+      const cliBtn = document.getElementById(`ctx-cli`);
+      const codeBtn = document.getElementById(`ctx-code`);
+      if (cliBtn) cliBtn.classList.toggle(`is-active`, ctx === `cli`);
+      if (codeBtn) codeBtn.classList.toggle(`is-active`, ctx === `code`);
+      updateNavigator();
+    }
+
+    function updateNavigator() {
+      const goalEl = document.getElementById(`workflow-goal`);
+      if (!goalEl) return;
+      const goal = goalEl.value;
+
+      const outputBox = document.getElementById(`nav-output`);
+      const recEl = document.getElementById(`nav-recommendation`);
+      const badgeEl = document.getElementById(`nav-badge`);
+      const expEl = document.getElementById(`nav-explanation`);
+      const compEl = document.getElementById(`nav-companion`);
+      const iconEl = document.getElementById(`nav-icon`);
+
+      let recommendation = ``;
+      let badge = `Direct Match`;
+      let explanation = ``;
+      let companion = ``;
+      let stateClass = `is-positive`;
+
+      if (goal === `admin`) {
+        if (navigatorContext === `cli`) {
+          recommendation = `Recommended Tool: gcloud CLI`;
+          explanation = `Use gcloud to administer cloud environments and manage GCP resources directly from the command line. It is the most commonly used part of the Google Cloud SDK for operational control.`;
+          companion = `Complementary note: Pair gcloud with shell scripts whenever administrative steps need to repeat reliably.`;
+        } else {
+          recommendation = `Recommended Shift: gcloud CLI (or Client Libraries for automated apps)`;
+          badge = `Context Note`;
+          stateClass = `is-warning`;
+          explanation = `Environment administration is primarily a command-line task handled by gcloud. If an application itself must manage cloud resources programmatically, reach for the Python, Java, or Node.js Client Libraries.`;
+          companion = `Keep environment setup in gcloud and service logic in your application's Client Library.`;
+        }
+      } else if (goal === `automate`) {
+        if (navigatorContext === `cli`) {
+          recommendation = `Recommended Tool: gcloud CLI`;
+          explanation = `gcloud is designed for automating tasks and managing resources from the command line, making it the direct foundation for scripted cloud workflows.`;
+          companion = `For BigQuery-heavy automation steps inside those scripts, invoke the service-specific bq CLI.`;
+        } else {
+          recommendation = `Recommended Tool: Client Libraries (Python, Java, Node.js)`;
+          explanation = `When workflow automation lives inside a compiled or runtime application rather than a shell script, Client Libraries let your code interact with GCP services directly.`;
+          companion = `Many teams still rely on gcloud for initial environment setup before deploying application code.`;
+        }
+      } else if (goal === `app`) {
+        if (navigatorContext === `code`) {
+          recommendation = `Recommended Tool: Client Libraries (Python, Java, Node.js)`;
+          explanation = `The SDK's language Client Libraries are built specifically to simplify writing applications that interact with GCP services—avoiding brittle CLI wrappers inside application code.`;
+          companion = `Use gcloud alongside development to administer the surrounding cloud environment.`;
+        } else {
+          recommendation = `Recommended Shift: Client Libraries in Application Code`;
+          badge = `Context Note`;
+          stateClass = `is-warning`;
+          explanation = `While gcloud controls resources from the terminal, building an application that interacts with GCP services is simpler and cleaner with language Client Libraries (Python, Java, or Node.js).`;
+          companion = `Use the Command Line (gcloud) to configure your environment, then connect your app via a Client Library.`;
+        }
+      } else if (goal === `bigquery`) {
+        if (navigatorContext === `cli`) {
+          recommendation = `Recommended Tool: bq (Service-Specific CLI)`;
+          explanation = `The SDK includes service-specific command-line tools like bq for interacting with BigQuery—making specialized BigQuery tasks easier and more efficient than generic tooling.`;
+          companion = `Continue using gcloud for broader GCP project and environment administration around BigQuery.`;
+        } else {
+          recommendation = `Recommended Tool: Client Libraries (with bq for terminal checks)`;
+          badge = `Dual Workflow`;
+          explanation = `For application code querying or interacting with GCP services, use a Client Library (Python, Java, or Node.js). Keep the bq CLI handy at the terminal for quick, specialized BigQuery tasks.`;
+          companion = `Together, these SDK tools cover both interactive specialized tasks and programmatic app integration.`;
+        }
+      }
+
+      if (outputBox) {
+        outputBox.classList.remove(`is-positive`, `is-warning`);
+        outputBox.classList.add(stateClass);
+      }
+      if (iconEl) {
+        iconEl.classList.remove(`icon-positive`, `icon-warning`);
+        iconEl.classList.add(stateClass === `is-warning` ? `icon-warning` : `icon-positive`);
+      }
+      if (recEl) recEl.textContent = recommendation;
+      if (badgeEl) badgeEl.textContent = badge;
+      if (expEl) expEl.textContent = explanation;
+      if (compEl) compEl.textContent = companion;
+    }
+
+    function answerQuestion(qIndex, optionIndex, btnEl) {
+      const qData = QUIZ_DATA[qIndex];
+      if (!qData) return;
+
+      const card = document.getElementById(`q-card-` + qIndex);
+      const feedback = document.getElementById(`q-feedback-` + qIndex);
+      if (!card || !feedback) return;
+
+      const buttons = card.querySelectorAll(`.quiz-option`);
+      buttons.forEach(function(b) {
+        b.classList.remove(`is-correct`, `is-wrong`);
+      });
+
+      const isCorrect = optionIndex === qData.correctIndex;
+      quizAnswers[qIndex] = isCorrect;
+
+      if (btnEl) {
+        btnEl.classList.add(isCorrect ? `is-correct` : `is-wrong`);
+      }
+
+      feedback.style.display = `flex`;
+      feedback.classList.remove(`is-positive`, `is-error`);
+      feedback.classList.add(isCorrect ? `is-positive` : `is-error`);
+      feedback.innerHTML = `<div class="notification-head"><span>` +
+        (isCorrect ? `Verified` : `Review`) +
+        `</span></div><p class="helper-text">` +
+        (isCorrect ? qData.correctMsg : qData.wrongMsg) +
+        `</p>`;
+
+      updateQuizScore();
+    }
+
+    function updateQuizScore() {
+      const scoreEl = document.getElementById(`quiz-score`);
+      if (!scoreEl) return;
+      let answered = 0;
+      let correct = 0;
+      quizAnswers.forEach(function(val) {
+        if (val !== null) {
+          answered += 1;
+          if (val === true) correct += 1;
+        }
+      });
+      scoreEl.textContent = `Progress: ` + answered + ` of ` + QUIZ_DATA.length + ` answered · ` + correct + ` correct`;
+    }
+
+    function resetConceptCheck() {
+      for (let i = 0; i < quizAnswers.length; i += 1) {
+        quizAnswers[i] = null;
+        const card = document.getElementById(`q-card-` + i);
+        const feedback = document.getElementById(`q-feedback-` + i);
+        if (card) {
+          const buttons = card.querySelectorAll(`.quiz-option`);
+          buttons.forEach(function(b) {
+            b.classList.remove(`is-correct`, `is-wrong`);
+          });
+        }
+        if (feedback) {
+          feedback.style.display = `none`;
+          feedback.innerHTML = ``;
+        }
+      }
+      updateQuizScore();
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function() {
+      if (typeof lucide !== `undefined`) {
+        lucide.createIcons();
+      }
+      selectSdkLayer(`gcloud`);
+      updateNavigator();
+      updateQuizScore();
+
+      const revealEls = document.querySelectorAll(`.reveal-ready`);
+      if (`IntersectionObserver` in window) {
+        const observer = new IntersectionObserver(function(entries, obs) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.remove(`reveal-pending`);
+              entry.target.classList.add(`is-visible`);
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+
+        revealEls.forEach(function(el) {
+          const rect = el.getBoundingClientRect();
+          if (rect.top > window.innerHeight * 0.92) {
+            el.classList.add(`reveal-pending`);
+            observer.observe(el);
+          } else {
+            el.classList.add(`is-visible`);
+          }
+        });
+      } else {
+        revealEls.forEach(function(el) {
+          el.classList.add(`is-visible`);
+        });
+      }
+    });
+  </script>
+</body>
+</html>

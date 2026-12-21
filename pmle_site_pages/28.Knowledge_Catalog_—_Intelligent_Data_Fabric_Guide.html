@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Knowledge Catalog — Intelligent Data Fabric Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-surface: #defbe6;
+      --error: #da1e28;
+      --error-surface: #fff1f1;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-blue: 3px solid var(--primary);
+      --state-bar-green: 3px solid var(--tertiary);
+      --state-bar-red: 3px solid var(--error);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.35rem, 1.4rem + 3.6vw, 4.25rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.375rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .display-title strong {
+      font-weight: 600;
+    }
+
+    .section-headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .section-headline strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Hairline section separation */
+    .section-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-top: var(--space-xl);
+      border-top: var(--rule);
+    }
+
+    .section-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+
+    /* Header / Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-bottom: var(--space-md);
+    }
+
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .hero-lede {
+      max-width: 65ch;
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.5;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Flat gray layers & tiles */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background-color: var(--surface-container-high);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .kpi-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+
+    /* Tags (Carbon pill only for tags) */
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    /* Buttons (Carbon square corners, left-aligned label) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-compact {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-lg) var(--space-xs) var(--space-md);
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+      border-color: transparent;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Tabs (Carbon plain text over gray 20 baseline, blue bottom bar for active) */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      border-bottom: var(--rule);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: left;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background-color: var(--surface-container);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Split Asymmetric Grids (Carbon 8+4, 5+7) */
+    .split-7-5 {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-4-8 {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Vertical nav list (Carbon left indicator bar) */
+    .side-nav {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      background-color: var(--surface-container);
+    }
+
+    .side-nav-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-left: 2px solid transparent;
+      border-top: var(--rule);
+      padding: var(--space-md);
+      cursor: pointer;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .side-nav-item:first-child {
+      border-top: 0;
+    }
+    .side-nav-item:hover {
+      background-color: var(--surface-container-high);
+    }
+    .side-nav-item.is-active {
+      background-color: var(--background);
+      border-left: var(--indicator);
+      border-top-color: var(--outline-variant);
+    }
+    .side-nav-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    .side-nav-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Architectural SVG container */
+    .diagram-frame {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    .diagram-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .svg-node {
+      cursor: pointer;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .svg-node:focus-visible {
+      outline: 2px solid var(--focus);
+    }
+
+    /* Notification strip */
+    .notice-strip {
+      background-color: var(--surface-container);
+      border-left: var(--state-bar-blue);
+      padding: var(--space-md);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+    }
+    .notice-strip.is-positive {
+      border-left: var(--state-bar-green);
+    }
+    .notice-strip.is-error {
+      border-left: var(--state-bar-red);
+    }
+    .notice-icon {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+    .notice-strip.is-positive .notice-icon {
+      color: var(--tertiary);
+    }
+    .notice-strip.is-error .notice-icon {
+      color: var(--error);
+    }
+
+    /* Inputs & Selects (Carbon bottom-ruled gray 10 fields) */
+    .controls-row {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .field-group {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+
+    .field-input,
+    .field-select {
+      height: 40px;
+      width: 100%;
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded) var(--rounded) 0 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      padding: 0 var(--space-md);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .field-select {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+    .field-input:hover,
+    .field-select:hover {
+      background-color: var(--surface-container-high);
+    }
+
+    /* Data Table (Carbon zebra striping, mono headers, no vertical lines) */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+    .carbon-table thead tr {
+      background-color: var(--surface-container-high);
+    }
+    .carbon-table th {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      white-space: nowrap;
+    }
+    .carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      color: var(--on-surface);
+      vertical-align: top;
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+    .carbon-table tbody tr.is-selected {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .carbon-table tbody tr {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-table tbody tr:hover:not(.is-selected) {
+      background-color: var(--surface-container-high);
+    }
+
+    .mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+
+    /* Card wrapper with container query */
+    .card-wrapper {
+      container-type: inline-size;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .feature-card {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-content: start;
+      border-top: 2px solid transparent;
+    }
+    .feature-card.is-highlighted {
+      border-top: var(--indicator);
+    }
+
+    @container (max-width: 480px) {
+      .controls-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Naming timeline strip */
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .timeline-step {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+      align-content: start;
+      text-align: left;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .timeline-step:hover {
+      background-color: var(--surface-container-high);
+    }
+    .timeline-step.is-active {
+      border-bottom: var(--indicator);
+      background-color: var(--surface-container);
+    }
+
+    /* Quiz styles */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    .quiz-card {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .quiz-opt {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover:not(:disabled) {
+      background-color: var(--surface-container-high);
+    }
+    .quiz-opt.is-chosen-correct {
+      background-color: var(--tertiary-surface);
+      border-color: var(--tertiary);
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+    .quiz-opt.is-chosen-wrong {
+      background-color: var(--error-surface);
+      border-color: var(--error);
+      color: var(--on-surface);
+    }
+    .quiz-opt:disabled {
+      cursor: default;
+    }
+
+    .quiz-feedback {
+      display: none;
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      border-left: var(--state-bar-blue);
+      font-size: 0.9375rem;
+    }
+    .quiz-feedback.is-visible {
+      display: block;
+    }
+    .quiz-feedback.is-correct {
+      border-left: var(--state-bar-green);
+    }
+    .quiz-feedback.is-wrong {
+      border-left: var(--state-bar-red);
+    }
+
+    .quiz-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      background-color: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      border-bottom: var(--indicator);
+    }
+
+    /* Footer */
+    .source-footer {
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xs);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-hidden {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .kpi-grid,
+      .split-7-5,
+      .split-4-8,
+      .timeline-grid,
+      .quiz-options,
+      .controls-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .tab-btn {
+        padding: var(--space-sm) var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO / OPENING THESIS -->
+    <header class="hero">
+      <div class="hero-meta-row">
+        <span class="label">Architecture &amp; Exam Reference</span>
+        <span class="label">Segment 28 · 02:04:23–02:06:51</span>
+        <span class="tag">Current Name: Knowledge Catalog</span>
+      </div>
+
+      <h1 class="display-title">Knowledge Catalog: An <strong>Intelligent Data Fabric</strong></h1>
+
+      <p class="hero-lede">
+        Designed to simplify the enterprise data landscape, Knowledge Catalog weaves together data management across data lakes, data warehouses, and databases—combining data cataloging, lineage, governance, and quality monitoring in a single place.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi-tile is-indicated">
+          <p class="label">Core Functionalities</p>
+          <p class="key-value">03</p>
+          <p class="helper-text">Unified management, automated lifecycle, and integrated analytics</p>
+        </div>
+        <div class="kpi-tile">
+          <p class="label">Unified Disciplines</p>
+          <p class="key-value">04</p>
+          <p class="helper-text">Cataloging, lineage, governance, and quality monitoring in one place</p>
+        </div>
+        <div class="kpi-tile">
+          <p class="label">Exam-Critical Features</p>
+          <p class="key-value">03</p>
+          <p class="helper-text">Metadata management, discovery &amp; search, policy tags &amp; templates</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: INTELLIGENT DATA FABRIC & ARCHITECTURE -->
+    <section class="section-block reveal" aria-labelledby="sec-fabric-heading">
+      <div class="section-head">
+        <p class="label">01 / System Architecture</p>
+        <h2 id="sec-fabric-heading" class="section-headline">Simplifying fragmented storage across <strong>lakes, warehouses, and databases</strong></h2>
+        <p class="prose">
+          Rather than managing storage silos one by one, Knowledge Catalog acts as an intelligent data fabric that weaves management across disparate environments into one streamlined, unified layer. Inspect the architectural state below or select a discipline to trace how it spans every store.
+        </p>
+      </div>
+
+      <div class="tab-bar" role="tablist" aria-label="Architecture view mode">
+        <button type="button" role="tab" id="tab-fabric" class="tab-btn is-active" aria-selected="true" onclick="setArchitectureMode('fabric')">
+          Unified Data Fabric (Knowledge Catalog)
+        </button>
+        <button type="button" role="tab" id="tab-fragmented" class="tab-btn" aria-selected="false" onclick="setArchitectureMode('fragmented')">
+          Without Fabric (Fragmented Landscape)
+        </button>
+      </div>
+
+      <div class="split-7-5">
+        <div class="diagram-frame">
+          <div class="tag-row" style="justify-content: space-between;">
+            <span class="label" id="arch-diagram-label">Mode: Intelligent Data Fabric Active</span>
+            <span class="label" id="arch-active-discipline-label">Focus: All 4 Disciplines</span>
+          </div>
+
+          <svg id="fabric-svg" class="diagram-svg" viewBox="0 0 680 340" role="img" aria-labelledby="fabric-svg-title">
+            <title id="fabric-svg-title">Knowledge Catalog intelligent data fabric diagram connecting cataloging, lineage, governance, and quality monitoring across data lakes, warehouses, and databases.</title>
+
+            <!-- Top Layer: 4 Combined Disciplines -->
+            <g id="svg-fabric-plane">
+              <rect x="20" y="18" width="640" height="132" fill="var(--background)" stroke="var(--primary)" stroke-width="2"></rect>
+              <text x="36" y="42" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="500" fill="var(--primary)">KNOWLEDGE CATALOG — INTELLIGENT DATA FABRIC</text>
+              <text x="36" y="60" font-family="IBM Plex Sans, sans-serif" font-size="13" fill="var(--on-surface-variant)">Combines four core disciplines in one unified plane</text>
+
+              <!-- 4 Discipline Nodes -->
+              <g class="svg-node" tabindex="0" role="button" aria-label="Inspect Data Cataloging" onclick="selectDiscipline('cataloging')" onkeydown="handleNodeKey(event, 'cataloging')">
+                <rect id="node-rect-cataloging" x="36" y="76" width="144" height="58" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="1.5"></rect>
+                <text x="48" y="100" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Data Cataloging</text>
+                <text x="48" y="118" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">INVENTORY</text>
+              </g>
+
+              <g class="svg-node" tabindex="0" role="button" aria-label="Inspect Data Lineage" onclick="selectDiscipline('lineage')" onkeydown="handleNodeKey(event, 'lineage')">
+                <rect id="node-rect-lineage" x="190" y="76" width="144" height="58" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+                <text x="202" y="100" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Lineage</text>
+                <text x="202" y="118" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">ORIGIN &amp; FLOW</text>
+              </g>
+
+              <g class="svg-node" tabindex="0" role="button" aria-label="Inspect Governance" onclick="selectDiscipline('governance')" onkeydown="handleNodeKey(event, 'governance')">
+                <rect id="node-rect-governance" x="344" y="76" width="144" height="58" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+                <text x="356" y="100" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Governance</text>
+                <text x="356" y="118" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">CONSISTENT RULES</text>
+              </g>
+
+              <g class="svg-node" tabindex="0" role="button" aria-label="Inspect Quality Monitoring" onclick="selectDiscipline('quality')" onkeydown="handleNodeKey(event, 'quality')">
+                <rect id="node-rect-quality" x="498" y="76" width="146" height="58" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+                <text x="510" y="100" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Quality Monitoring</text>
+                <text x="510" y="118" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">TRUST CHECKS</text>
+              </g>
+            </g>
+
+            <!-- Fabric Connectors -->
+            <g id="svg-connectors">
+              <line x1="120" y1="150" x2="120" y2="218" stroke="var(--primary)" stroke-width="2"></line>
+              <line x1="340" y1="150" x2="340" y2="218" stroke="var(--primary)" stroke-width="2"></line>
+              <line x1="560" y1="150" x2="560" y2="218" stroke="var(--primary)" stroke-width="2"></line>
+              <line x1="120" y1="184" x2="560" y2="184" stroke="var(--primary)" stroke-width="2"></line>
+              <circle cx="120" cy="184" r="4" fill="var(--primary)"></circle>
+              <circle cx="340" cy="184" r="4" fill="var(--primary)"></circle>
+              <circle cx="560" cy="184" r="4" fill="var(--primary)"></circle>
+              <rect x="242" y="172" width="196" height="24" fill="var(--primary-container)"></rect>
+              <text x="340" y="188" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="500" fill="var(--on-primary-container)">UNIFIED MANAGEMENT WEAVE</text>
+            </g>
+
+            <!-- Fragmented State Overlay (hidden in fabric mode) -->
+            <g id="svg-fragmented-overlay" style="display: none;">
+              <rect x="20" y="18" width="640" height="132" fill="var(--surface-container-high)" stroke="var(--outline)" stroke-dasharray="4 4" stroke-width="1.5"></rect>
+              <text x="340" y="76" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600" fill="var(--on-surface)">No Unified Fabric Layer</text>
+              <text x="340" y="100" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" fill="var(--on-surface-variant)">Cataloging, retention, governance, and analytics handled separately per environment</text>
+              <line x1="226" y1="218" x2="226" y2="316" stroke="var(--error)" stroke-width="2" stroke-dasharray="4 4"></line>
+              <line x1="454" y1="218" x2="454" y2="316" stroke="var(--error)" stroke-width="2" stroke-dasharray="4 4"></line>
+            </g>
+
+            <!-- Bottom Layer: 3 Storage Environments -->
+            <g>
+              <rect x="20" y="218" width="196" height="98" fill="var(--background)" stroke="var(--outline)" stroke-width="1"></rect>
+              <text x="36" y="244" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">ENVIRONMENT 01</text>
+              <text x="36" y="268" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600" fill="var(--on-surface)">Data Lakes</text>
+              <text x="36" y="292" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="var(--on-surface-variant)">Managed from single plane</text>
+
+              <rect x="242" y="218" width="196" height="98" fill="var(--background)" stroke="var(--outline)" stroke-width="1"></rect>
+              <text x="258" y="244" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">ENVIRONMENT 02</text>
+              <text x="258" y="268" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600" fill="var(--on-surface)">Data Warehouses</text>
+              <text x="258" y="292" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="var(--on-surface-variant)">Unified with lakes &amp; DBs</text>
+
+              <rect x="464" y="218" width="196" height="98" fill="var(--background)" stroke="var(--outline)" stroke-width="1"></rect>
+              <text x="480" y="244" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">ENVIRONMENT 03</text>
+              <text x="480" y="268" font-family="IBM Plex Sans, sans-serif" font-size="16" font-weight="600" fill="var(--on-surface)">Databases</text>
+              <text x="480" y="292" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="var(--on-surface-variant)">Analyzed without moving</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="layer" style="display: grid; gap: var(--space-md);">
+          <div style="display: grid; gap: var(--space-xs);">
+            <p class="label">Discipline Inspector</p>
+            <h3 id="discipline-title" class="subhead">Data Cataloging</h3>
+            <p id="discipline-desc" class="prose" style="font-size: 0.9375rem;">
+              Centralizes asset records across data lakes, warehouses, and databases into one place so teams do not track separate catalogs per storage system.
+            </p>
+          </div>
+
+          <div class="side-nav" aria-label="Select fabric discipline">
+            <button type="button" id="disc-btn-cataloging" class="side-nav-item is-active" onclick="selectDiscipline('cataloging')">
+              <span class="side-nav-title">01 · Data Cataloging</span>
+              <span class="side-nav-sub">Organize assets across storage environments</span>
+            </button>
+            <button type="button" id="disc-btn-lineage" class="side-nav-item" onclick="selectDiscipline('lineage')">
+              <span class="side-nav-title">02 · Data Lineage</span>
+              <span class="side-nav-sub">Unified tracking alongside governance</span>
+            </button>
+            <button type="button" id="disc-btn-governance" class="side-nav-item" onclick="selectDiscipline('governance')">
+              <span class="side-nav-title">03 · Governance</span>
+              <span class="side-nav-sub">Consistent rules across the landscape</span>
+            </button>
+            <button type="button" id="disc-btn-quality" class="side-nav-item" onclick="selectDiscipline('quality')">
+              <span class="side-nav-title">04 · Quality Monitoring</span>
+              <span class="side-nav-sub">Monitored in the same central place</span>
+            </button>
+          </div>
+
+          <div id="fabric-mode-notice" class="notice-strip">
+            <svg class="notice-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <circle cx="10" cy="10" r="8"></circle>
+              <line x1="10" y1="9" x2="10" y2="14"></line>
+              <circle cx="10" cy="6" r="0.75" fill="currentColor"></circle>
+            </svg>
+            <p id="fabric-mode-text" class="helper-text" style="color: var(--on-surface);">
+              In fabric mode, all four disciplines operate from one place across lakes, warehouses, and databases.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: THREE KEY FUNCTIONALITIES -->
+    <section class="section-block reveal" aria-labelledby="sec-func-heading">
+      <div class="section-head">
+        <p class="label">02 / Key Functionalities</p>
+        <h2 id="sec-func-heading" class="section-headline">Three core functionalities: <strong>unify, automate, and analyze in place</strong></h2>
+        <p class="prose">
+          Knowledge Catalog centers on three practical capabilities designed to remove manual maintenance and eliminate unnecessary data transfers across an organization.
+        </p>
+      </div>
+
+      <div class="split-4-8">
+        <div class="side-nav" role="tablist" aria-label="Core functionalities">
+          <button type="button" role="tab" id="func-tab-unified" class="side-nav-item is-active" aria-selected="true" onclick="selectFunctionality('unified')">
+            <span class="label">Functionality 01</span>
+            <span class="side-nav-title">Unified Data Management</span>
+            <span class="side-nav-sub">Lakes, warehouses, and databases from one place</span>
+          </button>
+          <button type="button" role="tab" id="func-tab-lifecycle" class="side-nav-item" aria-selected="false" onclick="selectFunctionality('lifecycle')">
+            <span class="label">Functionality 02</span>
+            <span class="side-nav-title">Automated Data Lifecycle Management</span>
+            <span class="side-nav-sub">Retention, archiving, and cleanup without manual work</span>
+          </button>
+          <button type="button" role="tab" id="func-tab-analytics" class="side-nav-item" aria-selected="false" onclick="selectFunctionality('analytics')">
+            <span class="label">Functionality 03</span>
+            <span class="side-nav-title">Integrated Analytics</span>
+            <span class="side-nav-sub">Analyze directly without moving data around</span>
+          </button>
+        </div>
+
+        <div class="layer" style="padding: var(--space-lg); display: grid; gap: var(--space-lg);">
+          <div style="display: grid; gap: var(--space-xs); border-bottom: var(--rule); padding-bottom: var(--space-md);">
+            <span id="func-badge" class="tag">Core Pillar 01</span>
+            <h3 id="func-title" class="section-headline" style="font-size: var(--subhead-size);"><strong>Unified Data Management</strong></h3>
+            <p id="func-summary" class="prose">
+              Manage data across different storage environments—including data lakes, data warehouses, and databases—all from a single control point.
+            </p>
+          </div>
+
+          <div class="card-grid">
+            <div class="layer" style="display: grid; gap: var(--space-xs);">
+              <p class="label">What It Replaces</p>
+              <p id="func-before" class="prose" style="font-size: 0.9375rem;">
+                Switching between separate management tools for each lake, warehouse, or database silo.
+              </p>
+            </div>
+            <div class="layer" style="display: grid; gap: var(--space-xs); border-left: var(--state-bar-blue);">
+              <p class="label">With Knowledge Catalog</p>
+              <p id="func-after" class="prose" style="font-size: 0.9375rem;">
+                One streamlined control plane spans every storage environment across the organization.
+              </p>
+            </div>
+          </div>
+
+          <div id="func-flow-visual" style="background-color: var(--background); padding: var(--space-md); border: var(--rule);">
+            <p class="label" style="margin-bottom: var(--space-sm);">Operational Pattern</p>
+            <svg id="func-svg" class="diagram-svg" viewBox="0 0 560 96" role="img" aria-labelledby="func-svg-title">
+              <title id="func-svg-title">Operational pattern diagram for selected functionality</title>
+              <rect x="8" y="18" width="144" height="58" fill="var(--surface-container)" stroke="var(--outline)"></rect>
+              <text id="func-svg-step1-kicker" x="20" y="40" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">SOURCE STORES</text>
+              <text id="func-svg-step1-label" x="20" y="60" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Lakes / WH / DBs</text>
+
+              <line x1="152" y1="47" x2="198" y2="47" stroke="var(--primary)" stroke-width="2"></line>
+              <polygon points="196,42 206,47 196,52" fill="var(--primary)"></polygon>
+
+              <rect x="208" y="18" width="152" height="58" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="1.5"></rect>
+              <text id="func-svg-step2-kicker" x="220" y="40" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-primary-container)">FABRIC ACTION</text>
+              <text id="func-svg-step2-label" x="220" y="60" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-primary-container)">Single Control Place</text>
+
+              <line x1="360" y1="47" x2="406" y2="47" stroke="var(--primary)" stroke-width="2"></line>
+              <polygon points="404,42 414,47 404,52" fill="var(--primary)"></polygon>
+
+              <rect x="416" y="18" width="136" height="58" fill="var(--surface-container)" stroke="var(--tertiary)" stroke-width="1.5"></rect>
+              <text id="func-svg-step3-kicker" x="428" y="40" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">OUTCOME</text>
+              <text id="func-svg-step3-label" x="428" y="60" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Simplified Landscape</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: THREE EXAM-CRITICAL FEATURES -->
+    <section class="section-block reveal" aria-labelledby="sec-exam-features-heading">
+      <div class="section-head">
+        <p class="label">03 / Exam-Critical Features</p>
+        <h2 id="sec-exam-features-heading" class="section-headline">Exam blueprint: <strong>metadata, discovery, and policy tags</strong></h2>
+        <p class="prose">
+          Three specific features are highlighted as essential for exam preparation: organizing details about your data, finding assets quickly, and enforcing consistent governance rules across environments.
+        </p>
+      </div>
+
+      <div class="card-grid">
+        <article class="feature-card is-highlighted">
+          <p class="label">Feature 01 · Exam Focus</p>
+          <h3 class="subhead">Metadata Management</h3>
+          <p class="prose" style="font-size: 0.9375rem;">
+            Helps you organize and maintain structured details about your data across lakes, warehouses, and databases.
+          </p>
+        </article>
+        <article class="feature-card is-highlighted">
+          <p class="label">Feature 02 · Exam Focus</p>
+          <h3 class="subhead">Data Discovery &amp; Search</h3>
+          <p class="prose" style="font-size: 0.9375rem;">
+            Makes it simple for users across the organization to locate the exact data they are looking for.
+          </p>
+        </article>
+        <article class="feature-card is-highlighted">
+          <p class="label">Feature 03 · Exam Focus</p>
+          <h3 class="subhead">Policy Tags &amp; Tag Templates</h3>
+          <p class="prose" style="font-size: 0.9375rem;">
+            Lets teams apply governance rules consistently across data regardless of which storage environment holds it.
+          </p>
+        </article>
+      </div>
+
+      <!-- Interactive Catalog Workbench (Illustrative Simulation) -->
+      <div class="layer card-wrapper" style="padding: var(--space-lg); display: grid; gap: var(--space-lg);">
+        <div style="display: grid; gap: var(--space-xs); border-bottom: var(--rule); padding-bottom: var(--space-md);">
+          <p class="label">Interactive Concept Workbench · Illustrative Sample Assets</p>
+          <h3 class="subhead">Test Discovery, Metadata Inspection, and Consistent Policy Tagging</h3>
+          <p class="helper-text">
+            Filter the sample catalog by keyword or storage environment, select an asset to inspect its metadata details, or apply a policy tag template consistently across all matching stores.
+          </p>
+        </div>
+
+        <div class="controls-row">
+          <div class="field-group">
+            <label for="catalog-search" class="field-label">Data Discovery &amp; Search (keyword)</label>
+            <input id="catalog-search" class="field-input" type="text" placeholder="Search asset, domain, or metadata…" oninput="filterCatalog()">
+          </div>
+
+          <div class="field-group">
+            <label for="catalog-env-filter" class="field-label">Storage Environment</label>
+            <select id="catalog-env-filter" class="field-select" onchange="filterCatalog()">
+              <option value="all">All environments</option>
+              <option value="Data Lake">Data Lake</option>
+              <option value="Data Warehouse">Data Warehouse</option>
+              <option value="Database">Database</option>
+            </select>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-compact btn-secondary" onclick="clearCatalogFilters()">Clear filters</button>
+          </div>
+        </div>
+
+        <div class="split-7-5">
+          <div class="table-wrap" style="background-color: var(--background);">
+            <table class="carbon-table" aria-label="Illustrative catalog assets">
+              <thead>
+                <tr>
+                  <th scope="col">Asset Name</th>
+                  <th scope="col">Environment</th>
+                  <th scope="col">Lifecycle</th>
+                  <th scope="col">Applied Policy Tag</th>
+                </tr>
+              </thead>
+              <tbody id="catalog-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="layer" style="background-color: var(--background); border: var(--rule); display: grid; gap: var(--space-md);">
+            <div style="display: grid; gap: var(--space-xs); border-bottom: var(--rule); padding-bottom: var(--space-sm);">
+              <p class="label">Metadata Management Inspector</p>
+              <h4 id="meta-asset-name" class="subhead">Select a catalog asset</h4>
+              <p id="meta-asset-detail" class="helper-text">Details organized and maintained in Knowledge Catalog.</p>
+            </div>
+
+            <div style="display: grid; gap: var(--space-xs);">
+              <p class="label">Stored Metadata Details</p>
+              <p class="prose" style="font-size: 0.875rem;"><strong>Environment:</strong> <span id="meta-env">—</span></p>
+              <p class="prose" style="font-size: 0.875rem;"><strong>Lineage &amp; Quality:</strong> <span id="meta-quality">—</span></p>
+              <p class="prose" style="font-size: 0.875rem;"><strong>Lifecycle Policy:</strong> <span id="meta-lifecycle">—</span></p>
+              <p class="prose" style="font-size: 0.875rem;"><strong>Active Policy Tag:</strong> <span id="meta-tag" class="tag">None</span></p>
+            </div>
+
+            <div style="display: grid; gap: var(--space-sm); border-top: var(--rule); padding-top: var(--space-md);">
+              <div class="field-group">
+                <label for="policy-template-select" class="field-label">Apply Policy Tag Template Across All Filtered Assets</label>
+                <select id="policy-template-select" class="field-select">
+                  <option value="Governance: Restricted PII">Tag Template — Governance: Restricted PII</option>
+                  <option value="Lifecycle: 7-Year Archive">Tag Template — Lifecycle: 7-Year Archive</option>
+                  <option value="Quality: Verified Gold">Tag Template — Quality: Verified Gold</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-compact btn-primary" onclick="applyPolicyToFiltered()">Apply rule consistently</button>
+              <p id="policy-status-msg" class="helper-text" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: NAMING EVOLUTION -->
+    <section class="section-block reveal" aria-labelledby="sec-names-heading">
+      <div class="section-head">
+        <p class="label">04 / Naming History</p>
+        <h2 id="sec-names-heading" class="section-headline">From Data Catalog to <strong>Knowledge Catalog</strong></h2>
+        <p class="prose">
+          The service has been renamed twice along the way. While the exam is expected to reference the current name, recognizing earlier names prevents confusion when reviewing legacy notes or older references.
+        </p>
+      </div>
+
+      <div class="timeline-grid" role="tablist" aria-label="Service naming evolution">
+        <button type="button" role="tab" id="name-step-1" class="timeline-step" aria-selected="false" onclick="selectNameStage(1)">
+          <span class="label">Stage 01 · Former Name</span>
+          <span class="subhead">Data Catalog</span>
+          <span class="helper-text">Original service name</span>
+        </button>
+        <button type="button" role="tab" id="name-step-2" class="timeline-step" aria-selected="false" onclick="selectNameStage(2)">
+          <span class="label">Stage 02 · Intermediate Name</span>
+          <span class="subhead">Dataplex Universal Catalog</span>
+          <span class="helper-text">Previous naming transition</span>
+        </button>
+        <button type="button" role="tab" id="name-step-3" class="timeline-step is-active" aria-selected="true" onclick="selectNameStage(3)">
+          <span class="label">Stage 03 · Current Exam Name</span>
+          <span class="subhead">Knowledge Catalog</span>
+          <span class="helper-text">Current unified data fabric name</span>
+        </button>
+      </div>
+
+      <div id="name-stage-detail" class="notice-strip is-positive">
+        <svg class="notice-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <polyline points="4 10 8 14 16 6"></polyline>
+        </svg>
+        <div style="display: grid; gap: var(--space-xs);">
+          <p id="name-detail-title" class="subhead" style="font-size: 1rem;">Current Name: Knowledge Catalog</p>
+          <p id="name-detail-body" class="prose" style="font-size: 0.9375rem;">
+            The exam should refer to Knowledge Catalog. Keep the earlier names (Data Catalog and Dataplex Universal Catalog) in mind only in case you encounter older references.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: EXAM READINESS CHECK -->
+    <section class="section-block reveal" aria-labelledby="sec-quiz-heading">
+      <div class="section-head">
+        <p class="label">05 / Exam Readiness Check</p>
+        <h2 id="sec-quiz-heading" class="section-headline">Verify your understanding: <strong>five-question knowledge check</strong></h2>
+        <p class="prose">
+          Test your recall of Knowledge Catalog’s architecture, three core functionalities, exam-focused features, and naming history.
+        </p>
+      </div>
+
+      <div class="quiz-header-bar">
+        <div style="display: grid; gap: var(--space-xs);">
+          <p class="label">Current Score</p>
+          <p id="quiz-score" class="key-value">0 / 5</p>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="quiz-reset-btn" class="btn btn-compact btn-secondary" onclick="resetQuiz(this)">Reset check</button>
+        </div>
+      </div>
+
+      <div id="quiz-container" class="quiz-grid"></div>
+    </section>
+
+    <!-- SOURCE ATTRIBUTION FOOTER -->
+    <footer class="source-footer">
+      <p class="label">Source Attribution</p>
+      <p class="helper-text">
+        Grounded in course study transcript excerpt “28. Knowledge Catalog” (timestamps 02:04:23 – 02:06:51). Sample asset records in Section 03 are illustrative examples demonstrating discovery, metadata, and policy tagging behavior.
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    const DISCIPLINES = {
+      cataloging: {
+        title: `Data Cataloging`,
+        desc: `Centralizes asset inventory across data lakes, warehouses, and databases into one place so teams do not track separate catalogs per storage system.`
+      },
+      lineage: {
+        title: `Data Lineage`,
+        desc: `Integrated directly alongside cataloging, governance, and quality monitoring in the same unified plane to show how data connects across environments.`
+      },
+      governance: {
+        title: `Governance`,
+        desc: `Enforces consistent governance rules across all data environments from one place using policy tags and tag templates.`
+      },
+      quality: {
+        title: `Quality Monitoring`,
+        desc: `Tracks data quality directly within Knowledge Catalog alongside cataloging, lineage, and governance—simplifying oversight.`
+      }
+    };
+
+    const FUNCTIONALITIES = {
+      unified: {
+        badge: `Core Pillar 01`,
+        title: `Unified Data Management`,
+        summary: `Manage data across different storage environments—including data lakes, data warehouses, and databases—all from a single control point.`,
+        before: `Switching between separate administrative tools and workflows for every data lake, warehouse, or database.`,
+        after: `A single unified plane weaves together storage environments across the organization.`,
+        s1k: `SOURCE STORES`,
+        s1l: `Lakes / WH / DBs`,
+        s2k: `FABRIC ACTION`,
+        s2l: `Single Control Place`,
+        s3k: `OUTCOME`,
+        s3l: `Simplified Landscape`
+      },
+      lifecycle: {
+        badge: `Core Pillar 02`,
+        title: `Automated Data Lifecycle Management`,
+        summary: `Automates recurring processes such as data retention, archiving, and cleanup, significantly reducing manual operational work.`,
+        before: `Manual scripts and ad-hoc human intervention to enforce retention windows, archive cold records, and clean up stale assets.`,
+        after: `Automated retention, archiving, and cleanup run consistently across the data fabric with minimal manual work.`,
+        s1k: `LIFECYCLE RULES`,
+        s1l: `Retention & Cleanup`,
+        s2k: `FABRIC ACTION`,
+        s2l: `Automated Execution`,
+        s3k: `OUTCOME`,
+        s3l: `Less Manual Work`
+      },
+      analytics: {
+        badge: `Core Pillar 03`,
+        title: `Integrated Analytics`,
+        summary: `Provides built-in analytics capabilities so teams can analyze data directly within Knowledge Catalog without moving it around.`,
+        before: `Copying or exporting datasets out of lakes, warehouses, and databases into a separate tool before running analysis.`,
+        after: `Analyze data directly in place inside Knowledge Catalog—no unnecessary data movement required.`,
+        s1k: `IN-PLACE DATA`,
+        s1l: `No Data Movement`,
+        s2k: `FABRIC ACTION`,
+        s2l: `Built-In Analytics`,
+        s3k: `OUTCOME`,
+        s3l: `Direct Insights`
+      }
+    };
+
+    const NAME_STAGES = {
+      1: {
+        positive: false,
+        title: `Stage 01 · Former Name: Data Catalog`,
+        body: `This was the earliest name for the service. You may still see "Data Catalog" in older documentation or study guides, though the exam refers to Knowledge Catalog.`
+      },
+      2: {
+        positive: false,
+        title: `Stage 02 · Intermediate Name: Dataplex Universal Catalog`,
+        body: `After Data Catalog, the service became Dataplex Universal Catalog before adopting its current name. Recognizing this intermediate label helps when reading legacy materials.`
+      },
+      3: {
+        positive: true,
+        title: `Stage 03 · Current Exam Name: Knowledge Catalog`,
+        body: `The exam should refer to Knowledge Catalog. Keep the earlier names (Data Catalog and Dataplex Universal Catalog) in mind only in case you encounter older references.`
+      }
+    };
+
+    const SAMPLE_ASSETS = [
+      {
+        id: `asset-lake-events`,
+        name: `raw_clickstream_events`,
+        env: `Data Lake`,
+        lifecycle: `Auto-archive after 90d`,
+        quality: `Lineage tracked · Quality checks active`,
+        tag: `Lifecycle: 7-Year Archive`
+      },
+      {
+        id: `asset-wh-revenue`,
+        name: `quarterly_revenue_mart`,
+        env: `Data Warehouse`,
+        lifecycle: `Retention: 7 years`,
+        quality: `Lineage verified · Quality threshold passed`,
+        tag: `Quality: Verified Gold`
+      },
+      {
+        id: `asset-db-accounts`,
+        name: `customer_account_profiles`,
+        env: `Database`,
+        lifecycle: `Automated cleanup on closure`,
+        quality: `Lineage mapped · Quality monitored`,
+        tag: `Governance: Restricted PII`
+      },
+      {
+        id: `asset-lake-iot`,
+        name: `telemetry_sensor_stream`,
+        env: `Data Lake`,
+        lifecycle: `Automated cleanup after 30d`,
+        quality: `Lineage tracked · Quality checks active`,
+        tag: `Quality: Verified Gold`
+      },
+      {
+        id: `asset-wh-orders`,
+        name: `fulfillment_ledger_daily`,
+        env: `Data Warehouse`,
+        lifecycle: `Auto-archive after 365d`,
+        quality: `Lineage verified · Quality monitored`,
+        tag: `Lifecycle: 7-Year Archive`
+      }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        id: `q1`,
+        prompt: `How is Knowledge Catalog described in terms of its overall architectural role?`,
+        options: [
+          `An intelligent data fabric weaving together data management across environments`,
+          `A cold-storage backup vault exclusively for unstructured files`,
+          `A standalone ETL tool that requires copying all data into one database`,
+          `A manual spreadsheet registry for tracking server hardware`
+        ],
+        correct: 0,
+        explanation: `Knowledge Catalog is described as an intelligent data fabric designed to weave together data management across environments like lakes, warehouses, and databases.`
+      },
+      {
+        id: `q2`,
+        prompt: `Which four capabilities does Knowledge Catalog combine in one place?`,
+        options: [
+          `Billing, DNS routing, firewall rules, and container orchestration`,
+          `Data cataloging, lineage, governance, and quality monitoring`,
+          `Video transcoding, CDN caching, load balancing, and email alerts`,
+          `Code compilation, unit testing, CI/CD pipelines, and artifact signing`
+        ],
+        correct: 1,
+        explanation: `Knowledge Catalog combines data cataloging, lineage, governance, and quality monitoring in a single place to simplify the data landscape.`
+      },
+      {
+        id: `q3`,
+        prompt: `What advantage does Knowledge Catalog's "Integrated Analytics" functionality provide?`,
+        options: [
+          `It forces every database to migrate permanently into a single data lake`,
+          `It lets you analyze data directly within Knowledge Catalog without moving it around`,
+          `It disables data retention policies while queries are running`,
+          `It exports CSV snapshots to local workstations automatically`
+        ],
+        correct: 1,
+        explanation: `Integrated analytics provides built-in analytics capabilities so you can analyze your data directly within Knowledge Catalog without needing to move it around.`
+      },
+      {
+        id: `q4`,
+        prompt: `Which set lists the three important Knowledge Catalog features emphasized for the exam?`,
+        options: [
+          `Shard rebalancing, manual backups, and static IP assignment`,
+          `Metadata management, data discovery and search, and policy tags and tag templates`,
+          `SQL dialect translation, dark-mode themes, and custom webhook triggers`,
+          `Hardware provisioning, kernel patching, and disk defragmentation`
+        ],
+        correct: 1,
+        explanation: `The three key exam features are metadata management (organizing details), data discovery and search (finding data easily), and policy tags and tag templates (consistent governance rules).`
+      },
+      {
+        id: `q5`,
+        prompt: `What was the service's naming progression before becoming Knowledge Catalog?`,
+        options: [
+          `Cloud Storage -> BigQuery -> Knowledge Catalog`,
+          `Data Catalog -> Dataplex Universal Catalog -> Knowledge Catalog`,
+          `Dataflow -> Cloud Composer -> Knowledge Catalog`,
+          `Dataproc -> Cloud SQL -> Knowledge Catalog`
+        ],
+        correct: 1,
+        explanation: `It was formerly known as Data Catalog, then Dataplex Universal Catalog, and is now called Knowledge Catalog (the name expected on the exam).`
+      }
+    ];
+
+    let selectedAssetId = SAMPLE_ASSETS[0].id;
+    let quizAnswers = {};
+
+    function setArchitectureMode(mode) {
+      const tabFabric = document.getElementById('tab-fabric');
+      const tabFragmented = document.getElementById('tab-fragmented');
+      const connectors = document.getElementById('svg-connectors');
+      const fragOverlay = document.getElementById('svg-fragmented-overlay');
+      const fabricPlane = document.getElementById('svg-fabric-plane');
+      const modeLabel = document.getElementById('arch-diagram-label');
+      const notice = document.getElementById('fabric-mode-notice');
+      const noticeText = document.getElementById('fabric-mode-text');
+
+      if (!tabFabric || !tabFragmented || !connectors || !fragOverlay || !fabricPlane || !modeLabel || !notice || !noticeText) return;
+
+      if (mode === 'fabric') {
+        tabFabric.classList.add('is-active');
+        tabFabric.setAttribute('aria-selected', 'true');
+        tabFragmented.classList.remove('is-active');
+        tabFragmented.setAttribute('aria-selected', 'false');
+
+        connectors.style.display = 'inline';
+        fabricPlane.style.display = 'inline';
+        fragOverlay.style.display = 'none';
+        modeLabel.textContent = `Mode: Intelligent Data Fabric Active`;
+        notice.classList.remove('is-error');
+        noticeText.textContent = `In fabric mode, all four disciplines operate from one place across lakes, warehouses, and databases.`;
+      } else {
+        tabFragmented.classList.add('is-active');
+        tabFragmented.setAttribute('aria-selected', 'true');
+        tabFabric.classList.remove('is-active');
+        tabFabric.setAttribute('aria-selected', 'false');
+
+        connectors.style.display = 'none';
+        fabricPlane.style.display = 'none';
+        fragOverlay.style.display = 'inline';
+        modeLabel.textContent = `Mode: Fragmented Silos (Without Fabric)`;
+        notice.classList.add('is-error');
+        noticeText.textContent = `Without Knowledge Catalog, lakes, warehouses, and databases remain isolated—requiring separate manual management and data movement.`;
+      }
+    }
+
+    function selectDiscipline(key) {
+      const data = DISCIPLINES[key];
+      if (!data) return;
+
+      const titleEl = document.getElementById('discipline-title');
+      const descEl = document.getElementById('discipline-desc');
+      const focusLabel = document.getElementById('arch-active-discipline-label');
+      if (titleEl) titleEl.textContent = data.title;
+      if (descEl) descEl.textContent = data.desc;
+      if (focusLabel) focusLabel.textContent = `Focus: ${data.title}`;
+
+      const keys = ['cataloging', 'lineage', 'governance', 'quality'];
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const btn = document.getElementById(`disc-btn-${k}`);
+        const rect = document.getElementById(`node-rect-${k}`);
+        const isCurrent = k === key;
+        if (btn) {
+          if (isCurrent) btn.classList.add('is-active');
+          else btn.classList.remove('is-active');
+        }
+        if (rect) {
+          rect.setAttribute('stroke', isCurrent ? 'var(--primary)' : 'var(--outline-variant)');
+          rect.setAttribute('stroke-width', isCurrent ? '2' : '1');
+          rect.setAttribute('fill', isCurrent ? 'var(--primary-container)' : 'var(--surface-container)');
+        }
+      }
+    }
+
+    function handleNodeKey(event, key) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectDiscipline(key);
+      }
+    }
+
+    function selectFunctionality(key) {
+      const item = FUNCTIONALITIES[key];
+      if (!item) return;
+
+      const keys = ['unified', 'lifecycle', 'analytics'];
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const tab = document.getElementById(`func-tab-${k}`);
+        if (tab) {
+          const active = k === key;
+          if (active) tab.classList.add('is-active');
+          else tab.classList.remove('is-active');
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+      }
+
+      const badgeEl = document.getElementById('func-badge');
+      const titleEl = document.getElementById('func-title');
+      const summaryEl = document.getElementById('func-summary');
+      const beforeEl = document.getElementById('func-before');
+      const afterEl = document.getElementById('func-after');
+
+      if (badgeEl) badgeEl.textContent = item.badge;
+      if (titleEl) titleEl.innerHTML = `<strong>${item.title}</strong>`;
+      if (summaryEl) summaryEl.textContent = item.summary;
+      if (beforeEl) beforeEl.textContent = item.before;
+      if (afterEl) afterEl.textContent = item.after;
+
+      const s1k = document.getElementById('func-svg-step1-kicker');
+      const s1l = document.getElementById('func-svg-step1-label');
+      const s2k = document.getElementById('func-svg-step2-kicker');
+      const s2l = document.getElementById('func-svg-step2-label');
+      const s3k = document.getElementById('func-svg-step3-kicker');
+      const s3l = document.getElementById('func-svg-step3-label');
+
+      if (s1k) s1k.textContent = item.s1k;
+      if (s1l) s1l.textContent = item.s1l;
+      if (s2k) s2k.textContent = item.s2k;
+      if (s2l) s2l.textContent = item.s2l;
+      if (s3k) s3k.textContent = item.s3k;
+      if (s3l) s3l.textContent = item.s3l;
+    }
+
+    function getFilteredAssets() {
+      const searchEl = document.getElementById('catalog-search');
+      const envEl = document.getElementById('catalog-env-filter');
+      const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+      const envVal = envEl ? envEl.value : 'all';
+
+      return SAMPLE_ASSETS.filter(function (asset) {
+        const matchesEnv = envVal === 'all' || asset.env === envVal;
+        const matchesQuery = !query ||
+          asset.name.toLowerCase().indexOf(query) !== -1 ||
+          asset.env.toLowerCase().indexOf(query) !== -1 ||
+          asset.lifecycle.toLowerCase().indexOf(query) !== -1 ||
+          asset.tag.toLowerCase().indexOf(query) !== -1;
+        return matchesEnv && matchesQuery;
+      });
+    }
+
+    function renderCatalogTable() {
+      const tbody = document.getElementById('catalog-table-body');
+      if (!tbody) return;
+
+      const filtered = getFilteredAssets();
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 4;
+        td.textContent = `No matching assets found. Clear filters or try a broader search term.`;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        updateMetadataInspector(null);
+        return;
+      }
+
+      let foundSelected = false;
+      for (let i = 0; i < filtered.length; i++) {
+        if (filtered[i].id === selectedAssetId) {
+          foundSelected = true;
+          break;
+        }
+      }
+      if (!foundSelected) {
+        selectedAssetId = filtered[0].id;
+      }
+
+      for (let i = 0; i < filtered.length; i++) {
+        const asset = filtered[i];
+        const tr = document.createElement('tr');
+        if (asset.id === selectedAssetId) {
+          tr.classList.add('is-selected');
+        }
+        tr.setAttribute('tabindex', '0');
+        tr.onclick = function () {
+          selectedAssetId = asset.id;
+          renderCatalogTable();
+        };
+        tr.onkeydown = function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectedAssetId = asset.id;
+            renderCatalogTable();
+          }
+        };
+
+        const tdName = document.createElement('td');
+        tdName.className = 'mono-cell';
+        tdName.textContent = asset.name;
+
+        const tdEnv = document.createElement('td');
+        tdEnv.textContent = asset.env;
+
+        const tdLife = document.createElement('td');
+        tdLife.textContent = asset.lifecycle;
+
+        const tdTag = document.createElement('td');
+        const tagSpan = document.createElement('span');
+        tagSpan.className = 'tag';
+        tagSpan.textContent = asset.tag;
+        tdTag.appendChild(tagSpan);
+
+        tr.appendChild(tdName);
+        tr.appendChild(tdEnv);
+        tr.appendChild(tdLife);
+        tr.appendChild(tdTag);
+        tbody.appendChild(tr);
+      }
+
+      const activeAsset = filtered.find(function (a) { return a.id === selectedAssetId; }) || filtered[0];
+      updateMetadataInspector(activeAsset);
+    }
+
+    function updateMetadataInspector(asset) {
+      const nameEl = document.getElementById('meta-asset-name');
+      const detailEl = document.getElementById('meta-asset-detail');
+      const envEl = document.getElementById('meta-env');
+      const qualEl = document.getElementById('meta-quality');
+      const lifeEl = document.getElementById('meta-lifecycle');
+      const tagEl = document.getElementById('meta-tag');
+
+      if (!nameEl || !detailEl || !envEl || !qualEl || !lifeEl || !tagEl) return;
+
+      if (!asset) {
+        nameEl.textContent = `No asset selected`;
+        detailEl.textContent = `Adjust search or environment filters to inspect metadata.`;
+        envEl.textContent = `—`;
+        qualEl.textContent = `—`;
+        lifeEl.textContent = `—`;
+        tagEl.textContent = `None`;
+        return;
+      }
+
+      nameEl.textContent = asset.name;
+      detailEl.textContent = `Metadata maintained centrally in Knowledge Catalog.`;
+      envEl.textContent = asset.env;
+      qualEl.textContent = asset.quality;
+      lifeEl.textContent = asset.lifecycle;
+      tagEl.textContent = asset.tag;
+    }
+
+    function filterCatalog() {
+      renderCatalogTable();
+    }
+
+    function clearCatalogFilters() {
+      const searchEl = document.getElementById('catalog-search');
+      const envEl = document.getElementById('catalog-env-filter');
+      const statusEl = document.getElementById('policy-status-msg');
+      if (searchEl) searchEl.value = '';
+      if (envEl) envEl.value = 'all';
+      if (statusEl) statusEl.textContent = '';
+      renderCatalogTable();
+    }
+
+    function applyPolicyToFiltered() {
+      const selectEl = document.getElementById('policy-template-select');
+      const statusEl = document.getElementById('policy-status-msg');
+      if (!selectEl) return;
+
+      const chosenTag = selectEl.value;
+      const filtered = getFilteredAssets();
+      if (filtered.length === 0) {
+        if (statusEl) statusEl.textContent = `No visible assets to tag. Clear filters first.`;
+        return;
+      }
+
+      for (let i = 0; i < filtered.length; i++) {
+        filtered[i].tag = chosenTag;
+      }
+      renderCatalogTable();
+      if (statusEl) {
+        statusEl.textContent = `Applied "${chosenTag}" consistently across ${filtered.length} visible asset(s).`;
+      }
+    }
+
+    function selectNameStage(stageNum) {
+      const info = NAME_STAGES[stageNum];
+      if (!info) return;
+
+      for (let i = 1; i <= 3; i++) {
+        const btn = document.getElementById(`name-step-${i}`);
+        if (btn) {
+          const active = i === stageNum;
+          if (active) btn.classList.add('is-active');
+          else btn.classList.remove('is-active');
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+      }
+
+      const detailBox = document.getElementById('name-stage-detail');
+      const titleEl = document.getElementById('name-detail-title');
+      const bodyEl = document.getElementById('name-detail-body');
+
+      if (detailBox) {
+        if (info.positive) detailBox.classList.add('is-positive');
+        else detailBox.classList.remove('is-positive');
+      }
+      if (titleEl) titleEl.textContent = info.title;
+      if (bodyEl) bodyEl.textContent = info.body;
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      const scoreEl = document.getElementById('quiz-score');
+      if (!container) return;
+
+      container.innerHTML = '';
+      let correctCount = 0;
+
+      for (let i = 0; i < QUIZ_QUESTIONS.length; i++) {
+        const q = QUIZ_QUESTIONS[i];
+        const chosenIdx = quizAnswers[q.id];
+        const answered = typeof chosenIdx === 'number';
+        const isCorrect = answered && chosenIdx === q.correct;
+        if (isCorrect) correctCount += 1;
+
+        const card = document.createElement('article');
+        card.className = 'quiz-card';
+
+        const qLabel = document.createElement('p');
+        qLabel.className = 'label';
+        qLabel.textContent = `Question 0${i + 1}`;
+
+        const qTitle = document.createElement('h3');
+        qTitle.className = 'subhead';
+        qTitle.style.fontSize = '1.0625rem';
+        qTitle.textContent = q.prompt;
+
+        const optsGrid = document.createElement('div');
+        optsGrid.className = 'quiz-options';
+
+        for (let j = 0; j < q.options.length; j++) {
+          const optBtn = document.createElement('button');
+          optBtn.type = 'button';
+          optBtn.className = 'quiz-opt';
+          optBtn.textContent = q.options[j];
+
+          if (answered) {
+            optBtn.disabled = true;
+            if (j === q.correct) {
+              optBtn.classList.add('is-chosen-correct');
+            } else if (j === chosenIdx) {
+              optBtn.classList.add('is-chosen-wrong');
+            }
+          } else {
+            optBtn.onclick = (function (qId, optIndex) {
+              return function () {
+                answerQuiz(qId, optIndex);
+              };
+            })(q.id, j);
+          }
+
+          optsGrid.appendChild(optBtn);
+        }
+
+        const feedback = document.createElement('div');
+        feedback.className = 'quiz-feedback';
+        if (answered) {
+          feedback.classList.add('is-visible');
+          feedback.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
+          feedback.textContent = (isCorrect ? `Correct. ` : `Not quite. `) + q.explanation;
+        }
+
+        card.appendChild(qLabel);
+        card.appendChild(qTitle);
+        card.appendChild(optsGrid);
+        card.appendChild(feedback);
+        container.appendChild(card);
+      }
+
+      if (scoreEl) {
+        scoreEl.textContent = `${correctCount} / ${QUIZ_QUESTIONS.length}`;
+      }
+    }
+
+    function answerQuiz(qId, optionIdx) {
+      quizAnswers[qId] = optionIdx;
+      const resetBtn = document.getElementById('quiz-reset-btn');
+      if (resetBtn) {
+        resetBtn.dataset.armed = 'false';
+        resetBtn.textContent = `Reset check`;
+      }
+      renderQuiz();
+    }
+
+    function resetQuiz(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `Click again to reset`;
+        return;
+      }
+      btn.dataset.armed = 'false';
+      btn.textContent = `Reset check`;
+      quizAnswers = {};
+      renderQuiz();
+    }
+
+    function initScrollReveals() {
+      const els = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) return;
+
+      const observer = new IntersectionObserver(function (entries, obs) {
+        for (let i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            entries[i].target.classList.remove('is-hidden');
+            obs.unobserve(entries[i].target);
+          }
+        }
+      }, { threshold: 0.1 });
+
+      for (let i = 0; i < els.length; i++) {
+        const rect = els[i].getBoundingClientRect();
+        if (rect.top > window.innerHeight) {
+          els[i].classList.add('is-hidden');
+          observer.observe(els[i]);
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      selectDiscipline('cataloging');
+      selectFunctionality('unified');
+      renderCatalogTable();
+      selectNameStage(3);
+      renderQuiz();
+      initScrollReveals();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Custom Training Jobs: Serverless Training vs. Training Clusters</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0043ce;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --error-container: #ffd7d9;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-tertiary: 2px solid var(--tertiary);
+      --state-bar-primary: 3px solid var(--primary);
+      --state-bar-tertiary: 3px solid var(--tertiary);
+      --state-bar-error: 3px solid var(--error);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --warning-container: #fcf4d6;
+      --focus: #0f62fe;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      font-weight: 400;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4, p { margin: 0; }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.18;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .display-title {
+      font-size: var(--display-size);
+      max-width: 24ch;
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      max-width: 30ch;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--on-surface);
+    }
+
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.2;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+    }
+
+    .prose-muted {
+      max-width: 65ch;
+      color: var(--on-surface-variant);
+    }
+
+    .caption {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    /* Carbon Layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    /* Hairline separations */
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .list-ruled > * + * {
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+    }
+
+    /* Masthead / Hero */
+    .hero-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      align-items: center;
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .meta-item {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .tag-positive {
+      background: var(--tertiary-container);
+      color: var(--on-surface);
+    }
+
+    .tag-warning {
+      background: var(--warning-container);
+      color: var(--on-surface);
+    }
+
+    .tag-error {
+      background: var(--error-container);
+      color: var(--on-surface);
+    }
+
+    /* Section Nav Jump Links */
+    .section-index {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      padding-top: var(--space-xs);
+    }
+
+    .index-link {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      text-decoration: none;
+      padding: var(--space-xs) 0;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      border-bottom: 2px solid transparent;
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    .index-link:hover {
+      border-bottom-color: var(--primary);
+    }
+
+    /* Architecture Overview Split */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .control-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .control-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-card.is-yours {
+      border-left: var(--state-bar-primary);
+    }
+    .control-card.is-platform {
+      border-left: var(--state-bar-tertiary);
+    }
+
+    .arch-diagram-box {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Section layout */
+    .narrative-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .kpi-tile.is-primary {
+      border-bottom: var(--indicator);
+    }
+
+    /* Buttons (Carbon: square corners, 44-48px, left-aligned label) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-danger {
+      background: var(--background);
+      color: var(--error);
+      border-color: var(--error);
+    }
+    .btn-danger:hover {
+      background: var(--error-container);
+      color: var(--on-surface);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+
+    .btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Section 1: Worker Pool Spec + Lifecycle */
+    .spec-explorer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .tab-bar {
+      display: flex;
+      border-bottom: var(--rule);
+      gap: var(--space-lg);
+      margin-bottom: var(--space-md);
+    }
+
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) 0;
+      min-height: 44px;
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom-color: var(--primary);
+    }
+
+    .spec-code-block {
+      background: var(--background);
+      border-left: var(--indicator);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.65;
+      overflow-x: auto;
+      color: var(--on-surface);
+    }
+
+    .spec-token-key { color: var(--primary); font-weight: 500; }
+    .spec-token-val { color: var(--on-surface); }
+    .spec-token-comment { color: var(--on-surface-variant); }
+    .spec-highlight {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: 0 var(--space-xs);
+    }
+
+    .lifecycle-steps {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .lifecycle-step-btn {
+      width: 100%;
+      background: var(--surface-container);
+      border: 0;
+      border-left: 2px solid transparent;
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-xs) var(--space-md);
+      align-items: baseline;
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .lifecycle-step-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .lifecycle-step-btn.is-active {
+      background: var(--surface-container-high);
+      border-left-color: var(--primary);
+    }
+
+    .step-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+    }
+    .lifecycle-step-btn.is-active .step-num {
+      color: var(--on-surface);
+    }
+
+    .step-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--on-surface);
+    }
+
+    .step-desc {
+      grid-column: 2;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+
+    .lifecycle-readout {
+      margin-top: var(--space-md);
+      background: var(--background);
+      border-top: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    /* Section 2: Interactive Execution & Fault-Recovery Simulator */
+    .sim-controls-panel {
+      background: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .sim-tracks {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+
+    .sim-track {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      border-top: 2px solid var(--outline);
+    }
+    .sim-track.is-cluster {
+      border-top-color: var(--primary);
+    }
+
+    .sim-track-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .node-rack {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .node-cell {
+      background: var(--background);
+      padding: var(--space-sm);
+      border-left: 3px solid var(--outline);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-short) var(--ease-out),
+                  border-color var(--dur-short) var(--ease-out);
+    }
+    .node-cell[data-state="running"] {
+      border-left-color: var(--tertiary);
+    }
+    .node-cell[data-state="queued"] {
+      border-left-color: var(--warning);
+    }
+    .node-cell[data-state="failed"] {
+      border-left-color: var(--error);
+      background: var(--error-container);
+    }
+    .node-cell[data-state="recovering"] {
+      border-left-color: var(--primary);
+      background: var(--primary-container);
+    }
+    .node-cell[data-state="idle"] {
+      border-left-color: var(--outline-variant);
+    }
+
+    .node-id {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .node-status {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+
+    .progress-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-container-high);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transition: width var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .progress-fill.is-error {
+      background: var(--error);
+    }
+    .progress-fill.is-complete {
+      background: var(--tertiary);
+    }
+
+    .sim-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+
+    .sim-log {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      min-height: 5.5rem;
+      border-left: 3px solid var(--outline-variant);
+    }
+    .sim-log.state-running { border-left-color: var(--tertiary); }
+    .sim-log.state-queued { border-left-color: var(--warning); }
+    .sim-log.state-error { border-left-color: var(--error); color: var(--on-surface); }
+    .sim-log.state-recovering { border-left-color: var(--primary); color: var(--on-surface); }
+
+    /* Section 3: Comparison Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+
+    .carbon-table td.dim-col {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      width: 24%;
+    }
+
+    /* Section 4: Decision Evaluator */
+    .decision-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .evaluator-inputs {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .input-block {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .radio-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .choice-btn {
+      background: var(--background);
+      border: 1px solid var(--outline);
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .choice-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .choice-btn.is-selected {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      border-left: 3px solid var(--primary);
+    }
+
+    .choice-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    .choice-hint {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+    }
+
+    .decision-output {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      border-top: 3px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .decision-output.is-cluster {
+      border-top-color: var(--data-2);
+    }
+
+    .reason-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .reason-list li {
+      padding-left: var(--space-md);
+      border-left: 2px solid var(--outline);
+      font-size: 0.9375rem;
+      line-height: 1.45;
+    }
+
+    /* Footer / Source note */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Container queries for component cards */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 460px) {
+      .node-rack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sim-metrics { grid-template-columns: 1fr; }
+      .lifecycle-readout { grid-template-columns: 1fr; }
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 760px) {
+      .arch-grid,
+      .spec-explorer-grid,
+      .sim-tracks,
+      .decision-grid,
+      .radio-pair {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .sim-controls-panel {
+        padding: var(--space-md);
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+
+    /* Scroll reveal utility */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out),
+                  transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-section.is-pending {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO & OVERVIEW -->
+    <header class="hero-header" id="overview">
+      <div class="meta-strip">
+        <span class="meta-item">Managed AI Training Architecture</span>
+        <span class="meta-item">Time Range 3:10:22–3:13:14</span>
+        <span class="tag">Execution Models</span>
+      </div>
+      <h1 class="headline display-title">
+        Custom training separates <strong>model logic from managed infrastructure</strong>.
+      </h1>
+      <p class="prose-muted">
+        Bring your own training code while retaining full control over model architecture and training logic. Underneath, a managed platform executes your workload through one of two models: on-demand <strong>Serverless Training</strong> or reserved <strong>Training Clusters</strong>.
+      </p>
+      <nav class="section-index" aria-label="Article sections">
+        <a class="index-link" href="#serverless">01 Serverless Training</a>
+        <a class="index-link" href="#clusters">02 Cluster Simulator</a>
+        <a class="index-link" href="#comparison">03 Comparison</a>
+        <a class="index-link" href="#decision">04 Workload Selector</a>
+      </nav>
+    </header>
+
+    <!-- RESPONSIBILITY SPLIT & ARCHITECTURE SCHEMATIC -->
+    <section class="narrative-section" aria-labelledby="heading-split">
+      <div class="arch-grid">
+        <div class="control-stack">
+          <div class="control-card is-yours">
+            <span class="label">What you control</span>
+            <h2 class="subhead" id="heading-split">Training Code &amp; Model Architecture</h2>
+            <p class="caption">
+              You author the model definition, loss functions, data pipeline, and distributed training logic. Custom training never locks you into pre-built algorithms.
+            </p>
+          </div>
+          <div class="control-card is-platform">
+            <span class="label">What the platform handles</span>
+            <h3 class="subhead">Managed Execution Infrastructure</h3>
+            <p class="caption">
+              Compute provisioning, container scheduling, environment setup, and hardware lifecycle run beneath your code—either ephemerally per job or on a dedicated reserved cluster.
+            </p>
+          </div>
+        </div>
+
+        <div class="arch-diagram-box">
+          <div class="section-head" style="margin-bottom: var(--space-sm);">
+            <span class="label">Execution Architecture</span>
+            <span class="caption">One custom codebase targets either managed runtime path</span>
+          </div>
+          <svg viewBox="0 0 640 250" width="100%" role="img" aria-label="Diagram showing custom training code routing to either Serverless Training with WorkerPoolSpec on-demand containers or Training Clusters with reserved accelerators and fault recovery">
+            <!-- Top Node: Custom Training Code -->
+            <rect x="190" y="10" width="260" height="54" fill="var(--background)" stroke="var(--primary)" stroke-width="2"></rect>
+            <text x="320" y="32" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--primary)">YOUR TRAINING CODE</text>
+            <text x="320" y="50" text-anchor="middle" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">Model architecture &amp; training logic</text>
+
+            <!-- Connector Lines -->
+            <line x1="320" y1="64" x2="320" y2="88" stroke="var(--outline)" stroke-width="1.5"></line>
+            <line x1="155" y1="88" x2="485" y2="88" stroke="var(--outline)" stroke-width="1.5"></line>
+            <line x1="155" y1="88" x2="155" y2="112" stroke="var(--outline)" stroke-width="1.5"></line>
+            <line x1="485" y1="88" x2="485" y2="112" stroke="var(--outline)" stroke-width="1.5"></line>
+
+            <!-- Left Branch: Serverless Training -->
+            <rect x="20" y="112" width="270" height="126" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+            <rect x="20" y="112" width="270" height="3" fill="var(--primary)"></rect>
+            <text x="36" y="136" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--on-surface-variant)">PATH A · DEFAULT FOR MOST WORK</text>
+            <text x="36" y="158" font-family="var(--font-headline)" font-size="15" font-weight="600" fill="var(--on-surface)">Serverless Training</text>
+            <text x="36" y="180" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">• WorkerPoolSpec (compute + container)</text>
+            <text x="36" y="199" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">• Provisioned on demand, auto-deleted</text>
+            <text x="36" y="218" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">• Pay only while job is running</text>
+
+            <!-- Right Branch: Training Clusters -->
+            <rect x="350" y="112" width="270" height="126" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+            <rect x="350" y="112" width="270" height="3" fill="var(--data-2)"></rect>
+            <text x="366" y="136" font-family="var(--font-label)" font-size="12" font-weight="600" fill="var(--on-surface-variant)">PATH B · LARGE OR MISSION-CRITICAL</text>
+            <text x="366" y="158" font-family="var(--font-headline)" font-size="15" font-weight="600" fill="var(--on-surface)">Training Clusters</text>
+            <text x="366" y="180" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">• Reserved accelerator capacity</text>
+            <text x="366" y="199" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">• Immediate start, zero queue time</text>
+            <text x="366" y="218" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">• Automated fault recovery &amp; setup</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: SERVERLESS TRAINING -->
+    <section class="narrative-section reveal-section" id="serverless" aria-labelledby="heading-serverless">
+      <div class="section-head">
+        <span class="label">01 · Serverless Training</span>
+        <h2 class="headline section-title" id="heading-serverless">
+          Describe the hardware in a <strong>worker pool spec</strong>—never provision or clean it up.
+        </h2>
+      </div>
+
+      <p class="prose">
+        Serverless training executes your custom job inside containers without requiring you to create, configure, or maintain servers. Everything lives in a single <strong>worker pool spec</strong> object that pairs what machine you want with which container image runs on it. Compute spins up on demand, runs your job, and vanishes when finished—making serverless the cheaper default for most workloads.
+      </p>
+
+      <!-- KPI Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-tile is-primary">
+          <span class="label">Billing Scope</span>
+          <span class="key-value">Active Run Only</span>
+          <span class="caption">No idle cluster charges before start or after completion.</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Infrastructure Lifecycle</span>
+          <span class="key-value">On-Demand</span>
+          <span class="caption">Provisioned at job launch and deleted immediately after.</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Configuration Object</span>
+          <span class="key-value">1 Spec Object</span>
+          <span class="caption">Declares compute hardware and container image together.</span>
+        </div>
+      </div>
+
+      <!-- Interactive WorkerPoolSpec & Lifecycle Explorer -->
+      <div class="spec-explorer-grid">
+        <!-- Left: Interactive Worker Pool Spec Inspector -->
+        <div class="layer card-wrapper">
+          <span class="label">Interactive Specification Inspector</span>
+          <h3 class="subhead" style="margin-top: var(--space-xs);">Inside the Worker Pool Spec</h3>
+          <p class="caption" style="margin-top: var(--space-xs); margin-bottom: var(--space-md);">
+            Inspect how one object declares both layers without creating persistent hardware.
+          </p>
+
+          <div class="tab-bar" role="tablist" aria-label="Worker pool specification layers">
+            <button type="button" class="tab-btn is-active" id="tab-both" role="tab" aria-selected="true" onclick="selectSpecTab('both')">Combined Spec</button>
+            <button type="button" class="tab-btn" id="tab-compute" role="tab" aria-selected="false" onclick="selectSpecTab('compute')">1. Compute Spec</button>
+            <button type="button" class="tab-btn" id="tab-container" role="tab" aria-selected="false" onclick="selectSpecTab('container')">2. Container Spec</button>
+          </div>
+
+          <pre class="spec-code-block" id="spec-code-view" aria-live="polite"></pre>
+
+          <p class="caption" id="spec-explanation" style="margin-top: var(--space-md);">
+            A single worker pool spec declares both the hardware target and the container runtime. You describe the resources you need rather than provisioning or maintaining them.
+          </p>
+        </div>
+
+        <!-- Right: 3-Stage Ephemeral Lifecycle -->
+        <div class="layer card-wrapper">
+          <span class="label">Ephemeral Job Lifecycle</span>
+          <h3 class="subhead" style="margin-top: var(--space-xs); margin-bottom: var(--space-md);">From Spec to Auto-Deletion</h3>
+
+          <div class="lifecycle-steps" role="group" aria-label="Serverless lifecycle stages">
+            <button type="button" class="lifecycle-step-btn is-active" id="life-step-1" onclick="selectLifecycleStep(1)">
+              <span class="step-num">01</span>
+              <span class="step-title">Declare Worker Pool Spec</span>
+              <span class="step-desc">Submit machine and container image requirements. Zero hardware exists yet.</span>
+            </button>
+            <button type="button" class="lifecycle-step-btn" id="life-step-2" onclick="selectLifecycleStep(2)">
+              <span class="step-num">02</span>
+              <span class="step-title">Provision &amp; Execute On-Demand</span>
+              <span class="step-desc">Platform allocates requested compute, pulls container, and runs training code.</span>
+            </button>
+            <button type="button" class="lifecycle-step-btn" id="life-step-3" onclick="selectLifecycleStep(3)">
+              <span class="step-num">03</span>
+              <span class="step-title">Delete Compute on Completion</span>
+              <span class="step-desc">Resources are torn down automatically. Nothing remains to clean up or bill.</span>
+            </button>
+          </div>
+
+          <div class="lifecycle-readout" id="lifecycle-readout" aria-live="polite">
+            <div>
+              <span class="label">Hardware State</span>
+              <span class="caption" id="life-hw-state" style="color: var(--on-surface); font-weight: 600;">Not Allocated</span>
+            </div>
+            <div>
+              <span class="label">Billing Meter</span>
+              <span class="caption" id="life-bill-state" style="color: var(--on-surface); font-weight: 600;">Inactive</span>
+            </div>
+            <div>
+              <span class="label">Cleanup Needed</span>
+              <span class="caption" id="life-clean-state" style="color: var(--on-surface); font-weight: 600;">None</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: TRAINING CLUSTERS & LIVE SIMULATOR -->
+    <section class="narrative-section reveal-section" id="clusters" aria-labelledby="heading-clusters">
+      <div class="section-head">
+        <span class="label">02 · Training Clusters vs. Serverless Behavior</span>
+        <h2 class="headline section-title" id="heading-clusters">
+          Reserved clusters prevent <strong>queue stalls and single-node job failure</strong>.
+        </h2>
+      </div>
+
+      <p class="prose">
+        When jobs scale up or become mission-critical, on-demand convenience flips into operational risk. Without a reservation, a large job can sit waiting for scarce accelerators—and on a long distributed run, a single failed node normally kills the job. <strong>Training clusters</strong> reserve a dedicated pool of accelerators for immediate starts, automate environment setup, and detect and recover failed nodes so distributed training keeps running.
+      </p>
+
+      <!-- Simulator Controls -->
+      <div class="sim-controls-panel">
+        <div class="control-group">
+          <span class="label">Accelerator Demand Condition</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="btn-demand-normal" aria-pressed="true" onclick="setDemandMode('normal')">Available Capacity</button>
+            <button type="button" class="btn btn-secondary" id="btn-demand-scarce" aria-pressed="false" onclick="setDemandMode('scarce')">Scarce Accelerators (Contention)</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="label">Simulation Actions</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-sim-start" onclick="startOrResumeSimulation()">Run Distributed Job</button>
+            <button type="button" class="btn btn-danger" id="btn-sim-fault" onclick="injectNodeFailure()" disabled>Inject Node 03 Failure</button>
+            <button type="button" class="btn btn-ghost" id="btn-sim-reset" onclick="resetSimulation()">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dual Execution Track Simulator -->
+      <div class="sim-tracks">
+        <!-- Track A: Serverless -->
+        <div class="sim-track card-wrapper" id="track-serverless">
+          <div class="sim-track-header">
+            <div>
+              <span class="label">On-Demand Execution</span>
+              <h3 class="subhead">Serverless Training</h3>
+            </div>
+            <span class="tag tag-neutral" id="sv-badge">Idle</span>
+          </div>
+
+          <div class="node-rack" id="sv-rack" aria-label="Serverless worker pool nodes">
+            <div class="node-cell" data-state="idle" id="sv-node-1">
+              <span class="node-id">WORKER 01</span>
+              <span class="node-status">Unallocated</span>
+            </div>
+            <div class="node-cell" data-state="idle" id="sv-node-2">
+              <span class="node-id">WORKER 02</span>
+              <span class="node-status">Unallocated</span>
+            </div>
+            <div class="node-cell" data-state="idle" id="sv-node-3">
+              <span class="node-id">WORKER 03</span>
+              <span class="node-status">Unallocated</span>
+            </div>
+            <div class="node-cell" data-state="idle" id="sv-node-4">
+              <span class="node-id">WORKER 04</span>
+              <span class="node-status">Unallocated</span>
+            </div>
+          </div>
+
+          <div class="progress-bar-wrap">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+              <span class="label">Training Progress</span>
+              <span class="label" id="sv-pct" style="color: var(--on-surface);">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="sv-progress"></div>
+            </div>
+          </div>
+
+          <div class="sim-metrics">
+            <div>
+              <span class="label">Queue Behavior</span>
+              <span class="caption" id="sv-queue-text">Provisions on demand if free</span>
+            </div>
+            <div>
+              <span class="label">Fault Response</span>
+              <span class="caption" id="sv-fault-text">Single node loss halts run</span>
+            </div>
+          </div>
+
+          <div class="sim-log" id="sv-log" aria-live="polite">
+            Ready. Click "Run Distributed Job" to submit a WorkerPoolSpec on demand.
+          </div>
+        </div>
+
+        <!-- Track B: Training Cluster -->
+        <div class="sim-track is-cluster card-wrapper" id="track-cluster">
+          <div class="sim-track-header">
+            <div>
+              <span class="label">Reserved Infrastructure</span>
+              <h3 class="subhead">Training Cluster</h3>
+            </div>
+            <span class="tag" id="cl-badge">Reserved Ready</span>
+          </div>
+
+          <div class="node-rack" id="cl-rack" aria-label="Reserved training cluster nodes">
+            <div class="node-cell" data-state="idle" id="cl-node-1">
+              <span class="node-id">NODE 01</span>
+              <span class="node-status">Reserved</span>
+            </div>
+            <div class="node-cell" data-state="idle" id="cl-node-2">
+              <span class="node-id">NODE 02</span>
+              <span class="node-status">Reserved</span>
+            </div>
+            <div class="node-cell" data-state="idle" id="cl-node-3">
+              <span class="node-id">NODE 03</span>
+              <span class="node-status">Reserved</span>
+            </div>
+            <div class="node-cell" data-state="idle" id="cl-node-4">
+              <span class="node-id">NODE 04</span>
+              <span class="node-status">Reserved</span>
+            </div>
+          </div>
+
+          <div class="progress-bar-wrap">
+            <div style="display: flex; justify-content: space-between; align-items: baseline;">
+              <span class="label">Training Progress</span>
+              <span class="label" id="cl-pct" style="color: var(--on-surface);">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="cl-progress"></div>
+            </div>
+          </div>
+
+          <div class="sim-metrics">
+            <div>
+              <span class="label">Queue Behavior</span>
+              <span class="caption" id="cl-queue-text">Assured capacity, 0 queue wait</span>
+            </div>
+            <div>
+              <span class="label">Fault Response</span>
+              <span class="caption" id="cl-fault-text">Detects &amp; recovers node automatically</span>
+            </div>
+          </div>
+
+          <div class="sim-log" id="cl-log" aria-live="polite">
+            Dedicated accelerators reserved and environment pre-configured. Ready for immediate launch.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: ARCHITECTURAL COMPARISON TABLE -->
+    <section class="narrative-section reveal-section" id="comparison" aria-labelledby="heading-comparison">
+      <div class="section-head">
+        <span class="label">03 · Side-by-Side Architecture</span>
+        <h2 class="headline section-title" id="heading-comparison">
+          How the two execution models <strong>trade off cost against guarantees</strong>.
+        </h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">Serverless Training</th>
+              <th scope="col">Training Clusters</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="dim-col">Infrastructure Model</td>
+              <td>On-demand managed compute; no infrastructure provisioned or maintained by you.</td>
+              <td>Dedicated cluster of accelerators reserved and continuously allocated to the workload.</td>
+            </tr>
+            <tr>
+              <td class="dim-col">Configuration &amp; Setup</td>
+              <td>Declared in a single worker pool spec combining machine compute and container image.</td>
+              <td>Automated hardware management, including environment setup across the cluster.</td>
+            </tr>
+            <tr>
+              <td class="dim-col">Capacity &amp; Start Time</td>
+              <td>Provisioned on demand; large jobs may wait in a queue if accelerators are scarce.</td>
+              <td>Assured capacity eliminates queue times so jobs start immediately.</td>
+            </tr>
+            <tr>
+              <td class="dim-col">Billing &amp; Cleanup</td>
+              <td>Cheaper default for most work; pay only while running, deleted automatically on finish.</td>
+              <td>Reserved allocation remains dedicated to maximize continuous cluster availability.</td>
+            </tr>
+            <tr>
+              <td class="dim-col">Hardware Fault Recovery</td>
+              <td>No cluster-level recovery; a single failed node would normally terminate a distributed run.</td>
+              <td>Detects node failures and automatically recovers the node so training continues uninterrupted.</td>
+            </tr>
+            <tr>
+              <td class="dim-col">When to Reach for It</td>
+              <td>Default choice for most custom training jobs.</td>
+              <td>Large-scale or mission-critical jobs where waiting or hardware failures are unacceptable.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 4: WORKLOAD DECISION GUIDE -->
+    <section class="narrative-section reveal-section" id="decision" aria-labelledby="heading-decision">
+      <div class="section-head">
+        <span class="label">04 · Workload Decision Guide</span>
+        <h2 class="headline section-title" id="heading-decision">
+          Start with serverless unless <strong>queue wait or node failure is unacceptable</strong>.
+        </h2>
+      </div>
+
+      <p class="prose-muted">
+        Select the operational constraints of your upcoming training run to determine whether it belongs on default Serverless Training or a reserved Training Cluster.
+      </p>
+
+      <div class="btn-row" aria-label="Workload presets">
+        <span class="label" style="margin-right: var(--space-sm);">Presets:</span>
+        <button type="button" class="btn btn-ghost" onclick="applyDecisionPreset('default')">Routine Model Run</button>
+        <button type="button" class="btn btn-ghost" onclick="applyDecisionPreset('mission')">Mission-Critical Distributed Run</button>
+        <button type="button" class="btn btn-ghost" onclick="applyDecisionPreset('queue')">Deadline-Sensitive Large Job</button>
+      </div>
+
+      <div class="decision-grid">
+        <!-- Left: 3 Criteria Inputs -->
+        <div class="evaluator-inputs">
+          <div class="input-block">
+            <span class="label" id="lbl-scale">1. Workload Scale &amp; Accelerator Footprint</span>
+            <div class="radio-pair" role="radiogroup" aria-labelledby="lbl-scale">
+              <button type="button" class="choice-btn is-selected" id="opt-scale-standard" role="radio" aria-checked="true" onclick="setDecisionInput('scale', 'standard')">
+                <span class="choice-title">Standard / Typical Work</span>
+                <span class="choice-hint">Moderate compute needs; standard training duration.</span>
+              </button>
+              <button type="button" class="choice-btn" id="opt-scale-large" role="radio" aria-checked="false" onclick="setDecisionInput('scale', 'large')">
+                <span class="choice-title">Large-Scale Distributed</span>
+                <span class="choice-hint">Requires many accelerators running together over long spans.</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="input-block">
+            <span class="label" id="lbl-queue">2. Queue &amp; Capacity Wait Tolerance</span>
+            <div class="radio-pair" role="radiogroup" aria-labelledby="lbl-queue">
+              <button type="button" class="choice-btn is-selected" id="opt-queue-tolerant" role="radio" aria-checked="true" onclick="setDecisionInput('queue', 'tolerant')">
+                <span class="choice-title">Flexible Start Window</span>
+                <span class="choice-hint">Waiting briefly for on-demand accelerators is acceptable.</span>
+              </button>
+              <button type="button" class="choice-btn" id="opt-queue-zero" role="radio" aria-checked="false" onclick="setDecisionInput('queue', 'zero')">
+                <span class="choice-title">Immediate Start Required</span>
+                <span class="choice-hint">Sitting in an accelerator queue is unacceptable.</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="input-block">
+            <span class="label" id="lbl-fault">3. Sensitivity to Hardware Failures</span>
+            <div class="radio-pair" role="radiogroup" aria-labelledby="lbl-fault">
+              <button type="button" class="choice-btn is-selected" id="opt-fault-tolerant" role="radio" aria-checked="true" onclick="setDecisionInput('fault', 'tolerant')">
+                <span class="choice-title">Recoverable / Low Risk</span>
+                <span class="choice-hint">Run is short enough that retrying on rare faults is manageable.</span>
+              </button>
+              <button type="button" class="choice-btn" id="opt-fault-critical" role="radio" aria-checked="false" onclick="setDecisionInput('fault', 'critical')">
+                <span class="choice-title">Mission-Critical Uptime</span>
+                <span class="choice-hint">A single failed node killing the distributed run is unacceptable.</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Decision Output -->
+        <aside class="decision-output" id="decision-output-card" aria-live="polite">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+            <span class="label">Recommended Path</span>
+            <span class="tag" id="decision-badge">Default Choice</span>
+          </div>
+
+          <h3 class="headline" id="decision-title" style="font-size: 1.75rem;">
+            <strong>Serverless Training</strong>
+          </h3>
+
+          <p class="prose-muted" id="decision-summary" style="font-size: 0.9375rem;">
+            Reach for serverless training by default: declare your machine and container in a worker pool spec, pay only while the job runs, and leave zero infrastructure behind.
+          </p>
+
+          <div style="border-top: var(--rule); padding-top: var(--space-md);">
+            <span class="label" style="margin-bottom: var(--space-sm);">Why this fits your inputs</span>
+            <ul class="reason-list" id="decision-reasons"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SOURCE ATTRIBUTION FOOTER -->
+    <footer class="source-footer">
+      <span>Source: Lesson 50 — Custom Training Jobs (3:10:22–3:13:14), excerpted from 50_custom_training_jobs.md.</span>
+      <span class="label">Managed Custom Training Reference</span>
+    </footer>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+       SECTION 1: WORKER POOL SPEC INSPECTOR & LIFECYCLE STEPPER
+       ========================================================================= */
+    const SPEC_TEMPLATES = {
+      both: {
+        code: `<span class="spec-token-comment">// Single WorkerPoolSpec object</span>
+{
+  <span class="spec-highlight"><span class="spec-token-key">"machine_spec"</span></span>: {
+    <span class="spec-token-key">"machine_type"</span>: <span class="spec-token-val">"accelerator-host"</span>,
+    <span class="spec-token-key">"accelerator_type"</span>: <span class="spec-token-val">"managed-gpu-or-tpu"</span>,
+    <span class="spec-token-key">"worker_count"</span>: <span class="spec-token-val">4</span>
+  },
+  <span class="spec-highlight"><span class="spec-token-key">"container_spec"</span></span>: {
+    <span class="spec-token-key">"image_uri"</span>: <span class="spec-token-val">"custom-training-image:v1"</span>,
+    <span class="spec-token-key">"command"</span>: [<span class="spec-token-val">"python"</span>, <span class="spec-token-val">"train.py"</span>]
+  }
+}`,
+        explanation: `A single worker pool spec declares both the compute hardware and the container image. You describe the hardware you want rather than creating or maintaining it.`
+      },
+      compute: {
+        code: `<span class="spec-token-comment">// 1. Compute Specification (Declared, not provisioned manually)</span>
+{
+  <span class="spec-highlight"><span class="spec-token-key">"machine_spec"</span></span>: {
+    <span class="spec-token-key">"machine_type"</span>: <span class="spec-token-val">"accelerator-host"</span>,
+    <span class="spec-token-key">"accelerator_type"</span>: <span class="spec-token-val">"managed-gpu-or-tpu"</span>,
+    <span class="spec-token-key">"worker_count"</span>: <span class="spec-token-val">4</span>
+  },
+  <span class="spec-token-comment">// Paired with container_spec inside the same object</span>
+}`,
+        explanation: `The compute section tells the platform what machine and accelerators to provision on demand when the job starts—and delete automatically when the job finishes.`
+      },
+      container: {
+        code: `<span class="spec-token-comment">// 2. Container Specification (Your code &amp; model logic)</span>
+{
+  <span class="spec-token-comment">// Paired with machine_spec inside the same object</span>
+  <span class="spec-highlight"><span class="spec-token-key">"container_spec"</span></span>: {
+    <span class="spec-token-key">"image_uri"</span>: <span class="spec-token-val">"custom-training-image:v1"</span>,
+    <span class="spec-token-key">"command"</span>: [<span class="spec-token-val">"python"</span>, <span class="spec-token-val">"train.py"</span>]
+  }
+}`,
+        explanation: `Your custom training code executes inside containers. You retain full control over the model architecture and training logic inside the container image.`
+      }
+    };
+
+    const LIFECYCLE_STATES = {
+      1: {
+        hw: `Not Allocated`,
+        bill: `Inactive (No idle fee)`,
+        clean: `None`
+      },
+      2: {
+        hw: `Provisioned On-Demand`,
+        bill: `Active While Running`,
+        clean: `Handled on Exit`
+      },
+      3: {
+        hw: `Deleted Automatically`,
+        bill: `Stopped Immediately`,
+        clean: `Nothing Left Over`
+      }
+    };
+
+    function selectSpecTab(mode) {
+      const data = SPEC_TEMPLATES[mode];
+      if (!data) return;
+
+      const codeEl = document.getElementById('spec-code-view');
+      const expEl = document.getElementById('spec-explanation');
+      if (codeEl) codeEl.innerHTML = data.code;
+      if (expEl) expEl.textContent = data.explanation;
+
+      const tabs = [
+        { id: 'tab-both', key: 'both' },
+        { id: 'tab-compute', key: 'compute' },
+        { id: 'tab-container', key: 'container' }
+      ];
+      tabs.forEach(function (t) {
+        const btn = document.getElementById(t.id);
+        if (!btn) return;
+        const active = t.key === mode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    }
+
+    function selectLifecycleStep(stepNum) {
+      const info = LIFECYCLE_STATES[stepNum];
+      if (!info) return;
+
+      for (let i = 1; i <= 3; i++) {
+        const btn = document.getElementById('life-step-' + i);
+        if (btn) btn.classList.toggle('is-active', i === stepNum);
+      }
+
+      const hwEl = document.getElementById('life-hw-state');
+      const billEl = document.getElementById('life-bill-state');
+      const cleanEl = document.getElementById('life-clean-state');
+      if (hwEl) hwEl.textContent = info.hw;
+      if (billEl) billEl.textContent = info.bill;
+      if (cleanEl) cleanEl.textContent = info.clean;
+    }
+
+    /* =========================================================================
+       SECTION 2: DISTRIBUTED JOB & FAULT-RECOVERY SIMULATOR
+       ========================================================================= */
+    const simState = {
+      demandMode: 'normal', // 'normal' | 'scarce'
+      running: false,
+      timer: null,
+      tick: 0,
+      sv: {
+        phase: 'idle', // 'idle' | 'queued' | 'running' | 'failed' | 'complete'
+        progress: 0,
+        queueRemaining: 0
+      },
+      cl: {
+        phase: 'idle', // 'idle' | 'running' | 'recovering' | 'complete'
+        progress: 0,
+        recoverRemaining: 0
+      }
+    };
+
+    function setDemandMode(mode) {
+      if (simState.running) {
+        resetSimulation();
+      }
+      simState.demandMode = mode;
+      const normalBtn = document.getElementById('btn-demand-normal');
+      const scarceBtn = document.getElementById('btn-demand-scarce');
+      if (normalBtn) normalBtn.setAttribute('aria-pressed', mode === 'normal' ? 'true' : 'false');
+      if (scarceBtn) scarceBtn.setAttribute('aria-pressed', mode === 'scarce' ? 'true' : 'false');
+
+      const svQueueText = document.getElementById('sv-queue-text');
+      if (svQueueText) {
+        svQueueText.textContent = mode === 'scarce'
+          ? `Waits in queue for free accelerators`
+          : `Provisions on demand when free`;
+      }
+    }
+
+    function updateNodeRack(prefix, nodeStates, labels) {
+      for (let i = 1; i <= 4; i++) {
+        const cell = document.getElementById(prefix + '-node-' + i);
+        if (!cell) continue;
+        cell.setAttribute('data-state', nodeStates[i - 1]);
+        const statusEl = cell.querySelector('.node-status');
+        if (statusEl) statusEl.textContent = labels[i - 1];
+      }
+    }
+
+    function setBadge(id, text, className) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'tag ' + className;
+    }
+
+    function setLog(id, text, stateClass) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'sim-log ' + (stateClass || '');
+    }
+
+    function renderSimulation() {
+      // Serverless progress & visuals
+      const svProg = document.getElementById('sv-progress');
+      const svPct = document.getElementById('sv-pct');
+      if (svProg) {
+        svProg.style.width = simState.sv.progress + '%';
+        svProg.classList.toggle('is-error', simState.sv.phase === 'failed');
+        svProg.classList.toggle('is-complete', simState.sv.phase === 'complete');
+      }
+      if (svPct) svPct.textContent = Math.round(simState.sv.progress) + '%';
+
+      // Cluster progress & visuals
+      const clProg = document.getElementById('cl-progress');
+      const clPct = document.getElementById('cl-pct');
+      if (clProg) {
+        clProg.style.width = simState.cl.progress + '%';
+        clProg.classList.toggle('is-complete', simState.cl.phase === 'complete');
+      }
+      if (clPct) clPct.textContent = Math.round(simState.cl.progress) + '%';
+
+      // Fault injection button availability
+      const faultBtn = document.getElementById('btn-sim-fault');
+      if (faultBtn) {
+        const canInject = simState.running &&
+          (simState.sv.phase === 'running' || simState.cl.phase === 'running');
+        faultBtn.disabled = !canInject;
+      }
+
+      const startBtn = document.getElementById('btn-sim-start');
+      if (startBtn) {
+        startBtn.disabled = simState.running;
+        startBtn.textContent = simState.running ? `Simulation Running…` : `Run Distributed Job`;
+      }
+    }
+
+    function startOrResumeSimulation() {
+      if (simState.running) return;
+
+      // If previous run finished or failed, start fresh
+      if (simState.sv.phase === 'complete' || simState.sv.phase === 'failed' || simState.cl.phase === 'complete') {
+        resetSimulation();
+      }
+
+      simState.running = true;
+      simState.tick = 0;
+
+      // Initialize Serverless
+      if (simState.demandMode === 'scarce') {
+        simState.sv.phase = 'queued';
+        simState.sv.queueRemaining = 8;
+        setBadge('sv-badge', `Queued`, 'tag-warning');
+        updateNodeRack('sv', ['queued', 'queued', 'queued', 'queued'], ['Queued', 'Queued', 'Queued', 'Queued']);
+        setLog('sv-log', `Contention detected: no reservation held. Job sits waiting for accelerators to become available.`, 'state-queued');
+      } else {
+        simState.sv.phase = 'running';
+        setBadge('sv-badge', `Running`, 'tag-positive');
+        updateNodeRack('sv', ['running', 'running', 'running', 'running'], ['Running', 'Running', 'Running', 'Running']);
+        setLog('sv-log', `WorkerPoolSpec provisioned on demand. Container executing distributed training; billing active.`, 'state-running');
+      }
+
+      // Initialize Cluster (always immediate)
+      simState.cl.phase = 'running';
+      setBadge('cl-badge', `Running`, 'tag-positive');
+      updateNodeRack('cl', ['running', 'running', 'running', 'running'], ['Running', 'Running', 'Running', 'Running']);
+      setLog('cl-log', `Assured capacity ready: zero queue time. Environment automated; distributed run started immediately.`, 'state-running');
+
+      renderSimulation();
+
+      if (simState.timer) clearInterval(simState.timer);
+      simState.timer = setInterval(stepSimulation, 350);
+    }
+
+    function stepSimulation() {
+      simState.tick += 1;
+
+      // Step Serverless
+      if (simState.sv.phase === 'queued') {
+        simState.sv.queueRemaining -= 1;
+        if (simState.sv.queueRemaining <= 0) {
+          simState.sv.phase = 'running';
+          setBadge('sv-badge', `Running`, 'tag-positive');
+          updateNodeRack('sv', ['running', 'running', 'running', 'running'], ['Running', 'Running', 'Running', 'Running']);
+          setLog('sv-log', `Accelerators finally freed. On-demand compute provisioned and container launched after queue delay.`, 'state-running');
+        } else {
+          setLog('sv-log', `Still waiting in accelerator queue (${simState.sv.queueRemaining} ticks remaining before capacity frees)…`, 'state-queued');
+        }
+      } else if (simState.sv.phase === 'running') {
+        simState.sv.progress = Math.min(100, simState.sv.progress + 5);
+        if (simState.sv.progress >= 100) {
+          simState.sv.phase = 'complete';
+          setBadge('sv-badge', `Auto-Deleted`, 'tag-neutral');
+          updateNodeRack('sv', ['idle', 'idle', 'idle', 'idle'], ['Deleted', 'Deleted', 'Deleted', 'Deleted']);
+          setLog('sv-log', `Job finished. Compute deleted automatically—billing stopped and nothing left to clean up.`, '');
+        }
+      }
+
+      // Step Cluster
+      if (simState.cl.phase === 'running') {
+        simState.cl.progress = Math.min(100, simState.cl.progress + 5);
+        if (simState.cl.progress >= 100) {
+          simState.cl.phase = 'complete';
+          setBadge('cl-badge', `Complete (Allocated)`, 'tag');
+          updateNodeRack('cl', ['idle', 'idle', 'idle', 'idle'], ['Reserved', 'Reserved', 'Reserved', 'Reserved']);
+          setLog('cl-log', `Distributed job completed with continuous cluster uptime. Reserved capacity remains allocated for next workload.`, '');
+        }
+      } else if (simState.cl.phase === 'recovering') {
+        simState.cl.recoverRemaining -= 1;
+        if (simState.cl.recoverRemaining <= 0) {
+          simState.cl.phase = 'running';
+          setBadge('cl-badge', `Recovered & Running`, 'tag-positive');
+          updateNodeRack('cl', ['running', 'running', 'running', 'running'], ['Running', 'Running', 'Running', 'Running']);
+          setLog('cl-log', `Cluster recovered Node 03 automatically. Distributed training resumed without killing the job.`, 'state-running');
+        }
+      }
+
+      // Stop interval when both tracks are done or stopped
+      const svDone = simState.sv.phase === 'complete' || simState.sv.phase === 'failed';
+      const clDone = simState.cl.phase === 'complete';
+      if (svDone && clDone) {
+        clearInterval(simState.timer);
+        simState.timer = null;
+        simState.running = false;
+      }
+
+      renderSimulation();
+    }
+
+    function injectNodeFailure() {
+      if (!simState.running) return;
+
+      // Serverless: if running, a single failed node kills the distributed job
+      if (simState.sv.phase === 'running') {
+        simState.sv.phase = 'failed';
+        setBadge('sv-badge', `Job Killed`, 'tag-error');
+        updateNodeRack('sv', ['idle', 'idle', 'failed', 'idle'], ['Halted', 'Halted', 'Node Failed', 'Halted']);
+        setLog('sv-log', `Hardware fault on Worker 03 killed the distributed run. Without cluster fault recovery, training terminated.`, 'state-error');
+      } else if (simState.sv.phase === 'queued') {
+        setLog('sv-log', `Serverless job was still waiting in queue when Node 03 fault occurred on the cluster track.`, 'state-queued');
+      }
+
+      // Training Cluster: detects failure and recovers the node
+      if (simState.cl.phase === 'running') {
+        simState.cl.phase = 'recovering';
+        simState.cl.recoverRemaining = 3;
+        setBadge('cl-badge', `Recovering Node`, 'tag');
+        updateNodeRack('cl', ['running', 'running', 'recovering', 'running'], ['Active', 'Active', 'Recovering', 'Active']);
+        setLog('cl-log', `Cluster detected Node 03 failure and initiated automated hardware fault recovery to keep training alive.`, 'state-recovering');
+      }
+
+      const faultBtn = document.getElementById('btn-sim-fault');
+      if (faultBtn) faultBtn.disabled = true;
+      renderSimulation();
+    }
+
+    function resetSimulation() {
+      if (simState.timer) {
+        clearInterval(simState.timer);
+        simState.timer = null;
+      }
+      simState.running = false;
+      simState.tick = 0;
+      simState.sv = { phase: 'idle', progress: 0, queueRemaining: 0 };
+      simState.cl = { phase: 'idle', progress: 0, recoverRemaining: 0 };
+
+      setBadge('sv-badge', `Idle`, 'tag-neutral');
+      setBadge('cl-badge', `Reserved Ready`, 'tag');
+      updateNodeRack('sv', ['idle', 'idle', 'idle', 'idle'], ['Unallocated', 'Unallocated', 'Unallocated', 'Unallocated']);
+      updateNodeRack('cl', ['idle', 'idle', 'idle', 'idle'], ['Reserved', 'Reserved', 'Reserved', 'Reserved']);
+      setLog('sv-log', `Ready. Click "Run Distributed Job" to submit a WorkerPoolSpec on demand.`, '');
+      setLog('cl-log', `Dedicated accelerators reserved and environment pre-configured. Ready for immediate launch.`, '');
+
+      renderSimulation();
+    }
+
+    /* =========================================================================
+       SECTION 4: WORKLOAD DECISION GUIDE
+       ========================================================================= */
+    const decisionState = {
+      scale: 'standard',   // 'standard' | 'large'
+      queue: 'tolerant',   // 'tolerant' | 'zero'
+      fault: 'tolerant'    // 'tolerant' | 'critical'
+    };
+
+    function setDecisionInput(key, value) {
+      decisionState[key] = value;
+      updateDecisionView();
+    }
+
+    function applyDecisionPreset(preset) {
+      if (preset === 'default') {
+        decisionState.scale = 'standard';
+        decisionState.queue = 'tolerant';
+        decisionState.fault = 'tolerant';
+      } else if (preset === 'mission') {
+        decisionState.scale = 'large';
+        decisionState.queue = 'zero';
+        decisionState.fault = 'critical';
+      } else if (preset === 'queue') {
+        decisionState.scale = 'large';
+        decisionState.queue = 'zero';
+        decisionState.fault = 'tolerant';
+      }
+      updateDecisionView();
+    }
+
+    function updateDecisionView() {
+      // Sync radio button states
+      const pairs = [
+        { id: 'opt-scale-standard', active: decisionState.scale === 'standard' },
+        { id: 'opt-scale-large', active: decisionState.scale === 'large' },
+        { id: 'opt-queue-tolerant', active: decisionState.queue === 'tolerant' },
+        { id: 'opt-queue-zero', active: decisionState.queue === 'zero' },
+        { id: 'opt-fault-tolerant', active: decisionState.fault === 'tolerant' },
+        { id: 'opt-fault-critical', active: decisionState.fault === 'critical' }
+      ];
+      pairs.forEach(function (p) {
+        const btn = document.getElementById(p.id);
+        if (!btn) return;
+        btn.classList.toggle('is-selected', p.active);
+        btn.setAttribute('aria-checked', p.active ? 'true' : 'false');
+      });
+
+      const needsCluster =
+        decisionState.queue === 'zero' ||
+        decisionState.fault === 'critical' ||
+        decisionState.scale === 'large';
+
+      const card = document.getElementById('decision-output-card');
+      const badge = document.getElementById('decision-badge');
+      const title = document.getElementById('decision-title');
+      const summary = document.getElementById('decision-summary');
+      const reasonsEl = document.getElementById('decision-reasons');
+
+      const reasons = [];
+
+      if (!needsCluster) {
+        if (card) card.classList.remove('is-cluster');
+        if (badge) {
+          badge.textContent = `Default Choice`;
+          badge.className = `tag`;
+        }
+        if (title) title.innerHTML = `<strong>Serverless Training</strong>`;
+        if (summary) {
+          summary.textContent = `Reach for serverless training by default: declare your machine and container in a worker pool spec, pay only while the job runs, and leave zero infrastructure behind.`;
+        }
+        reasons.push(`Cheaper default for typical workloads—compute is deleted automatically once the job finishes.`);
+        reasons.push(`Zero infrastructure to provision, set up, or clean up.`);
+        reasons.push(`Occasional on-demand queueing or retries do not disrupt your schedule.`);
+      } else {
+        if (card) card.classList.add('is-cluster');
+        if (badge) {
+          badge.textContent = `Reserved Infrastructure`;
+          badge.className = `tag tag-positive`;
+        }
+        if (title) title.innerHTML = `<strong>Training Clusters</strong>`;
+
+        const triggers = [];
+        if (decisionState.scale === 'large') {
+          triggers.push(`large-scale accelerator footprint`);
+          reasons.push(`Large unreserved jobs risk sitting in a queue waiting for accelerators; a dedicated cluster reserves capacity ahead of time.`);
+        }
+        if (decisionState.queue === 'zero') {
+          triggers.push(`immediate start requirement`);
+          reasons.push(`Assured reserved capacity eliminates queue times so jobs begin immediately.`);
+        }
+        if (decisionState.fault === 'critical') {
+          triggers.push(`zero tolerance for mid-run node loss`);
+          reasons.push(`Automated hardware fault recovery detects failed nodes and recovers them so long distributed runs keep going.`);
+        }
+
+        if (summary) {
+          summary.textContent = `Switch to a dedicated Training Cluster because your workload requires ${triggers.join(' and ')}, where waiting on capacity or losing a run to hardware failure is unacceptable.`;
+        }
+        reasons.push(`Automates complex cluster operations including environment setup to maximize continuous uptime.`);
+      }
+
+      if (reasonsEl) {
+        reasonsEl.innerHTML = reasons.map(function (r) {
+          return `<li>${r}</li>`;
+        }).join('');
+      }
+    }
+
+    /* =========================================================================
+       INIT & SCROLL REVEAL
+       ========================================================================= */
+    function initPage() {
+      selectSpecTab('both');
+      selectLifecycleStep(1);
+      setDemandMode('normal');
+      resetSimulation();
+      updateDecisionView();
+
+      if ('IntersectionObserver' in window) {
+        const sections = document.querySelectorAll('.reveal-section');
+        const observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.remove('is-pending');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+
+        sections.forEach(function (sec) {
+          if (sec.getBoundingClientRect().top > window.innerHeight * 0.95) {
+            sec.classList.add('is-pending');
+            observer.observe(sec);
+          }
+        });
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', initPage);
+  </script>
+</body>
+</html>

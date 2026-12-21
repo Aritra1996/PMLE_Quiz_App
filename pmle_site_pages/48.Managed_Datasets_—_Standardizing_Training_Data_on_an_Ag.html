@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Managed Datasets — Standardizing Training Data on an Agent Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js" defer></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-hover: #0353e9;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --error-container: #fff1f1;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Segmentation & diagram surface tokens */
+      --mask-1: rgb(15 98 254 / 0.28);
+      --mask-2: rgb(105 41 196 / 0.28);
+      --mask-3: rgb(0 93 93 / 0.28);
+      --studio-backdrop: #ebebeb;
+      --studio-pedestal: #dcdcdc;
+      --studio-ink: #262626;
+      --studio-mid: #6f6f6f;
+      --studio-light: #fafafa;
+      --studio-sole: #d4d4d4;
+      --studio-strap: #393939;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Shared foundation tokens */
+      --positive: #198038;
+      --warning: #8e6a00;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.35rem, 1.4rem + 3.6vw, 4rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1160px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .display-headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: 0;
+      margin: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface);
+      max-width: 24ch;
+    }
+    .display-headline strong { font-weight: 600; }
+
+    .section-headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface);
+      max-width: 34ch;
+    }
+    .section-headline strong { font-weight: 600; }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    .lede {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.55;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose { margin-top: var(--space-md); }
+
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Carbon structural layers & rules */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Hero section */
+    .hero-section {
+      border-top: 2px solid var(--on-surface);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-xl);
+    }
+
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm) var(--space-lg);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tag.neutral {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tag.positive {
+      background: var(--tertiary-container);
+      color: var(--on-surface);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+
+    /* Interactive Section 1: Raw Chaos vs Managed Pointer */
+    .split-asymmetric {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: 0;
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-lg);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      margin-bottom: -1px;
+    }
+    .tab-btn:hover {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      border-bottom: var(--indicator);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .pipeline-diagram {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .bucket-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .file-row {
+      background: var(--background);
+      border-left: 3px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: 2px;
+      transition: border-color var(--dur-short) var(--ease-out);
+    }
+    .file-row.is-standardized {
+      border-left-color: var(--primary);
+    }
+    .file-row.is-error {
+      border-left-color: var(--error);
+    }
+
+    .mono-code {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      word-break: break-word;
+    }
+    .mono-muted {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    .arrow-bridge {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+
+    .notice-strip {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      display: flex;
+      gap: var(--space-md);
+      align-items: flex-start;
+    }
+    .notice-strip.is-positive {
+      border-left-color: var(--tertiary);
+    }
+    .notice-strip.is-warning {
+      border-left-color: var(--error);
+    }
+    .notice-icon {
+      flex-shrink: 0;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+    .notice-strip.is-positive .notice-icon { color: var(--tertiary); }
+    .notice-strip.is-warning .notice-icon { color: var(--error); }
+
+    /* Section 2: 4 Data Types Explorer */
+    .datatype-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .side-nav {
+      display: grid;
+      border-top: var(--rule);
+    }
+
+    .side-nav-btn {
+      appearance: none;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--rule);
+      border-left: 2px solid transparent;
+      padding: var(--space-md);
+      min-height: 52px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .side-nav-btn:hover {
+      background-color: var(--surface-container);
+    }
+    .side-nav-btn.is-active {
+      background-color: var(--surface-container);
+      border-left: var(--indicator);
+      font-weight: 600;
+    }
+
+    .datatype-detail {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      container-type: inline-size;
+    }
+
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+    }
+    @container (max-width: 440px) {
+      .detail-meta-grid { grid-template-columns: 1fr; }
+    }
+
+    .objective-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    /* Section 3: Vision Objective Lab (Core Interactive Moment) */
+    .lab-container {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .lab-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .carbon-btn {
+      appearance: none;
+      height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+    .carbon-btn.is-selected {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+      font-weight: 500;
+    }
+    .carbon-btn.is-selected:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .carbon-select {
+      appearance: none;
+      height: 44px;
+      min-width: 230px;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      background-color: var(--background);
+      background-image: linear-gradient(45deg, transparent 50%, var(--on-surface) 50%),
+                        linear-gradient(135deg, var(--on-surface) 50%, transparent 50%);
+      background-position: calc(100% - 18px) 19px, calc(100% - 13px) 19px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+
+    .lab-stage-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .vision-canvas-panel {
+      background: var(--background);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .svg-stage-wrap {
+      position: relative;
+      background: var(--studio-backdrop);
+      border: var(--rule);
+      overflow: hidden;
+    }
+
+    .svg-stage-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .schema-inspector-panel {
+      background: var(--background);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .code-surface {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre;
+      margin: 0;
+      border-left: 2px solid var(--primary);
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-md);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .swatch-1 { background: var(--data-1); }
+    .swatch-2 { background: var(--data-2); }
+    .swatch-3 { background: var(--data-3); }
+
+    /* SVG annotation styles (using :root tokens only) */
+    .bbox-rect {
+      fill: none;
+      stroke-width: 2.5;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .bbox-1 { stroke: var(--data-1); }
+    .bbox-2 { stroke: var(--data-2); }
+    .bbox-3 { stroke: var(--data-3); }
+
+    .bbox-tag-bg-1 { fill: var(--data-1); }
+    .bbox-tag-bg-2 { fill: var(--data-2); }
+    .bbox-tag-bg-3 { fill: var(--data-3); }
+
+    .bbox-tag-text {
+      fill: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .seg-mask-1 { fill: var(--mask-1); stroke: var(--data-1); stroke-width: 2; stroke-dasharray: 4 3; }
+    .seg-mask-2 { fill: var(--mask-2); stroke: var(--data-2); stroke-width: 2; stroke-dasharray: 4 3; }
+    .seg-mask-3 { fill: var(--mask-3); stroke: var(--data-3); stroke-width: 2; stroke-dasharray: 4 3; }
+
+    /* Section 4: AutoML vs Custom Training Comparison Table + Path Switcher */
+    .data-table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule);
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead tr {
+      background: var(--surface-container-high);
+    }
+    .carbon-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+    }
+
+    /* Section 5: Interactive Scenario Check */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .quiz-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .quiz-option-btn {
+      appearance: none;
+      background: var(--background);
+      border: 0;
+      border-left: 2px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-option-btn:hover {
+      background-color: var(--surface-container-high);
+    }
+    .quiz-option-btn.is-correct {
+      background-color: var(--tertiary-container);
+      border-left: 3px solid var(--tertiary);
+      font-weight: 600;
+    }
+    .quiz-option-btn.is-wrong {
+      background-color: var(--error-container);
+      border-left: 3px solid var(--error);
+    }
+
+    .quiz-feedback {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface);
+      padding-top: var(--space-xs);
+      border-top: var(--rule);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Scroll reveal */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal-section.will-animate {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 900px) {
+      .split-asymmetric,
+      .datatype-layout,
+      .lab-stage-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md) var(--space-sm) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .carbon-select {
+        width: 100%;
+        min-width: 0;
+      }
+      .carbon-btn {
+        width: 100%;
+        justify-content: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal-section.will-animate {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO & THESIS -->
+    <header class="hero-section">
+      <div class="hero-meta-row">
+        <span class="label">Agent Platform Architecture</span>
+        <span class="tag">Managed Datasets</span>
+        <span class="tag neutral">E-Commerce Case Walkthrough</span>
+      </div>
+
+      <div>
+        <h1 class="display-headline">Turning scattered training files into <strong>standardized Managed Datasets</strong></h1>
+        <p class="lede">
+          Having thousands of product photos in cloud storage is rarely the hard part. The bottleneck is structuring those raw files into a uniform format that both AutoML and custom training pipelines can read without custom glue code.
+        </p>
+      </div>
+
+      <div class="kpi-grid" aria-label="Platform capabilities overview">
+        <div class="kpi-tile key-tile">
+          <span class="label">Direct Data Origins</span>
+          <span class="key-value">2</span>
+          <p class="helper-text">Point directly at Cloud Storage buckets or a BigQuery table.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Supported Data Types</span>
+          <span class="key-value">4</span>
+          <p class="helper-text">Image, Tabular, Text, and Video workloads in one console.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Image Vision Objectives</span>
+          <span class="key-value">4</span>
+          <p class="helper-text">Single-label, Multi-label, Object detection, and Segmentation.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: THE PROBLEM & TWO DATA SOURCES -->
+    <section class="section-block reveal-section" aria-labelledby="sec-1-title">
+      <div class="section-head">
+        <span class="label">01 / Ingestion &amp; Standardization</span>
+        <h2 id="sec-1-title" class="section-headline"><strong>Direct pointers, zero format guesswork:</strong> reading from Cloud Storage or BigQuery</h2>
+      </div>
+
+      <div class="split-asymmetric">
+        <div style="display: grid; gap: var(--space-md);">
+          <p class="prose">
+            Consider building a product image classifier for an e-commerce site. You already have thousands of catalog photos, but they live across separate storage buckets in different file formats and naming conventions.
+          </p>
+          <p class="prose">
+            Instead of writing brittle preprocessing scripts for every downstream service, a <strong>Managed Dataset</strong> acts as a structured index. You point it at one of two supported origins — <strong>Cloud Storage</strong> or a <strong>BigQuery table</strong> — and it reads directly from where your data lives while presenting a standardized contract to the rest of the Agent Platform.
+          </p>
+
+          <div class="notice-strip" id="origin-callout">
+            <i data-lucide="database" class="notice-icon" width="18" height="18" aria-hidden="true"></i>
+            <div>
+              <span class="label" id="origin-callout-label">Cloud Storage Origin</span>
+              <p class="helper-text" id="origin-callout-text" style="margin-top: var(--space-xs); color: var(--on-surface);">
+                Best when raw media (JPEG, PNG, WebP product photos, text files, or video clips) sits in storage buckets. Managed Datasets validates paths and binds labels via an import manifest.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer pipeline-diagram">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+            <span class="label">Interactive Source Origin</span>
+            <div class="tab-bar" role="tablist" aria-label="Select dataset source origin">
+              <button type="button" role="tab" id="tab-gcs" class="tab-btn is-active" aria-selected="true" onclick="setSourceOrigin('gcs')">
+                <i data-lucide="folder" width="16" height="16" aria-hidden="true"></i>
+                Cloud Storage
+              </button>
+              <button type="button" role="tab" id="tab-bq" class="tab-btn" aria-selected="false" onclick="setSourceOrigin('bq')">
+                <i data-lucide="table" width="16" height="16" aria-hidden="true"></i>
+                BigQuery Table
+              </button>
+            </div>
+          </div>
+
+          <div id="origin-raw-view">
+            <span class="label" id="origin-raw-title" style="margin-bottom: var(--space-xs);">Scattered Raw Bucket Assets</span>
+            <div class="bucket-grid" id="origin-raw-rows"></div>
+          </div>
+
+          <div class="arrow-bridge">
+            <i data-lucide="arrow-down" width="16" height="16" style="color: var(--primary);" aria-hidden="true"></i>
+            <span class="mono-code" id="origin-bridge-text">Managed Dataset points directly at Cloud Storage URIs — no manual file re-hosting</span>
+          </div>
+
+          <div>
+            <span class="label" style="margin-bottom: var(--space-xs);">Standardized Platform Output</span>
+            <div class="file-row is-standardized" id="origin-std-row">
+              <span class="mono-code" id="origin-std-code">dataset://ecommerce_product_catalog_v1 [type: IMAGE]</span>
+              <span class="mono-muted" id="origin-std-meta">Normalized schema • Ready for AutoML &amp; Custom Training</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: FOUR SUPPORTED DATA TYPES -->
+    <section class="section-block reveal-section" aria-labelledby="sec-2-title">
+      <div class="section-head">
+        <span class="label">02 / Supported Modalities</span>
+        <h2 id="sec-2-title" class="section-headline">Four supported data types — <strong>Image, Tabular, Text, and Video</strong></h2>
+      </div>
+
+      <p class="prose">
+        In the dataset creation interface, the first choice is the data type. Each modality pairs with the source origin best suited to hold it and exposes objectives tailored to that medium. Select a modality to inspect how the platform structures it.
+      </p>
+
+      <div class="datatype-layout">
+        <nav class="side-nav" aria-label="Supported data types">
+          <button type="button" id="dt-btn-image" class="side-nav-btn is-active" onclick="selectDataType('image')">
+            <span>Image</span>
+            <span class="tag">Focus</span>
+          </button>
+          <button type="button" id="dt-btn-tabular" class="side-nav-btn" onclick="selectDataType('tabular')">
+            <span>Tabular</span>
+            <span class="mono-muted">Structured</span>
+          </button>
+          <button type="button" id="dt-btn-text" class="side-nav-btn" onclick="selectDataType('text')">
+            <span>Text</span>
+            <span class="mono-muted">Language</span>
+          </button>
+          <button type="button" id="dt-btn-video" class="side-nav-btn" onclick="selectDataType('video')">
+            <span>Video</span>
+            <span class="mono-muted">Temporal</span>
+          </button>
+        </nav>
+
+        <div class="datatype-detail" id="datatype-detail-panel" aria-live="polite">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+            <span class="label" id="dt-label">Modality 01 / Image</span>
+            <span class="tag" id="dt-origin-tag">Primary Origin: Cloud Storage</span>
+          </div>
+          <h3 class="subhead" id="dt-title">Visual assets organized by spatial or categorical objective</h3>
+          <p class="prose" id="dt-desc">
+            Supports thousands of catalog photos across mixed image formats. Once pointed at your storage bucket or URI manifest table, you select one of four vision objectives so the dataset aligns labels at the image, box, or pixel level.
+          </p>
+
+          <div class="detail-meta-grid">
+            <div>
+              <span class="label" style="margin-bottom: var(--space-xs);">Supported Objectives</span>
+              <div class="objective-chip-list" id="dt-objectives"></div>
+            </div>
+            <div>
+              <span class="label" style="margin-bottom: var(--space-xs);">Downstream Compatibility</span>
+              <p class="helper-text" id="dt-compat" style="color: var(--on-surface);">
+                Validates label geometry and exports a unified split for both AutoML Vision and custom PyTorch/TensorFlow training jobs.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: INTERACTIVE VISION OBJECTIVE & SCHEMA LAB -->
+    <section class="section-block reveal-section" aria-labelledby="sec-3-title">
+      <div class="section-head">
+        <span class="label">03 / Interactive Objective Simulator</span>
+        <h2 id="sec-3-title" class="section-headline"><strong>How your chosen objective restructures the same product photo</strong></h2>
+      </div>
+
+      <p class="prose">
+        Choosing an objective tells the platform what problem you are solving. Behind the scenes, Managed Datasets structures annotations according to that objective. Switch between the four image objectives below — starting with <strong>Single-label classification</strong> — and test how each handles different e-commerce catalog photos.
+      </p>
+
+      <div class="lab-container">
+        <div class="lab-controls-bar">
+          <div class="control-group">
+            <span class="label">1. Select Image Objective</span>
+            <div class="btn-row" role="group" aria-label="Image objective selector">
+              <button type="button" id="obj-btn-single" class="carbon-btn is-selected" onclick="setObjective('single')">Single-label classification</button>
+              <button type="button" id="obj-btn-multi" class="carbon-btn" onclick="setObjective('multi')">Multi-label classification</button>
+              <button type="button" id="obj-btn-detect" class="carbon-btn" onclick="setObjective('detect')">Object detection</button>
+              <button type="button" id="obj-btn-seg" class="carbon-btn" onclick="setObjective('seg')">Segmentation</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="label" for="scene-select">2. Catalog Photo Sample</label>
+            <select id="scene-select" class="carbon-select" onchange="setCatalogScene(this.value)">
+              <option value="bundle">Multi-Item Kit (Sneaker + Pack + Watch)</option>
+              <option value="single_sku">Single SKU Shot (Running Sneaker)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lab-stage-grid">
+          <!-- Left: Annotated Visual Stage -->
+          <div class="vision-canvas-panel">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+              <span class="label" id="stage-mode-label">Annotation Preview — Single-label Classification</span>
+              <span class="tag positive" id="stage-fit-badge">Ideal for single-SKU photos</span>
+            </div>
+
+            <div class="svg-stage-wrap">
+              <svg id="product-svg" viewBox="0 0 640 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="svg-title svg-desc">
+                <title id="svg-title">E-commerce product catalog photo with Managed Dataset objective annotations</title>
+                <desc id="svg-desc">Vector studio photo showing e-commerce products with dynamic classification tags, bounding boxes, or pixel-level segmentation masks.</desc>
+
+                <!-- Studio backdrop & pedestal -->
+                <rect x="0" y="0" width="640" height="400" fill="var(--studio-backdrop)" />
+                <rect x="0" y="295" width="640" height="105" fill="var(--studio-pedestal)" />
+                <line x1="0" y1="295" x2="640" y2="295" stroke="var(--outline)" stroke-width="1" />
+
+                <!-- ITEM 1: Canvas Backpack (Left-back, shown in bundle mode) -->
+                <g id="item-backpack">
+                  <!-- Handle -->
+                  <path d="M138 112 C138 88, 178 88, 178 112" fill="none" stroke="var(--studio-ink)" stroke-width="9" stroke-linecap="round" />
+                  <!-- Main body -->
+                  <rect x="92" y="114" width="132" height="178" rx="18" fill="var(--studio-ink)" />
+                  <!-- Top flap -->
+                  <path d="M92 140 C92 114, 114 110, 158 110 C202 110, 224 114, 224 140 L224 182 L92 182 Z" fill="var(--studio-strap)" />
+                  <!-- Front pocket -->
+                  <rect x="110" y="200" width="96" height="72" rx="6" fill="var(--studio-mid)" />
+                  <line x1="120" y1="216" x2="196" y2="216" stroke="var(--studio-light)" stroke-width="2" />
+                  <!-- Strap buckles -->
+                  <rect x="118" y="172" width="12" height="22" fill="var(--studio-light)" />
+                  <rect x="186" y="172" width="12" height="22" fill="var(--studio-light)" />
+                </g>
+
+                <!-- ITEM 2: Running Sneaker (Center-right) -->
+                <g id="item-sneaker">
+                  <!-- Shadow -->
+                  <ellipse cx="348" cy="316" rx="115" ry="12" fill="var(--outline)" opacity="0.35" />
+                  <!-- Outsole -->
+                  <path d="M236 292 L458 292 C464 292, 466 308, 452 312 L240 312 C230 312, 230 296, 236 292 Z" fill="var(--studio-light)" stroke="var(--studio-ink)" stroke-width="2" />
+                  <!-- Upper body -->
+                  <path d="M242 292 L248 228 L278 232 C292 246, 314 246, 326 220 L358 220 L404 256 C430 264, 456 274, 458 292 Z" fill="var(--studio-ink)" />
+                  <!-- Accent stripe -->
+                  <path d="M294 274 L360 250 L376 260 L306 284 Z" fill="var(--studio-light)" />
+                  <!-- Laces -->
+                  <line x1="354" y1="230" x2="372" y2="226" stroke="var(--studio-light)" stroke-width="3" stroke-linecap="round" />
+                  <line x1="368" y1="240" x2="386" y2="236" stroke="var(--studio-light)" stroke-width="3" stroke-linecap="round" />
+                  <line x1="382" y1="250" x2="400" y2="246" stroke="var(--studio-light)" stroke-width="3" stroke-linecap="round" />
+                  <!-- Collar -->
+                  <path d="M248 228 L278 232 C292 246, 314 246, 326 220" fill="none" stroke="var(--studio-sole)" stroke-width="5" stroke-linecap="round" />
+                </g>
+
+                <!-- ITEM 3: Chronograph Watch (Right, shown in bundle mode) -->
+                <g id="item-watch">
+                  <!-- Top & bottom strap -->
+                  <rect x="514" y="138" width="36" height="44" fill="var(--studio-strap)" />
+                  <rect x="514" y="254" width="36" height="48" fill="var(--studio-strap)" />
+                  <!-- Watch case -->
+                  <circle cx="532" cy="218" r="38" fill="var(--studio-light)" stroke="var(--studio-ink)" stroke-width="4" />
+                  <!-- Dial -->
+                  <circle cx="532" cy="218" r="29" fill="var(--studio-ink)" />
+                  <!-- Crown -->
+                  <rect x="570" y="212" width="7" height="12" fill="var(--studio-mid)" />
+                  <!-- Hands -->
+                  <line x1="532" y1="218" x2="532" y2="198" stroke="var(--studio-light)" stroke-width="2.5" stroke-linecap="round" />
+                  <line x1="532" y1="218" x2="548" y2="224" stroke="var(--studio-light)" stroke-width="2" stroke-linecap="round" />
+                  <circle cx="532" cy="218" r="3" fill="var(--studio-light)" />
+                </g>
+
+                <!-- ANNOTATION LAYER A: Whole-Image Single/Multi-Label Frame -->
+                <g id="layer-classification">
+                  <rect x="14" y="14" width="612" height="372" fill="none" stroke="var(--data-1)" stroke-width="2" stroke-dasharray="6 4" />
+                  <g id="class-pills-group"></g>
+                </g>
+
+                <!-- ANNOTATION LAYER B: Bounding Boxes (Object Detection) -->
+                <g id="layer-detection" style="display: none;">
+                  <g id="bbox-backpack-group">
+                    <rect x="82" y="84" width="152" height="216" class="bbox-rect bbox-2" />
+                    <rect x="82" y="64" width="114" height="20" class="bbox-tag-bg-2" />
+                    <text x="88" y="78" class="bbox-tag-text">backpack 0.96</text>
+                  </g>
+                  <g id="bbox-sneaker-group">
+                    <rect x="226" y="208" width="244" height="112" class="bbox-rect bbox-1" />
+                    <rect x="226" y="188" width="108" height="20" class="bbox-tag-bg-1" />
+                    <text x="232" y="202" class="bbox-tag-text">sneaker 0.99</text>
+                  </g>
+                  <g id="bbox-watch-group">
+                    <rect x="488" y="130" width="94" height="180" class="bbox-rect bbox-3" />
+                    <rect x="488" y="110" width="94" height="20" class="bbox-tag-bg-3" />
+                    <text x="494" y="124" class="bbox-tag-text">watch 0.94</text>
+                  </g>
+                </g>
+
+                <!-- ANNOTATION LAYER C: Pixel-Level Segmentation Masks -->
+                <g id="layer-segmentation" style="display: none;">
+                  <path id="seg-backpack-mask" d="M132 108 C132 82, 184 82, 184 108 L202 108 C220 110, 226 122, 226 144 L226 286 C226 294, 218 296, 206 296 L108 296 C94 296, 90 290, 90 278 L90 144 C90 122, 98 110, 118 108 Z" class="seg-mask-2" />
+                  <path id="seg-sneaker-mask" d="M244 224 L280 228 C294 242, 312 242, 324 216 L360 216 L406 254 C434 262, 462 272, 464 296 L464 314 L234 314 L232 292 Z" class="seg-mask-1" />
+                  <path id="seg-watch-mask" d="M512 136 L552 136 L552 180 C568 188, 576 202, 578 218 C578 234, 568 248, 552 256 L552 304 L512 304 L512 256 C496 248, 490 234, 490 218 C490 202, 496 188, 512 180 Z" class="seg-mask-3" />
+                </g>
+              </svg>
+            </div>
+
+            <div class="legend-row" id="stage-legend">
+              <span class="legend-item"><span class="swatch swatch-1"></span>footwear / sneaker</span>
+              <span class="legend-item" id="legend-item-2"><span class="swatch swatch-2"></span>bags / backpack</span>
+              <span class="legend-item" id="legend-item-3"><span class="swatch swatch-3"></span>accessories / watch</span>
+            </div>
+
+            <p class="helper-text" id="objective-explanation" style="color: var(--on-surface);">
+              Each image receives exactly one category label. In the catalog screenshot, single-label classification is the default objective — ideal when every photo depicts one clear product SKU, but ambiguous when a lifestyle photo contains multiple products.
+            </p>
+          </div>
+
+          <!-- Right: Live Standardized Schema Inspector -->
+          <div class="schema-inspector-panel">
+            <div>
+              <span class="label">Behind the Scenes</span>
+              <h3 class="subhead" style="margin-top: var(--space-xs);">Standardized Dataset Manifest</h3>
+              <p class="helper-text" id="schema-subtitle">
+                Structure generated for AutoML and custom training consumption.
+              </p>
+            </div>
+
+            <pre class="code-surface" id="schema-code-output" aria-live="polite"></pre>
+
+            <div class="layer" style="padding: var(--space-md);">
+              <span class="label">Objective Granularity</span>
+              <p class="helper-text" id="schema-granularity-note" style="color: var(--on-surface); margin-top: var(--space-xs);">
+                1 label per image URI — lowest annotation cost, fastest classification pipeline.
+              </p>
+            </div>
+
+            <div style="border-top: var(--rule); padding-top: var(--space-md); display: grid; gap: var(--space-xs);">
+              <span class="label">Training Service Compatibility</span>
+              <div style="display: flex; flex-wrap: wrap; gap: var(--space-xs);">
+                <span class="tag positive">AutoML Ready</span>
+                <span class="tag">Custom Training Ready</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: AUTOML VS CUSTOM TRAINING -->
+    <section class="section-block reveal-section" aria-labelledby="sec-4-title">
+      <div class="section-head">
+        <span class="label">04 / Downstream Compatibility</span>
+        <h2 id="sec-4-title" class="section-headline">One structured dataset, <strong>two training paths</strong></h2>
+      </div>
+
+      <p class="prose">
+        Because Managed Datasets validates and organizes your files according to the selected objective behind the scenes, you do not have to rebuild or reformat your dataset when moving between managed AutoML workflows and custom training code.
+      </p>
+
+      <div class="tab-bar" role="tablist" aria-label="Highlight downstream training path">
+        <button type="button" role="tab" id="path-tab-both" class="tab-btn is-active" aria-selected="true" onclick="highlightTrainingPath('both')">Compare Both Paths</button>
+        <button type="button" role="tab" id="path-tab-automl" class="tab-btn" aria-selected="false" onclick="highlightTrainingPath('automl')">Focus: AutoML</button>
+        <button type="button" role="tab" id="path-tab-custom" class="tab-btn" aria-selected="false" onclick="highlightTrainingPath('custom')">Focus: Custom Training</button>
+      </div>
+
+      <div class="data-table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Pipeline Dimension</th>
+              <th scope="col">AutoML Training</th>
+              <th scope="col">Custom Training</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="row-input">
+              <td><strong>Dataset Consumption</strong></td>
+              <td>Reads the standardized Managed Dataset directly based on your chosen objective.</td>
+              <td>Mounts or queries the exact same Managed Dataset splits without custom bucket parsers.</td>
+            </tr>
+            <tr id="row-schema">
+              <td><strong>Objective Enforcement</strong></td>
+              <td>Selects model architecture automatically (single-label, multi-label, detection, segmentation).</td>
+              <td>Receives consistent label schemas matching the objective in your own training script.</td>
+            </tr>
+            <tr id="row-origin">
+              <td><strong>Source Abstraction</strong></td>
+              <td>Works identically whether data originates in Cloud Storage or BigQuery.</td>
+              <td>Eliminates per-bucket format glue code across scattered image, tabular, text, or video files.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 5: SCENARIO CHECK -->
+    <section class="section-block reveal-section" aria-labelledby="sec-5-title">
+      <div class="section-head">
+        <span class="label">05 / Scenario Check</span>
+        <h2 id="sec-5-title" class="section-headline">Apply the workflow: <strong>choose the right configuration</strong></h2>
+      </div>
+
+      <p class="prose">
+        Test your intuition on three practical decisions when setting up a Managed Dataset for an e-commerce catalog.
+      </p>
+
+      <div class="quiz-grid">
+        <!-- Question 1 -->
+        <div class="quiz-card">
+          <span class="label">Scenario 01 / Origin</span>
+          <p class="prose" style="font-size: 0.9375rem;">
+            Your e-commerce team stores 50,000 raw JPEG and WebP product photos in cloud buckets, alongside structured SKU pricing rows in a warehouse table. Which origin options can a Managed Dataset point to?
+          </p>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(1, this, false)">Only Cloud Storage buckets (tables must be exported to CSV first)</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(1, this, true)">Cloud Storage or a BigQuery table directly</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(1, this, false)">Local developer laptops via manual zip upload only</button>
+          </div>
+          <div class="quiz-feedback" id="quiz-fb-1" hidden></div>
+        </div>
+
+        <!-- Question 2 -->
+        <div class="quiz-card">
+          <span class="label">Scenario 02 / Objective</span>
+          <p class="prose" style="font-size: 0.9375rem;">
+            An outfit photo shows both a sneaker and a backpack, and you need to draw tight boxes locating each product inside the frame. Which image objective should you select?
+          </p>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(2, this, false)">Single-label classification</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(2, this, true)">Object detection</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(2, this, false)">Multi-label classification</button>
+          </div>
+          <div class="quiz-feedback" id="quiz-fb-2" hidden></div>
+        </div>
+
+        <!-- Question 3 -->
+        <div class="quiz-card">
+          <span class="label">Scenario 03 / Pixel Precision</span>
+          <p class="prose" style="font-size: 0.9375rem;">
+            You need to separate a product's exact silhouette from a cluttered studio background at the pixel level. Which objective structures your data for that?
+          </p>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(3, this, false)">Single-label classification</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(3, this, false)">Object detection</button>
+            <button type="button" class="quiz-option-btn" onclick="answerQuiz(3, this, true)">Segmentation</button>
+          </div>
+          <div class="quiz-feedback" id="quiz-fb-3" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <span>Source: Excerpts from <strong>48_managed_datasets.md</strong> — Managed Datasets (Time Range 3:06:12 – 3:08:01)</span>
+      <span class="label">Agent Platform / Data Standardization Explainer</span>
+    </footer>
+
+  </main>
+
+  <script>
+    /* Data definitions using backtick template literals */
+    const SOURCE_ORIGINS = {
+      gcs: {
+        calloutLabel: `Cloud Storage Origin`,
+        calloutText: `Best when raw media (JPEG, PNG, WebP product photos, text files, or video clips) sits in storage buckets. Managed Datasets validates paths and binds labels via an import manifest.`,
+        rawTitle: `Scattered Raw Bucket Assets (Different Formats)`,
+        rows: [
+          { path: `gs://ecom-eu-west/IMG_4812.JPG`, meta: `JPEG • 4032×3024 • unindexed`, state: `is-error` },
+          { path: `gs://ecom-us-east/sku-904.webp`, meta: `WebP • 1200×1200 • legacy bucket`, state: `is-error` },
+          { path: `gs://ecom-catalog-raw/pack_07.png`, meta: `PNG • transparent alpha • mixed folder`, state: `is-error` }
+        ],
+        bridge: `Managed Dataset points directly at Cloud Storage URIs — reading in place without duplicating buckets`,
+        stdCode: `dataset://ecommerce_product_catalog_v1 [origin: CLOUD_STORAGE, type: IMAGE]`,
+        stdMeta: `Standardized manifest • Objective-structured • AutoML & Custom Training compatible`
+      },
+      bq: {
+        calloutLabel: `BigQuery Table Origin`,
+        calloutText: `Best when training records or structured attributes live in a warehouse table. Managed Datasets reads directly from BigQuery columns and maps feature/target roles.`,
+        rawTitle: `BigQuery Warehouse Table Rows`,
+        rows: [
+          { path: `ecom_dw.catalog_features.sku_904`, meta: `price: 129.00 • category: "footwear"`, state: `` },
+          { path: `ecom_dw.catalog_features.sku_905`, meta: `price: 84.50 • category: "bags"`, state: `` },
+          { path: `ecom_dw.catalog_features.sku_906`, meta: `price: 210.00 • category: "accessories"`, state: `` }
+        ],
+        bridge: `Managed Dataset points directly at the BigQuery table — preserving live warehouse schema alignment`,
+        stdCode: `dataset://ecommerce_sku_table_v1 [origin: BIGQUERY_TABLE, type: TABULAR]`,
+        stdMeta: `Standardized columns • Typed schema • AutoML & Custom Training compatible`
+      }
+    };
+
+    const DATA_TYPES = {
+      image: {
+        label: `Modality 01 / Image`,
+        originTag: `Primary Origin: Cloud Storage`,
+        title: `Visual assets organized by spatial or categorical objective`,
+        desc: `Supports thousands of catalog photos across mixed image formats. Once pointed at your storage bucket or URI table, you select one of four vision objectives so the dataset aligns labels at the image, box, or pixel level.`,
+        objectives: [`Single-label classification`, `Multi-label classification`, `Object detection`, `Segmentation`],
+        compat: `Validates label geometry and exports a unified split for both AutoML Vision and custom training jobs.`
+      },
+      tabular: {
+        label: `Modality 02 / Tabular`,
+        originTag: `Primary Origin: BigQuery Table or Cloud Storage`,
+        title: `Structured rows and columns mapped to prediction targets`,
+        desc: `Reads structured records directly from a BigQuery table or tabular files in Cloud Storage. Managed Datasets tracks column types and target columns in a consistent format across platform services.`,
+        objectives: [`Classification`, `Regression`, `Forecasting`],
+        compat: `Provides uniform feature/target schemas consumable by AutoML Tabular and custom training pipelines.`
+      },
+      text: {
+        label: `Modality 03 / Text`,
+        originTag: `Primary Origin: Cloud Storage or BigQuery`,
+        title: `Product descriptions, reviews, and documents in uniform text schemas`,
+        desc: `Collects raw text snippets or document files and structures them according to the chosen natural-language objective, removing format mismatches across downstream model trainers.`,
+        objectives: [`Text classification`, `Entity extraction`, `Sentiment analysis`],
+        compat: `Delivers standardized text-label pairs ready for AutoML Text or custom NLP training scripts.`
+      },
+      video: {
+        label: `Modality 04 / Video`,
+        originTag: `Primary Origin: Cloud Storage`,
+        title: `Product demos and video clips indexed with temporal annotations`,
+        desc: `Points at video files in Cloud Storage buckets and organizes temporal segments or frame-level labels into a standardized format that platform training services can stream directly.`,
+        objectives: [`Video classification`, `Action recognition`, `Object tracking`],
+        compat: `Exposes time-aligned video manifests compatible with AutoML Video and custom video models.`
+      }
+    };
+
+    const OBJECTIVE_DATA = {
+      single: {
+        modeLabel: `Annotation Preview — Single-label Classification`,
+        fitBadgeBundle: `Ambiguous on multi-item photo`,
+        fitBadgeClassBundle: `tag`,
+        fitBadgeSingle: `Ideal for single-SKU photos`,
+        fitBadgeClassSingle: `tag positive`,
+        explanationBundle: `Single-label classification assigns exactly one category label to the whole image. With three distinct products in the frame, you are forced to pick one dominant label (e.g., "footwear"), discarding information about the backpack and watch.`,
+        explanationSingle: `Single-label classification assigns exactly one category label per image. In the platform interface, this is the default choice — clean and unambiguous when every catalog photo features one SKU.`,
+        granularity: `1 category label per image URI — lowest labeling overhead, fastest classification baseline.`,
+        schemaBundle: `{
+  "imageGcsUri": "gs://ecom-catalog/kit_042.jpg",
+  "classificationAnnotation": {
+    "displayName": "footwear"
+  }
+  // Constraint: only 1 label allowed per image
+}`,
+        schemaSingle: `{
+  "imageGcsUri": "gs://ecom-catalog/sku_904.webp",
+  "classificationAnnotation": {
+    "displayName": "footwear"
+  }
+}`
+      },
+      multi: {
+        modeLabel: `Annotation Preview — Multi-label Classification`,
+        fitBadgeBundle: `Captures all categories present`,
+        fitBadgeClassBundle: `tag positive`,
+        fitBadgeSingle: `Valid (1 active tag)`,
+        fitBadgeClassSingle: `tag positive`,
+        explanationBundle: `Multi-label classification allows an item or photo to belong to multiple categories at once ("footwear", "bags", and "accessories") without drawing spatial boxes.`,
+        explanationSingle: `Multi-label classification supports an array of category tags on the image. Even when only "footwear" is present today, the schema accepts additional attributes like "running_gear" simultaneously.`,
+        granularity: `N category labels per image URI — solves multi-category tagging without coordinate annotation.`,
+        schemaBundle: `{
+  "imageGcsUri": "gs://ecom-catalog/kit_042.jpg",
+  "classificationAnnotations": [
+    { "displayName": "footwear" },
+    { "displayName": "bags" },
+    { "displayName": "accessories" }
+  ]
+}`,
+        schemaSingle: `{
+  "imageGcsUri": "gs://ecom-catalog/sku_904.webp",
+  "classificationAnnotations": [
+    { "displayName": "footwear" },
+    { "displayName": "running_gear" }
+  ]
+}`
+      },
+      detect: {
+        modeLabel: `Annotation Preview — Object Detection`,
+        fitBadgeBundle: `Locates each product independently`,
+        fitBadgeClassBundle: `tag positive`,
+        fitBadgeSingle: `Locates exact product bounds`,
+        fitBadgeClassSingle: `tag positive`,
+        explanationBundle: `Object detection locates multiple objects inside the image and binds each label to normalized bounding-box coordinates [xMin, yMin, xMax, yMax].`,
+        explanationSingle: `Object detection wraps the sneaker in a tight bounding box, teaching the model both what the product is and exactly where it sits inside the frame.`,
+        granularity: `Label + 4 normalized bounding-box coordinates per detected object instance.`,
+        schemaBundle: `{
+  "imageGcsUri": "gs://ecom-catalog/kit_042.jpg",
+  "boundingBoxAnnotations": [
+    { "displayName": "backpack", "xMin": 0.13, "yMin": 0.21, "xMax": 0.37, "yMax": 0.75 },
+    { "displayName": "sneaker",  "xMin": 0.35, "yMin": 0.52, "xMax": 0.73, "yMax": 0.80 },
+    { "displayName": "watch",    "xMin": 0.76, "yMin": 0.33, "xMax": 0.91, "yMax": 0.78 }
+  ]
+}`,
+        schemaSingle: `{
+  "imageGcsUri": "gs://ecom-catalog/sku_904.webp",
+  "boundingBoxAnnotations": [
+    { "displayName": "sneaker", "xMin": 0.35, "yMin": 0.52, "xMax": 0.73, "yMax": 0.80 }
+  ]
+}`
+      },
+      seg: {
+        modeLabel: `Annotation Preview — Pixel-Level Segmentation`,
+        fitBadgeBundle: `Pixel-accurate silhouettes`,
+        fitBadgeClassBundle: `tag positive`,
+        fitBadgeSingle: `Separates SKU from background`,
+        fitBadgeClassSingle: `tag positive`,
+        explanationBundle: `Segmentation labels every pixel belonging to each product contour. Ideal when rectangular bounding boxes include too much background or neighboring items overlap.`,
+        explanationSingle: `Segmentation traces the exact pixel contour of the sneaker, isolating product pixels from the studio pedestal for fine-grained visual tasks.`,
+        granularity: `Pixel-level mask class map aligned to the image dimensions — highest spatial precision.`,
+        schemaBundle: `{
+  "imageGcsUri": "gs://ecom-catalog/kit_042.jpg",
+  "segmentationAnnotation": {
+    "maskUri": "gs://ecom-masks/kit_042_mask.png",
+    "categoryMappings": {
+      "1": "sneaker",
+      "2": "backpack",
+      "3": "watch"
+    }
+  }
+}`,
+        schemaSingle: `{
+  "imageGcsUri": "gs://ecom-catalog/sku_904.webp",
+  "segmentationAnnotation": {
+    "maskUri": "gs://ecom-masks/sku_904_mask.png",
+    "categoryMappings": {
+      "1": "sneaker"
+    }
+  }
+}`
+      }
+    };
+
+    const QUIZ_FEEDBACK = {
+      1: {
+        correct: `Correct. Managed Datasets point directly at either Cloud Storage or a BigQuery table and read directly from there.`,
+        wrong: `Not quite. The platform supports pointing directly at Cloud Storage or a BigQuery table — no manual zip upload or forced CSV conversion required.`
+      },
+      2: {
+        correct: `Correct. Object detection finds individual objects within images and structures annotations with bounding box locations.`,
+        wrong: `Check the requirement: you need boxes locating each object inside the frame, which is Object detection (classification only assigns image-level labels).`
+      },
+      3: {
+        correct: `Correct. Segmentation provides pixel-level labeling, tracing exact object boundaries rather than coarse rectangles.`,
+        wrong: `Look for pixel-level precision: Segmentation structures pixel-level labels, whereas Object detection uses rectangular boxes and Single-label classifies the whole image.`
+      }
+    };
+
+    let currentObjective = `single`;
+    let currentScene = `bundle`;
+
+    function setSourceOrigin(originKey) {
+      const data = SOURCE_ORIGINS[originKey];
+      if (!data) return;
+
+      const tabGcs = document.getElementById(`tab-gcs`);
+      const tabBq = document.getElementById(`tab-bq`);
+      if (tabGcs && tabBq) {
+        tabGcs.classList.toggle(`is-active`, originKey === `gcs`);
+        tabGcs.setAttribute(`aria-selected`, originKey === `gcs` ? `true` : `false`);
+        tabBq.classList.toggle(`is-active`, originKey === `bq`);
+        tabBq.setAttribute(`aria-selected`, originKey === `bq` ? `true` : `false`);
+      }
+
+      const calloutLabel = document.getElementById(`origin-callout-label`);
+      const calloutText = document.getElementById(`origin-callout-text`);
+      const rawTitle = document.getElementById(`origin-raw-title`);
+      const rawRows = document.getElementById(`origin-raw-rows`);
+      const bridge = document.getElementById(`origin-bridge-text`);
+      const stdCode = document.getElementById(`origin-std-code`);
+      const stdMeta = document.getElementById(`origin-std-meta`);
+
+      if (calloutLabel) calloutLabel.textContent = data.calloutLabel;
+      if (calloutText) calloutText.textContent = data.calloutText;
+      if (rawTitle) rawTitle.textContent = data.rawTitle;
+      if (bridge) bridge.textContent = data.bridge;
+      if (stdCode) stdCode.textContent = data.stdCode;
+      if (stdMeta) stdMeta.textContent = data.stdMeta;
+
+      if (rawRows) {
+        rawRows.innerHTML = data.rows.map(function (r) {
+          return `<div class="file-row ${r.state}">
+            <span class="mono-code">${r.path}</span>
+            <span class="mono-muted">${r.meta}</span>
+          </div>`;
+        }).join(``);
+      }
+    }
+
+    function selectDataType(typeKey) {
+      const data = DATA_TYPES[typeKey];
+      if (!data) return;
+
+      const keys = [`image`, `tabular`, `text`, `video`];
+      keys.forEach(function (k) {
+        const btn = document.getElementById(`dt-btn-` + k);
+        if (btn) btn.classList.toggle(`is-active`, k === typeKey);
+      });
+
+      const labelEl = document.getElementById(`dt-label`);
+      const tagEl = document.getElementById(`dt-origin-tag`);
+      const titleEl = document.getElementById(`dt-title`);
+      const descEl = document.getElementById(`dt-desc`);
+      const objEl = document.getElementById(`dt-objectives`);
+      const compatEl = document.getElementById(`dt-compat`);
+
+      if (labelEl) labelEl.textContent = data.label;
+      if (tagEl) tagEl.textContent = data.originTag;
+      if (titleEl) titleEl.textContent = data.title;
+      if (descEl) descEl.textContent = data.desc;
+      if (compatEl) compatEl.textContent = data.compat;
+      if (objEl) {
+        objEl.innerHTML = data.objectives.map(function (o) {
+          return `<span class="tag neutral">${o}</span>`;
+        }).join(``);
+      }
+    }
+
+    function setObjective(objKey) {
+      if (!OBJECTIVE_DATA[objKey]) return;
+      currentObjective = objKey;
+      renderLab();
+    }
+
+    function setCatalogScene(sceneKey) {
+      currentScene = sceneKey === `single_sku` ? `single_sku` : `bundle`;
+      renderLab();
+    }
+
+    function renderLab() {
+      const obj = OBJECTIVE_DATA[currentObjective];
+      if (!obj) return;
+
+      const isSingleSku = currentScene === `single_sku`;
+
+      // Update objective buttons
+      [`single`, `multi`, `detect`, `seg`].forEach(function (k) {
+        const btn = document.getElementById(`obj-btn-` + k);
+        if (btn) btn.classList.toggle(`is-selected`, k === currentObjective);
+      });
+
+      // Toggle scene items (hide backpack and watch in single_sku mode)
+      const backpack = document.getElementById(`item-backpack`);
+      const watch = document.getElementById(`item-watch`);
+      const bboxBackpack = document.getElementById(`bbox-backpack-group`);
+      const bboxWatch = document.getElementById(`bbox-watch-group`);
+      const segBackpack = document.getElementById(`seg-backpack-mask`);
+      const segWatch = document.getElementById(`seg-watch-mask`);
+      const legend2 = document.getElementById(`legend-item-2`);
+      const legend3 = document.getElementById(`legend-item-3`);
+
+      if (backpack) backpack.style.display = isSingleSku ? `none` : `inline`;
+      if (watch) watch.style.display = isSingleSku ? `none` : `inline`;
+      if (bboxBackpack) bboxBackpack.style.display = isSingleSku ? `none` : `inline`;
+      if (bboxWatch) bboxWatch.style.display = isSingleSku ? `none` : `inline`;
+      if (segBackpack) segBackpack.style.display = isSingleSku ? `none` : `inline`;
+      if (segWatch) segWatch.style.display = isSingleSku ? `none` : `inline`;
+      if (legend2) legend2.style.display = isSingleSku ? `none` : `inline-flex`;
+      if (legend3) legend3.style.display = isSingleSku ? `none` : `inline-flex`;
+
+      // Toggle annotation layers
+      const layerClass = document.getElementById(`layer-classification`);
+      const layerDetect = document.getElementById(`layer-detection`);
+      const layerSeg = document.getElementById(`layer-segmentation`);
+
+      const showClass = currentObjective === `single` || currentObjective === `multi`;
+      if (layerClass) layerClass.style.display = showClass ? `inline` : `none`;
+      if (layerDetect) layerDetect.style.display = currentObjective === `detect` ? `inline` : `none`;
+      if (layerSeg) layerSeg.style.display = currentObjective === `seg` ? `inline` : `none`;
+
+      // Render classification pills inside SVG
+      const pillsGroup = document.getElementById(`class-pills-group`);
+      if (pillsGroup && showClass) {
+        if (currentObjective === `single`) {
+          pillsGroup.innerHTML = `<rect x="24" y="24" width="166" height="28" rx="14" fill="var(--data-1)" />
+            <text x="40" y="42" fill="var(--on-primary)" font-family="var(--font-label)" font-size="12" font-weight="500">LABEL: footwear (1/1)</text>`;
+        } else {
+          const tags = isSingleSku
+            ? [
+                { text: `footwear`, bg: `var(--data-1)`, x: 24, w: 92 },
+                { text: `running_gear`, bg: `var(--data-2)`, x: 124, w: 118 }
+              ]
+            : [
+                { text: `footwear`, bg: `var(--data-1)`, x: 24, w: 92 },
+                { text: `bags`, bg: `var(--data-2)`, x: 124, w: 64 },
+                { text: `accessories`, bg: `var(--data-3)`, x: 196, w: 112 }
+              ];
+          pillsGroup.innerHTML = tags.map(function (t) {
+            return `<rect x="${t.x}" y="24" width="${t.w}" height="28" rx="14" fill="${t.bg}" />
+              <text x="${t.x + 14}" y="42" fill="var(--on-primary)" font-family="var(--font-label)" font-size="12" font-weight="500">${t.text}</text>`;
+          }).join(``);
+        }
+      }
+
+      // Update text & schema inspector
+      const modeLabel = document.getElementById(`stage-mode-label`);
+      const fitBadge = document.getElementById(`stage-fit-badge`);
+      const explanation = document.getElementById(`objective-explanation`);
+      const schemaOut = document.getElementById(`schema-code-output`);
+      const granularity = document.getElementById(`schema-granularity-note`);
+
+      if (modeLabel) modeLabel.textContent = obj.modeLabel;
+      if (fitBadge) {
+        fitBadge.textContent = isSingleSku ? obj.fitBadgeSingle : obj.fitBadgeBundle;
+        fitBadge.className = isSingleSku ? obj.fitBadgeClassSingle : obj.fitBadgeClassBundle;
+      }
+      if (explanation) explanation.textContent = isSingleSku ? obj.explanationSingle : obj.explanationBundle;
+      if (schemaOut) schemaOut.textContent = isSingleSku ? obj.schemaSingle : obj.schemaBundle;
+      if (granularity) granularity.textContent = obj.granularity;
+    }
+
+    function highlightTrainingPath(mode) {
+      const tabs = [`both`, `automl`, `custom`];
+      tabs.forEach(function (t) {
+        const el = document.getElementById(`path-tab-` + t);
+        if (el) {
+          el.classList.toggle(`is-active`, t === mode);
+          el.setAttribute(`aria-selected`, t === mode ? `true` : `false`);
+        }
+      });
+
+      const table = document.querySelector(`.carbon-table`);
+      if (!table) return;
+      const rows = table.querySelectorAll(`tbody tr`);
+      rows.forEach(function (row) {
+        const cells = row.querySelectorAll(`td`);
+        if (cells.length < 3) return;
+        cells[1].style.backgroundColor = mode === `automl` ? `var(--primary-container)` : ``;
+        cells[1].style.fontWeight = mode === `automl` ? `500` : ``;
+        cells[2].style.backgroundColor = mode === `custom` ? `var(--primary-container)` : ``;
+        cells[2].style.fontWeight = mode === `custom` ? `500` : ``;
+      });
+    }
+
+    function answerQuiz(qNum, btn, isCorrect) {
+      const card = btn.closest(`.quiz-card`);
+      if (!card) return;
+      const buttons = card.querySelectorAll(`.quiz-option-btn`);
+      buttons.forEach(function (b) {
+        b.classList.remove(`is-correct`, `is-wrong`);
+      });
+
+      btn.classList.add(isCorrect ? `is-correct` : `is-wrong`);
+      const fb = document.getElementById(`quiz-fb-` + qNum);
+      const fbData = QUIZ_FEEDBACK[qNum];
+      if (fb && fbData) {
+        fb.hidden = false;
+        fb.textContent = isCorrect ? fbData.correct : fbData.wrong;
+      }
+    }
+
+    function initScrollReveal() {
+      const sections = document.querySelectorAll(`.reveal-section`);
+      if (!(`IntersectionObserver` in window)) return;
+
+      const observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add(`is-visible`);
+            entry.target.classList.remove(`will-animate`);
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      sections.forEach(function (sec) {
+        const rect = sec.getBoundingClientRect();
+        if (rect.top > window.innerHeight * 0.9) {
+          sec.classList.add(`will-animate`);
+        }
+        observer.observe(sec);
+      });
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function () {
+      setSourceOrigin(`gcs`);
+      selectDataType(`image`);
+      renderLab();
+      highlightTrainingPath(`both`);
+      initScrollReveal();
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

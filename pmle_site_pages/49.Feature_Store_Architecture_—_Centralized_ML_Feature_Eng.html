@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Feature Store Architecture — Centralized ML Feature Engineering &amp; Serving</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100..700;1,100..700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+      --strip-primary: 3px solid var(--primary);
+      --strip-positive: 3px solid var(--positive);
+      --strip-warning: 3px solid var(--warning);
+      --strip-error: 3px solid var(--error);
+
+      /* Shared semantic tokens */
+      --positive: var(--tertiary);
+      --warning: #824d00;
+      --focus: var(--primary);
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.5rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Accessibility */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Carbon Typography */
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0 0 var(--space-md) 0;
+      max-width: 24ch;
+    }
+    .display-title strong { font-weight: 600; }
+
+    .section-headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: 0;
+    }
+    .section-headline strong { font-weight: 600; }
+
+    .small-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm) 0;
+    }
+
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: inline-block;
+    }
+
+    .mono-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Carbon Layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Header & Index Strip */
+    .hero-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-xl);
+      align-items: end;
+    }
+    .hero-lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 58ch;
+      margin: 0;
+    }
+    .hero-meta-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-bottom: var(--indicator);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .hero-meta-tile .key-value {
+      font-family: var(--font-label);
+      font-size: 1.75rem;
+      font-weight: 300;
+      line-height: 1.15;
+    }
+
+    /* KPI Pillar Strip */
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+    .pillar-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .pillar-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+    .pillar-tile .tile-figure {
+      font-family: var(--font-label);
+      font-size: 1.375rem;
+      font-weight: 300;
+      color: var(--on-surface);
+    }
+
+    /* Buttons (Carbon square corners, left-aligned label) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container);
+    }
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-color: var(--outline-variant);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+    }
+    .btn[aria-pressed="true"].btn-toggle {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn[aria-pressed="false"].btn-toggle {
+      background: var(--background);
+      color: var(--on-surface);
+      border-color: var(--outline);
+    }
+    .btn[aria-pressed="false"].btn-toggle:hover {
+      background: var(--surface-container);
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-xs);
+      min-height: 44px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Tags (only tags use --rounded-full per Carbon) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Notifications / Callout Strips */
+    .notice-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--strip-primary);
+      display: flex;
+      gap: var(--space-md);
+      align-items: flex-start;
+    }
+    .notice-strip.is-positive { border-left: var(--strip-positive); }
+    .notice-strip.is-warning { border-left: var(--strip-warning); }
+    .notice-strip.is-error { border-left: var(--strip-error); }
+    .notice-icon { flex-shrink: 0; margin-top: var(--space-xs); }
+    .notice-icon.is-primary { color: var(--primary); }
+    .notice-icon.is-positive { color: var(--positive); }
+    .notice-icon.is-warning { color: var(--warning); }
+    .notice-icon.is-error { color: var(--error); }
+
+    /* Asymmetrical Section Layouts */
+    .split-grid-8-4 {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-grid-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Interactive Section 1: Architecture Hub */
+    .arch-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .arch-canvas-wrap {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .arch-svg {
+      width: 100%;
+      height: auto;
+      min-height: 300px;
+      display: block;
+    }
+    .challenge-list {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-container);
+    }
+    .challenge-item {
+      border: 0;
+      border-left: 2px solid transparent;
+      border-bottom: var(--rule);
+      background: transparent;
+      text-align: left;
+      padding: var(--space-md);
+      min-height: 44px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .challenge-item:last-child { border-bottom: 0; }
+    .challenge-item:hover { background: var(--surface-container-high); }
+    .challenge-item.is-active {
+      background: var(--background);
+      border-left: var(--indicator);
+    }
+    .challenge-item-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Interactive Section 2: Training-Serving Consistency */
+    .parity-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .code-block {
+      background: var(--background);
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: var(--space-sm) 0 0 0;
+    }
+    .diff-line-bad {
+      color: var(--error);
+      font-weight: 500;
+    }
+    .diff-line-good {
+      color: var(--positive);
+      font-weight: 500;
+    }
+
+    /* Interactive Section 3: Serving Path Stepper */
+    .card-wrapper { container-type: inline-size; }
+    .step-track {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    @container (max-width: 560px) {
+      .step-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .step-btn {
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--rule);
+      padding: var(--space-md) var(--space-sm);
+      min-height: 44px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .step-btn:hover { background: var(--surface-container-high); }
+    .step-btn.is-active {
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .spec-cell {
+      background: var(--background);
+      padding: var(--space-md);
+      border-top: var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Interactive Section 4: Drift & Observability Chart */
+    .drift-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+      margin-bottom: var(--space-md);
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .carbon-select {
+      height: 40px;
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      border-radius: 0;
+    }
+    .carbon-range {
+      width: 100%;
+      height: 40px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .chart-panel {
+      background: var(--background);
+      padding: var(--space-md);
+      min-height: 290px;
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+      margin-bottom: var(--space-sm);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+    }
+    .swatch-baseline { background: var(--data-context); }
+    .swatch-prod { background: var(--data-1); }
+    .swatch-alert { background: var(--error); }
+
+    /* Interactive Section 5: Reference Table & Diagnostic */
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .filter-chip {
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border: 1px solid var(--outline-variant);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      cursor: pointer;
+      border-radius: 0;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .filter-chip:hover { background: var(--surface-container); }
+    .filter-chip[aria-pressed="true"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      white-space: nowrap;
+    }
+    .carbon-table tbody tr {
+      border-top: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+    }
+    .carbon-table td {
+      padding: var(--space-md);
+      vertical-align: top;
+    }
+    .carbon-table td.num-col {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      text-align: right;
+      white-space: nowrap;
+      color: var(--on-surface-variant);
+    }
+
+    /* Collapsible Source Transcript Notes */
+    details.carbon-details {
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+    details.carbon-details summary {
+      cursor: pointer;
+      font-weight: 600;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      list-style: none;
+    }
+    details.carbon-details summary::-webkit-details-marker { display: none; }
+    .transcript-list {
+      margin: var(--space-md) 0 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .transcript-list li {
+      border-top: var(--rule);
+      padding: var(--space-sm) 0;
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Scroll reveal */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .hero-header,
+      .split-grid-8-4,
+      .split-grid-5-7 {
+        grid-template-columns: 1fr;
+      }
+      .transcript-list li {
+        grid-template-columns: 1fr;
+        gap: var(--space-xs);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Hero Header -->
+    <header class="hero-header">
+      <div>
+        <span class="label">ML Infrastructure Walkthrough</span>
+        <h1 class="display-title">Centralized feature engineering for <strong>consistent, low-latency ML</strong></h1>
+        <p class="hero-lede">
+          A Feature Store acts as the central hub connecting feature engineering to both model training and production serving—eliminating duplicated logic, enforcing training–serving parity, accelerating online retrieval, and monitoring feature quality over time.
+        </p>
+      </div>
+      <div class="hero-meta-tile">
+        <span class="label">Core Challenges Solved</span>
+        <div class="key-value">04</div>
+        <p class="helper-text">Duplication, consistency skew, serving latency, and production drift</p>
+      </div>
+    </header>
+
+    <!-- Summary Pillar Strip -->
+    <section aria-label="Core capabilities overview">
+      <div class="pillar-grid">
+        <div class="pillar-tile is-indicated">
+          <span class="label">01 / Repository</span>
+          <div class="tile-figure">Store &amp; Version</div>
+          <p class="helper-text">Discover and reuse precomputed features across teams and models.</p>
+        </div>
+        <div class="pillar-tile">
+          <span class="label">02 / Parity</span>
+          <div class="tile-figure">Single Logic</div>
+          <p class="helper-text">Exact same feature definitions for training and production inference.</p>
+        </div>
+        <div class="pillar-tile">
+          <span class="label">03 / Retrieval</span>
+          <div class="tile-figure">Low-Latency &amp; Zero-Copy</div>
+          <p class="helper-text">Optimized precomputed serving or direct BigQuery metadata layer.</p>
+        </div>
+        <div class="pillar-tile">
+          <span class="label">04 / Observability</span>
+          <div class="tile-figure">Drift &amp; Quality</div>
+          <p class="helper-text">Continuous production monitoring before model accuracy drops.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Central Hub Architecture Explorer -->
+    <section class="reveal-section" aria-labelledby="sec-1-heading">
+      <div class="section-head">
+        <span class="label">01 / Architecture Overview</span>
+        <h2 id="sec-1-heading" class="section-headline">A single hub replaces <strong>fragmented, duplicated pipelines</strong></h2>
+      </div>
+
+      <div class="split-grid-8-4">
+        <div>
+          <p class="prose">
+            Without a centralized repository, every machine learning team builds and maintains its own feature extraction pipelines. Different models reimplement identical transformations independently, compute logic diverges between offline training jobs and online prediction services, and production systems absorb slow on-demand calculations.
+          </p>
+          <p class="prose">
+            Introducing a Feature Store places one governed layer between raw feature engineering and downstream consumers. Toggle the pipeline state below and select any challenge in the index to trace how data flows through the system.
+          </p>
+
+          <div class="arch-controls" style="margin-top: var(--space-lg);">
+            <div class="btn-row" role="group" aria-label="Pipeline topology mode">
+              <button type="button" id="btn-mode-without" class="btn btn-toggle" aria-pressed="false" onclick="setArchMode('without')">
+                <i data-lucide="git-branch" width="16" height="16" aria-hidden="true"></i>
+                Without Feature Store
+              </button>
+              <button type="button" id="btn-mode-with" class="btn btn-toggle" aria-pressed="true" onclick="setArchMode('with')">
+                <i data-lucide="layers" width="16" height="16" aria-hidden="true"></i>
+                With Feature Store Hub
+              </button>
+            </div>
+            <span id="arch-mode-tag" class="tag">Centralized Hub Active</span>
+          </div>
+
+          <div class="arch-canvas-wrap">
+            <svg id="arch-diagram" class="arch-svg" viewBox="0 0 760 320" role="img" aria-label="Interactive ML feature pipeline schematic">
+              <!-- Dynamic SVG rendered by JS -->
+            </svg>
+            <div id="arch-notice" class="notice-strip is-positive">
+              <i id="arch-notice-icon" data-lucide="check-circle-2" width="18" height="18" class="notice-icon is-positive" aria-hidden="true"></i>
+              <div>
+                <div class="small-heading" id="arch-notice-title" style="font-size: 1rem; margin-bottom: var(--space-xs);">Centralized discovery eliminates duplicate engineering</div>
+                <p id="arch-notice-body" class="helper-text">Teams publish versioned, precomputed features once so multiple models and workflows reuse the exact same logic.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside aria-label="Challenge focus selector">
+          <span class="label" style="margin-bottom: var(--space-sm);">Inspect Challenge</span>
+          <div class="challenge-list" id="challenge-selector">
+            <button type="button" class="challenge-item is-active" data-challenge="duplication" onclick="selectChallenge('duplication')">
+              <span class="challenge-item-title">
+                <span>1. Feature Duplication</span>
+                <span class="label">03:08:01</span>
+              </span>
+              <span class="helper-text">Teams recreating identical feature logic in isolation.</span>
+            </button>
+            <button type="button" class="challenge-item" data-challenge="consistency" onclick="selectChallenge('consistency')">
+              <span class="challenge-item-title">
+                <span>2. Training–Serving Skew</span>
+                <span class="label">03:08:36</span>
+              </span>
+              <span class="helper-text">Divergent definitions between training and production.</span>
+            </button>
+            <button type="button" class="challenge-item" data-challenge="latency" onclick="selectChallenge('latency')">
+              <span class="challenge-item-title">
+                <span>3. Serving Latency</span>
+                <span class="label">03:09:13</span>
+              </span>
+              <span class="helper-text">Complex on-demand feature math during live requests.</span>
+            </button>
+            <button type="button" class="challenge-item" data-challenge="drift" onclick="selectChallenge('drift')">
+              <span class="challenge-item-title">
+                <span>4. Drift &amp; Quality</span>
+                <span class="label">03:09:50</span>
+              </span>
+              <span class="helper-text">Silent degradation of production feature distributions.</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 2: Training-Serving Parity -->
+    <section class="reveal-section" aria-labelledby="sec-2-heading">
+      <div class="section-head">
+        <span class="label">02 / Reuse &amp; Consistency</span>
+        <h2 id="sec-2-heading" class="section-headline">Shared definitions eliminate <strong>training–serving skew</strong></h2>
+      </div>
+
+      <p class="prose">
+        When data scientists write batch SQL for model training while backend engineers reimplement the same signal in an online service, subtle discrepancies creep into edge cases, null handling, and window boundaries. By versioning feature definitions inside the Feature Store, the exact same computation logic feeds both training datasets and live prediction requests across teams and models.
+      </p>
+
+      <div class="layer" style="margin-top: var(--space-lg);">
+        <div class="tab-bar" role="tablist" aria-label="Feature definition comparison">
+          <button type="button" class="tab-btn" role="tab" id="tab-unified" aria-selected="true" aria-controls="panel-parity" onclick="setParityMode('unified')">
+            Centralized Feature Store (Unified Logic)
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-split" aria-selected="false" aria-controls="panel-parity" onclick="setParityMode('split')">
+            Siloed Pipelines (Independent Logic)
+          </button>
+        </div>
+
+        <div id="panel-parity" role="tabpanel">
+          <div class="parity-grid">
+            <div class="layer">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+                <span class="label">Offline Training Workflow</span>
+                <span id="parity-train-tag" class="tag">Version v2.4</span>
+              </div>
+              <pre id="parity-train-code" class="code-block"></pre>
+              <p id="parity-train-note" class="helper-text" style="margin-top: var(--space-sm);"></p>
+            </div>
+            <div class="layer">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+                <span class="label">Online Prediction Workflow</span>
+                <span id="parity-serve-tag" class="tag">Version v2.4</span>
+              </div>
+              <pre id="parity-serve-code" class="code-block"></pre>
+              <p id="parity-serve-note" class="helper-text" style="margin-top: var(--space-sm);"></p>
+            </div>
+          </div>
+
+          <div id="parity-summary" class="notice-strip is-positive" style="margin-top: var(--space-md); background: var(--background);">
+            <i id="parity-summary-icon" data-lucide="shield-check" width="18" height="18" class="notice-icon is-positive" aria-hidden="true"></i>
+            <div>
+              <div class="small-heading" id="parity-summary-title" style="font-size: 1rem; margin-bottom: var(--space-xs);">Exact parity across training and production</div>
+              <p id="parity-summary-body" class="helper-text">Both workflows reference the same versioned feature definition in the Feature Store, preventing calculation drift between model training and live serving.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Low-Latency Serving & BigQuery Metadata Layer -->
+    <section class="reveal-section" aria-labelledby="sec-3-heading">
+      <div class="section-head">
+        <span class="label">03 / Online Serving Mechanics</span>
+        <h2 id="sec-3-heading" class="section-headline">Precomputed retrieval and <strong>zero-copy BigQuery serving</strong> cut latency</h2>
+      </div>
+
+      <p class="prose">
+        Computing rolling aggregations on the fly during an inference call adds unacceptable latency to prediction requests. A Feature Store resolves this in two complementary ways: storing precomputed features in an optimized serving format, or serving online features directly from BigQuery by acting as a metadata layer with no data copying or importing.
+      </p>
+
+      <div class="layer card-wrapper" style="margin-top: var(--space-lg);">
+        <div class="arch-controls">
+          <div class="btn-row" role="group" aria-label="Serving architecture mode">
+            <button type="button" id="btn-serve-precomputed" class="btn btn-toggle" aria-pressed="true" onclick="setServingPattern('precomputed')">
+              <i data-lucide="zap" width="16" height="16" aria-hidden="true"></i>
+              Precomputed Optimized Store
+            </button>
+            <button type="button" id="btn-serve-bigquery" class="btn btn-toggle" aria-pressed="false" onclick="setServingPattern('bigquery')">
+              <i data-lucide="database" width="16" height="16" aria-hidden="true"></i>
+              BigQuery Direct (Metadata Layer)
+            </button>
+          </div>
+          <span id="serve-pattern-label" class="label">Optimized Key-Value Retrieval</span>
+        </div>
+
+        <div class="step-track" id="serve-step-track" role="tablist" aria-label="Serving request lifecycle">
+          <button type="button" class="step-btn is-active" data-step="0" onclick="setServingStep(0)">
+            <span class="label">Step 01</span>
+            <span>Feature Prep</span>
+          </button>
+          <button type="button" class="step-btn" data-step="1" onclick="setServingStep(1)">
+            <span class="label">Step 02</span>
+            <span>Prediction Request</span>
+          </button>
+          <button type="button" class="step-btn" data-step="2" onclick="setServingStep(2)">
+            <span class="label">Step 03</span>
+            <span>Feature Retrieval</span>
+          </button>
+          <button type="button" class="step-btn" data-step="3" onclick="setServingStep(3)">
+            <span class="label">Step 04</span>
+            <span>Model Inference</span>
+          </button>
+        </div>
+
+        <div class="layer" style="background: var(--background);">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+            <h3 id="serve-step-title" class="small-heading" style="margin: 0;">1. Precomputed &amp; stored in an optimized format</h3>
+            <span id="serve-step-badge" class="tag">No On-Demand Calculation</span>
+          </div>
+          <p id="serve-step-desc" class="prose"></p>
+
+          <div class="spec-grid">
+            <div class="spec-cell">
+              <span class="label">Data Location</span>
+              <span id="spec-location" style="font-weight: 600;">Optimized Online Store</span>
+            </div>
+            <div class="spec-cell">
+              <span class="label">Copy / Import Overhead</span>
+              <span id="spec-copy" style="font-weight: 600;">Materialized ahead of time</span>
+            </div>
+            <div class="spec-cell">
+              <span class="label">Request-Time Compute</span>
+              <span id="spec-compute" style="font-weight: 600;">Zero complex math</span>
+            </div>
+            <div class="spec-cell">
+              <span class="label">Feature Store Role</span>
+              <span id="spec-role" style="font-weight: 600;">Versioned low-latency store</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Drift & Data Quality Observability -->
+    <section class="reveal-section" aria-labelledby="sec-4-heading">
+      <div class="section-head">
+        <span class="label">04 / Monitoring &amp; Observability</span>
+        <h2 id="sec-4-heading" class="section-headline">Continuous observability catches <strong>feature drift before models degrade</strong></h2>
+      </div>
+
+      <div class="split-grid-5-7">
+        <div>
+          <p class="prose">
+            Even when feature pipelines run reliably at low latency, upstream data shifts over time. Seasonal changes, broken ingestion schemas, or shifting user behavior can alter production feature values relative to the training distribution.
+          </p>
+          <p class="prose">
+            The Feature Store tracks feature drift and data quality continuously, giving ML teams early visibility into how features behave in production so anomalies are caught and resolved before they erode prediction accuracy.
+          </p>
+          <div class="notice-strip" style="margin-top: var(--space-lg);">
+            <i data-lucide="activity" width="18" height="18" class="notice-icon is-primary" aria-hidden="true"></i>
+            <div>
+              <div class="small-heading" style="font-size: 1rem; margin-bottom: var(--space-xs);">Illustrative Observability Simulation</div>
+              <p class="helper-text">Adjust the scenario or drift magnitude on the right to see how production monitoring compares live feature distributions against the training baseline.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer">
+          <div class="drift-controls">
+            <div class="field-group">
+              <label for="drift-scenario" class="field-label">Production Scenario</label>
+              <select id="drift-scenario" class="carbon-select" onchange="applyDriftScenario(this.value)">
+                <option value="nominal">Nominal Production Traffic</option>
+                <option value="shift">Gradual Distribution Shift</option>
+                <option value="quality">Upstream Data Quality Anomaly</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="drift-slider" class="field-label">Simulated Drift Severity (<span id="drift-level-readout">10%</span>)</label>
+              <input id="drift-slider" type="range" class="carbon-range" min="0" max="100" step="5" value="10" oninput="updateDriftFromSlider(this.value)">
+            </div>
+          </div>
+
+          <div class="chart-panel">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+              <div>
+                <div class="small-heading" style="font-size: 1rem; margin: 0;">Feature Distribution: Training Baseline vs. Production</div>
+                <span class="label">Normalized Feature Density Across Buckets (Illustrative)</span>
+              </div>
+              <span id="drift-status-tag" class="tag">Healthy / Aligned</span>
+            </div>
+
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch swatch-baseline"></span>Training Baseline</span>
+              <span class="legend-item"><span class="legend-swatch swatch-prod" id="prod-swatch"></span>Production Serving</span>
+            </div>
+
+            <svg id="drift-chart" viewBox="0 0 540 200" style="width: 100%; height: auto; min-height: 190px; display: block;" role="img" aria-label="Feature distribution drift chart">
+              <!-- Dynamic SVG bars rendered by JS -->
+            </svg>
+          </div>
+
+          <div id="drift-alert-strip" class="notice-strip is-positive" style="margin-top: var(--space-md); background: var(--background);">
+            <i id="drift-alert-icon" data-lucide="eye" width="18" height="18" class="notice-icon is-positive" aria-hidden="true"></i>
+            <div>
+              <div class="small-heading" id="drift-alert-title" style="font-size: 1rem; margin-bottom: var(--space-xs);">Distribution aligned with training baseline</div>
+              <p id="drift-alert-body" class="helper-text">Feature quality checks pass. No intervention required.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Interactive Capability Reference & Diagnostic -->
+    <section class="reveal-section" aria-labelledby="sec-5-heading">
+      <div class="section-head">
+        <span class="label">05 / Capability Matrix</span>
+        <h2 id="sec-5-heading" class="section-headline">Matching pipeline bottlenecks to <strong>Feature Store capabilities</strong></h2>
+      </div>
+
+      <p class="prose">
+        Filter by the operational pain point your ML pipeline faces to highlight how the centralized repository, serving paths, and monitoring layer work together across the lifecycle.
+      </p>
+
+      <div class="filter-chips" role="group" aria-label="Filter capabilities by ML pipeline challenge" style="margin-top: var(--space-md);">
+        <button type="button" class="filter-chip" aria-pressed="true" data-filter="all" onclick="filterCapabilities('all', this)">All Capabilities</button>
+        <button type="button" class="filter-chip" aria-pressed="false" data-filter="duplication" onclick="filterCapabilities('duplication', this)">Duplication</button>
+        <button type="button" class="filter-chip" aria-pressed="false" data-filter="consistency" onclick="filterCapabilities('consistency', this)">Consistency</button>
+        <button type="button" class="filter-chip" aria-pressed="false" data-filter="latency" onclick="filterCapabilities('latency', this)">Latency &amp; BigQuery</button>
+        <button type="button" class="filter-chip" aria-pressed="false" data-filter="drift" onclick="filterCapabilities('drift', this)">Drift &amp; Quality</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th>Challenge</th>
+              <th>Feature Store Mechanism</th>
+              <th>Pipeline Impact</th>
+              <th style="text-align: right;">Source Time</th>
+            </tr>
+          </thead>
+          <tbody id="capability-tbody">
+            <tr data-cat="duplication">
+              <td><strong>Duplicated feature engineering</strong></td>
+              <td>Centralized repository for storing and versioning precomputed ML features</td>
+              <td>Teams discover and reuse existing features rather than rebuilding identical logic independently</td>
+              <td class="num-col">03:08:01</td>
+            </tr>
+            <tr data-cat="consistency">
+              <td><strong>Training–serving skew</strong></td>
+              <td>Single shared feature definition and computation logic across workflows</td>
+              <td>Exact same logic runs across multiple models, teams, training jobs, and production serving</td>
+              <td class="num-col">03:08:36</td>
+            </tr>
+            <tr data-cat="latency">
+              <td><strong>High inference latency</strong></td>
+              <td>Precomputed features stored in an optimized retrieval format</td>
+              <td>Prediction requests fetch ready-made features quickly without complex on-demand calculations</td>
+              <td class="num-col">03:08:36</td>
+            </tr>
+            <tr data-cat="latency">
+              <td><strong>BigQuery data duplication</strong></td>
+              <td>Metadata layer serving online features directly from BigQuery data sources</td>
+              <td>Feature data stays in BigQuery with zero copying or importing required</td>
+              <td class="num-col">03:09:13</td>
+            </tr>
+            <tr data-cat="drift">
+              <td><strong>Silent production degradation</strong></td>
+              <td>Built-in monitoring and observability for feature drift and data quality</td>
+              <td>Teams gain production visibility to detect and fix issues before model performance drops</td>
+              <td class="num-col">03:09:50</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="carbon-details" style="margin-top: var(--space-lg);">
+        <summary>
+          <i data-lucide="file-text" width="16" height="16" aria-hidden="true"></i>
+          <span>View source transcript timestamps (49_feature_store.md, 03:08:01–03:10:22)</span>
+        </summary>
+        <ul class="transcript-list">
+          <li>
+            <span class="label">03:08:01</span>
+            <span>Addresses duplication, consistency, and latency challenges by providing a centralized repository for storing, versioning, and serving precomputed ML features so teams discover and reuse existing work.</span>
+          </li>
+          <li>
+            <span class="label">03:08:36</span>
+            <span>Enables reuse across multiple models, teams, and both training and prediction workflows using identical definitions; precomputes features in an optimized format for low-latency retrieval.</span>
+          </li>
+          <li>
+            <span class="label">03:09:13</span>
+            <span>Supports serving online features directly from BigQuery data sources—feature data stays in BigQuery while the Feature Store acts as a metadata layer with no copying or importing.</span>
+          </li>
+          <li>
+            <span class="label">03:09:50</span>
+            <span>Tracks feature drift and data quality over time via monitoring and observability tools, helping teams detect and address production issues before they significantly impact model performance.</span>
+          </li>
+        </ul>
+      </details>
+    </section>
+
+    <footer class="source-footer">
+      <span>Source: Excerpts from "49_feature_store.md" (03:08:01–03:10:22) — Note: source transcript reads "Asian platform feature store" (ASR transcription for AI Platform Feature Store).</span>
+      <span class="label">Central Hub: Engineering → Training &amp; Serving</span>
+    </footer>
+  </main>
+
+  <script>
+    /* State */
+    const state = {
+      archMode: `with`,
+      challenge: `duplication`,
+      parityMode: `unified`,
+      servingPattern: `precomputed`,
+      servingStep: 0,
+      driftSeverity: 10
+    };
+
+    const challengeCopy = {
+      duplication: {
+        withoutTitle: `Teams rebuild the same feature logic independently`,
+        withoutBody: `Model A and Model B maintain separate ETL scripts for identical signals, wasting engineering effort and creating divergent implementations.`,
+        withTitle: `Centralized discovery eliminates duplicate engineering`,
+        withBody: `Teams publish versioned, precomputed features once so multiple models and workflows discover and reuse the exact same logic.`
+      },
+      consistency: {
+        withoutTitle: `Training and production compute different values`,
+        withoutBody: `Offline training scripts and online inference code drift apart over time, introducing training–serving skew.`,
+        withTitle: `Identical feature definitions power training and serving`,
+        withBody: `The Feature Store enforces one shared computation definition across training pipelines and production prediction endpoints.`
+      },
+      latency: {
+        withoutTitle: `On-demand feature calculations stall live predictions`,
+        withoutBody: `Inference requests wait on complex aggregations or require copying data out of warehouse tables into custom caches.`,
+        withTitle: `Precomputed stores and BigQuery metadata cut serving latency`,
+        withBody: `Retrieve precomputed features in an optimized format or serve directly from BigQuery with zero copying or importing.`
+      },
+      drift: {
+        withoutTitle: `Production data shifts go undetected until accuracy drops`,
+        withoutBody: `Without unified feature observability, upstream schema errors or distribution drift silently degrade live model predictions.`,
+        withTitle: `Continuous observability flags drift and quality issues early`,
+        withBody: `Built-in monitoring tracks feature drift and data quality over time so teams intervene before model performance suffers.`
+      }
+    };
+
+    /* Section 1: Architecture Diagram */
+    function setArchMode(mode) {
+      state.archMode = mode;
+      const btnWithout = document.getElementById(`btn-mode-without`);
+      const btnWith = document.getElementById(`btn-mode-with`);
+      const tag = document.getElementById(`arch-mode-tag`);
+
+      if (btnWithout) btnWithout.setAttribute(`aria-pressed`, mode === `without` ? `true` : `false`);
+      if (btnWith) btnWith.setAttribute(`aria-pressed`, mode === `with` ? `true` : `false`);
+      if (tag) {
+        tag.textContent = mode === `with` ? `Centralized Hub Active` : `Fragmented Pipelines`;
+        tag.className = mode === `with` ? `tag` : `tag tag-neutral`;
+      }
+      renderArchDiagram();
+      updateArchNotice();
+    }
+
+    function selectChallenge(key) {
+      state.challenge = key;
+      const items = document.querySelectorAll(`#challenge-selector .challenge-item`);
+      items.forEach(function (item) {
+        if (item.dataset.challenge === key) {
+          item.classList.add(`is-active`);
+        } else {
+          item.classList.remove(`is-active`);
+        }
+      });
+      renderArchDiagram();
+      updateArchNotice();
+    }
+
+    function updateArchNotice() {
+      const box = document.getElementById(`arch-notice`);
+      const icon = document.getElementById(`arch-notice-icon`);
+      const title = document.getElementById(`arch-notice-title`);
+      const body = document.getElementById(`arch-notice-body`);
+      const info = challengeCopy[state.challenge];
+      if (!box || !title || !body || !info) return;
+
+      if (state.archMode === `with`) {
+        box.className = `notice-strip is-positive`;
+        if (icon) icon.setAttribute(`class`, `notice-icon is-positive`);
+        title.textContent = info.withTitle;
+        body.textContent = info.withBody;
+      } else {
+        box.className = `notice-strip is-error`;
+        if (icon) icon.setAttribute(`class`, `notice-icon is-error`);
+        title.textContent = info.withoutTitle;
+        body.textContent = info.withoutBody;
+      }
+    }
+
+    function renderArchDiagram() {
+      const svg = document.getElementById(`arch-diagram`);
+      if (!svg) return;
+
+      const isWith = state.archMode === `with`;
+      const ch = state.challenge;
+
+      if (!isWith) {
+        const errStroke = `var(--error)`;
+        const mutedStroke = `var(--outline)`;
+        const dupStroke = ch === `duplication` ? errStroke : mutedStroke;
+        const skewStroke = ch === `consistency` ? errStroke : mutedStroke;
+        const latStroke = ch === `latency` ? errStroke : mutedStroke;
+        const driftStroke = ch === `drift` ? errStroke : mutedStroke;
+
+        svg.innerHTML = `
+          <rect x="20" y="26" width="175" height="64" fill="var(--background)" stroke="${dupStroke}" stroke-width="2"></rect>
+          <text x="34" y="52" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">TEAM A ETL</text>
+          <text x="34" y="72" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Custom Script #1</text>
+
+          <rect x="20" y="128" width="175" height="64" fill="var(--background)" stroke="${dupStroke}" stroke-width="2"></rect>
+          <text x="34" y="154" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">TEAM B ETL</text>
+          <text x="34" y="174" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Duplicate Script #2</text>
+
+          <rect x="20" y="230" width="175" height="64" fill="var(--background)" stroke="${latStroke}" stroke-width="2"></rect>
+          <text x="34" y="256" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">BIGQUERY SOURCE</text>
+          <text x="34" y="276" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Manual Table Copies</text>
+
+          <line x1="195" y1="58" x2="290" y2="58" stroke="${skewStroke}" stroke-width="2" stroke-dasharray="4 4"></line>
+          <line x1="195" y1="160" x2="290" y2="160" stroke="${skewStroke}" stroke-width="2" stroke-dasharray="4 4"></line>
+          <line x1="195" y1="262" x2="290" y2="262" stroke="${latStroke}" stroke-width="2" stroke-dasharray="4 4"></line>
+
+          <rect x="290" y="26" width="185" height="100" fill="var(--background)" stroke="${skewStroke}" stroke-width="2"></rect>
+          <text x="304" y="52" font-family="var(--font-label)" font-size="11" fill="var(--error)">SILOED LOGIC</text>
+          <text x="304" y="74" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Batch Training Job</text>
+          <text x="304" y="98" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">No shared feature versioning</text>
+
+          <rect x="290" y="194" width="185" height="100" fill="var(--background)" stroke="${latStroke}" stroke-width="2"></rect>
+          <text x="304" y="220" font-family="var(--font-label)" font-size="11" fill="var(--error)">ON-DEMAND MATH</text>
+          <text x="304" y="242" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Live Prediction API</text>
+          <text x="304" y="266" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Recomputes features per call</text>
+
+          <line x1="475" y1="76" x2="555" y2="160" stroke="${skewStroke}" stroke-width="2"></line>
+          <line x1="475" y1="244" x2="555" y2="160" stroke="${driftStroke}" stroke-width="2"></line>
+
+          <rect x="555" y="106" width="185" height="108" fill="var(--background)" stroke="${driftStroke}" stroke-width="2"></rect>
+          <text x="570" y="132" font-family="var(--font-label)" font-size="11" fill="var(--error)">NO OBSERVABILITY</text>
+          <text x="570" y="156" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Production Drift Risk</text>
+          <text x="570" y="180" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Skew &amp; quality issues hidden</text>
+        `;
+        return;
+      }
+
+      const activeStroke = `var(--primary)`;
+      const baseStroke = `var(--outline)`;
+      const sDup = ch === `duplication` ? activeStroke : baseStroke;
+      const sCon = ch === `consistency` ? activeStroke : baseStroke;
+      const sLat = ch === `latency` ? activeStroke : baseStroke;
+      const sDrift = ch === `drift` ? activeStroke : baseStroke;
+
+      svg.innerHTML = `
+        <rect x="18" y="34" width="165" height="72" fill="var(--background)" stroke="${sDup}" stroke-width="2"></rect>
+        <text x="32" y="60" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">FEATURE ENGINEERING</text>
+        <text x="32" y="82" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Precomputed Pipelines</text>
+
+        <rect x="18" y="210" width="165" height="72" fill="var(--background)" stroke="${sLat}" stroke-width="2"></rect>
+        <text x="32" y="236" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">BIGQUERY SOURCE</text>
+        <text x="32" y="258" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Zero-Copy Data Layer</text>
+
+        <line x1="183" y1="70" x2="262" y2="128" stroke="${sDup}" stroke-width="2.5"></line>
+        <line x1="183" y1="246" x2="262" y2="188" stroke="${sLat}" stroke-width="2.5"></line>
+
+        <rect x="262" y="68" width="228" height="184" fill="var(--background)" stroke="var(--primary)" stroke-width="2.5"></rect>
+        <rect x="262" y="68" width="228" height="6" fill="var(--primary)"></rect>
+        <text x="278" y="98" font-family="var(--font-label)" font-size="11" fill="var(--primary)">CENTRAL HUB</text>
+        <text x="278" y="120" font-family="var(--font-body)" font-size="15" font-weight="600" fill="var(--on-surface)">Feature Store</text>
+
+        <text x="278" y="150" font-family="var(--font-body)" font-size="12" fill="${ch === 'duplication' ? 'var(--primary)' : 'var(--on-surface-variant)'}">• Versioning &amp; team discovery</text>
+        <text x="278" y="174" font-family="var(--font-body)" font-size="12" fill="${ch === 'consistency' ? 'var(--primary)' : 'var(--on-surface-variant)'}">• Shared training &amp; serving logic</text>
+        <text x="278" y="198" font-family="var(--font-body)" font-size="12" fill="${ch === 'latency' ? 'var(--primary)' : 'var(--on-surface-variant)'}">• Optimized store &amp; BQ metadata</text>
+        <text x="278" y="222" font-family="var(--font-body)" font-size="12" fill="${ch === 'drift' ? 'var(--primary)' : 'var(--on-surface-variant)'}">• Drift &amp; quality observability</text>
+
+        <line x1="490" y1="112" x2="564" y2="70" stroke="${sCon}" stroke-width="2.5"></line>
+        <line x1="490" y1="160" x2="564" y2="160" stroke="${sLat}" stroke-width="2.5"></line>
+        <line x1="490" y1="208" x2="564" y2="250" stroke="${sDrift}" stroke-width="2.5"></line>
+
+        <rect x="564" y="34" width="178" height="72" fill="var(--background)" stroke="${sCon}" stroke-width="2"></rect>
+        <text x="578" y="60" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">TRAINING WORKFLOW</text>
+        <text x="578" y="82" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Multi-Model Reuse</text>
+
+        <rect x="564" y="124" width="178" height="72" fill="var(--background)" stroke="${sLat}" stroke-width="2"></rect>
+        <text x="578" y="150" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">ONLINE SERVING</text>
+        <text x="578" y="172" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Low-Latency Lookup</text>
+
+        <rect x="564" y="214" width="178" height="72" fill="var(--background)" stroke="${sDrift}" stroke-width="2"></rect>
+        <text x="578" y="240" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">OBSERVABILITY</text>
+        <text x="578" y="262" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">Drift &amp; Quality Alerts</text>
+      `;
+    }
+
+    /* Section 2: Parity Mode */
+    function setParityMode(mode) {
+      state.parityMode = mode;
+      const tabUnified = document.getElementById(`tab-unified`);
+      const tabSplit = document.getElementById(`tab-split`);
+      if (tabUnified) tabUnified.setAttribute(`aria-selected`, mode === `unified` ? `true` : `false`);
+      if (tabSplit) tabSplit.setAttribute(`aria-selected`, mode === `split` ? `true` : `false`);
+
+      const trainTag = document.getElementById(`parity-train-tag`);
+      const serveTag = document.getElementById(`parity-serve-tag`);
+      const trainCode = document.getElementById(`parity-train-code`);
+      const serveCode = document.getElementById(`parity-serve-code`);
+      const trainNote = document.getElementById(`parity-train-note`);
+      const serveNote = document.getElementById(`parity-serve-note`);
+      const summary = document.getElementById(`parity-summary`);
+      const sumIcon = document.getElementById(`parity-summary-icon`);
+      const sumTitle = document.getElementById(`parity-summary-title`);
+      const sumBody = document.getElementById(`parity-summary-body`);
+
+      if (!trainCode || !serveCode || !summary || !sumTitle || !sumBody) return;
+
+      if (mode === `unified`) {
+        if (trainTag) { trainTag.textContent = `Version v2.4`; trainTag.className = `tag`; }
+        if (serveTag) { serveTag.textContent = `Version v2.4`; serveTag.className = `tag`; }
+        trainCode.innerHTML = `<span class="diff-line-good">source: feature_store.get("customer_spend_30d", v="2.4")</span>\nwindow: 30_days_utc\nnull_policy: coalesce(0.0)\nconsumer: churn_model_training_v2`;
+        serveCode.innerHTML = `<span class="diff-line-good">source: feature_store.fetch("customer_spend_30d", v="2.4")</span>\nwindow: 30_days_utc\nnull_policy: coalesce(0.0)\nconsumer: checkout_prediction_endpoint`;
+        if (trainNote) trainNote.textContent = `Reads historical precomputed values governed by definition v2.4.`;
+        if (serveNote) serveNote.textContent = `Fetches the exact same precomputed feature definition at inference time.`;
+        summary.className = `notice-strip is-positive`;
+        if (sumIcon) sumIcon.setAttribute(`class`, `notice-icon is-positive`);
+        sumTitle.textContent = `Exact parity across training and production`;
+        sumBody.textContent = `Both workflows reference the same versioned feature definition in the Feature Store, preventing calculation drift between model training and live serving.`;
+      } else {
+        if (trainTag) { trainTag.textContent = `SQL Batch Script`; trainTag.className = `tag tag-neutral`; }
+        if (serveTag) { serveTag.textContent = `API Microservice`; serveTag.className = `tag tag-neutral`; }
+        trainCode.innerHTML = `<span class="diff-line-bad">source: analytics_team_batch_query.sql</span>\nwindow: calendar_30_days (local_tz)\nnull_policy: exclude_null_rows\nconsumer: churn_model_training_v2`;
+        serveCode.innerHTML = `<span class="diff-line-bad">source: checkout_service_custom_aggregator</span>\nwindow: rolling_720_hours (utc)\nnull_policy: return_0.0\nconsumer: checkout_prediction_endpoint`;
+        if (trainNote) trainNote.textContent = `Drops null records and slices by local calendar day during batch training.`;
+        if (serveNote) serveNote.textContent = `Imputes zeros and slices rolling UTC hours in production—silent skew.`;
+        summary.className = `notice-strip is-error`;
+        if (sumIcon) sumIcon.setAttribute(`class`, `notice-icon is-error`);
+        sumTitle.textContent = `Divergent logic introduces training–serving skew`;
+        sumBody.textContent = `Without a shared repository, teams duplicate logic across pipelines. Subtle differences in window boundaries or null handling corrupt live predictions.`;
+      }
+    }
+
+    /* Section 3: Serving Pattern & Stepper */
+    const servingData = {
+      precomputed: {
+        label: `Optimized Key-Value Retrieval`,
+        location: `Optimized Online Store`,
+        copy: `Precomputed ahead of inference`,
+        compute: `Zero on-demand aggregation`,
+        role: `Centralized precomputed serving`,
+        steps: [
+          {
+            title: `1. Precomputed & stored in an optimized format`,
+            badge: `Offline Materialization`,
+            desc: `Complex aggregations and feature transformations are computed ahead of time and stored in an optimized format inside the Feature Store, versioned for reuse.`
+          },
+          {
+            title: `2. Prediction service receives an inference request`,
+            badge: `Low-Latency Path`,
+            desc: `When an application requests a live prediction, it passes only the entity identifier to the Feature Store rather than raw event logs.`
+          },
+          {
+            title: `3. Optimized lookup retrieves ready-made features`,
+            badge: `No On-Demand Calculation`,
+            desc: `Because features are already precomputed and indexed in an optimized format, the serving layer retrieves the feature vector directly without running heavy joins or math.`
+          },
+          {
+            title: `4. Model scores request with guaranteed consistency`,
+            badge: `Training–Serving Parity`,
+            desc: `The model receives values computed with the exact same logic used during training, returning a fast, consistent prediction.`
+          }
+        ]
+      },
+      bigquery: {
+        label: `Zero-Copy BigQuery Metadata Layer`,
+        location: `BigQuery Data Sources`,
+        copy: `Zero copying or importing`,
+        compute: `Served via BigQuery source`,
+        role: `Thin metadata layer over BigQuery`,
+        steps: [
+          {
+            title: `1. Feature tables remain in BigQuery`,
+            badge: `Zero Data Movement`,
+            desc: `Your engineered feature datasets stay directly inside BigQuery data sources—teams do not have to build separate export pipelines or duplicate storage.`
+          },
+          {
+            title: `2. Feature Store registers BigQuery metadata`,
+            badge: `Metadata Layer`,
+            desc: `The Feature Store acts as a lightweight metadata layer on top of BigQuery, tracking feature definitions, versions, and discovery across teams.`
+          },
+          {
+            title: `3. Online features served directly from BigQuery`,
+            badge: `No Copying or Importing`,
+            desc: `When serving requests arrive, the Feature Store resolves the metadata mapping and serves online features directly from BigQuery without copying or importing data.`
+          },
+          {
+            title: `4. Unified governance across warehouse and serving`,
+            badge: `Single Source of Truth`,
+            desc: `Teams benefit from centralized versioning, sharing, and observability while keeping underlying feature storage anchored in BigQuery.`
+          }
+        ]
+      }
+    };
+
+    function setServingPattern(pattern) {
+      state.servingPattern = pattern;
+      const btnPre = document.getElementById(`btn-serve-precomputed`);
+      const btnBq = document.getElementById(`btn-serve-bigquery`);
+      if (btnPre) btnPre.setAttribute(`aria-pressed`, pattern === `precomputed` ? `true` : `false`);
+      if (btnBq) btnBq.setAttribute(`aria-pressed`, pattern === `bigquery` ? `true` : `false`);
+      renderServingView();
+    }
+
+    function setServingStep(stepIdx) {
+      state.servingStep = stepIdx;
+      const buttons = document.querySelectorAll(`#serve-step-track .step-btn`);
+      buttons.forEach(function (btn, idx) {
+        if (idx === stepIdx) {
+          btn.classList.add(`is-active`);
+        } else {
+          btn.classList.remove(`is-active`);
+        }
+      });
+      renderServingView();
+    }
+
+    function renderServingView() {
+      const cfg = servingData[state.servingPattern];
+      if (!cfg) return;
+      const step = cfg.steps[state.servingStep] || cfg.steps[0];
+
+      const labelEl = document.getElementById(`serve-pattern-label`);
+      const titleEl = document.getElementById(`serve-step-title`);
+      const badgeEl = document.getElementById(`serve-step-badge`);
+      const descEl = document.getElementById(`serve-step-desc`);
+      const locEl = document.getElementById(`spec-location`);
+      const copyEl = document.getElementById(`spec-copy`);
+      const compEl = document.getElementById(`spec-compute`);
+      const roleEl = document.getElementById(`spec-role`);
+
+      if (labelEl) labelEl.textContent = cfg.label;
+      if (titleEl) titleEl.textContent = step.title;
+      if (badgeEl) badgeEl.textContent = step.badge;
+      if (descEl) descEl.textContent = step.desc;
+      if (locEl) locEl.textContent = cfg.location;
+      if (copyEl) copyEl.textContent = cfg.copy;
+      if (compEl) compEl.textContent = cfg.compute;
+      if (roleEl) roleEl.textContent = cfg.role;
+    }
+
+    /* Section 4: Drift & Observability Simulator */
+    function applyDriftScenario(scenario) {
+      let val = 10;
+      if (scenario === `shift`) val = 55;
+      if (scenario === `quality`) val = 90;
+      state.driftSeverity = val;
+      const slider = document.getElementById(`drift-slider`);
+      if (slider) slider.value = String(val);
+      renderDriftChart();
+    }
+
+    function updateDriftFromSlider(val) {
+      const num = Number(val);
+      state.driftSeverity = Number.isNaN(num) ? 0 : num;
+      const sel = document.getElementById(`drift-scenario`);
+      if (sel) {
+        if (state.driftSeverity < 30) sel.value = `nominal`;
+        else if (state.driftSeverity < 70) sel.value = `shift`;
+        else sel.value = `quality`;
+      }
+      renderDriftChart();
+    }
+
+    function renderDriftChart() {
+      const svg = document.getElementById(`drift-chart`);
+      const readout = document.getElementById(`drift-level-readout`);
+      const tag = document.getElementById(`drift-status-tag`);
+      const strip = document.getElementById(`drift-alert-strip`);
+      const stripIcon = document.getElementById(`drift-alert-icon`);
+      const alertTitle = document.getElementById(`drift-alert-title`);
+      const alertBody = document.getElementById(`drift-alert-body`);
+      const prodSwatch = document.getElementById(`prod-swatch`);
+      if (!svg) return;
+
+      const d = state.driftSeverity;
+      if (readout) readout.textContent = `${d}%`;
+
+      const baseline = [12, 28, 52, 78, 92, 76, 48, 24, 10];
+      const shiftFactor = d / 100;
+      const prod = baseline.map(function (val, idx) {
+        if (d >= 70 && idx === 0) return Math.min(98, Math.round(val + 72 * shiftFactor));
+        const offset = (idx - 4) * 11 * shiftFactor;
+        const raw = val + offset - (shiftFactor * 16 * (idx < 4 ? 1 : -0.8));
+        return Math.max(4, Math.min(98, Math.round(raw)));
+      });
+
+      const isCritical = d >= 70;
+      const isWarning = d >= 30 && d < 70;
+      const prodColor = isCritical ? `var(--error)` : `var(--data-1)`;
+
+      if (prodSwatch) {
+        prodSwatch.style.background = prodColor;
+      }
+      if (tag) {
+        if (isCritical) {
+          tag.textContent = `Quality Alert`;
+          tag.className = `tag tag-neutral`;
+        } else if (isWarning) {
+          tag.textContent = `Drift Detected`;
+          tag.className = `tag`;
+        } else {
+          tag.textContent = `Healthy / Aligned`;
+          tag.className = `tag`;
+        }
+      }
+      if (strip && alertTitle && alertBody) {
+        if (isCritical) {
+          strip.className = `notice-strip is-error`;
+          if (stripIcon) stripIcon.setAttribute(`class`, `notice-icon is-error`);
+          alertTitle.textContent = `Data quality anomaly flagged before model failure`;
+          alertBody.textContent = `Null/zero bucket spike detected in production features. Observability tools alert the team immediately before model accuracy degrades.`;
+        } else if (isWarning) {
+          strip.className = `notice-strip is-warning`;
+          if (stripIcon) stripIcon.setAttribute(`class`, `notice-icon is-warning`);
+          alertTitle.textContent = `Feature distribution drift emerging`;
+          alertBody.textContent = `Live serving values are shifting away from the training baseline. Teams can investigate upstream changes before predictions degrade.`;
+        } else {
+          strip.className = `notice-strip is-positive`;
+          if (stripIcon) stripIcon.setAttribute(`class`, `notice-icon is-positive`);
+          alertTitle.textContent = `Distribution aligned with training baseline`;
+          alertBody.textContent = `Feature drift and data quality checks remain within normal thresholds across production requests.`;
+        }
+      }
+
+      const buckets = [`B1`, `B2`, `B3`, `B4`, `B5`, `B6`, `B7`, `B8`, `B9`];
+      const plotLeft = 36;
+      const plotBottom = 172;
+      const plotHeight = 148;
+      const groupWidth = 54;
+      const barWidth = 18;
+
+      let markup = `
+        <line x1="${plotLeft}" y1="24" x2="524" y2="24" stroke="var(--outline-variant)" stroke-width="1"></line>
+        <line x1="${plotLeft}" y1="98" x2="524" y2="98" stroke="var(--outline-variant)" stroke-width="1"></line>
+        <line x1="${plotLeft}" y1="${plotBottom}" x2="524" y2="${plotBottom}" stroke="var(--outline)" stroke-width="1"></line>
+        <text x="6" y="28" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">100</text>
+        <text x="12" y="102" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">50</text>
+        <text x="18" y="175" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">0</text>
+      `;
+
+      buckets.forEach(function (label, i) {
+        const xBase = plotLeft + 10 + i * groupWidth;
+        const hBase = Math.round((baseline[i] / 100) * plotHeight);
+        const hProd = Math.round((prod[i] / 100) * plotHeight);
+        const yBase = plotBottom - hBase;
+        const yProd = plotBottom - hProd;
+
+        markup += `
+          <rect x="${xBase}" y="${yBase}" width="${barWidth}" height="${hBase}" fill="var(--data-context)"></rect>
+          <rect x="${xBase + barWidth + 2}" y="${yProd}" width="${barWidth}" height="${hProd}" fill="${prodColor}"></rect>
+          <text x="${xBase + barWidth}" y="190" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">${label}</text>
+        `;
+      });
+
+      svg.innerHTML = markup;
+    }
+
+    /* Section 5: Capability Filter Table */
+    function filterCapabilities(category, btnEl) {
+      const chips = document.querySelectorAll(`.filter-chip`);
+      chips.forEach(function (chip) {
+        chip.setAttribute(`aria-pressed`, chip === btnEl ? `true` : `false`);
+      });
+
+      const rows = document.querySelectorAll(`#capability-tbody tr`);
+      rows.forEach(function (row) {
+        const rowCat = row.dataset.cat;
+        if (category === `all`) {
+          row.style.display = ``;
+          row.classList.remove(`is-highlighted`);
+        } else if (rowCat === category) {
+          row.style.display = ``;
+          row.classList.add(`is-highlighted`);
+        } else {
+          row.style.display = `none`;
+          row.classList.remove(`is-highlighted`);
+        }
+      });
+    }
+
+    /* Initialize */
+    document.addEventListener(`DOMContentLoaded`, function () {
+      renderArchDiagram();
+      updateArchNotice();
+      setParityMode(`unified`);
+      renderServingView();
+      renderDriftChart();
+      if (typeof lucide !== `undefined` && lucide && typeof lucide.createIcons === `function`) {
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

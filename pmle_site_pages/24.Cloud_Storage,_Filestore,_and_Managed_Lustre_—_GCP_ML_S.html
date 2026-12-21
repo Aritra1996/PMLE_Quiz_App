@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Cloud Storage, Filestore, and Managed Lustre — GCP ML Storage Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --accent-bar-primary: 3px solid var(--primary);
+      --accent-bar-positive: 3px solid var(--tertiary);
+      --accent-bar-error: 3px solid var(--error);
+      --accent-bar-warning: 3px solid var(--warning);
+
+      /* Shared tokens */
+      --positive: #198038;
+      --warning: #8a5300;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: 0;
+      color: var(--on-surface);
+      margin: 0;
+      max-width: 24ch;
+    }
+    .display-title strong,
+    .section-headline strong {
+      font-weight: 600;
+    }
+
+    .section-headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+    }
+    .prose p {
+      margin: 0 0 var(--space-md) 0;
+    }
+    .prose p:last-child {
+      margin-bottom: 0;
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Carbon Layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .section-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+    }
+
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+    }
+    .hero-lede {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0;
+    }
+
+    /* Anchor 3-tile summary strip */
+    .anchor-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .anchor-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border: 0;
+      border-bottom: 2px solid var(--outline-variant);
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--on-surface);
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .anchor-tile:hover {
+      background: var(--surface-container-high);
+    }
+    .anchor-tile.is-active {
+      border-bottom: var(--indicator);
+    }
+    .anchor-tile-title {
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Asymmetric split layouts */
+    .split-7-5 {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .split-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .split-6-6 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Carbon Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      margin-bottom: var(--space-md);
+    }
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: left;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Carbon Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .btn[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Inputs & Controls */
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .carbon-select {
+      height: 44px;
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      cursor: pointer;
+    }
+    .carbon-range {
+      width: 100%;
+      height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Fact list inside sections */
+    .fact-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .fact-item {
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+      display: grid;
+      grid-template-columns: minmax(0, 140px) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: baseline;
+    }
+    .fact-item:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    /* Notification strips */
+    .notice {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--accent-bar-primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .notice.is-positive { border-left: var(--accent-bar-positive); }
+    .notice.is-warning { border-left: var(--accent-bar-warning); }
+    .notice.is-error { border-left: var(--accent-bar-error); }
+
+    /* Bucket visual explorer */
+    .bucket-tree {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .bucket-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 2px solid var(--outline-variant);
+      font-size: 0.875rem;
+    }
+    .bucket-row.is-highlighted {
+      border-left: 2px solid var(--primary);
+    }
+    .mono-inline {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+
+    /* NFS VM grid */
+    .vm-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .vm-card {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-top: 2px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: border-color var(--dur-short) var(--ease-out);
+    }
+    .vm-card.is-writing {
+      border-top: 2px solid var(--primary);
+    }
+    .vm-card.is-synced {
+      border-top: 2px solid var(--tertiary);
+    }
+
+    /* Simulator & Chart */
+    .sim-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .viz-panel {
+      background: var(--background);
+      padding: var(--space-md);
+      border: var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      min-height: 360px;
+    }
+    .svg-box {
+      width: 100%;
+      min-height: 240px;
+      display: block;
+    }
+    .metric-tiles {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .metric-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-bottom: 2px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .metric-tile.is-key {
+      border-bottom: var(--indicator);
+    }
+
+    /* Timeline bars for checkpoint stall */
+    .phase-track {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .phase-bar-wrap {
+      display: flex;
+      height: 24px;
+      width: 100%;
+      background: var(--surface-container);
+      overflow: hidden;
+    }
+    .phase-seg {
+      height: 100%;
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .phase-compute { background: var(--data-3); }
+    .phase-io { background: var(--data-1); }
+    .phase-stall { background: var(--error); }
+
+    /* Workload Decision Matcher */
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .preset-chip {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .preset-chip:hover {
+      background: var(--surface-container-high);
+    }
+    .preset-chip.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .decision-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .decision-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-bottom: 2px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    }
+    .decision-card.is-recommended {
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-bottom: 3px solid var(--primary);
+    }
+
+    /* Comparison Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .carbon-table tbody td:first-child {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* Rules of thumb 3-up */
+    .rule-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .rule-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      border-left: var(--accent-bar-primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .rule-card.is-nfs { border-left: 3px solid var(--data-2); }
+    .rule-card.is-lustre { border-left: 3px solid var(--data-3); }
+
+    /* Container queries */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 520px) {
+      .vm-grid { grid-template-columns: 1fr; }
+      .metric-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fact-item { grid-template-columns: 1fr; gap: var(--space-xs); }
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 860px) {
+      .split-7-5,
+      .split-5-7,
+      .split-6-6,
+      .sim-stage,
+      .decision-cards {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .anchor-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .metric-tiles {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .vm-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- OPENING HEADER -->
+    <header class="hero">
+      <div class="hero-meta">
+        <span class="label">GCP Professional ML Engineer Field Guide</span>
+        <span class="tag">Object · NFS · Parallel File System</span>
+      </div>
+      <h1 class="display-title">Choosing ML storage is choosing <strong>where the bottleneck lives</strong></h1>
+      <p class="hero-lede">
+        Google Cloud offers three distinct managed storage tiers for machine learning workloads. Moving from Cloud Storage to Filestore to Managed Lustre trades lower cost and blob simplicity for shared POSIX visibility and horizontal parallel throughput at cluster scale.
+      </p>
+
+      <nav class="anchor-strip" aria-label="Storage service sections">
+        <button type="button" class="anchor-tile is-active" onclick="jumpToSection('sec-gcs', this)">
+          <span class="label">01 / Object &amp; Blob Storage</span>
+          <span class="anchor-tile-title">Cloud Storage</span>
+          <span class="helper-text">Unstructured datasets, model artifacts, versioning, and multi-region durability at the lowest cost.</span>
+        </button>
+        <button type="button" class="anchor-tile" onclick="jumpToSection('sec-filestore', this)">
+          <span class="label">02 / Managed NFS Share</span>
+          <span class="anchor-tile-title">Filestore</span>
+          <span class="helper-text">One shared POSIX directory mounted concurrently by multiple VMs with low-latency file reads.</span>
+        </button>
+        <button type="button" class="anchor-tile" onclick="jumpToSection('sec-lustre', this)">
+          <span class="label">03 / Parallel File System</span>
+          <span class="anchor-tile-title">Managed Lustre</span>
+          <span class="helper-text">Files spread across many storage servers to absorb synchronized checkpoint bursts at large scale.</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- SECTION 1: CLOUD STORAGE -->
+    <section id="sec-gcs" class="section-block reveal">
+      <div class="section-head">
+        <span class="label">01 / Unstructured Foundation</span>
+        <h2 class="section-headline">Cloud Storage anchors <strong>datasets, artifacts, and archives</strong> in buckets</h2>
+      </div>
+
+      <div class="split-7-5">
+        <div class="prose">
+          <p>
+            Cloud Storage is Google Cloud's blob storage service—functionally Google's equivalent of AWS S3. Data lives inside containers called <strong>buckets</strong>, where every item is stored as an individual <strong>object</strong> in any format. Because it accommodates text files, images, audio, video, and massive raw datasets without schema constraints, it serves as the default landing zone for unstructured data.
+          </p>
+          <p>
+            For ML engineers, Cloud Storage is where <strong>training data and model artifacts</strong> live so cloud ML platforms can read inputs and persist outputs. Cost-wise, it is generally more economical than file storage solutions and effectively unlimited in capacity—making it ideal for backups, logs, archives, and large media files that must stay readily available.
+          </p>
+          <p>
+            Its operational strength rests on four controls: <strong>versioning</strong> to recover from accidental deletions or unwanted edits, <strong>redundancy</strong> replicating data across locations against failure, <strong>storage classes</strong> matched to access frequency, and <strong>region selection</strong> for compliance or latency. The trade-off emerges inside active training loops: when workers read thousands of small files continuously, object-level access incurs noticeably higher latency than a mounted file system.
+          </p>
+        </div>
+
+        <div class="layer card-wrapper">
+          <span class="label">Interactive Bucket Inspector</span>
+          <h3 class="subhead" style="margin-top: var(--space-xs); margin-bottom: var(--space-sm);">gs://ml-training-platform-prod</h3>
+
+          <div class="tab-bar" role="tablist" aria-label="Cloud Storage capability tabs">
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" onclick="setGcsTab('objects', this)">Objects</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" onclick="setGcsTab('versioning', this)">Versioning</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" onclick="setGcsTab('classes', this)">Classes</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" onclick="setGcsTab('regions', this)">Redundancy</button>
+          </div>
+
+          <div id="gcs-tab-body" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: FILESTORE -->
+    <section id="sec-filestore" class="section-block reveal">
+      <div class="section-head">
+        <span class="label">02 / Concurrent Shared File System</span>
+        <h2 class="section-headline">Filestore gives many VMs <strong>one immediate POSIX view via NFS</strong></h2>
+      </div>
+
+      <div class="split-5-7">
+        <div class="layer card-wrapper">
+          <span class="label">Interactive NFS Concurrency Lab</span>
+          <h3 class="subhead" style="margin-top: var(--space-xs);">Shared Mount: /mnt/ml-share</h3>
+          <p class="helper-text" style="margin-top: var(--space-xs); margin-bottom: var(--space-md);">
+            Trigger a file write from any worker VM. Because Filestore speaks NFS, the OS translates standard path opens and seeks into network calls—making every write immediately visible to all mounted workers.
+          </p>
+
+          <div class="btn-row" style="margin-bottom: var(--space-md);">
+            <button type="button" class="btn btn-primary" onclick="triggerNfsEvent('checkpoint')">Worker 01: Write checkpoint</button>
+            <button type="button" class="btn btn-secondary" onclick="triggerNfsEvent('dataset')">Worker 02: Read training batch</button>
+            <button type="button" class="btn btn-ghost" onclick="triggerNfsEvent('reset')">Reset share</button>
+          </div>
+
+          <div class="vm-grid" id="nfs-vm-grid">
+            <div class="vm-card" id="vm-card-1">
+              <span class="label">Worker VM 01</span>
+              <span class="mono-inline" id="vm-status-1">Mounted /mnt/ml-share</span>
+              <span class="helper-text" id="vm-file-1">epoch_012.ckpt (consistent)</span>
+            </div>
+            <div class="vm-card" id="vm-card-2">
+              <span class="label">Worker VM 02</span>
+              <span class="mono-inline" id="vm-status-2">Mounted /mnt/ml-share</span>
+              <span class="helper-text" id="vm-file-2">epoch_012.ckpt (consistent)</span>
+            </div>
+            <div class="vm-card" id="vm-card-3">
+              <span class="label">Worker VM 03</span>
+              <span class="mono-inline" id="vm-status-3">Mounted /mnt/ml-share</span>
+              <span class="helper-text" id="vm-file-3">epoch_012.ckpt (consistent)</span>
+            </div>
+          </div>
+
+          <div class="notice is-positive" id="nfs-event-log" style="margin-top: var(--space-md);" aria-live="polite">
+            <span class="label">Share State</span>
+            <p class="helper-text" id="nfs-log-text">All 3 workers share one consistent POSIX tree. Code uses normal local file paths; no server patching or disk formatting required.</p>
+          </div>
+        </div>
+
+        <div class="prose">
+          <p>
+            Filestore is a fully managed file storage service on GCP—you never provision disks, format partitions, or patch a file server. Its defining behavior is <strong>concurrent shared access</strong>: multiple VM instances mount the exact same share and read and write to the same file system simultaneously.
+          </p>
+          <p>
+            That concurrency comes from the <strong>NFS (Network File System)</strong> protocol. Each client VM mounts the Filestore share directly into its own local directory tree. Your ML training code opens paths and seeks into files just as if they were on local disk, while the operating system converts those POSIX calls into network requests behind the scenes.
+          </p>
+          <p>
+            When Worker 1 writes a checkpoint file, Worker 2 and Worker 3 see that exact file immediately. Compared to Cloud Storage, Filestore keeps <strong>file-access latency far lower</strong>, which matters decisively when a training loop reads files continuously. For most multi-worker distributed training workloads needing a single consistent copy of data and checkpoints, the pairing to remember is <strong>Filestore + NFS</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: MANAGED LUSTRE & CHECKPOINT BOTTLENECK SIMULATOR -->
+    <section id="sec-lustre" class="section-block reveal">
+      <div class="section-head">
+        <span class="label">03 / Parallel File System at Scale</span>
+        <h2 class="section-headline">Managed Lustre spreads bursts across servers so <strong>slowest writes never stall training</strong></h2>
+      </div>
+
+      <div class="split-6-6">
+        <div class="prose">
+          <p>
+            Filestore covers shared file access for most workloads, but very large training clusters hit a structural wall. <strong>Managed Lustre</strong> is GCP's fully managed implementation of the open-source <strong>Lustre parallel file system</strong>, giving teams parallel-storage capability without standing up or tuning underlying storage servers themselves.
+          </p>
+          <p>
+            Instead of serving a share through a single endpoint, Lustre <strong>spreads files across many storage servers at once</strong>. When hundreds of clients read the same training corpus simultaneously, they do not queue behind one machine—aggregate throughput scales with the size of the deployment rather than flattening out.
+          </p>
+        </div>
+
+        <div class="prose">
+          <p>
+            The decisive test is <strong>checkpointing in large distributed training jobs</strong>. At a checkpoint boundary, dozens or hundreds of workers write their slice of model state at the exact same moment—and <strong>training does not resume until the slowest write finishes</strong>.
+          </p>
+          <p>
+            A single-server bottleneck serializes that burst and stalls expensive accelerators. A parallel file system absorbs the synchronized write burst across many storage servers simultaneously, preventing checkpoint I/O from becoming the training loop's bottleneck.
+          </p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE ARCHITECTURE & BOTTLENECK SIMULATOR -->
+      <div class="layer card-wrapper" id="checkpoint-sim">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm); margin-bottom: var(--space-md);">
+          <div>
+            <span class="label">Interactive Architectural Simulator</span>
+            <h3 class="subhead" style="margin-top: var(--space-xs);">Concurrent Read &amp; Synchronized Checkpoint Burst Model</h3>
+          </div>
+          <span class="label">Relative architectural model — not a benchmark SLA</span>
+        </div>
+
+        <div class="control-grid" style="margin-bottom: var(--space-lg);">
+          <div class="field">
+            <label class="field-label" for="sim-backend">Storage Service</label>
+            <select id="sim-backend" class="carbon-select" onchange="updateSimulator()">
+              <option value="gcs">Cloud Storage (Object Bucket)</option>
+              <option value="filestore">Filestore (Managed NFS Share)</option>
+              <option value="lustre" selected>Managed Lustre (Parallel Servers)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="sim-mode">Workload Pattern</label>
+            <select id="sim-mode" class="carbon-select" onchange="updateSimulator()">
+              <option value="checkpoint" selected>Synchronized Checkpoint Write Burst</option>
+              <option value="read">Continuous Training Dataset Reads</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="sim-workers">Cluster Workers: <span id="sim-workers-val" class="mono-inline">128</span></label>
+            <input id="sim-workers" class="carbon-range" type="range" min="4" max="256" step="4" value="128" oninput="updateSimulator()">
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" onclick="pulseSimulation()">Simulate I/O Burst</button>
+          </div>
+        </div>
+
+        <div class="sim-stage">
+          <!-- Left: Architectural Server Topology & Training Stall Timeline -->
+          <div class="viz-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+              <span class="label" id="sim-topology-title">Parallel Server Striping (Lustre)</span>
+              <span class="tag" id="sim-scale-tag">Scales with deployment</span>
+            </div>
+
+            <svg id="sim-topology-svg" class="svg-box" viewBox="0 0 600 230" role="img" aria-label="Architectural I/O routing schematic between training workers and storage servers"></svg>
+
+            <div class="phase-track">
+              <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                <span class="label">Training Step Timeline (Compute → Checkpoint / I/O → Resume Gate)</span>
+                <span class="mono-inline" id="sim-gate-label">Resume gate cleared cleanly</span>
+              </div>
+              <div class="phase-bar-wrap" aria-hidden="true">
+                <div class="phase-seg phase-compute" id="bar-compute" style="width: 65%;"></div>
+                <div class="phase-seg phase-io" id="bar-io" style="width: 28%;"></div>
+                <div class="phase-seg phase-stall" id="bar-stall" style="width: 7%;"></div>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-xs);">
+                <span class="helper-text"><span class="mono-inline" style="color: var(--data-3);">■</span> Compute step</span>
+                <span class="helper-text"><span class="mono-inline" style="color: var(--data-1);">■</span> Parallel / active I/O</span>
+                <span class="helper-text"><span class="mono-inline" style="color: var(--error);">■</span> Slowest-writer stall wait</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Throughput Scaling Curve -->
+          <div class="viz-panel">
+            <div>
+              <span class="label">Throughput Scaling Shape</span>
+              <h4 class="subhead" style="margin-top: var(--space-xs); font-size: 1rem;">Aggregate I/O vs. Cluster Size</h4>
+              <span class="helper-text">Conceptual scaling behavior derived from source mechanics</span>
+            </div>
+
+            <svg id="sim-curve-svg" class="svg-box" viewBox="0 0 420 220" role="img" aria-label="Throughput scaling comparison showing single-endpoint flattening versus Lustre parallel scaling"></svg>
+
+            <div class="notice" id="sim-verdict-box">
+              <span class="label" id="sim-verdict-title">Architectural Analysis</span>
+              <p class="helper-text" id="sim-verdict-text"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="metric-tiles" style="margin-top: var(--space-md);">
+          <div class="metric-tile">
+            <span class="label">Active Workers</span>
+            <p class="key-value" id="metric-workers">128</p>
+            <span class="helper-text">Concurrent training clients</span>
+          </div>
+          <div class="metric-tile">
+            <span class="label">Server Queueing</span>
+            <p class="key-value" id="metric-queue">Low</p>
+            <span class="helper-text" id="metric-queue-sub">Distributed across servers</span>
+          </div>
+          <div class="metric-tile">
+            <span class="label">Throughput Behavior</span>
+            <p class="key-value" id="metric-scale">Scales</p>
+            <span class="helper-text" id="metric-scale-sub">Grows with deployment</span>
+          </div>
+          <div class="metric-tile is-key">
+            <span class="label">Slowest-Write Stall</span>
+            <p class="key-value" id="metric-stall">Minimal</p>
+            <span class="helper-text" id="metric-stall-sub">Burst absorbed in parallel</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: WORKLOAD DECISION MATCHER & COMPARISON MATRIX -->
+    <section id="sec-compare" class="section-block reveal">
+      <div class="section-head">
+        <span class="label">04 / Architectural Selection</span>
+        <h2 class="section-headline">Match the workload pattern to the <strong>right GCP storage tier</strong></h2>
+      </div>
+
+      <div class="layer card-wrapper">
+        <span class="label">Interactive Workload Matcher</span>
+        <p class="helper-text" style="margin-top: var(--space-xs); margin-bottom: var(--space-md);">
+          Choose a real ML scenario preset or configure the three workload dimensions to evaluate which service fits without over-engineering or hitting an I/O bottleneck.
+        </p>
+
+        <div class="preset-row" style="margin-bottom: var(--space-md);" role="group" aria-label="Workload presets">
+          <button type="button" class="preset-chip is-active" onclick="applyPreset('archive', this)">Image/Video Corpus &amp; Artifacts</button>
+          <button type="button" class="preset-chip" onclick="applyPreset('nfs', this)">Multi-VM Distributed Training</button>
+          <button type="button" class="preset-chip" onclick="applyPreset('lustre', this)">256-Worker Checkpoint Burst</button>
+          <button type="button" class="preset-chip" onclick="applyPreset('compliance', this)">Audit Logs &amp; Regional Compliance</button>
+        </div>
+
+        <div class="control-grid" style="margin-bottom: var(--space-lg);">
+          <div class="field">
+            <label class="field-label" for="match-access">Access Pattern</label>
+            <select id="match-access" class="carbon-select" onchange="evaluateWorkload()">
+              <option value="blob">Unstructured blobs, artifacts, backups &amp; logs</option>
+              <option value="posix">Shared POSIX directory mounted by multiple VMs</option>
+              <option value="parallel">Hundreds of clients reading/writing simultaneously</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="match-latency">Latency &amp; Burst Sensitivity</label>
+            <select id="match-latency" class="carbon-select" onchange="evaluateWorkload()">
+              <option value="infrequent">Batch ingestion, archival, or infrequent access</option>
+              <option value="continuous">Continuous low-latency training file reads</option>
+              <option value="burst">Heavy synchronized checkpoint bursts (slowest-write critical)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="match-priority">Primary Engineering Priority</label>
+            <select id="match-priority" class="carbon-select" onchange="evaluateWorkload()">
+              <option value="cost">Lowest cost, versioning, multi-location redundancy &amp; region control</option>
+              <option value="managed_nfs">Managed NFS semantics without disk or server admin</option>
+              <option value="scale">Throughput that scales with deployment size at large cluster scale</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="decision-cards" id="decision-cards" aria-live="polite">
+          <div class="decision-card" id="rec-gcs">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="label">Cloud Storage</span>
+              <span class="tag" id="badge-gcs">Candidate</span>
+            </div>
+            <h3 class="subhead">Object / Blob Storage</h3>
+            <p class="helper-text" id="reason-gcs"></p>
+          </div>
+
+          <div class="decision-card" id="rec-filestore">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="label">Filestore</span>
+              <span class="tag" id="badge-filestore">Candidate</span>
+            </div>
+            <h3 class="subhead">Managed NFS File System</h3>
+            <p class="helper-text" id="reason-filestore"></p>
+          </div>
+
+          <div class="decision-card" id="rec-lustre">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="label">Managed Lustre</span>
+              <span class="tag" id="badge-lustre">Candidate</span>
+            </div>
+            <h3 class="subhead">Managed Parallel File System</h3>
+            <p class="helper-text" id="reason-lustre"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison Table -->
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Cloud Storage</th>
+              <th>Filestore</th>
+              <th>Managed Lustre</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Storage Model</td>
+              <td>Object / blob storage using buckets and objects (GCP equivalent of AWS S3)</td>
+              <td>Fully managed shared file storage system</td>
+              <td>Fully managed open-source Lustre parallel file system</td>
+            </tr>
+            <tr>
+              <td>Interface &amp; Protocol</td>
+              <td>Object containers; accommodates all data types in any format</td>
+              <td>NFS protocol; clients mount share into local directory tree and use normal file paths and seeks</td>
+              <td>Parallel file system client access across distributed compute clusters</td>
+            </tr>
+            <tr>
+              <td>Concurrency &amp; Visibility</td>
+              <td>Easy organization and retrieval of discrete objects across cloud ML platforms</td>
+              <td>Multiple VMs mount concurrently; file written by one VM is immediately visible to others</td>
+              <td>Hundreds of clients read and write concurrently without queuing behind a single server</td>
+            </tr>
+            <tr>
+              <td>Latency &amp; Throughput</td>
+              <td>Effectively unlimited and lowest cost, but higher latency for continuous training file loops</td>
+              <td>Far lower latency than Cloud Storage; handles shared file access for most workloads</td>
+              <td>High throughput and low latency at large scale; files spread across many storage servers; throughput scales with deployment</td>
+            </tr>
+            <tr>
+              <td>Key Capabilities</td>
+              <td>Storage classes by access frequency, object versioning, multi-location redundancy, compliance regions</td>
+              <td>Zero disk provisioning, formatting, or file-server patching; OS handles network calls</td>
+              <td>Absorbs synchronized checkpoint write bursts across many servers so slowest write does not block training</td>
+            </tr>
+            <tr>
+              <td>Exam Rule of Thumb</td>
+              <td>Unstructured blobs, training datasets, model artifacts, backups &amp; logs</td>
+              <td>Filestore + NFS: managed shared file system mounted by many VMs at once</td>
+              <td>Scale: very large training clusters and heavy multi-worker checkpointing</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 5: EXAM RULES OF THUMB -->
+    <section id="sec-takeaways" class="section-block reveal">
+      <div class="section-head">
+        <span class="label">05 / Decision Synthesis</span>
+        <h2 class="section-headline">Three anchors for the <strong>Professional ML Engineer</strong></h2>
+      </div>
+
+      <div class="rule-grid">
+        <article class="rule-card">
+          <span class="label">Anchor 01 · Cloud Storage</span>
+          <h3 class="subhead">Blobs, Artifacts &amp; Economics</h3>
+          <p class="helper-text">
+            Reach for Cloud Storage whenever you store unstructured datasets (text, images, audio, video), training artifacts, archives, or compliance-bound regional buckets where low cost, versioning, and redundancy matter more than continuous POSIX file latency.
+          </p>
+        </article>
+
+        <article class="rule-card is-nfs">
+          <span class="label">Anchor 02 · Filestore + NFS</span>
+          <h3 class="subhead">Shared Consistent File Tree</h3>
+          <p class="helper-text">
+            Reach for Filestore when multiple VMs in a distributed training job must mount the same directory concurrently, read files continuously at low latency, and immediately see checkpoints written by sibling workers without managing file servers.
+          </p>
+        </article>
+
+        <article class="rule-card is-lustre">
+          <span class="label">Anchor 03 · Managed Lustre = Scale</span>
+          <h3 class="subhead">Parallel Burst Absorption</h3>
+          <p class="helper-text">
+            Reach for Managed Lustre when cluster scale pushes hundreds of workers to read the same data or write checkpoint slices simultaneously—spreading files across many storage servers so throughput scales and the slowest write never stalls training.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <span class="label">Source Attribution</span>
+      <p class="helper-text">
+        Grounded in Section 24: "Cloud Storage, Filestore, and Managed Lustre" (1:52:07–1:57:57), Google Cloud Professional Machine Learning Engineer study curriculum.
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    /* ----------------------------------------------------------
+       1. Navigation helpers
+       ---------------------------------------------------------- */
+    function jumpToSection(id, btn) {
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      const tiles = document.querySelectorAll('.anchor-tile');
+      tiles.forEach(function(tile) {
+        tile.classList.remove('is-active');
+      });
+      if (btn) {
+        btn.classList.add('is-active');
+      }
+    }
+
+    /* ----------------------------------------------------------
+       2. Section 1: Cloud Storage Interactive Bucket Inspector
+       ---------------------------------------------------------- */
+    const gcsTabContent = {
+      objects: `
+        <div class="bucket-tree">
+          <div class="bucket-row is-highlighted">
+            <span class="mono-inline">/datasets/vision/frames_raw.tar</span>
+            <span class="label">Video &amp; Images (Blob)</span>
+          </div>
+          <div class="bucket-row">
+            <span class="mono-inline">/datasets/nlp/corpus_unstructured.jsonl</span>
+            <span class="label">Text Object</span>
+          </div>
+          <div class="bucket-row">
+            <span class="mono-inline">/artifacts/model-v4/saved_model.pb</span>
+            <span class="label">Model Artifact</span>
+          </div>
+          <div class="bucket-row">
+            <span class="mono-inline">/logs/training-run-2026-12.log</span>
+            <span class="label">Audit &amp; Logs</span>
+          </div>
+        </div>
+        <p class="helper-text" style="margin-top: var(--space-sm);">
+          Buckets act as object containers (like AWS S3). Each item is an object in any format—making Cloud Storage the default store for unstructured training data and model artifacts.
+        </p>
+      `,
+      versioning: `
+        <div class="bucket-tree">
+          <div class="bucket-row is-highlighted">
+            <span class="mono-inline">saved_model.pb #gen-104 (Live)</span>
+            <span class="label" style="color: var(--tertiary);">Active Version</span>
+          </div>
+          <div class="bucket-row">
+            <span class="mono-inline">saved_model.pb #gen-103 (Archived)</span>
+            <span class="label">Recoverable</span>
+          </div>
+          <div class="bucket-row">
+            <span class="mono-inline">labels_manifest.csv #gen-098 (Deleted)</span>
+            <span class="label" style="color: var(--primary);">Restore Ready</span>
+          </div>
+        </div>
+        <p class="helper-text" style="margin-top: var(--space-sm);">
+          Object versioning retains multiple generations of the same object so ML teams can recover cleanly from accidental deletions or unwanted overwrites.
+        </p>
+      `,
+      classes: `
+        <div class="bucket-tree">
+          <div class="bucket-row is-highlighted">
+            <span class="mono-inline">Active Training Shards</span>
+            <span class="label">Frequent Access Class</span>
+          </div>
+          <div class="bucket-row">
+            <span class="mono-inline">Historical Feature Snapshots</span>
+            <span class="label">Infrequent / Backup Class</span>
+          </div>
+          <div class="bucket-row">
+            <span class="mono-inline">Compliance &amp; Audit Archives</span>
+            <span class="label">Cold / Archive Class</span>
+          </div>
+        </div>
+        <p class="helper-text" style="margin-top: var(--space-sm);">
+          Storage classes align cost with access frequency—keeping backups, logs, and archives economical while remaining readily available when needed.
+        </p>
+      `,
+      regions: `
+        <div class="bucket-tree">
+          <div class="bucket-row is-highlighted">
+            <span class="mono-inline">Replica A + Replica B (Multi-Location)</span>
+            <span class="label" style="color: var(--tertiary);">Redundancy Active</span>
+          </div>
+          <div class="bucket-row">
+            <span class="mono-inline">Pinned Region Policy</span>
+            <span class="label">Compliance &amp; Latency</span>
+          </div>
+        </div>
+        <p class="helper-text" style="margin-top: var(--space-sm);">
+          Redundancy replicates objects across locations to protect against hardware or site failures, while region selection satisfies data-residency compliance or minimizes distance to compute.
+        </p>
+      `
+    };
+
+    function setGcsTab(key, btn) {
+      const container = document.getElementById('gcs-tab-body');
+      if (container && gcsTabContent[key]) {
+        container.innerHTML = gcsTabContent[key];
+      }
+      const tabs = document.querySelectorAll('#sec-gcs .tab-btn');
+      tabs.forEach(function(tab) {
+        tab.classList.remove('is-active');
+        tab.setAttribute('aria-selected', 'false');
+      });
+      if (btn) {
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-selected', 'true');
+      }
+    }
+
+    /* ----------------------------------------------------------
+       3. Section 2: Filestore NFS Concurrency Lab
+       ---------------------------------------------------------- */
+    let nfsStep = 12;
+
+    function triggerNfsEvent(action) {
+      const c1 = document.getElementById('vm-card-1');
+      const c2 = document.getElementById('vm-card-2');
+      const c3 = document.getElementById('vm-card-3');
+      const f1 = document.getElementById('vm-file-1');
+      const f2 = document.getElementById('vm-file-2');
+      const f3 = document.getElementById('vm-file-3');
+      const s1 = document.getElementById('vm-status-1');
+      const s2 = document.getElementById('vm-status-2');
+      const s3 = document.getElementById('vm-status-3');
+      const logBox = document.getElementById('nfs-event-log');
+      const logText = document.getElementById('nfs-log-text');
+
+      if (!c1 || !c2 || !c3 || !f1 || !f2 || !f3 || !s1 || !s2 || !s3 || !logBox || !logText) return;
+
+      c1.classList.remove('is-writing', 'is-synced');
+      c2.classList.remove('is-writing', 'is-synced');
+      c3.classList.remove('is-writing', 'is-synced');
+      logBox.classList.remove('is-positive', 'is-warning', 'is-error');
+
+      if (action === 'checkpoint') {
+        nfsStep += 1;
+        const ckptName = `epoch_0${nfsStep}.ckpt`;
+        c1.classList.add('is-writing');
+        c2.classList.add('is-synced');
+        c3.classList.add('is-synced');
+        s1.textContent = `NFS WRITE → ${ckptName}`;
+        s2.textContent = `NFS VISIBLE ← ${ckptName}`;
+        s3.textContent = `NFS VISIBLE ← ${ckptName}`;
+        f1.textContent = `${ckptName} (just written)`;
+        f2.textContent = `${ckptName} (immediately visible)`;
+        f3.textContent = `${ckptName} (immediately visible)`;
+        logBox.classList.add('is-positive');
+        logText.textContent = `Worker 01 wrote ${ckptName} using standard POSIX paths. Because all VMs mount the same Filestore NFS share, Workers 02 and 03 see the updated checkpoint immediately.`;
+      } else if (action === 'dataset') {
+        c1.classList.add('is-synced');
+        c2.classList.add('is-writing');
+        c3.classList.add('is-synced');
+        s1.textContent = `Mounted /mnt/ml-share`;
+        s2.textContent = `POSIX seek() → batch_44.bin`;
+        s3.textContent = `Mounted /mnt/ml-share`;
+        f2.textContent = `Reading training batch (low latency)`;
+        logBox.classList.add('is-positive');
+        logText.textContent = `Worker 02 opened and sought into shared training data normally. The OS turned local directory calls into low-latency NFS network operations—keeping continuous training loops fed.`;
+      } else {
+        nfsStep = 12;
+        s1.textContent = `Mounted /mnt/ml-share`;
+        s2.textContent = `Mounted /mnt/ml-share`;
+        s3.textContent = `Mounted /mnt/ml-share`;
+        f1.textContent = `epoch_012.ckpt (consistent)`;
+        f2.textContent = `epoch_012.ckpt (consistent)`;
+        f3.textContent = `epoch_012.ckpt (consistent)`;
+        logBox.classList.add('is-positive');
+        logText.textContent = `All 3 workers share one consistent POSIX tree. Code uses normal local file paths; no server patching or disk formatting required.`;
+      }
+    }
+
+    /* ----------------------------------------------------------
+       4. Section 3: Managed Lustre & Bottleneck Simulator
+       ---------------------------------------------------------- */
+    function pulseSimulation() {
+      const barIo = document.getElementById('bar-io');
+      const barStall = document.getElementById('bar-stall');
+      if (barIo) {
+        barIo.style.opacity = '0.55';
+        setTimeout(function() {
+          barIo.style.opacity = '1';
+        }, 180);
+      }
+      if (barStall) {
+        barStall.style.opacity = '0.55';
+        setTimeout(function() {
+          barStall.style.opacity = '1';
+        }, 180);
+      }
+      updateSimulator();
+    }
+
+    function updateSimulator() {
+      const backendEl = document.getElementById('sim-backend');
+      const modeEl = document.getElementById('sim-mode');
+      const workersEl = document.getElementById('sim-workers');
+      const workersValEl = document.getElementById('sim-workers-val');
+
+      if (!backendEl || !modeEl || !workersEl || !workersValEl) return;
+
+      const backend = backendEl.value;
+      const mode = modeEl.value;
+      const workers = parseInt(workersEl.value, 10);
+      workersValEl.textContent = String(workers);
+
+      const metricWorkers = document.getElementById('metric-workers');
+      const metricQueue = document.getElementById('metric-queue');
+      const metricQueueSub = document.getElementById('metric-queue-sub');
+      const metricScale = document.getElementById('metric-scale');
+      const metricScaleSub = document.getElementById('metric-scale-sub');
+      const metricStall = document.getElementById('metric-stall');
+      const metricStallSub = document.getElementById('metric-stall-sub');
+      const topoTitle = document.getElementById('sim-topology-title');
+      const scaleTag = document.getElementById('sim-scale-tag');
+      const gateLabel = document.getElementById('sim-gate-label');
+      const verdictBox = document.getElementById('sim-verdict-box');
+      const verdictTitle = document.getElementById('sim-verdict-title');
+      const verdictText = document.getElementById('sim-verdict-text');
+      const barCompute = document.getElementById('bar-compute');
+      const barIo = document.getElementById('bar-io');
+      const barStall = document.getElementById('bar-stall');
+
+      if (metricWorkers) metricWorkers.textContent = String(workers);
+
+      // Compute architectural timeline shares (conceptual visual model grounded in source mechanics)
+      let computePct = 65;
+      let ioPct = 25;
+      let stallPct = 10;
+      let queueText = 'Low';
+      let queueSub = 'Minimal queuing';
+      let scaleText = 'Flattens';
+      let scaleSub = 'Single endpoint ceiling';
+      let stallText = 'Low';
+      let stallSub = 'Within comfortable window';
+      let noticeClass = 'is-positive';
+      let verdictCopy = '';
+      let gateCopy = 'Resume gate cleared';
+
+      const highScale = workers >= 64;
+      const massiveScale = workers >= 128;
+
+      if (backend === 'gcs') {
+        if (topoTitle) topoTitle.textContent = 'Object Bucket Container (Cloud Storage)';
+        if (scaleTag) scaleTag.textContent = 'High-latency continuous loop';
+        scaleText = 'Object HTTP';
+        scaleSub = 'Higher per-file read latency';
+
+        if (mode === 'read') {
+          computePct = 42;
+          ioPct = 36;
+          stallPct = highScale ? 22 : 14;
+          queueText = highScale ? 'High' : 'Moderate';
+          queueSub = 'Continuous loop object overhead';
+          stallText = highScale ? 'Elevated' : 'Moderate';
+          stallSub = 'Not built for low-latency file seeks';
+          noticeClass = 'is-warning';
+          gateCopy = 'Training loop slowed by object latency';
+          verdictCopy = `Cloud Storage is cheapest for storing datasets and artifacts, but continuous file-by-file reads inside a ${workers}-worker training loop suffer higher latency than a mounted file system.`;
+        } else {
+          computePct = 40;
+          ioPct = 32;
+          stallPct = massiveScale ? 28 : 18;
+          queueText = highScale ? 'Elevated' : 'Moderate';
+          queueSub = 'Synchronized object writes';
+          stallText = massiveScale ? 'Severe' : 'Moderate';
+          stallSub = 'Slowest worker delays resume';
+          noticeClass = massiveScale ? 'is-error' : 'is-warning';
+          gateCopy = 'Slowest worker blocks next step';
+          verdictCopy = `At ${workers} workers, synchronized model-state checkpointing demands parallel file-system throughput rather than blob uploads—making Cloud Storage better suited as the durable artifact archive afterward.`;
+        }
+      } else if (backend === 'filestore') {
+        if (topoTitle) topoTitle.textContent = 'Single Managed NFS Share (Filestore)';
+        if (scaleTag) scaleTag.textContent = highScale ? 'Single-machine queue risk' : 'Optimal shared NFS zone';
+
+        if (mode === 'read') {
+          if (!highScale) {
+            computePct = 70;
+            ioPct = 24;
+            stallPct = 6;
+            queueText = 'Low';
+            queueSub = 'Clean concurrent NFS reads';
+            scaleText = 'Low Latency';
+            scaleSub = 'Fits most shared workloads';
+            stallText = 'Minimal';
+            stallSub = 'OS translates paths seamlessly';
+            noticeClass = 'is-positive';
+            gateCopy = 'Resume gate cleared cleanly';
+            verdictCopy = `With ${workers} workers, Filestore + NFS excels: every VM mounts the same directory tree, reads continuously at far lower latency than Cloud Storage, and requires zero server tuning.`;
+          } else {
+            computePct = 46;
+            ioPct = 28;
+            stallPct = massiveScale ? 26 : 18;
+            queueText = massiveScale ? 'Saturated' : 'Rising';
+            queueSub = 'Hundreds of clients queue on one share';
+            scaleText = 'Flattens Out';
+            scaleSub = 'Does not stripe across many servers';
+            stallText = massiveScale ? 'High' : 'Elevated';
+            stallSub = 'Clients wait behind single machine';
+            noticeClass = massiveScale ? 'is-error' : 'is-warning';
+            gateCopy = 'Queueing delays worker resume';
+            verdictCopy = `As cluster size climbs to ${workers} clients reading concurrently, requests begin queuing behind a single managed file server and aggregate throughput flattens out instead of scaling.`;
+          }
+        } else {
+          if (workers <= 32) {
+            computePct = 66;
+            ioPct = 26;
+            stallPct = 8;
+            queueText = 'Low';
+            queueSub = 'Immediate cross-VM visibility';
+            scaleText = 'Low Latency';
+            scaleSub = 'Consistent shared checkpoints';
+            stallText = 'Low';
+            stallSub = 'Manageable synchronized writes';
+            noticeClass = 'is-positive';
+            gateCopy = 'Checkpoints visible across VMs';
+            verdictCopy = `For a ${workers}-worker job, Filestore lets every worker write checkpoints to one consistent location with immediate visibility across sibling VMs.`;
+          } else {
+            computePct = 38;
+            ioPct = 28;
+            stallPct = massiveScale ? 34 : 24;
+            queueText = 'Bottlenecked';
+            queueSub = 'Concurrent checkpoint burst collision';
+            scaleText = 'Flattens Out';
+            scaleSub = 'Single-share serialization';
+            stallText = 'Critical';
+            stallSub = 'Training waits on slowest writer';
+            noticeClass = 'is-error';
+            gateCopy = 'Training stalled on slowest write';
+            verdictCopy = `In a ${workers}-worker checkpoint burst, all workers write slices at the same moment. Because training cannot resume until the slowest write finishes, Filestore's single-share ceiling turns checkpointing into the loop bottleneck.`;
+          }
+        }
+      } else {
+        if (topoTitle) topoTitle.textContent = 'Parallel Striped Storage Servers (Managed Lustre)';
+        if (scaleTag) scaleTag.textContent = 'Throughput scales with deployment';
+        computePct = 74;
+        ioPct = 22;
+        stallPct = 4;
+        queueText = 'Distributed';
+        queueSub = 'Spread across many storage servers';
+        scaleText = 'Scales Linearly';
+        scaleSub = 'Grows with cluster deployment';
+        stallText = 'Minimal';
+        stallSub = 'Parallel burst absorption';
+        noticeClass = 'is-positive';
+        gateCopy = 'Burst absorbed; training resumes fast';
+
+        if (mode === 'read') {
+          verdictCopy = `Managed Lustre spreads files across many storage servers at once. Even with ${workers} clients reading the same training data simultaneously, workers avoid queuing behind one machine.`;
+        } else {
+          verdictCopy = `When ${workers} workers dump model-state slices simultaneously, Managed Lustre absorbs the burst in parallel across many servers—preventing the slowest write from stalling the training loop.`;
+        }
+      }
+
+      if (barCompute) barCompute.style.width = `${computePct}%`;
+      if (barIo) barIo.style.width = `${ioPct}%`;
+      if (barStall) barStall.style.width = `${stallPct}%`;
+      if (gateLabel) gateLabel.textContent = gateCopy;
+
+      if (metricQueue) metricQueue.textContent = queueText;
+      if (metricQueueSub) metricQueueSub.textContent = queueSub;
+      if (metricScale) metricScale.textContent = scaleText;
+      if (metricScaleSub) metricScaleSub.textContent = scaleSub;
+      if (metricStall) metricStall.textContent = stallText;
+      if (metricStallSub) metricStallSub.textContent = stallSub;
+
+      if (verdictBox) {
+        verdictBox.classList.remove('is-positive', 'is-warning', 'is-error');
+        verdictBox.classList.add(noticeClass);
+      }
+      if (verdictTitle) verdictTitle.textContent = `${backend === 'gcs' ? 'Cloud Storage' : backend === 'filestore' ? 'Filestore' : 'Managed Lustre'} · ${workers} Workers`;
+      if (verdictText) verdictText.textContent = verdictCopy;
+
+      renderTopologySvg(backend, mode, workers);
+      renderScalingCurveSvg(backend, workers);
+    }
+
+    function renderTopologySvg(backend, mode, workers) {
+      const svg = document.getElementById('sim-topology-svg');
+      if (!svg) return;
+
+      const workerNodes = 6;
+      const laneColor = backend === 'lustre'
+        ? 'var(--data-1)'
+        : (backend === 'filestore' && workers >= 64) || (backend === 'gcs' && workers >= 64)
+          ? 'var(--error)'
+          : 'var(--data-2)';
+
+      let linesHtml = '';
+      let workersHtml = '';
+      let serversHtml = '';
+
+      for (let i = 0; i < workerNodes; i++) {
+        const y = 24 + i * 34;
+        const label = i === workerNodes - 1 ? `W${workers}` : `W${Math.max(1, Math.round((i + 1) * (workers / workerNodes)))}`;
+        workersHtml += `
+          <rect x="16" y="${y}" width="84" height="24" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+          <text x="58" y="${y + 16}" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11">${label}</text>
+        `;
+
+        if (backend === 'lustre') {
+          const targetServer = i % 4;
+          const sy = 28 + targetServer * 48 + 15;
+          const syAlt = 28 + ((targetServer + 1) % 4) * 48 + 15;
+          linesHtml += `
+            <line x1="100" y1="${y + 12}" x2="420" y2="${sy}" stroke="var(--data-1)" stroke-width="1.5" opacity="0.85"></line>
+            <line x1="100" y1="${y + 12}" x2="420" y2="${syAlt}" stroke="var(--data-3)" stroke-width="1" stroke-dasharray="4 3" opacity="0.65"></line>
+          `;
+        } else {
+          linesHtml += `
+            <line x1="100" y1="${y + 12}" x2="420" y2="115" stroke="${laneColor}" stroke-width="1.5" opacity="0.85"></line>
+          `;
+        }
+      }
+
+      if (backend === 'lustre') {
+        for (let s = 0; s < 4; s++) {
+          const sy = 28 + s * 48;
+          serversHtml += `
+            <rect x="420" y="${sy}" width="164" height="32" fill="var(--surface-container)" stroke="var(--data-1)" stroke-width="1.5"></rect>
+            <text x="502" y="${sy + 20}" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11">LUSTRE OSS ${s + 1}</text>
+          `;
+        }
+      } else if (backend === 'filestore') {
+        const isStressed = workers >= 64;
+        serversHtml = `
+          <rect x="420" y="68" width="164" height="94" fill="var(--surface-container)" stroke="${isStressed ? 'var(--error)' : 'var(--data-2)'}" stroke-width="2"></rect>
+          <text x="502" y="106" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="12" font-weight="600">NFS SERVER</text>
+          <text x="502" y="126" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${isStressed ? 'SINGLE-NODE QUEUE' : 'SHARED POSIX SHARE'}</text>
+          <text x="502" y="144" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">/mnt/ml-share</text>
+        `;
+      } else {
+        serversHtml = `
+          <rect x="420" y="68" width="164" height="94" fill="var(--surface-container)" stroke="var(--data-context)" stroke-width="2"></rect>
+          <text x="502" y="106" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="12" font-weight="600">OBJECT BUCKET</text>
+          <text x="502" y="126" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">gs://training-blobs</text>
+          <text x="502" y="144" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">${mode === 'read' ? 'HIGHER READ LATENCY' : 'BLOB PUTS'}</text>
+        `;
+      }
+
+      const midQueueBox = backend !== 'lustre' && workers >= 64
+        ? `<rect x="215" y="96" width="140" height="38" fill="var(--background)" stroke="var(--error)" stroke-width="1.5"></rect>
+           <text x="285" y="114" text-anchor="middle" fill="var(--error)" font-family="var(--font-label)" font-size="10" font-weight="600">QUEUEING CONTENTION</text>
+           <text x="285" y="127" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="9">WAITING ON 1 ENDPOINT</text>`
+        : `<rect x="215" y="96" width="140" height="38" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1"></rect>
+           <text x="285" y="114" text-anchor="middle" fill="var(--on-surface)" font-family="var(--font-label)" font-size="10" font-weight="600">${backend === 'lustre' ? 'PARALLEL STRIPING' : mode === 'read' ? 'CONTINUOUS I/O' : 'CHECKPOINT SYNC'}</text>
+           <text x="285" y="127" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="9">${backend === 'lustre' ? 'NO SINGLE-NODE QUEUE' : 'MANAGED ACCESS'}</text>`;
+
+      svg.innerHTML = `
+        <text x="16" y="14" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">WORKERS (${workers})</text>
+        <text x="420" y="14" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">STORAGE TIER</text>
+        ${linesHtml}
+        ${workersHtml}
+        ${serversHtml}
+        ${midQueueBox}
+      `;
+    }
+
+    function renderScalingCurveSvg(activeBackend, workers) {
+      const svg = document.getElementById('sim-curve-svg');
+      if (!svg) return;
+
+      // Plot coordinates: x from 46 to 390 (workers 4..256), y from 180 (0%) to 28 (100%)
+      function xPos(w) {
+        return 46 + ((w - 4) / (256 - 4)) * (390 - 46);
+      }
+      function yLustre(w) {
+        const norm = (w - 4) / (256 - 4);
+        return 175 - norm * 140;
+      }
+      function yFilestore(w) {
+        // Rises early then flattens out at high scale
+        const norm = (w - 4) / (256 - 4);
+        const curve = 1 - Math.exp(-norm * 5.2);
+        return 175 - curve * 78;
+      }
+      function yGcs(w) {
+        const norm = (w - 4) / (256 - 4);
+        const curve = 1 - Math.exp(-norm * 3.8);
+        return 175 - curve * 46;
+      }
+
+      const samples = [4, 24, 48, 80, 128, 192, 256];
+      const lustrePts = samples.map(function(w) { return `${xPos(w).toFixed(1)},${yLustre(w).toFixed(1)}`; }).join(' ');
+      const filestorePts = samples.map(function(w) { return `${xPos(w).toFixed(1)},${yFilestore(w).toFixed(1)}`; }).join(' ');
+      const gcsPts = samples.map(function(w) { return `${xPos(w).toFixed(1)},${yGcs(w).toFixed(1)}`; }).join(' ');
+
+      const curX = xPos(workers);
+      const curY = activeBackend === 'lustre' ? yLustre(workers) : activeBackend === 'filestore' ? yFilestore(workers) : yGcs(workers);
+      const activeColor = activeBackend === 'lustre' ? 'var(--data-1)' : activeBackend === 'filestore' ? 'var(--data-2)' : 'var(--data-context)';
+
+      svg.innerHTML = `
+        <line x1="46" y1="35" x2="390" y2="35" stroke="var(--outline-variant)" stroke-width="1"></line>
+        <line x1="46" y1="82" x2="390" y2="82" stroke="var(--outline-variant)" stroke-width="1"></line>
+        <line x1="46" y1="129" x2="390" y2="129" stroke="var(--outline-variant)" stroke-width="1"></line>
+        <line x1="46" y1="175" x2="390" y2="175" stroke="var(--outline)" stroke-width="1.5"></line>
+        <line x1="46" y1="24" x2="46" y2="175" stroke="var(--outline)" stroke-width="1"></line>
+
+        <polyline fill="none" stroke="var(--data-context)" stroke-width="${activeBackend === 'gcs' ? '2.5' : '1.5'}" stroke-dasharray="4 3" points="${gcsPts}"></polyline>
+        <polyline fill="none" stroke="var(--data-2)" stroke-width="${activeBackend === 'filestore' ? '2.5' : '1.75'}" points="${filestorePts}"></polyline>
+        <polyline fill="none" stroke="var(--data-1)" stroke-width="${activeBackend === 'lustre' ? '2.5' : '1.75'}" points="${lustrePts}"></polyline>
+
+        <line x1="${curX.toFixed(1)}" y1="24" x2="${curX.toFixed(1)}" y2="175" stroke="var(--outline)" stroke-width="1" stroke-dasharray="2 2"></line>
+        <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="5" fill="${activeColor}" stroke="var(--background)" stroke-width="1.5"></circle>
+
+        <text x="388" y="30" text-anchor="end" fill="var(--data-1)" font-family="var(--font-label)" font-size="10" font-weight="600">MANAGED LUSTRE (SCALES)</text>
+        <text x="388" y="92" text-anchor="end" fill="var(--data-2)" font-family="var(--font-label)" font-size="10">FILESTORE (FLATTENS)</text>
+        <text x="388" y="145" text-anchor="end" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">CLOUD STORAGE (LOOP LATENCY)</text>
+
+        <text x="46" y="196" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">4 WORKERS</text>
+        <text x="218" y="196" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">128</text>
+        <text x="390" y="196" text-anchor="end" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">256 WORKERS</text>
+        <text x="12" y="102" transform="rotate(-90 12 102)" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">THROUGHPUT</text>
+      `;
+    }
+
+    /* ----------------------------------------------------------
+       5. Section 4: Workload Decision Matcher
+       ---------------------------------------------------------- */
+    const presets = {
+      archive: { access: 'blob', latency: 'infrequent', priority: 'cost' },
+      nfs: { access: 'posix', latency: 'continuous', priority: 'managed_nfs' },
+      lustre: { access: 'parallel', latency: 'burst', priority: 'scale' },
+      compliance: { access: 'blob', latency: 'infrequent', priority: 'cost' }
+    };
+
+    function applyPreset(key, btn) {
+      const p = presets[key];
+      if (!p) return;
+
+      const accessEl = document.getElementById('match-access');
+      const latencyEl = document.getElementById('match-latency');
+      const priorityEl = document.getElementById('match-priority');
+
+      if (accessEl) accessEl.value = p.access;
+      if (latencyEl) latencyEl.value = p.latency;
+      if (priorityEl) priorityEl.value = p.priority;
+
+      const chips = document.querySelectorAll('.preset-chip');
+      chips.forEach(function(chip) {
+        chip.classList.remove('is-active');
+      });
+      if (btn) btn.classList.add('is-active');
+
+      evaluateWorkload();
+    }
+
+    function evaluateWorkload() {
+      const accessEl = document.getElementById('match-access');
+      const latencyEl = document.getElementById('match-latency');
+      const priorityEl = document.getElementById('match-priority');
+      if (!accessEl || !latencyEl || !priorityEl) return;
+
+      const access = accessEl.value;
+      const latency = latencyEl.value;
+      const priority = priorityEl.value;
+
+      let gcsScore = 0;
+      let nfsScore = 0;
+      let lustreScore = 0;
+
+      if (access === 'blob') gcsScore += 2;
+      if (access === 'posix') nfsScore += 2;
+      if (access === 'parallel') lustreScore += 2;
+
+      if (latency === 'infrequent') gcsScore += 2;
+      if (latency === 'continuous') { nfsScore += 2; lustreScore += 1; }
+      if (latency === 'burst') lustreScore += 3;
+
+      if (priority === 'cost') gcsScore += 2;
+      if (priority === 'managed_nfs') nfsScore += 2;
+      if (priority === 'scale') lustreScore += 2;
+
+      const winner = (lustreScore >= nfsScore && lustreScore >= gcsScore)
+        ? 'lustre'
+        : (nfsScore >= gcsScore ? 'filestore' : 'gcs');
+
+      const cards = {
+        gcs: document.getElementById('rec-gcs'),
+        filestore: document.getElementById('rec-filestore'),
+        lustre: document.getElementById('rec-lustre')
+      };
+      const badges = {
+        gcs: document.getElementById('badge-gcs'),
+        filestore: document.getElementById('badge-filestore'),
+        lustre: document.getElementById('badge-lustre')
+      };
+      const reasons = {
+        gcs: document.getElementById('reason-gcs'),
+        filestore: document.getElementById('reason-filestore'),
+        lustre: document.getElementById('reason-lustre')
+      };
+
+      Object.keys(cards).forEach(function(k) {
+        if (cards[k]) cards[k].classList.remove('is-recommended');
+        if (badges[k]) {
+          badges[k].textContent = k === winner ? 'Best Fit' : 'Alternative';
+          badges[k].style.background = k === winner ? 'var(--primary)' : 'var(--surface-container-high)';
+          badges[k].style.color = k === winner ? 'var(--on-primary)' : 'var(--on-surface)';
+        }
+      });
+
+      if (cards[winner]) cards[winner].classList.add('is-recommended');
+
+      if (reasons.gcs) {
+        reasons.gcs.textContent = winner === 'gcs'
+          ? 'Recommended: Best economics for unstructured datasets, model artifacts, backups, and logs with versioning, multi-location redundancy, storage classes, and compliance regions.'
+          : 'Great for storing raw datasets and final model artifacts, but higher latency makes it suboptimal for continuous POSIX reads or synchronized checkpoint bursts.';
+      }
+      if (reasons.filestore) {
+        reasons.filestore.textContent = winner === 'filestore'
+          ? 'Recommended: Managed NFS lets multiple VMs mount one directory concurrently, read continuously at low latency, and see sibling writes immediately without managing servers.'
+          : latency === 'burst' || access === 'parallel'
+            ? 'Covers most shared file workloads, but very large clusters with hundreds of clients or simultaneous checkpoint writes can queue behind a single server.'
+            : 'Lower-latency POSIX access than Cloud Storage, though more expensive when you only need archival object storage or model artifact hosting.';
+      }
+      if (reasons.lustre) {
+        reasons.lustre.textContent = winner === 'lustre'
+          ? 'Recommended: Spreads files across many storage servers so hundreds of clients never queue on one machine and synchronized checkpoint bursts finish without stalling training.'
+          : 'Built specifically for large training clusters and scale; overkill when a standard Cloud Storage bucket or single Filestore NFS share meets your throughput needs.';
+      }
+    }
+
+    /* ----------------------------------------------------------
+       6. Scroll Reveal Observer + Boot
+       ---------------------------------------------------------- */
+    function initReveals() {
+      const items = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        items.forEach(function(el) { el.classList.add('is-visible'); });
+        return;
+      }
+      const observer = new IntersectionObserver(function(entries, obs) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      items.forEach(function(el) { observer.observe(el); });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      setGcsTab('objects', document.querySelector('#sec-gcs .tab-btn'));
+      updateSimulator();
+      evaluateWorkload();
+      initReveals();
+    });
+  </script>
+</body>
+</html>

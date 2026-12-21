@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Machine Types for ML Workloads — Custom Training Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --focus-ring: 2px solid var(--primary);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.25rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.375rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1180px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .label-mono {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .mono-value {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Opening masthead */
+    .hero {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+    .hero-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: 0;
+      margin: 0;
+      max-width: 18ch;
+    }
+    .hero-title strong {
+      font-weight: 600;
+    }
+    .hero-lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0;
+    }
+
+    /* Key-figure tiles (Carbon flat gray layers + 2px blue indicator on primary tile) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      border-bottom: 2px solid transparent;
+    }
+    .kpi-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+    .kpi-number {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+
+    /* Section framing */
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      margin: 0;
+      max-width: 42ch;
+    }
+    .section-title strong {
+      font-weight: 600;
+    }
+    .sub-heading {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    /* Asymmetric layouts */
+    .asymmetric-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .asymmetric-reverse {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Carbon layers */
+    .layer {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+    }
+    .layer .layer-nested {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    /* Vertical category selector (Section 1) */
+    .category-nav {
+      display: grid;
+      gap: 0;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+    .cat-btn {
+      appearance: none;
+      background: var(--background);
+      border: 0;
+      border-left: 2px solid transparent;
+      border-bottom: var(--rule);
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      min-height: 44px;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .cat-btn:last-child {
+      border-bottom: 0;
+    }
+    .cat-btn:hover {
+      background: var(--surface-container);
+    }
+    .cat-btn.is-active {
+      background: var(--surface-container);
+      border-left: var(--indicator);
+    }
+    .cat-btn-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .cat-btn-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.0625rem;
+      color: var(--on-surface);
+    }
+    .cat-btn.is-active .cat-btn-title {
+      color: var(--primary);
+    }
+
+    /* Tags (Carbon 24px pill with --primary-container and --on-primary-container) */
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    /* Detail inspector panel */
+    .inspector-panel {
+      display: grid;
+      gap: var(--space-lg);
+      container-type: inline-size;
+    }
+    .inspector-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+      padding: var(--space-md) 0;
+    }
+    @container (max-width: 460px) {
+      .inspector-meta {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Qualitative architectural profile bars */
+    .profile-bars {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 145px) minmax(0, 1fr) 76px;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .bar-track {
+      height: 10px;
+      background: var(--surface-container-high);
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .bar-fill.series-2 { background: var(--data-2); }
+    .bar-fill.series-3 { background: var(--data-3); }
+
+    /* Comparative spectrum SVG container */
+    .chart-shell {
+      background: var(--background);
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+      padding: var(--space-md) 0;
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+    }
+    .swatch-cpu { background: var(--data-1); }
+    .swatch-mem { background: var(--data-2); }
+    .swatch-acc { background: var(--data-3); }
+
+    .svg-box {
+      width: 100%;
+      min-height: 220px;
+    }
+    .svg-topology-box {
+      width: 100%;
+      min-height: 360px;
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+
+    /* Filter tabs (Carbon horizontal baseline + blue indicator) */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Carbon data table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      white-space: nowrap;
+    }
+    table.carbon-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    table.carbon-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    table.carbon-table .num-col {
+      text-align: right;
+      font-family: var(--font-label);
+      white-space: nowrap;
+    }
+
+    /* GPU tier strip */
+    .tier-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .tier-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-top: 2px solid var(--outline-variant);
+      display: grid;
+      gap: var(--space-xs);
+      cursor: pointer;
+      text-align: left;
+      border-right: 0;
+      border-bottom: 0;
+      border-left: 0;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      min-height: 44px;
+    }
+    .tier-card:hover {
+      border-top-color: var(--outline);
+    }
+    .tier-card.is-active {
+      border-top: var(--indicator);
+    }
+
+    /* Form controls (Carbon inputs & buttons) */
+    .control-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .field {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .carbon-select,
+    .carbon-input {
+      height: 40px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      width: 100%;
+    }
+    .carbon-select {
+      padding-right: var(--space-xl);
+    }
+    .carbon-select:focus-visible,
+    .carbon-input:focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 1px;
+    }
+    .carbon-select:disabled,
+    .seg-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .seg-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .seg-btn {
+      appearance: none;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 var(--space-md);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .seg-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .seg-btn.is-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .btn-primary {
+      appearance: none;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 0;
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+    .btn-secondary {
+      appearance: none;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container);
+    }
+    .btn-secondary.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Notifications (Carbon 3px state strip) */
+    .notice {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .notice.is-positive {
+      border-left-color: var(--tertiary);
+    }
+    .notice.is-error {
+      border-left-color: var(--error);
+    }
+    .notice-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Pool summary strip */
+    .pool-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .pool-stat-item {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .pool-stat-item.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .pool-stat-num {
+      font-family: var(--font-label);
+      font-size: 1.375rem;
+      font-weight: 400;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+
+    /* Decision matcher & quiz */
+    .matcher-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .matcher-card {
+      appearance: none;
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      min-height: 44px;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .matcher-card:hover {
+      background: var(--surface-container-high);
+    }
+    .matcher-card.is-active {
+      border-bottom: var(--indicator);
+    }
+
+    .quiz-list {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .quiz-item {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .quiz-opt {
+      appearance: none;
+      background: var(--surface-container);
+      border: 0;
+      border-left: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+    .quiz-opt:hover {
+      background: var(--surface-container-high);
+    }
+    .quiz-opt.is-correct {
+      border-left: 3px solid var(--tertiary);
+      background: var(--surface-container);
+      font-weight: 600;
+    }
+    .quiz-opt.is-wrong {
+      border-left: 3px solid var(--error);
+      background: var(--surface-container);
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Responsive mobile */
+    @media (max-width: 820px) {
+      .asymmetric-grid,
+      .asymmetric-reverse {
+        grid-template-columns: 1fr;
+      }
+      .tier-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .bar-row {
+        grid-template-columns: 1fr;
+        gap: var(--space-xs);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- Opening Masthead -->
+    <header class="hero">
+      <div class="hero-top">
+        <p class="label-mono">Custom ML Training · GCP Machine Architecture</p>
+        <p class="label-mono">Source Segment · 1:05:33 – 1:10:54</p>
+      </div>
+      <h1 class="hero-title">Matching <strong>machine types</strong> to ML workload demands</h1>
+      <p class="hero-lede">
+        Every machine category on the custom training platform represents a deliberate trade-off between CPU speed, memory capacity, and parallel acceleration. Choosing the right category—or attaching custom GPU counts to a base machine pool—aligns infrastructure cost directly with how your training job actually computes.
+      </p>
+
+      <div class="kpi-grid" aria-label="Architecture summary metrics">
+        <div class="kpi-tile is-indicated">
+          <span class="label-mono">Optimization Categories</span>
+          <span class="kpi-number">04</span>
+          <span class="helper-text">General, Compute, Memory, GPUs &amp; TPUs</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label-mono">Platform Machine Series</span>
+          <span class="kpi-number">13</span>
+          <span class="helper-text">N1–N4, E2, C2, M1, A2–A4X, G2, G4, CT5LP</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label-mono">Custom Pool Blueprint</span>
+          <span class="kpi-number">3×2</span>
+          <span class="helper-text">3 × N1 Standard 4 workers, 2 GPUs each</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label-mono">Replica Policy</span>
+          <span class="kpi-number">1:1</span>
+          <span class="helper-text">Dedicated, uniform hardware per worker</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Four Optimization Categories -->
+    <section class="section-block" aria-labelledby="sec1-heading">
+      <div class="section-head">
+        <p class="label-mono">01 · Four Optimization Strategies</p>
+        <h2 id="sec1-heading" class="section-title">Each category shifts the balance between <strong>CPU, RAM, and accelerators</strong></h2>
+      </div>
+
+      <p class="prose">
+        Rather than treating compute as one generic pool, custom training separates machine families by bottleneck. Start from balanced general-purpose instances when requirements are moderate, then specialize toward faster CPU clock speeds, high-capacity memory ratios, or preconfigured GPU and TPU clusters as your workload scales.
+      </p>
+
+      <div class="asymmetric-grid">
+        <!-- Left column: Category Selector -->
+        <div>
+          <p class="label-mono" style="margin-bottom: var(--space-sm);">Select a category to inspect</p>
+          <div class="category-nav" role="tablist" aria-label="ML Machine Categories">
+            <button type="button" class="cat-btn is-active" id="cat-btn-general" role="tab" aria-selected="true" onclick="selectCategory('general')">
+              <span class="cat-btn-head">
+                <span class="cat-btn-title">1. General Purpose</span>
+                <span class="label-mono">N1 · N2 · N4 · E2</span>
+              </span>
+              <span class="helper-text">Balanced CPU &amp; memory; reliable default</span>
+            </button>
+
+            <button type="button" class="cat-btn" id="cat-btn-compute" role="tab" aria-selected="false" onclick="selectCategory('compute')">
+              <span class="cat-btn-head">
+                <span class="cat-btn-title">2. Compute Optimized</span>
+                <span class="label-mono">C2</span>
+              </span>
+              <span class="helper-text">Higher CPU-to-memory ratio &amp; faster clock speeds</span>
+            </button>
+
+            <button type="button" class="cat-btn" id="cat-btn-memory" role="tab" aria-selected="false" onclick="selectCategory('memory')">
+              <span class="cat-btn-head">
+                <span class="cat-btn-title">3. Memory Optimized</span>
+                <span class="label-mono">M1 · Ultra Mem</span>
+              </span>
+              <span class="helper-text">Substantial RAM for large in-memory datasets</span>
+            </button>
+
+            <button type="button" class="cat-btn" id="cat-btn-accel" role="tab" aria-selected="false" onclick="selectCategory('accel')">
+              <span class="cat-btn-head">
+                <span class="cat-btn-title">4. GPUs &amp; TPUs</span>
+                <span class="label-mono">A2–A4X · G2–G4 · CT5LP</span>
+              </span>
+              <span class="helper-text">Parallel acceleration for massive deep neural nets</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right column: Category Detail Layer -->
+        <div class="layer inspector-panel" id="category-inspector" role="tabpanel" aria-live="polite">
+          <div>
+            <p class="label-mono" id="cat-kicker">Category 01 · Balanced Baseline</p>
+            <h3 class="sub-heading" id="cat-title" style="margin-top: var(--space-xs);">General Purpose (N1, N2, N4, E2)</h3>
+          </div>
+
+          <p class="prose" id="cat-summary">
+            Provides balanced CPU and memory resources for workloads without extreme requirements in any single direction. It serves as the practical default when you are unsure what your job needs or want consistent performance without specialized hardware overhead.
+          </p>
+
+          <div class="profile-bars" aria-label="Qualitative resource emphasis">
+            <p class="label-mono">Qualitative architectural emphasis (from source description)</p>
+            <div class="bar-row">
+              <span class="helper-text">CPU Power / Clock</span>
+              <div class="bar-track"><div class="bar-fill" id="bar-cpu" style="width: 55%;"></div></div>
+              <span class="label-mono" id="val-cpu">Balanced</span>
+            </div>
+            <div class="bar-row">
+              <span class="helper-text">Memory-to-CPU Ratio</span>
+              <div class="bar-track"><div class="bar-fill series-2" id="bar-mem" style="width: 55%;"></div></div>
+              <span class="label-mono" id="val-mem">Balanced</span>
+            </div>
+            <div class="bar-row">
+              <span class="helper-text">Parallel Accelerators</span>
+              <div class="bar-track"><div class="bar-fill series-3" id="bar-acc" style="width: 15%;"></div></div>
+              <span class="label-mono" id="val-acc">Optional</span>
+            </div>
+          </div>
+
+          <div class="inspector-meta">
+            <div>
+              <p class="label-mono">Best-Fit ML Workloads</p>
+              <p class="helper-text" id="cat-workloads" style="margin-top: var(--space-xs); color: var(--on-surface);">
+                Data preprocessing, feature engineering, and training smaller ML models.
+              </p>
+            </div>
+            <div>
+              <p class="label-mono">Selection Principle</p>
+              <p class="helper-text" id="cat-principle" style="margin-top: var(--space-xs); color: var(--on-surface);">
+                Use as your baseline when performance needs are steady and unspecialized.
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <p class="label-mono" style="margin-bottom: var(--space-sm);">Referenced Machine Examples</p>
+            <div class="tag-row" id="cat-examples">
+              <span class="tag">N1 Standard 16</span>
+              <span class="tag">N1 High CPU 64</span>
+              <span class="tag">N1 Standard 4</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparative Architectural Spectrum SVG -->
+      <div class="chart-shell">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm);">
+          <div>
+            <h3 class="sub-heading">Relative Resource Emphasis Across All Four Categories</h3>
+            <p class="label-mono" style="margin-top: var(--space-xs);">Qualitative profile comparison · Click any category above or bar group below to highlight</p>
+          </div>
+          <div class="chart-legend" aria-label="Chart legend">
+            <span class="legend-item"><span class="legend-swatch swatch-cpu"></span>CPU / Clock</span>
+            <span class="legend-item"><span class="legend-swatch swatch-mem"></span>Memory Ratio</span>
+            <span class="legend-item"><span class="legend-swatch swatch-acc"></span>GPU / TPU Parallelism</span>
+          </div>
+        </div>
+        <div id="spectrum-svg-wrap" class="svg-box"></div>
+      </div>
+    </section>
+
+    <!-- Section 2: Naming Tiers & Platform Machine Catalog -->
+    <section class="section-block" aria-labelledby="sec2-heading">
+      <div class="section-head">
+        <p class="label-mono">02 · Naming Tiers &amp; Referenced Series</p>
+        <h2 id="sec2-heading" class="section-title">Machine names signal <strong>series family, ratio profile, and scale</strong></h2>
+      </div>
+
+      <p class="prose">
+        While GCP offers additional compute options overall, custom training exposes a focused set of series tailored to ML pipelines. Within the accelerator tier, suffixes such as <strong>High GPU</strong>, <strong>Mega GPU</strong>, and <strong>Ultra GPU</strong> reflect escalating accelerator capacity as models grow larger.
+      </p>
+
+      <!-- GPU Capacity Escalation Strip -->
+      <div>
+        <p class="label-mono" style="margin-bottom: var(--space-sm);">Accelerator capacity progression (click a tier to inspect)</p>
+        <div class="tier-strip">
+          <button type="button" class="tier-card is-active" id="tier-high" onclick="selectGpuTier('high')">
+            <span class="label-mono">Entry Accelerator Tier</span>
+            <span class="sub-heading">High GPU · A2 High GPU 1G</span>
+            <span class="helper-text">Single-accelerator entry configuration for preconfigured deep learning training.</span>
+          </button>
+          <button type="button" class="tier-card" id="tier-mega" onclick="selectGpuTier('mega')">
+            <span class="label-mono">Scaled Multi-GPU Tier</span>
+            <span class="sub-heading">Mega GPU · A3 Mega GPU 8G</span>
+            <span class="helper-text">High-density 8-GPU tier stepping up capacity for larger neural architectures.</span>
+          </button>
+          <button type="button" class="tier-card" id="tier-ultra" onclick="selectGpuTier('ultra')">
+            <span class="label-mono">Peak Accelerator Tier</span>
+            <span class="sub-heading">Ultra GPU · A3 Ultra GPU 8G</span>
+            <span class="helper-text">Top-end 8-GPU capacity for massive deep neural networks and heavy parallel processing.</span>
+          </button>
+        </div>
+        <div class="notice" id="tier-notice" style="margin-top: var(--space-sm);">
+          <p class="notice-title" id="tier-notice-title">A2 High GPU 1G — Preconfigured GPU Baseline</p>
+          <p class="helper-text" id="tier-notice-body">
+            Part of the A2/A3/A4/A4X/G2/G4 accelerator lineup (alongside CT5LP TPUs). Preconfigured with a fixed balance of CPU, memory, and GPU accelerators for parallel ML execution.
+          </p>
+        </div>
+      </div>
+
+      <!-- Filterable Machine Catalog Table -->
+      <div>
+        <div class="tab-bar" role="tablist" aria-label="Filter machine catalog by category">
+          <button type="button" class="tab-btn is-active" id="tab-all" role="tab" aria-selected="true" onclick="filterCatalog('all')">All Referenced Machines</button>
+          <button type="button" class="tab-btn" id="tab-general" role="tab" aria-selected="false" onclick="filterCatalog('general')">General Purpose</button>
+          <button type="button" class="tab-btn" id="tab-compute" role="tab" aria-selected="false" onclick="filterCatalog('compute')">Compute Optimized</button>
+          <button type="button" class="tab-btn" id="tab-memory" role="tab" aria-selected="false" onclick="filterCatalog('memory')">Memory Optimized</button>
+          <button type="button" class="tab-btn" id="tab-accel" role="tab" aria-selected="false" onclick="filterCatalog('accel')">GPUs &amp; TPUs</button>
+        </div>
+
+        <div class="table-wrap" style="margin-top: var(--space-md);">
+          <table class="carbon-table" aria-label="Platform machine types catalog">
+            <thead>
+              <tr>
+                <th scope="col">Machine Example / Series</th>
+                <th scope="col">Category</th>
+                <th scope="col">Optimization Strategy</th>
+                <th scope="col" class="num-col">Scale Marker</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Customizing Worker Pools -->
+    <section class="section-block" aria-labelledby="sec3-heading">
+      <div class="section-head">
+        <p class="label-mono">03 · Custom Worker Pool Architecture</p>
+        <h2 id="sec3-heading" class="section-title">Attach exact GPU counts to a base machine when <strong>fixed ratios don't fit</strong></h2>
+      </div>
+
+      <p class="prose">
+        Predefined GPU machine types come with fixed CPU-to-GPU ratios. When your training pipeline requires a different balance of CPU cores and RAM alongside GPU acceleration, you can attach GPUs directly to general-purpose or other base machine types inside a worker pool.
+      </p>
+      <p class="prose">
+        In the source blueprint below, a pool of <strong>3 workers</strong> each runs <strong>N1 Standard 4</strong> as its base machine with <strong>2 GPUs</strong> attached per worker. Every replica receives the exact same base hardware and accelerator count, operating independently for distributed training.
+      </p>
+
+      <!-- Preset bar -->
+      <div>
+        <p class="label-mono" style="margin-bottom: var(--space-xs);">Load a worker pool configuration</p>
+        <div class="btn-row">
+          <button type="button" class="btn-primary" onclick="applyPoolPreset('source')">Source Example: 3 × N1 Standard 4 + 2 GPUs</button>
+          <button type="button" class="btn-secondary" onclick="applyPoolPreset('preprocess')">General Purpose Preprocessing (No GPU)</button>
+          <button type="button" class="btn-secondary" onclick="applyPoolPreset('heavy')">Compute-Heavy Custom Pool (C2 + 4 GPUs)</button>
+        </div>
+      </div>
+
+      <div class="asymmetric-reverse">
+        <!-- Left column: Controls -->
+        <div class="layer control-stack">
+          <div class="field">
+            <label for="pool-base-select">Base Machine Type (per worker)</label>
+            <select id="pool-base-select" class="carbon-select" onchange="updatePoolConfig()">
+              <option value="N1 Standard 4">N1 Standard 4 (General Purpose)</option>
+              <option value="N1 Standard 16">N1 Standard 16 (General Purpose)</option>
+              <option value="N1 High CPU 64">N1 High CPU 64 (General Purpose)</option>
+              <option value="C2 Standard 4">C2 Standard 4 (Compute Optimized)</option>
+              <option value="M1 Ultra Mem 80">M1 Ultra Mem 80 (Memory Optimized)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Attached GPUs per Worker</label>
+            <div class="seg-row" role="group" aria-label="GPUs per worker">
+              <button type="button" class="seg-btn" id="gpu-btn-0" onclick="setPoolGpus(0)">0</button>
+              <button type="button" class="seg-btn" id="gpu-btn-1" onclick="setPoolGpus(1)">1</button>
+              <button type="button" class="seg-btn is-active" id="gpu-btn-2" onclick="setPoolGpus(2)">2</button>
+              <button type="button" class="seg-btn" id="gpu-btn-4" onclick="setPoolGpus(4)">4</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Worker Replicas in Pool</label>
+            <div class="seg-row" role="group" aria-label="Worker count">
+              <button type="button" class="seg-btn" id="wrk-btn-1" onclick="setPoolWorkers(1)">1</button>
+              <button type="button" class="seg-btn" id="wrk-btn-2" onclick="setPoolWorkers(2)">2</button>
+              <button type="button" class="seg-btn is-active" id="wrk-btn-3" onclick="setPoolWorkers(3)">3</button>
+              <button type="button" class="seg-btn" id="wrk-btn-4" onclick="setPoolWorkers(4)">4</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Architecture Mode Comparison</label>
+            <div class="seg-row" role="group" aria-label="Compare custom pool vs predefined GPU">
+              <button type="button" class="btn-secondary is-active" id="mode-custom-btn" onclick="setPoolMode('custom')">Custom Base + Attached GPUs</button>
+              <button type="button" class="btn-secondary" id="mode-fixed-btn" onclick="setPoolMode('fixed')">Predefined Fixed Ratio</button>
+            </div>
+          </div>
+
+          <div class="notice" id="pool-mode-note">
+            <p class="notice-title" id="pool-note-title">Custom Ratio Flexibility</p>
+            <p class="helper-text" id="pool-note-body">
+              You pick the exact base machine for your CPU and memory needs, then attach 2 GPUs uniformly to each of the 3 independent workers.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right column: Live Topology Schematic & Pool Readout -->
+        <div style="display: grid; gap: var(--space-md);">
+          <div class="pool-stats" aria-live="polite">
+            <div class="pool-stat-item is-primary">
+              <span class="label-mono">Pool Replicas</span>
+              <div class="pool-stat-num" id="stat-workers">3 Workers</div>
+            </div>
+            <div class="pool-stat-item">
+              <span class="label-mono">Node Base</span>
+              <div class="pool-stat-num" id="stat-base" style="font-size: 1.0625rem;">N1 Standard 4</div>
+            </div>
+            <div class="pool-stat-item">
+              <span class="label-mono">GPUs / Worker</span>
+              <div class="pool-stat-num" id="stat-gpu-per">2 GPUs</div>
+            </div>
+            <div class="pool-stat-item">
+              <span class="label-mono">Total Pool GPUs</span>
+              <div class="pool-stat-num" id="stat-gpu-total">6 GPUs</div>
+            </div>
+          </div>
+
+          <div class="svg-topology-box" id="topology-svg-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Workload Matcher & Concept Check -->
+    <section class="section-block" aria-labelledby="sec4-heading">
+      <div class="section-head">
+        <p class="label-mono">04 · Workload Decision Guide &amp; Check</p>
+        <h2 id="sec4-heading" class="section-title">Translate a training bottleneck into a <strong>machine recommendation</strong></h2>
+      </div>
+
+      <p class="prose">
+        Select the primary bottleneck describing your ML job to see the matching category and configuration strategy, then test your intuition on three practical scenarios.
+      </p>
+
+      <div>
+        <p class="label-mono" style="margin-bottom: var(--space-sm);">1. Choose your workload constraint</p>
+        <div class="matcher-grid" role="group" aria-label="Workload constraint selector">
+          <button type="button" class="matcher-card is-active" id="match-balanced" onclick="selectScenario('balanced')">
+            <span class="label-mono">Constraint A</span>
+            <span class="sub-heading">Balanced / Unsure</span>
+            <span class="helper-text">Preprocessing, feature engineering, or smaller ML models</span>
+          </button>
+          <button type="button" class="matcher-card" id="match-cpu" onclick="selectScenario('cpu')">
+            <span class="label-mono">Constraint B</span>
+            <span class="sub-heading">CPU-Bound Math</span>
+            <span class="helper-text">Heavy computation needing faster processor clock speeds</span>
+          </button>
+          <button type="button" class="matcher-card" id="match-ram" onclick="selectScenario('ram')">
+            <span class="label-mono">Constraint C</span>
+            <span class="sub-heading">Dataset Must Fit in RAM</span>
+            <span class="helper-text">Large-scale transforms or in-memory analytics</span>
+          </button>
+          <button type="button" class="matcher-card" id="match-dnn" onclick="selectScenario('dnn')">
+            <span class="label-mono">Constraint D</span>
+            <span class="sub-heading">Massive Deep Neural Net</span>
+            <span class="helper-text">Heavy parallel processing across accelerators</span>
+          </button>
+          <button type="button" class="matcher-card" id="match-custom" onclick="selectScenario('custom')">
+            <span class="label-mono">Constraint E</span>
+            <span class="sub-heading">Non-Standard CPU:GPU Ratio</span>
+            <span class="helper-text">Need custom CPU/RAM balance plus distributed GPUs</span>
+          </button>
+        </div>
+
+        <div class="layer" style="margin-top: var(--space-md);" aria-live="polite">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm); border-bottom: var(--rule); padding-bottom: var(--space-sm);">
+            <div>
+              <p class="label-mono" id="rec-kicker">Recommended Strategy</p>
+              <h3 class="sub-heading" id="rec-title" style="margin-top: var(--space-xs);">General Purpose · N1, N2, N4, or E2 Series</h3>
+            </div>
+            <span class="tag" id="rec-example">Example: N1 Standard 16 / N1 High CPU 64</span>
+          </div>
+          <p class="prose" id="rec-rationale" style="margin-top: var(--space-md);">
+            Choose General Purpose as your default when your workload has moderate CPU and memory requirements and does not push heavily in a specialized direction—avoiding unnecessary cost for unused accelerators or ultra-high RAM.
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Concept Check -->
+      <div>
+        <p class="label-mono" style="margin-bottom: var(--space-xs);">2. Scenario Check (3 questions)</p>
+        <div class="quiz-list" id="quiz-container"></div>
+      </div>
+    </section>
+
+    <footer class="doc-footer">
+      <p class="label-mono">Source: "14. Machine Types for ML Workloads" (1:05:33 – 1:10:54) · GCP Custom Training Platform</p>
+      <p class="label-mono">All series names &amp; worker pool examples grounded in source transcript</p>
+    </footer>
+
+  </main>
+
+  <script>
+    const CATEGORY_DATA = {
+      general: {
+        kicker: `Category 01 · Balanced Baseline`,
+        title: `General Purpose (N1, N2, N4, E2)`,
+        summary: `Provides balanced CPU and memory resources for workloads without extreme requirements in any single direction. It serves as the practical default when you are unsure what your job needs or want consistent performance without specialized hardware overhead.`,
+        cpuPct: 55,
+        cpuLabel: `Balanced`,
+        memPct: 55,
+        memLabel: `Balanced`,
+        accPct: 15,
+        accLabel: `Optional`,
+        workloads: `Data preprocessing, feature engineering, and training smaller ML models.`,
+        principle: `Default choice when your workload lacks extreme bottlenecks; reliable, consistent performance.`,
+        examples: [`N1 Standard 16`, `N1 High CPU 64`, `N1 Standard 4`]
+      },
+      compute: {
+        kicker: `Category 02 · Raw Processor Speed`,
+        title: `Compute Optimized (C2 Series)`,
+        summary: `Designed for CPU-bound tasks requiring heavy computation. The C2 series offers a higher CPU-to-memory ratio and faster processors, delivering raw computational power rather than high memory access capacity.`,
+        cpuPct: 90,
+        cpuLabel: `High / Fast`,
+        memPct: 35,
+        memLabel: `Lower Ratio`,
+        accPct: 10,
+        accLabel: `CPU-Only`,
+        workloads: `Mathematical operations and CPU-intensive algorithms that benefit directly from faster clock speeds.`,
+        principle: `Select when raw CPU computation—not memory footprint—is the primary bottleneck.`,
+        examples: [`C2 Standard 4`, `C2 Standard 60`]
+      },
+      memory: {
+        kicker: `Category 03 · High RAM Capacity`,
+        title: `Memory Optimized (M1 Series & Ultra Mem)`,
+        summary: `Takes the opposite approach from compute-optimized instances, providing a much higher memory-to-CPU ratio for memory-heavy tasks where large datasets or intermediate matrices must stay resident in RAM.`,
+        cpuPct: 40,
+        cpuLabel: `Moderate`,
+        memPct: 95,
+        memLabel: `Very High`,
+        accPct: 10,
+        accLabel: `CPU-Only`,
+        workloads: `Large datasets that need to fit in memory, large-scale data transformations, and in-memory analytics.`,
+        principle: `Prevent out-of-memory failures and disk-spill slowdowns on RAM-hungry ML algorithms.`,
+        examples: [`N1 Ultra Mem 40`, `M1 Ultra Mem 80`]
+      },
+      accel: {
+        kicker: `Category 04 · Parallel Acceleration`,
+        title: `GPUs & TPUs (A2, A3, A4, A4X, G2, G4 & CT5LP)`,
+        summary: `Preconfigured with the right balance of CPU, memory, and hardware accelerators for massive deep neural networks and parallel processing. Escalating tier names—High GPU, Mega GPU, and Ultra GPU—reflect increasing GPU capacity.`,
+        cpuPct: 65,
+        cpuLabel: `Matched`,
+        memPct: 70,
+        memLabel: `Matched`,
+        accPct: 98,
+        accLabel: `Primary`,
+        workloads: `Massive deep neural networks and heavily parallelized model training.`,
+        principle: `Use preconfigured accelerator tiers when parallel matrix operations dominate runtime.`,
+        examples: [`A2 High GPU 1G`, `A3 Mega GPU 8G`, `A3 Ultra GPU 8G`, `CT5LP (TPU)`]
+      }
+    };
+
+    const CATALOG_ROWS = [
+      { name: `N1 Standard 4`, category: `general`, catLabel: `General Purpose`, strategy: `Balanced base node; also used as custom GPU worker pool base`, marker: `N1 · Base 4` },
+      { name: `N1 Standard 16`, category: `general`, catLabel: `General Purpose`, strategy: `Balanced CPU & memory for preprocessing, feature engineering, small models`, marker: `N1 · 16` },
+      { name: `N1 High CPU 64`, category: `general`, catLabel: `General Purpose`, strategy: `Higher CPU allocation within the general-purpose N1 family`, marker: `N1 · 64` },
+      { name: `N2 / N4 / E2 Series`, category: `general`, catLabel: `General Purpose`, strategy: `Consistent, unspecialized performance for moderate workloads`, marker: `Series` },
+      { name: `C2 Standard 4`, category: `compute`, catLabel: `Compute Optimized`, strategy: `Higher CPU-to-memory ratio & faster clock speeds for CPU-bound math`, marker: `C2 · 4` },
+      { name: `C2 Standard 60`, category: `compute`, catLabel: `Compute Optimized`, strategy: `High-count fast processors for heavy CPU-intensive algorithms`, marker: `C2 · 60` },
+      { name: `N1 Ultra Mem 40`, category: `memory`, catLabel: `Memory Optimized`, strategy: `Ultra-high RAM allocation for large datasets in memory`, marker: `Ultra Mem · 40` },
+      { name: `M1 Ultra Mem 80`, category: `memory`, catLabel: `Memory Optimized`, strategy: `Substantial RAM-to-CPU ratio for large transforms & in-memory analytics`, marker: `M1 · 80` },
+      { name: `A2 High GPU 1G`, category: `accel`, catLabel: `GPUs & TPUs`, strategy: `Preconfigured CPU, memory, and entry High GPU tier`, marker: `High · 1G` },
+      { name: `A3 Mega GPU 8G`, category: `accel`, catLabel: `GPUs & TPUs`, strategy: `Preconfigured multi-GPU Mega tier for large deep neural networks`, marker: `Mega · 8G` },
+      { name: `A3 Ultra GPU 8G`, category: `accel`, catLabel: `GPUs & TPUs`, strategy: `Top Ultra GPU capacity tier for massive parallel neural training`, marker: `Ultra · 8G` },
+      { name: `A4 / A4X / G2 / G4 & CT5LP`, category: `accel`, catLabel: `GPUs & TPUs`, strategy: `Additional GPU series and CT5LP TPU accelerators on the platform`, marker: `GPU / TPU` }
+    ];
+
+    const GPU_TIER_INFO = {
+      high: {
+        title: `A2 High GPU 1G — Preconfigured GPU Baseline`,
+        body: `Entry accelerator tier pairing balanced CPU and memory with 1 GPU capacity marker (1G) for deep learning workloads that do not yet require multi-GPU nodes.`
+      },
+      mega: {
+        title: `A3 Mega GPU 8G — Scaled Multi-GPU Capacity`,
+        body: `Steps up to the Mega GPU tier (8G), preconfigured for parallel deep neural network training across multiple accelerators in one machine.`
+      },
+      ultra: {
+        title: `A3 Ultra GPU 8G — Maximum Preconfigured GPU Tier`,
+        body: `Reflects the highest accelerator capacity tier in the naming progression (High → Mega → Ultra), built for massive deep neural networks.`
+      }
+    };
+
+    const SCENARIOS = {
+      balanced: {
+        kicker: `Recommended Category · Default Baseline`,
+        title: `General Purpose (N1, N2, N4, or E2 Series)`,
+        example: `Examples: N1 Standard 16, N1 High CPU 64`,
+        rationale: `Choose General Purpose when your workload needs moderate, balanced CPU and memory—such as data preprocessing, feature engineering, or training smaller ML models—without paying for specialized clock speeds, ultra-high RAM, or idle GPUs.`
+      },
+      cpu: {
+        kicker: `Recommended Category · CPU-Bound Computation`,
+        title: `Compute Optimized (C2 Series)`,
+        example: `Examples: C2 Standard 4, C2 Standard 60`,
+        rationale: `Choose the C2 series when raw computational power and faster processor clock speeds drive runtime more than memory access patterns—ideal for heavy mathematical operations and CPU-intensive algorithms.`
+      },
+      ram: {
+        kicker: `Recommended Category · Memory-Bound Data`,
+        title: `Memory Optimized (M1 Series / Ultra Mem)`,
+        example: `Examples: N1 Ultra Mem 40, M1 Ultra Mem 80`,
+        rationale: `Choose Memory Optimized when a large dataset must fit in memory or your algorithm demands substantial RAM for large-scale data transformations and in-memory analytics.`
+      },
+      dnn: {
+        kicker: `Recommended Category · Parallel Deep Learning`,
+        title: `GPUs & TPUs (A2–A4X, G2, G4, or CT5LP)`,
+        example: `Examples: A2 High GPU 1G, A3 Mega GPU 8G, A3 Ultra GPU 8G`,
+        rationale: `Choose preconfigured GPU or TPU machines for massive deep neural networks and parallel processing, scaling from High GPU up through Mega GPU and Ultra GPU as model capacity grows.`
+      },
+      custom: {
+        kicker: `Recommended Strategy · Custom Worker Pool`,
+        title: `Base Machine + Attached GPUs Across Uniform Replicas`,
+        example: `Blueprint: 3 × N1 Standard 4 + 2 GPUs each`,
+        rationale: `When predefined GPU machines lock you into the wrong CPU-to-GPU ratio, start with a base machine that matches your CPU and memory profile, attach the exact number of GPUs needed per worker, and replicate uniformly for independent distributed training.`
+      }
+    };
+
+    const QUIZ_QUESTIONS = [
+      {
+        id: `q1`,
+        prompt: `Q1. Your training pipeline runs large-scale data transformations and in-memory analytics where the entire dataset must stay in RAM. Which category fits best?`,
+        options: [
+          `Compute Optimized (C2 series) for faster clock speeds`,
+          `Memory Optimized (M1 series / Ultra Mem) for a higher memory-to-CPU ratio`,
+          `General Purpose (E2 series) for balanced default performance`
+        ],
+        correctIdx: 1,
+        explain: `Memory-optimized machines like M1 Ultra Mem 80 and N1 Ultra Mem 40 provide a much higher memory-to-CPU ratio specifically for fitting large datasets in RAM.`
+      },
+      {
+        id: `q2`,
+        prompt: `Q2. Why would a team attach 2 GPUs to each N1 Standard 4 worker instead of choosing a predefined GPU machine type?`,
+        options: [
+          `Predefined GPU machines lock you into fixed CPU-to-GPU ratios that may not match your workload`,
+          `Attached GPUs automatically turn general-purpose workers into CT5LP TPUs`,
+          `Custom worker pools share one pool of RAM across all workers instead of keeping resources dedicated`
+        ],
+        correctIdx: 0,
+        explain: `Attaching GPUs to a base machine lets you customize the CPU and memory baseline first, then add the exact GPU count needed per independent replica.`
+      },
+      {
+        id: `q3`,
+        prompt: `Q3. In the accelerator naming hierarchy (A2 High GPU 1G → A3 Mega GPU 8G → A3 Ultra GPU 8G), what do the terms High, Mega, and Ultra signify?`,
+        options: [
+          `Increasing processor clock speed for single-threaded CPU math`,
+          `Increasing GPU capacity as you move up the tiers`,
+          `Different distributed worker replica counts`
+        ],
+        correctIdx: 1,
+        explain: `High GPU, Mega GPU, and Ultra GPU reflect increasing GPU capacity across preconfigured accelerator tiers for massive deep neural networks.`
+      }
+    ];
+
+    let activeCategory = `general`;
+    let poolState = {
+      base: `N1 Standard 4`,
+      gpusPerWorker: 2,
+      workers: 3,
+      mode: `custom`
+    };
+    let quizAnswers = {};
+
+    function selectCategory(catKey) {
+      const data = CATEGORY_DATA[catKey];
+      if (!data) return;
+      activeCategory = catKey;
+
+      const keys = [`general`, `compute`, `memory`, `accel`];
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const btn = document.getElementById(`cat-btn-${k}`);
+        if (btn) {
+          const isSel = k === catKey;
+          btn.classList.toggle(`is-active`, isSel);
+          btn.setAttribute(`aria-selected`, isSel ? `true` : `false`);
+        }
+      }
+
+      const kicker = document.getElementById(`cat-kicker`);
+      const title = document.getElementById(`cat-title`);
+      const summary = document.getElementById(`cat-summary`);
+      const barCpu = document.getElementById(`bar-cpu`);
+      const barMem = document.getElementById(`bar-mem`);
+      const barAcc = document.getElementById(`bar-acc`);
+      const valCpu = document.getElementById(`val-cpu`);
+      const valMem = document.getElementById(`val-mem`);
+      const valAcc = document.getElementById(`val-acc`);
+      const workloads = document.getElementById(`cat-workloads`);
+      const principle = document.getElementById(`cat-principle`);
+      const examples = document.getElementById(`cat-examples`);
+
+      if (kicker) kicker.textContent = data.kicker;
+      if (title) title.textContent = data.title;
+      if (summary) summary.textContent = data.summary;
+      if (barCpu) barCpu.style.width = `${data.cpuPct}%`;
+      if (barMem) barMem.style.width = `${data.memPct}%`;
+      if (barAcc) barAcc.style.width = `${data.accPct}%`;
+      if (valCpu) valCpu.textContent = data.cpuLabel;
+      if (valMem) valMem.textContent = data.memLabel;
+      if (valAcc) valAcc.textContent = data.accLabel;
+      if (workloads) workloads.textContent = data.workloads;
+      if (principle) principle.textContent = data.principle;
+
+      if (examples) {
+        examples.innerHTML = data.examples.map(function (ex) {
+          return `<span class="tag">${ex}</span>`;
+        }).join(``);
+      }
+
+      renderSpectrumChart();
+    }
+
+    function renderSpectrumChart() {
+      const wrap = document.getElementById(`spectrum-svg-wrap`);
+      if (!wrap) return;
+
+      const groups = [
+        { key: `general`, label: `General Purpose`, sub: `N1 · N2 · N4 · E2`, cpu: 55, mem: 55, acc: 15 },
+        { key: `compute`, label: `Compute Optimized`, sub: `C2 Series`, cpu: 90, mem: 35, acc: 10 },
+        { key: `memory`, label: `Memory Optimized`, sub: `M1 · Ultra Mem`, cpu: 40, mem: 95, acc: 10 },
+        { key: `accel`, label: `GPUs & TPUs`, sub: `A2–A4X · G2–G4 · CT5LP`, cpu: 65, mem: 70, acc: 98 }
+      ];
+
+      const w = 760;
+      const h = 230;
+      const topPad = 24;
+      const bottomPad = 56;
+      const plotH = h - topPad - bottomPad;
+      const colW = w / 4;
+
+      let gridLines = ``;
+      for (let p = 25; p <= 100; p += 25) {
+        const y = topPad + plotH - (plotH * p / 100);
+        gridLines += `<line x1="16" y1="${y}" x2="${w - 16}" y2="${y}" stroke="var(--outline-variant)" stroke-width="1" />`;
+      }
+
+      let groupMarkup = ``;
+      for (let i = 0; i < groups.length; i++) {
+        const g = groups[i];
+        const x0 = i * colW + 24;
+        const isSel = g.key === activeCategory;
+        const bgOpacity = isSel ? `1` : `0.45`;
+        const barW = 24;
+        const gap = 8;
+
+        const hCpu = Math.round((plotH * g.cpu) / 100);
+        const hMem = Math.round((plotH * g.mem) / 100);
+        const hAcc = Math.round((plotH * g.acc) / 100);
+
+        const yBase = topPad + plotH;
+        const panelFill = isSel ? `var(--surface-container)` : `transparent`;
+        const indicatorLine = isSel
+          ? `<rect x="${i * colW + 12}" y="${yBase}" width="${colW - 24}" height="3" fill="var(--primary)" />`
+          : ``;
+
+        groupMarkup += `
+          <g style="cursor: pointer;" onclick="selectCategory('${g.key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCategory('${g.key}');}" role="button" tabindex="0" aria-label="Inspect ${g.label}">
+            <rect x="${i * colW + 12}" y="8" width="${colW - 24}" height="${h - 14}" fill="${panelFill}" />
+            <g opacity="${bgOpacity}">
+              <rect x="${x0}" y="${yBase - hCpu}" width="${barW}" height="${hCpu}" fill="var(--data-1)" />
+              <rect x="${x0 + barW + gap}" y="${yBase - hMem}" width="${barW}" height="${hMem}" fill="var(--data-2)" />
+              <rect x="${x0 + (barW + gap) * 2}" y="${yBase - hAcc}" width="${barW}" height="${hAcc}" fill="var(--data-3)" />
+            </g>
+            ${indicatorLine}
+            <text x="${x0}" y="${yBase + 20}" font-family="var(--font-headline)" font-size="13" font-weight="${isSel ? `600` : `400`}" fill="var(--on-surface)">${g.label}</text>
+            <text x="${x0}" y="${yBase + 36}" font-family="var(--font-label)" font-size="10.5" fill="var(--on-surface-variant)">${g.sub}</text>
+          </g>
+        `;
+      }
+
+      const baselineY = topPad + plotH;
+      wrap.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" height="100%" role="img" aria-label="Relative resource emphasis across General Purpose, Compute Optimized, Memory Optimized, and GPUs and TPUs">
+          ${gridLines}
+          <line x1="16" y1="${baselineY}" x2="${w - 16}" y2="${baselineY}" stroke="var(--outline)" stroke-width="1" />
+          ${groupMarkup}
+        </svg>
+      `;
+    }
+
+    function selectGpuTier(tierKey) {
+      const info = GPU_TIER_INFO[tierKey];
+      if (!info) return;
+
+      const tiers = [`high`, `mega`, `ultra`];
+      for (let i = 0; i < tiers.length; i++) {
+        const t = tiers[i];
+        const card = document.getElementById(`tier-${t}`);
+        if (card) card.classList.toggle(`is-active`, t === tierKey);
+      }
+
+      const title = document.getElementById(`tier-notice-title`);
+      const body = document.getElementById(`tier-notice-body`);
+      if (title) title.textContent = info.title;
+      if (body) body.textContent = info.body;
+    }
+
+    function filterCatalog(filterKey) {
+      const tabs = [`all`, `general`, `compute`, `memory`, `accel`];
+      for (let i = 0; i < tabs.length; i++) {
+        const t = tabs[i];
+        const btn = document.getElementById(`tab-${t}`);
+        if (btn) {
+          const isSel = t === filterKey;
+          btn.classList.toggle(`is-active`, isSel);
+          btn.setAttribute(`aria-selected`, isSel ? `true` : `false`);
+        }
+      }
+
+      const tbody = document.getElementById(`catalog-tbody`);
+      if (!tbody) return;
+
+      const rows = CATALOG_ROWS.filter(function (row) {
+        return filterKey === `all` || row.category === filterKey;
+      });
+
+      tbody.innerHTML = rows.map(function (row) {
+        const isSourcePool = row.name === `N1 Standard 4`;
+        return `
+          <tr class="${isSourcePool ? `is-highlighted` : ``}">
+            <td><strong>${row.name}</strong></td>
+            <td><span class="tag-neutral">${row.catLabel}</span></td>
+            <td>${row.strategy}</td>
+            <td class="num-col">${row.marker}</td>
+          </tr>
+        `;
+      }).join(``);
+    }
+
+    function applyPoolPreset(preset) {
+      const selectEl = document.getElementById(`pool-base-select`);
+      if (preset === `source`) {
+        poolState.base = `N1 Standard 4`;
+        poolState.gpusPerWorker = 2;
+        poolState.workers = 3;
+        poolState.mode = `custom`;
+      } else if (preset === `preprocess`) {
+        poolState.base = `N1 Standard 16`;
+        poolState.gpusPerWorker = 0;
+        poolState.workers = 2;
+        poolState.mode = `custom`;
+      } else if (preset === `heavy`) {
+        poolState.base = `C2 Standard 4`;
+        poolState.gpusPerWorker = 4;
+        poolState.workers = 4;
+        poolState.mode = `custom`;
+      }
+      if (selectEl) selectEl.value = poolState.base;
+      syncPoolButtons();
+      renderPoolTopology();
+    }
+
+    function updatePoolConfig() {
+      const selectEl = document.getElementById(`pool-base-select`);
+      if (selectEl) poolState.base = selectEl.value;
+      renderPoolTopology();
+    }
+
+    function setPoolGpus(count) {
+      poolState.gpusPerWorker = count;
+      syncPoolButtons();
+      renderPoolTopology();
+    }
+
+    function setPoolWorkers(count) {
+      poolState.workers = count;
+      syncPoolButtons();
+      renderPoolTopology();
+    }
+
+    function setPoolMode(mode) {
+      poolState.mode = mode;
+      syncPoolButtons();
+      renderPoolTopology();
+    }
+
+    function syncPoolButtons() {
+      const isFixed = poolState.mode === `fixed`;
+      const selectEl = document.getElementById(`pool-base-select`);
+      if (selectEl) selectEl.disabled = isFixed;
+
+      const gpuVals = [0, 1, 2, 4];
+      for (let i = 0; i < gpuVals.length; i++) {
+        const v = gpuVals[i];
+        const b = document.getElementById(`gpu-btn-${v}`);
+        if (b) {
+          b.classList.toggle(`is-active`, poolState.gpusPerWorker === v);
+          b.disabled = isFixed;
+        }
+      }
+      const wrkVals = [1, 2, 3, 4];
+      for (let i = 0; i < wrkVals.length; i++) {
+        const v = wrkVals[i];
+        const b = document.getElementById(`wrk-btn-${v}`);
+        if (b) b.classList.toggle(`is-active`, poolState.workers === v);
+      }
+      const cBtn = document.getElementById(`mode-custom-btn`);
+      const fBtn = document.getElementById(`mode-fixed-btn`);
+      if (cBtn) cBtn.classList.toggle(`is-active`, poolState.mode === `custom`);
+      if (fBtn) fBtn.classList.toggle(`is-active`, poolState.mode === `fixed`);
+    }
+
+    function renderPoolTopology() {
+      const wrap = document.getElementById(`topology-svg-wrap`);
+      const statWorkers = document.getElementById(`stat-workers`);
+      const statBase = document.getElementById(`stat-base`);
+      const statGpuPer = document.getElementById(`stat-gpu-per`);
+      const statGpuTotal = document.getElementById(`stat-gpu-total`);
+      const noteTitle = document.getElementById(`pool-note-title`);
+      const noteBody = document.getElementById(`pool-note-body`);
+
+      const isFixed = poolState.mode === `fixed`;
+      const effectiveBase = isFixed
+        ? (poolState.gpusPerWorker >= 4 ? `A3 Mega GPU 8G` : `A2 High GPU 1G`)
+        : poolState.base;
+      const effectiveGpus = isFixed
+        ? (poolState.gpusPerWorker >= 4 ? 8 : 1)
+        : poolState.gpusPerWorker;
+      const totalGpus = poolState.workers * effectiveGpus;
+
+      if (statWorkers) statWorkers.textContent = `${poolState.workers} ${poolState.workers === 1 ? `Worker` : `Workers`}`;
+      if (statBase) statBase.textContent = effectiveBase;
+      if (statGpuPer) statGpuPer.textContent = `${effectiveGpus} ${effectiveGpus === 1 ? `GPU` : `GPUs`}`;
+      if (statGpuTotal) statGpuTotal.textContent = `${totalGpus} ${totalGpus === 1 ? `GPU` : `GPUs`}`;
+
+      if (noteTitle && noteBody) {
+        if (isFixed) {
+          noteTitle.textContent = `Predefined Fixed CPU:GPU Ratio`;
+          noteBody.textContent = `Preconfigured accelerator machines bundle a fixed CPU and memory ratio (${effectiveBase} with ${effectiveGpus}G). Useful for standard deep learning, but less flexible when CPU/RAM needs diverge.`;
+        } else {
+          noteTitle.textContent = `Custom Ratio Flexibility`;
+          noteBody.textContent = `Each of the ${poolState.workers} independent workers pairs ${poolState.base} CPU/memory with ${poolState.gpusPerWorker} attached GPU(s)—maintaining uniform hardware across every replica for distributed training.`;
+        }
+      }
+
+      if (!wrap) return;
+
+      const w = 680;
+      const h = 340;
+      const positions = getWorkerPositions(poolState.workers);
+      let linksSvg = ``;
+      let nodesSvg = ``;
+
+      if (positions.length > 1) {
+        for (let i = 1; i < positions.length; i++) {
+          const p0 = positions[0];
+          const pi = positions[i];
+          linksSvg += `<line x1="${p0.cx}" y1="${p0.cy}" x2="${pi.cx}" y2="${pi.cy}" stroke="var(--outline)" stroke-width="1.5" stroke-dasharray="4 4" />`;
+        }
+      }
+
+      for (let i = 0; i < positions.length; i++) {
+        const pos = positions[i];
+        const cardW = 248;
+        const cardH = 122;
+        const x = pos.cx - cardW / 2;
+        const y = pos.cy - cardH / 2;
+
+        let gpuBadges = ``;
+        const shownGpus = Math.min(effectiveGpus, 4);
+        if (effectiveGpus === 0) {
+          gpuBadges = `<rect x="${x + 12}" y="${y + 78}" width="${cardW - 24}" height="28" fill="var(--surface-container-high)" />
+            <text x="${x + 22}" y="${y + 96}" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">0 GPUs ATTACHED · CPU/RAM ONLY</text>`;
+        } else if (isFixed && effectiveGpus === 8) {
+          gpuBadges = `<rect x="${x + 12}" y="${y + 78}" width="${cardW - 24}" height="28" fill="var(--primary-container)" />
+            <text x="${x + 22}" y="${y + 96}" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--on-primary-container)">PRECONFIGURED 8 × GPU ACCELERATORS</text>`;
+        } else {
+          const badgeW = 48;
+          const badgeGap = 8;
+          for (let g = 0; g < shownGpus; g++) {
+            const gx = x + 12 + g * (badgeW + badgeGap);
+            gpuBadges += `
+              <rect x="${gx}" y="${y + 78}" width="${badgeW}" height="28" fill="var(--primary)" />
+              <text x="${gx + badgeW / 2}" y="${y + 96}" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--on-primary)">GPU ${g + 1}</text>
+            `;
+          }
+        }
+
+        nodesSvg += `
+          <g>
+            <rect x="${x}" y="${y}" width="${cardW}" height="${cardH}" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+            <rect x="${x}" y="${y}" width="3" height="${cardH}" fill="var(--primary)" />
+            <text x="${x + 12}" y="${y + 22}" font-family="var(--font-label)" font-size="10.5" fill="var(--on-surface-variant)">${pos.role}</text>
+            <text x="${x + 12}" y="${y + 44}" font-family="var(--font-headline)" font-size="15" font-weight="600" fill="var(--on-surface)">${effectiveBase}</text>
+            <text x="${x + 12}" y="${y + 62}" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">DEDICATED CPU + RAM · ${effectiveGpus} ${effectiveGpus === 1 ? `GPU` : `GPUs`}</text>
+            ${gpuBadges}
+          </g>
+        `;
+      }
+
+      wrap.innerHTML = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" height="100%" role="img" aria-label="Distributed worker pool topology with ${poolState.workers} workers running ${effectiveBase} and ${effectiveGpus} GPUs each">
+          <text x="12" y="18" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">DISTRIBUTED WORKER POOL TOPOLOGY · UNIFORM REPLICA SPECIFICATION</text>
+          ${linksSvg}
+          ${nodesSvg}
+        </svg>
+      `;
+    }
+
+    function getWorkerPositions(count) {
+      if (count === 1) {
+        return [{ cx: 340, cy: 180, role: `WORKER 01 (SINGLE NODE)` }];
+      }
+      if (count === 2) {
+        return [
+          { cx: 170, cy: 180, role: `WORKER 01 (LEFT)` },
+          { cx: 510, cy: 180, role: `WORKER 02 (RIGHT)` }
+        ];
+      }
+      if (count === 3) {
+        return [
+          { cx: 155, cy: 180, role: `WORKER 01 (LEFT)` },
+          { cx: 505, cy: 102, role: `WORKER 02 (TOP RIGHT)` },
+          { cx: 505, cy: 258, role: `WORKER 03 (BOTTOM RIGHT)` }
+        ];
+      }
+      return [
+        { cx: 165, cy: 102, role: `WORKER 01 (REPLICA)` },
+        { cx: 505, cy: 102, role: `WORKER 02 (REPLICA)` },
+        { cx: 165, cy: 258, role: `WORKER 03 (REPLICA)` },
+        { cx: 505, cy: 258, role: `WORKER 04 (REPLICA)` }
+      ];
+    }
+
+    function selectScenario(key) {
+      const s = SCENARIOS[key];
+      if (!s) return;
+
+      const keys = [`balanced`, `cpu`, `ram`, `dnn`, `custom`];
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const card = document.getElementById(`match-${k}`);
+        if (card) card.classList.toggle(`is-active`, k === key);
+      }
+
+      const kicker = document.getElementById(`rec-kicker`);
+      const title = document.getElementById(`rec-title`);
+      const example = document.getElementById(`rec-example`);
+      const rationale = document.getElementById(`rec-rationale`);
+
+      if (kicker) kicker.textContent = s.kicker;
+      if (title) title.textContent = s.title;
+      if (example) example.textContent = s.example;
+      if (rationale) rationale.textContent = s.rationale;
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById(`quiz-container`);
+      if (!container) return;
+
+      container.innerHTML = QUIZ_QUESTIONS.map(function (q) {
+        const chosen = quizAnswers[q.id];
+        const hasChosen = typeof chosen === `number`;
+        const isCorrect = chosen === q.correctIdx;
+
+        const optsHtml = q.options.map(function (opt, idx) {
+          let cls = `quiz-opt`;
+          if (hasChosen) {
+            if (idx === q.correctIdx) cls += ` is-correct`;
+            else if (idx === chosen) cls += ` is-wrong`;
+          }
+          return `<button type="button" class="${cls}" onclick="answerQuiz('${q.id}', ${idx})">${opt}</button>`;
+        }).join(``);
+
+        const feedbackHtml = hasChosen
+          ? `<div class="notice ${isCorrect ? `is-positive` : `is-error`}">
+               <p class="notice-title">${isCorrect ? `Correct` : `Not quite`}</p>
+               <p class="helper-text">${q.explain}</p>
+             </div>`
+          : ``;
+
+        return `
+          <div class="quiz-item">
+            <p class="sub-heading" style="font-size: 1rem;">${q.prompt}</p>
+            <div class="quiz-options">${optsHtml}</div>
+            ${feedbackHtml}
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function answerQuiz(qId, idx) {
+      quizAnswers[qId] = idx;
+      renderQuiz();
+    }
+
+    /* Initial hydration */
+    selectCategory(`general`);
+    filterCatalog(`all`);
+    syncPoolButtons();
+    renderPoolTopology();
+    selectScenario(`balanced`);
+    renderQuiz();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Automated ML Pipelines — Workflow, Loops &amp; Monitoring Rules</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --rule-strong: 1px solid var(--outline);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-blue: 3px solid var(--primary);
+      --state-bar-green: 3px solid var(--positive);
+      --state-bar-amber: 3px solid var(--warning);
+      --state-bar-red: 3px solid var(--error);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #8a5a00;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.5rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.375rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: 0;
+      margin: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface);
+      max-width: 18ch;
+    }
+    .display-title strong {
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+      max-width: 34ch;
+    }
+    .section-title strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+    .lede {
+      font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.25rem);
+      line-height: 1.55;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0;
+    }
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Section framing */
+    .section-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+    }
+    .section-header {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Masthead */
+    .masthead {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-md);
+    }
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm) var(--space-lg);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 1.5rem;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 500;
+      border-radius: var(--rounded-full);
+    }
+
+    /* Summary tiles */
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+    }
+    .metric-tile {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .metric-tile.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2.25rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0 0;
+    }
+
+    /* Carbon Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      line-height: 1.2;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-color: transparent;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+
+    /* Pipeline Explorer (Section 1) */
+    .pipeline-workspace {
+      container-type: inline-size;
+      display: grid;
+      gap: var(--space-md);
+    }
+    .pipeline-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+    .pipeline-status-readout {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .pipeline-canvas-wrap {
+      background: var(--surface-container);
+      padding: var(--space-lg) var(--space-md);
+      overflow-x: auto;
+    }
+    .pipeline-svg {
+      display: block;
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+    }
+    .stage-node {
+      cursor: pointer;
+    }
+    .stage-node:focus-visible .node-box {
+      stroke: var(--focus);
+      stroke-width: 2.5;
+    }
+    .node-box {
+      fill: var(--background);
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      transition: fill var(--dur-micro) var(--ease-out), stroke var(--dur-micro) var(--ease-out);
+    }
+    .stage-node:hover .node-box {
+      fill: var(--surface-container-high);
+    }
+    .stage-node.is-selected .node-box {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 1.5;
+    }
+    .node-indicator {
+      fill: transparent;
+      transition: fill var(--dur-micro) var(--ease-out);
+    }
+    .stage-node.is-selected .node-indicator {
+      fill: var(--primary);
+    }
+    .stage-node.is-visited .node-indicator {
+      fill: var(--positive);
+    }
+    .stage-node.is-selected.is-visited .node-indicator {
+      fill: var(--primary);
+    }
+    .flow-edge {
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .flow-edge.is-active {
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .loop-edge-drift {
+      stroke: var(--data-2);
+      stroke-width: 1.5;
+      stroke-dasharray: 5 4;
+      fill: none;
+    }
+    .loop-edge-drift.is-active {
+      stroke: var(--data-2);
+      stroke-width: 2.5;
+      stroke-dasharray: none;
+    }
+    .loop-edge-param {
+      stroke: var(--data-3);
+      stroke-width: 1.5;
+      stroke-dasharray: 5 4;
+      fill: none;
+    }
+    .loop-edge-param.is-active {
+      stroke: var(--data-3);
+      stroke-width: 2.5;
+      stroke-dasharray: none;
+    }
+
+    /* Stage Inspector Panel */
+    .stage-inspector {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      border-left: var(--state-bar-blue);
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+    .inspector-meta {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .inspector-row {
+      display: grid;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule-strong);
+    }
+    .inspector-row:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+    .inspector-value {
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    @container (max-width: 680px) {
+      .stage-inspector {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Section 2: Loop comparison cards */
+    .loop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .loop-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+    .loop-card.is-drift {
+      border-top: var(--state-bar-blue);
+      border-top-color: var(--data-2);
+    }
+    .loop-card.is-param {
+      border-top: var(--state-bar-green);
+      border-top-color: var(--data-3);
+    }
+    .loop-sequence {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border: var(--rule);
+    }
+    .loop-arrow {
+      color: var(--on-surface-variant);
+    }
+
+    /* Section 3: Interactive Rules & Threshold Simulator */
+    .simulator-shell {
+      container-type: inline-size;
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
+      gap: var(--space-md);
+      align-items: start;
+    }
+    .sim-controls-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .sim-monitor-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Carbon Tabs */
+    .tab-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: var(--rule);
+      gap: 0;
+    }
+    .tab-btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xs);
+      background: transparent;
+      color: var(--on-surface-variant);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Inputs */
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .slider-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 5.5rem;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .range-input {
+      width: 100%;
+      height: 40px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+    .num-input {
+      height: 40px;
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      padding: 0 var(--space-sm);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      text-align: right;
+      width: 100%;
+    }
+    .num-input:focus {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+
+    .event-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .event-grid .btn {
+      padding: var(--space-sm) var(--space-md);
+      font-size: 0.875rem;
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    /* Notification banner */
+    .status-strip {
+      background: var(--background);
+      padding: var(--space-md);
+      border-left: var(--state-bar-green);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .status-strip.state-healthy {
+      border-left: var(--state-bar-green);
+    }
+    .status-strip.state-alert {
+      border-left: var(--state-bar-amber);
+    }
+    .status-strip.state-retrain {
+      border-left: var(--state-bar-red);
+    }
+    .status-strip.state-param {
+      border-left: var(--state-bar-blue);
+    }
+    .status-headline {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .status-badge {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .status-strip.state-healthy .status-badge { color: var(--positive); }
+    .status-strip.state-alert .status-badge { color: var(--warning); }
+    .status-strip.state-retrain .status-badge { color: var(--error); }
+    .status-strip.state-param .status-badge { color: var(--primary); }
+
+    /* Telemetry Chart Container */
+    .chart-box {
+      background: var(--background);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      display: inline-block;
+    }
+    .swatch-score { background: var(--data-1); }
+    .swatch-alert { background: var(--warning); }
+    .swatch-retrain { background: var(--error); }
+
+    .chart-svg-wrap {
+      min-height: 220px;
+      width: 100%;
+    }
+    .telemetry-svg {
+      display: block;
+      width: 100%;
+      height: 220px;
+    }
+
+    /* Decision Log */
+    .log-list {
+      display: grid;
+      gap: 0;
+      background: var(--background);
+    }
+    .log-entry {
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      grid-template-columns: 5rem minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: baseline;
+      font-size: 0.875rem;
+    }
+    .log-entry + .log-entry {
+      border-top: var(--rule);
+    }
+    .log-tick {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .log-msg {
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    @container (max-width: 780px) {
+      .simulator-shell {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Section 4: Comparison Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule-strong);
+      border-bottom: var(--rule);
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+    }
+    .carbon-table tbody tr {
+      background: var(--background);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody td,
+    .carbon-table tbody th {
+      padding: var(--space-md);
+      border-top: var(--rule);
+      vertical-align: top;
+    }
+    .carbon-table tbody th {
+      font-weight: 600;
+      color: var(--on-surface);
+      width: 24%;
+    }
+    .col-manual {
+      color: var(--on-surface-variant);
+      width: 38%;
+    }
+    .col-pipeline {
+      color: var(--on-surface);
+      width: 38%;
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .tile-grid,
+      .loop-grid,
+      .event-grid,
+      .tab-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .log-entry {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-meta">
+        <span class="mono-label">ML Workflow Architecture · Section 20</span>
+        <span class="tag-pill">01:37:39 – 01:39:33</span>
+      </div>
+      <div>
+        <h1 class="display-title">From manual steps to <strong>automated ML pipelines</strong></h1>
+        <p class="lede">
+          An ML pipeline connects every stage of the machine learning workflow into a repeatable sequence that runs automatically without human intervention—ensuring consistency, reducing human error, and keeping models current at scale.
+        </p>
+      </div>
+
+      <div class="tile-grid" aria-label="Pipeline architecture summary">
+        <div class="metric-tile is-primary">
+          <span class="mono-label">Sequential stages</span>
+          <p class="key-value">06</p>
+          <p class="helper-text">Data ingestion through live model monitoring</p>
+        </div>
+        <div class="metric-tile">
+          <span class="mono-label">Automatic loops</span>
+          <p class="key-value">02</p>
+          <p class="helper-text">Drift-triggered retrain &amp; parameter update paths</p>
+        </div>
+        <div class="metric-tile">
+          <span class="mono-label">Trigger modes</span>
+          <p class="key-value">03</p>
+          <p class="helper-text">New data arrival, threshold breach, or schedule</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: THE 6 FUNDAMENTAL STEPS -->
+    <section class="section-block" aria-labelledby="sec-stages">
+      <div class="section-header">
+        <span class="mono-label">01 · Automated Sequence</span>
+        <h2 class="section-title" id="sec-stages">Six connected steps eliminate <strong>fragile manual handoffs</strong></h2>
+        <p class="prose">
+          Any machine learning workflow relies on six fundamental stages: data ingestion, data preparation, model development and training, model evaluation, model deployment, and model monitoring. Rather than running each step by hand, an ML pipeline links them into a single automated chain where each stage passes its output directly to the next.
+        </p>
+      </div>
+
+      <div class="pipeline-workspace">
+        <div class="pipeline-toolbar">
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-run-sequence" onclick="runPipelineSequence()">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><polygon points="3,2 14,8 3,14"></polygon></svg>
+              Run sequence
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-step-next" onclick="stepNextStage()">
+              Step next
+            </button>
+            <button type="button" class="btn btn-ghost" id="btn-reset-pipeline" onclick="resetPipelineExplorer()">
+              Reset
+            </button>
+          </div>
+          <span class="pipeline-status-readout" id="pipeline-run-status" aria-live="polite">
+            Inspecting stage 01 of 06
+          </span>
+        </div>
+
+        <div class="pipeline-canvas-wrap">
+          <svg class="pipeline-svg" viewBox="0 0 980 280" role="img" aria-label="Interactive six-stage ML pipeline diagram with automatic feedback loops">
+            <defs>
+              <marker id="arrow-neutral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--outline)"></path>
+              </marker>
+              <marker id="arrow-primary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)"></path>
+              </marker>
+              <marker id="arrow-drift" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-2)"></path>
+              </marker>
+              <marker id="arrow-param" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-3)"></path>
+              </marker>
+            </defs>
+
+            <!-- Top feedback loop: Data drift -> Retrain with new data (Stage 6 back to Stage 1) -->
+            <path id="edge-loop-drift" class="loop-edge-drift" d="M 885 110 L 885 44 L 85 44 L 85 104" marker-end="url(#arrow-drift)"></path>
+            <rect x="330" y="30" width="310" height="24" fill="var(--surface-container)"></rect>
+            <text x="485" y="46" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--data-2)" font-weight="500">
+              DATA DRIFT DETECTED → AUTO-RETRAIN WITH NEW DATA
+            </text>
+
+            <!-- Forward sequential edges -->
+            <line id="edge-0-1" class="flow-edge" x1="150" y1="150" x2="176" y2="150" marker-end="url(#arrow-neutral)"></line>
+            <line id="edge-1-2" class="flow-edge" x1="310" y1="150" x2="336" y2="150" marker-end="url(#arrow-neutral)"></line>
+            <line id="edge-2-3" class="flow-edge" x1="470" y1="150" x2="496" y2="150" marker-end="url(#arrow-neutral)"></line>
+            <line id="edge-3-4" class="flow-edge" x1="630" y1="150" x2="656" y2="150" marker-end="url(#arrow-neutral)"></line>
+            <line id="edge-4-5" class="flow-edge" x1="790" y1="150" x2="816" y2="150" marker-end="url(#arrow-neutral)"></line>
+
+            <!-- Bottom feedback loop: Same data, different parameters (Stage 6 back to Stage 3) -->
+            <path id="edge-loop-param" class="loop-edge-param" d="M 885 190 L 885 244 L 405 244 L 405 196" marker-end="url(#arrow-param)"></path>
+            <rect x="495" y="232" width="295" height="24" fill="var(--surface-container)"></rect>
+            <text x="642" y="248" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--data-3)" font-weight="500">
+              SAME DATA + NEW PARAMETERS → RE-RUN TRAINING
+            </text>
+
+            <!-- 6 Stage Nodes -->
+            <g id="node-0" class="stage-node is-selected" tabindex="0" role="button" aria-label="Stage 1: Data Ingestion" onclick="selectStage(0)" onkeydown="handleNodeKey(event, 0)">
+              <rect class="node-box" x="20" y="110" width="130" height="80"></rect>
+              <rect class="node-indicator" x="20" y="187" width="130" height="3"></rect>
+              <text x="32" y="132" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">01</text>
+              <text x="32" y="154" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Data</text>
+              <text x="32" y="172" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Ingestion</text>
+            </g>
+
+            <g id="node-1" class="stage-node" tabindex="0" role="button" aria-label="Stage 2: Data Preparation" onclick="selectStage(1)" onkeydown="handleNodeKey(event, 1)">
+              <rect class="node-box" x="180" y="110" width="130" height="80"></rect>
+              <rect class="node-indicator" x="180" y="187" width="130" height="3"></rect>
+              <text x="192" y="132" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">02</text>
+              <text x="192" y="154" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Data</text>
+              <text x="192" y="172" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Preparation</text>
+            </g>
+
+            <g id="node-2" class="stage-node" tabindex="0" role="button" aria-label="Stage 3: Model Development and Training" onclick="selectStage(2)" onkeydown="handleNodeKey(event, 2)">
+              <rect class="node-box" x="340" y="110" width="130" height="80"></rect>
+              <rect class="node-indicator" x="340" y="187" width="130" height="3"></rect>
+              <text x="352" y="132" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">03</text>
+              <text x="352" y="154" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Model Dev</text>
+              <text x="352" y="172" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">&amp; Training</text>
+            </g>
+
+            <g id="node-3" class="stage-node" tabindex="0" role="button" aria-label="Stage 4: Model Evaluation" onclick="selectStage(3)" onkeydown="handleNodeKey(event, 3)">
+              <rect class="node-box" x="500" y="110" width="130" height="80"></rect>
+              <rect class="node-indicator" x="500" y="187" width="130" height="3"></rect>
+              <text x="512" y="132" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">04</text>
+              <text x="512" y="154" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Model</text>
+              <text x="512" y="172" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Evaluation</text>
+            </g>
+
+            <g id="node-4" class="stage-node" tabindex="0" role="button" aria-label="Stage 5: Model Deployment" onclick="selectStage(4)" onkeydown="handleNodeKey(event, 4)">
+              <rect class="node-box" x="660" y="110" width="130" height="80"></rect>
+              <rect class="node-indicator" x="660" y="187" width="130" height="3"></rect>
+              <text x="672" y="132" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">05</text>
+              <text x="672" y="154" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Model</text>
+              <text x="672" y="172" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Deployment</text>
+            </g>
+
+            <g id="node-5" class="stage-node" tabindex="0" role="button" aria-label="Stage 6: Model Monitoring" onclick="selectStage(5)" onkeydown="handleNodeKey(event, 5)">
+              <rect class="node-box" x="820" y="110" width="130" height="80"></rect>
+              <rect class="node-indicator" x="820" y="187" width="130" height="3"></rect>
+              <text x="832" y="132" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">06</text>
+              <text x="832" y="154" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Model</text>
+              <text x="832" y="172" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Monitoring</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="stage-inspector" aria-live="polite">
+          <div>
+            <span class="mono-label" id="inspector-kicker">Stage 01 of 06</span>
+            <h3 class="subhead" id="inspector-title" style="margin-top: var(--space-xs);">Data ingestion</h3>
+            <p class="prose" id="inspector-desc">
+              Brings raw incoming records into the automated workflow. Connecting ingestion directly to downstream preparation lets the pipeline respond as soon as new data arrives or a schedule fires.
+            </p>
+          </div>
+          <div class="inspector-meta">
+            <div class="inspector-row">
+              <span class="mono-label">Triggered by</span>
+              <p class="inspector-value" id="inspector-input">New data arrival, schedule, or drift retrain loop</p>
+            </div>
+            <div class="inspector-row">
+              <span class="mono-label">Passes forward to</span>
+              <p class="inspector-value" id="inspector-output">Data preparation (Stage 02)</p>
+            </div>
+            <div class="inspector-row">
+              <span class="mono-label">Automation benefit</span>
+              <p class="inspector-value" id="inspector-benefit">Eliminates manual data pulls and inconsistent starting inputs</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: AUTOMATIC FEEDBACK LOOPS -->
+    <section class="section-block" aria-labelledby="sec-loops">
+      <div class="section-header">
+        <span class="mono-label">02 · Closed-Loop Adaptation</span>
+        <h2 class="section-title" id="sec-loops">Monitoring loops back automatically for <strong>data drift or parameter updates</strong></h2>
+        <p class="prose">
+          An automated ML pipeline does not stop once a model reaches production. Because the stages are connected end to end, the process can loop back on itself automatically whenever conditions change or a model configuration needs adjustment.
+        </p>
+      </div>
+
+      <div class="loop-grid">
+        <article class="loop-card is-drift">
+          <div>
+            <span class="mono-label">Feedback Path A · Data Drift</span>
+            <h3 class="subhead" style="margin-top: var(--space-xs);">Retrain automatically with new data</h3>
+          </div>
+          <p class="prose">
+            If the monitoring step detects data drift—meaning live inputs have shifted away from the data the model was trained on—the pipeline automatically loops back to ingest fresh data and retrain the model without waiting for manual intervention.
+          </p>
+          <div class="loop-sequence" aria-label="Data drift loop sequence">
+            <span>06 Monitoring (Drift)</span>
+            <span class="loop-arrow" aria-hidden="true">→</span>
+            <span>01 New Data</span>
+            <span class="loop-arrow" aria-hidden="true">→</span>
+            <span>03 Retrain</span>
+            <span class="loop-arrow" aria-hidden="true">→</span>
+            <span>05 Redeploy</span>
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" onclick="highlightLoopPath('drift')">
+              Highlight drift loop above
+            </button>
+          </div>
+        </article>
+
+        <article class="loop-card is-param">
+          <div>
+            <span class="mono-label">Feedback Path B · Model Tuning</span>
+            <h3 class="subhead" style="margin-top: var(--space-xs);">Update the model on the same data</h3>
+          </div>
+          <p class="prose">
+            Even when the underlying dataset stays the same, teams often need to test or ship updated parameters. The pipeline handles that repeat cycle cleanly—re-running training, evaluation, and deployment with the updated parameter set while preserving consistency.
+          </p>
+          <div class="loop-sequence" aria-label="Parameter update loop sequence">
+            <span>New Parameters</span>
+            <span class="loop-arrow" aria-hidden="true">→</span>
+            <span>03 Training (Same Data)</span>
+            <span class="loop-arrow" aria-hidden="true">→</span>
+            <span>04 Evaluate</span>
+            <span class="loop-arrow" aria-hidden="true">→</span>
+            <span>05 Redeploy</span>
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary" onclick="highlightLoopPath('param')">
+              Highlight parameter loop above
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 3: RULES, THRESHOLDS & TRIGGERS SIMULATOR -->
+    <section class="section-block" aria-labelledby="sec-rules">
+      <div class="section-header">
+        <span class="mono-label">03 · Rules, Thresholds &amp; Triggers</span>
+        <h2 class="section-title" id="sec-rules">Rules and thresholds govern <strong>when to alert and when to retrain</strong></h2>
+        <p class="prose">
+          Thoughtful automation relies on explicit rules and thresholds. Depending on how you configure them, a pipeline can respond when new data arrives, react when model performance degrades below a threshold, or run on a scheduled basis—alerting you to potential issues or launching a retrain automatically.
+        </p>
+      </div>
+
+      <div class="simulator-shell">
+        <!-- Left Panel: Rule Configuration & Triggers -->
+        <div class="sim-controls-panel">
+          <div>
+            <span class="mono-label">Trigger mode</span>
+            <div class="tab-strip" role="tablist" aria-label="Pipeline trigger mode" style="margin-top: var(--space-xs);">
+              <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" id="tab-data" onclick="setTriggerMode('data')">
+                New data
+              </button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-threshold" onclick="setTriggerMode('threshold')">
+                Threshold
+              </button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-schedule" onclick="setTriggerMode('schedule')">
+                Scheduled
+              </button>
+            </div>
+            <p class="helper-text" id="trigger-mode-desc" style="margin-top: var(--space-sm);">
+              Active rule: Pipeline responds automatically whenever new data arrives at ingestion.
+            </p>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="slider-alert">Alert threshold (monitoring score, 50–95)</label>
+            <div class="slider-pair">
+              <input type="range" class="range-input" id="slider-alert" min="50" max="95" value="80" oninput="syncAlertFromSlider(this.value)">
+              <input type="number" class="num-input" id="input-alert" min="50" max="95" value="80" oninput="syncAlertFromNumber(this.value)" aria-label="Alert threshold numeric value">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="slider-retrain">Auto-retrain threshold (degradation floor, 40–90)</label>
+            <div class="slider-pair">
+              <input type="range" class="range-input" id="slider-retrain" min="40" max="90" value="70" oninput="syncRetrainFromSlider(this.value)">
+              <input type="number" class="num-input" id="input-retrain" min="40" max="90" value="70" oninput="syncRetrainFromNumber(this.value)" aria-label="Auto-retrain threshold numeric value">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Test pipeline events (illustrative rule simulation)</span>
+            <div class="event-grid">
+              <button type="button" class="btn btn-secondary" onclick="simulateEvent('newdata')">New data arrives</button>
+              <button type="button" class="btn btn-secondary" onclick="simulateEvent('drift')">Inject data drift</button>
+              <button type="button" class="btn btn-secondary" onclick="simulateEvent('params')">Update parameters</button>
+              <button type="button" class="btn btn-ghost" onclick="simulateEvent('tick')">Scheduled tick</button>
+            </div>
+          </div>
+
+          <p class="helper-text">
+            Illustrative model: values demonstrate how configured thresholds distinguish warning alerts from automated retraining loops.
+          </p>
+        </div>
+
+        <!-- Right Panel: Live Status, Telemetry Chart, and Decision Log -->
+        <div class="sim-monitor-panel">
+          <div class="status-strip state-healthy" id="sim-status-strip" aria-live="polite">
+            <div class="status-headline">
+              <span class="status-badge" id="sim-status-badge">OPERATIONAL · WITHIN THRESHOLD</span>
+              <span class="mono-label" id="sim-score-readout">SCORE: 88</span>
+            </div>
+            <p class="helper-text" id="sim-status-detail">
+              Model performance (88) is above the alert threshold (80). Monitoring continues automatically without intervention.
+            </p>
+          </div>
+
+          <div class="chart-box">
+            <div class="status-headline">
+              <span class="subhead" style="margin: 0; font-size: 1rem;">Simulated monitoring score &amp; threshold rules</span>
+              <span class="mono-label">UNITS: INDEX (0–100)</span>
+            </div>
+            <div class="chart-legend" aria-hidden="true">
+              <span class="legend-item"><span class="legend-swatch swatch-score"></span>Monitoring score</span>
+              <span class="legend-item"><span class="legend-swatch swatch-alert"></span>Alert threshold</span>
+              <span class="legend-item"><span class="legend-swatch swatch-retrain"></span>Auto-retrain floor</span>
+            </div>
+            <div class="chart-svg-wrap">
+              <svg id="telemetry-svg" class="telemetry-svg" viewBox="0 0 560 220" role="img" aria-label="Monitoring performance trajectory relative to alert and auto-retrain thresholds"></svg>
+            </div>
+          </div>
+
+          <div>
+            <span class="mono-label">Automated decision trace</span>
+            <div class="log-list" id="sim-log-list" style="margin-top: var(--space-xs);"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: MANUAL VS AUTOMATED SCALE COMPARISON -->
+    <section class="section-block" aria-labelledby="sec-scale">
+      <div class="section-header">
+        <span class="mono-label">04 · Operational Impact</span>
+        <h2 class="section-title" id="sec-scale">Thoughtful pipeline design turns error-prone tasks into <strong>reliable scale</strong></h2>
+        <p class="prose">
+          When rules, thresholds, and connected stages are configured thoughtfully up front, an ML system stays current with minimal manual intervention. The core shift is moving from fragile, ad-hoc human handoffs to a repeatable process built to operate reliably as data and demand grow.
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">Manual ML Workflow</th>
+              <th scope="col">Automated ML Pipeline</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Workflow execution</th>
+              <td class="col-manual">Human intervention required to trigger and pass outputs between steps.</td>
+              <td class="col-pipeline">Series of connected steps runs automatically without human intervention.</td>
+            </tr>
+            <tr>
+              <th scope="row">Consistency &amp; errors</th>
+              <td class="col-manual">Manual, error-prone tasks risk skipped steps or mismatched configurations.</td>
+              <td class="col-pipeline">Automation enforces a repeatable sequence, ensuring consistency and reducing human error.</td>
+            </tr>
+            <tr>
+              <th scope="row">Response to data drift</th>
+              <td class="col-manual">Degradation must be noticed manually before a retrain is started.</td>
+              <td class="col-pipeline">Monitoring detects drift and automatically loops back to retrain with new data.</td>
+            </tr>
+            <tr>
+              <th scope="row">Parameter updates</th>
+              <td class="col-manual">Requires manually re-running training, evaluation, and deployment scripts.</td>
+              <td class="col-pipeline">Re-runs the pipeline using the same data with different parameters automatically.</td>
+            </tr>
+            <tr>
+              <th scope="row">Triggers &amp; alerts</th>
+              <td class="col-manual">Ad-hoc checks; issues may surface only after model quality drops.</td>
+              <td class="col-pipeline">Rules and thresholds govern when to alert you or act on new data, degradation, or schedules.</td>
+            </tr>
+            <tr>
+              <th scope="row">Operational scale</th>
+              <td class="col-manual">Hard to keep current as data volume and update frequency increase.</td>
+              <td class="col-pipeline">Keeps ML systems current with minimal manual intervention and operates reliably at scale.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SOURCE FOOTER -->
+    <footer class="source-footer">
+      <span class="mono-label">Source &amp; Grounding</span>
+      <p class="helper-text">
+        Synthesized from excerpts of 20_ml_pipelines.md (Video segment 01:37:39 – 01:39:33). Interactive threshold values in Section 03 are illustrative controls designed to demonstrate the rule and feedback mechanisms described in the source.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+      var stages = [
+        {
+          id: 0,
+          kicker: `Stage 01 of 06`,
+          title: `Data ingestion`,
+          desc: `Brings raw incoming records into the automated workflow. Connecting ingestion directly to downstream preparation lets the pipeline respond as soon as new data arrives or a schedule fires.`,
+          input: `New data arrival, scheduled run, or drift-triggered retrain loop`,
+          output: `Data preparation (Stage 02)`,
+          benefit: `Eliminates manual data pulls and inconsistent starting inputs`
+        },
+        {
+          id: 1,
+          kicker: `Stage 02 of 06`,
+          title: `Data preparation`,
+          desc: `Cleans, formats, and transforms ingested data into consistent model-ready inputs. Running preparation inside the pipeline guarantees the same transformations apply on every execution.`,
+          input: `Raw ingested datasets from Stage 01`,
+          output: `Model development and training (Stage 03)`,
+          benefit: `Prevents manual preprocessing mismatches between training runs`
+        },
+        {
+          id: 2,
+          kicker: `Stage 03 of 06`,
+          title: `Model development and training`,
+          desc: `Trains the machine learning model on prepared data. If you want to update the model using the same data with different parameters, the pipeline can re-enter cleanly at this stage.`,
+          input: `Prepared datasets (Stage 02) or updated model parameters`,
+          output: `Model evaluation (Stage 04)`,
+          benefit: `Makes both fresh-data retraining and parameter tuning repeatable`
+        },
+        {
+          id: 3,
+          kicker: `Stage 04 of 06`,
+          title: `Model evaluation`,
+          desc: `Checks candidate model performance against configured rules and thresholds before promotion, ensuring updates meet quality standards automatically.`,
+          input: `Trained candidate model from Stage 03`,
+          output: `Model deployment (Stage 05)`,
+          benefit: `Enforces consistent quality gates before any model reaches production`
+        },
+        {
+          id: 4,
+          kicker: `Stage 05 of 06`,
+          title: `Model deployment`,
+          desc: `Promotes the validated model into production automatically without manual handoff, keeping the live ML system current with minimal human intervention.`,
+          input: `Approved model passing evaluation in Stage 04`,
+          output: `Model monitoring (Stage 06)`,
+          benefit: `Turns error-prone manual releases into a reliable automated rollout`
+        },
+        {
+          id: 5,
+          kicker: `Stage 06 of 06`,
+          title: `Model monitoring`,
+          desc: `Continuously tracks live behavior for data drift and performance degradation below thresholds. When rules trigger, it alerts you to issues or loops back automatically to retrain.`,
+          input: `Deployed model predictions and live incoming data`,
+          output: `Alerts, drift-triggered retrain (Stage 01), or parameter loop (Stage 03)`,
+          benefit: `Closes the loop so the ML system stays accurate at scale`
+        }
+      ];
+
+      var selectedStage = 0;
+      var runTimer = null;
+      var visitedStages = [true, false, false, false, false, false];
+
+      function renderPipelineDiagram() {
+        for (var i = 0; i < 6; i++) {
+          var node = document.getElementById('node-' + i);
+          if (!node) continue;
+          node.classList.toggle('is-selected', i === selectedStage);
+          node.classList.toggle('is-visited', Boolean(visitedStages[i]));
+        }
+        for (var e = 0; e < 5; e++) {
+          var edge = document.getElementById('edge-' + e + '-' + (e + 1));
+          if (!edge) continue;
+          var activeEdge = visitedStages[e] && (visitedStages[e + 1] || selectedStage === e + 1);
+          edge.classList.toggle('is-active', activeEdge);
+          edge.setAttribute('marker-end', activeEdge ? 'url(#arrow-primary)' : 'url(#arrow-neutral)');
+        }
+
+        var st = stages[selectedStage];
+        var kickerEl = document.getElementById('inspector-kicker');
+        var titleEl = document.getElementById('inspector-title');
+        var descEl = document.getElementById('inspector-desc');
+        var inEl = document.getElementById('inspector-input');
+        var outEl = document.getElementById('inspector-output');
+        var benEl = document.getElementById('inspector-benefit');
+        var statusEl = document.getElementById('pipeline-run-status');
+
+        if (kickerEl) kickerEl.textContent = st.kicker;
+        if (titleEl) titleEl.textContent = st.title;
+        if (descEl) descEl.textContent = st.desc;
+        if (inEl) inEl.textContent = st.input;
+        if (outEl) outEl.textContent = st.output;
+        if (benEl) benEl.textContent = st.benefit;
+        if (statusEl) statusEl.textContent = `Inspecting stage 0` + (selectedStage + 1) + ` of 06 · ` + st.title;
+      }
+
+      function clearLoopHighlights() {
+        var driftEdge = document.getElementById('edge-loop-drift');
+        var paramEdge = document.getElementById('edge-loop-param');
+        if (driftEdge) driftEdge.classList.remove('is-active');
+        if (paramEdge) paramEdge.classList.remove('is-active');
+      }
+
+      function selectStage(idx) {
+        if (runTimer) {
+          clearInterval(runTimer);
+          runTimer = null;
+        }
+        clearLoopHighlights();
+        selectedStage = idx;
+        for (var i = 0; i <= idx; i++) {
+          visitedStages[i] = true;
+        }
+        renderPipelineDiagram();
+      }
+
+      function handleNodeKey(ev, idx) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          selectStage(idx);
+        }
+      }
+
+      function stepNextStage() {
+        if (runTimer) {
+          clearInterval(runTimer);
+          runTimer = null;
+        }
+        clearLoopHighlights();
+        selectedStage = (selectedStage + 1) % 6;
+        if (selectedStage === 0) {
+          visitedStages = [true, false, false, false, false, false];
+        } else {
+          visitedStages[selectedStage] = true;
+        }
+        renderPipelineDiagram();
+      }
+
+      function runPipelineSequence() {
+        if (runTimer) {
+          clearInterval(runTimer);
+          runTimer = null;
+        }
+        clearLoopHighlights();
+        selectedStage = 0;
+        visitedStages = [true, false, false, false, false, false];
+        renderPipelineDiagram();
+
+        runTimer = setInterval(function () {
+          if (selectedStage < 5) {
+            selectedStage += 1;
+            visitedStages[selectedStage] = true;
+            renderPipelineDiagram();
+          } else {
+            clearInterval(runTimer);
+            runTimer = null;
+            var statusEl = document.getElementById('pipeline-run-status');
+            if (statusEl) {
+              statusEl.textContent = `Sequence complete · Monitoring active (ready to loop)`;
+            }
+          }
+        }, 550);
+      }
+
+      function resetPipelineExplorer() {
+        if (runTimer) {
+          clearInterval(runTimer);
+          runTimer = null;
+        }
+        clearLoopHighlights();
+        selectedStage = 0;
+        visitedStages = [true, false, false, false, false, false];
+        renderPipelineDiagram();
+      }
+
+      function highlightLoopPath(kind) {
+        if (runTimer) {
+          clearInterval(runTimer);
+          runTimer = null;
+        }
+        clearLoopHighlights();
+        visitedStages = [true, true, true, true, true, true];
+        var workspace = document.querySelector('.pipeline-workspace');
+        var statusEl = document.getElementById('pipeline-run-status');
+        if (kind === 'drift') {
+          var driftEdge = document.getElementById('edge-loop-drift');
+          if (driftEdge) driftEdge.classList.add('is-active');
+          selectedStage = 0;
+          renderPipelineDiagram();
+          if (statusEl) statusEl.textContent = `Drift loop active · Stage 06 triggers Stage 01 with new data`;
+        } else {
+          var paramEdge = document.getElementById('edge-loop-param');
+          if (paramEdge) paramEdge.classList.add('is-active');
+          selectedStage = 2;
+          renderPipelineDiagram();
+          if (statusEl) statusEl.textContent = `Parameter loop active · Re-running Stage 03 on same data`;
+        }
+        if (workspace) {
+          var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          workspace.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+        }
+      }
+
+      // Section 3: Rules, Thresholds & Triggers Simulator
+      var simState = {
+        mode: 'data',
+        alertThreshold: 80,
+        retrainThreshold: 70,
+        history: [90, 89, 88, 88, 87, 88],
+        tickCount: 6,
+        lastKind: 'healthy',
+        logs: [
+          { tick: `T-06`, msg: `Scheduled check: score 88 within threshold; monitoring continues.` },
+          { tick: `T-05`, msg: `Deployment verified: model operating automatically.` }
+        ]
+      };
+
+      var triggerDescriptions = {
+        data: `Active rule: Pipeline responds automatically whenever new data arrives at ingestion.`,
+        threshold: `Active rule: Pipeline reacts when model performance degrades below configured thresholds.`,
+        schedule: `Active rule: Pipeline executes on a recurring scheduled basis regardless of drift.`
+      };
+
+      function setTriggerMode(mode) {
+        simState.mode = mode;
+        var tabs = ['data', 'threshold', 'schedule'];
+        for (var i = 0; i < tabs.length; i++) {
+          var btn = document.getElementById('tab-' + tabs[i]);
+          if (!btn) continue;
+          var active = tabs[i] === mode;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+        var desc = document.getElementById('trigger-mode-desc');
+        if (desc) desc.textContent = triggerDescriptions[mode];
+        addLog(`Rule mode switched to ` + mode + ` trigger.`);
+        evaluateAndRenderSim();
+      }
+
+      function clampNum(val, min, max, fallback) {
+        var n = parseInt(val, 10);
+        if (isNaN(n)) return fallback;
+        if (n < min) return min;
+        if (n > max) return max;
+        return n;
+      }
+
+      function syncAlertFromSlider(val) {
+        var n = clampNum(val, 50, 95, 80);
+        if (n < simState.retrainThreshold + 2) {
+          simState.retrainThreshold = Math.max(40, n - 5);
+          var rs = document.getElementById('slider-retrain');
+          var rn = document.getElementById('input-retrain');
+          if (rs) rs.value = simState.retrainThreshold;
+          if (rn) rn.value = simState.retrainThreshold;
+        }
+        simState.alertThreshold = n;
+        var numEl = document.getElementById('input-alert');
+        if (numEl) numEl.value = n;
+        evaluateAndRenderSim();
+      }
+
+      function syncAlertFromNumber(val) {
+        var n = clampNum(val, 50, 95, 80);
+        if (n < simState.retrainThreshold + 2) {
+          simState.retrainThreshold = Math.max(40, n - 5);
+          var rs = document.getElementById('slider-retrain');
+          var rn = document.getElementById('input-retrain');
+          if (rs) rs.value = simState.retrainThreshold;
+          if (rn) rn.value = simState.retrainThreshold;
+        }
+        simState.alertThreshold = n;
+        var slEl = document.getElementById('slider-alert');
+        if (slEl) slEl.value = n;
+        evaluateAndRenderSim();
+      }
+
+      function syncRetrainFromSlider(val) {
+        var n = clampNum(val, 40, 90, 70);
+        if (n > simState.alertThreshold - 2) {
+          simState.alertThreshold = Math.min(95, n + 5);
+          var as = document.getElementById('slider-alert');
+          var an = document.getElementById('input-alert');
+          if (as) as.value = simState.alertThreshold;
+          if (an) an.value = simState.alertThreshold;
+        }
+        simState.retrainThreshold = n;
+        var numEl = document.getElementById('input-retrain');
+        if (numEl) numEl.value = n;
+        evaluateAndRenderSim();
+      }
+
+      function syncRetrainFromNumber(val) {
+        var n = clampNum(val, 40, 90, 70);
+        if (n > simState.alertThreshold - 2) {
+          simState.alertThreshold = Math.min(95, n + 5);
+          var as = document.getElementById('slider-alert');
+          var an = document.getElementById('input-alert');
+          if (as) as.value = simState.alertThreshold;
+          if (an) an.value = simState.alertThreshold;
+        }
+        simState.retrainThreshold = n;
+        var slEl = document.getElementById('slider-retrain');
+        if (slEl) slEl.value = n;
+        evaluateAndRenderSim();
+      }
+
+      function addLog(message) {
+        simState.tickCount += 1;
+        var tag = `T-` + (simState.tickCount < 10 ? `0` + simState.tickCount : simState.tickCount);
+        simState.logs.unshift({ tick: tag, msg: message });
+        if (simState.logs.length > 4) {
+          simState.logs.pop();
+        }
+      }
+
+      function pushScore(nextScore) {
+        simState.history.push(nextScore);
+        if (simState.history.length > 10) {
+          simState.history.shift();
+        }
+      }
+
+      function simulateEvent(evType) {
+        var current = simState.history[simState.history.length - 1];
+        if (evType === 'newdata') {
+          if (simState.mode === 'data') {
+            var recovered = Math.min(94, Math.max(current + 4, 89));
+            pushScore(recovered);
+            simState.lastKind = 'param';
+            addLog(`New data arrived → New-data trigger ran full pipeline; score at ` + recovered + `.`);
+          } else {
+            var slight = Math.min(92, current + 1);
+            pushScore(slight);
+            simState.lastKind = 'healthy';
+            addLog(`New data queued (active mode is ` + simState.mode + `); current score ` + slight + `.`);
+          }
+        } else if (evType === 'drift') {
+          var drifted = Math.max(48, Math.min(current - 16, simState.retrainThreshold - 5));
+          pushScore(drifted);
+          if (drifted <= simState.retrainThreshold) {
+            simState.lastKind = 'retrain';
+            addLog(`Data drift detected (score ` + drifted + ` ≤ retrain floor ` + simState.retrainThreshold + `) → Auto-retrain with new data triggered.`);
+          } else {
+            simState.lastKind = 'alert';
+            addLog(`Data drift lowered score to ` + drifted + ` → Alert issued; monitoring closely.`);
+          }
+        } else if (evType === 'params') {
+          var tuned = Math.min(95, Math.max(current + 12, simState.alertThreshold + 7));
+          pushScore(tuned);
+          simState.lastKind = 'param';
+          addLog(`Parameters updated on same data → Pipeline re-ran training, evaluation, and deployment (score ` + tuned + `).`);
+        } else if (evType === 'tick') {
+          if (simState.mode === 'schedule') {
+            var refreshed = Math.min(93, Math.max(current + 3, 88));
+            pushScore(refreshed);
+            simState.lastKind = 'healthy';
+            addLog(`Scheduled run executed → Pipeline refreshed model automatically (score ` + refreshed + `).`);
+          } else {
+            var driftStep = Math.max(52, current - 6);
+            pushScore(driftStep);
+            addLog(`Monitoring check tick → Score sampled at ` + driftStep + `.`);
+          }
+        }
+        evaluateAndRenderSim();
+      }
+
+      function evaluateAndRenderSim() {
+        var latest = simState.history[simState.history.length - 1];
+        var strip = document.getElementById('sim-status-strip');
+        var badge = document.getElementById('sim-status-badge');
+        var readout = document.getElementById('sim-score-readout');
+        var detail = document.getElementById('sim-status-detail');
+
+        if (readout) readout.textContent = `SCORE: ` + latest;
+
+        var stateClass = 'state-healthy';
+        var badgeText = `OPERATIONAL · WITHIN THRESHOLD`;
+        var detailText = `Monitoring score (` + latest + `) is above the alert threshold (` + simState.alertThreshold + `). Pipeline operates normally.`;
+
+        if (latest <= simState.retrainThreshold) {
+          stateClass = 'state-retrain';
+          badgeText = `THRESHOLD BREACH · AUTO-RETRAIN TRIGGERED`;
+          detailText = `Score (` + latest + `) dropped to or below the auto-retrain floor (` + simState.retrainThreshold + `). Pipeline loops back to ingest new data and retrain automatically.`;
+        } else if (latest <= simState.alertThreshold) {
+          stateClass = 'state-alert';
+          badgeText = `ALERT ISSUED · BELOW ALERT THRESHOLD`;
+          detailText = `Score (` + latest + `) crossed below the alert threshold (` + simState.alertThreshold + `) while staying above auto-retrain (` + simState.retrainThreshold + `). Issue flagged for review.`;
+        } else if (simState.lastKind === 'param') {
+          stateClass = 'state-param';
+          badgeText = `PIPELINE UPDATED · REDEPLOYED`;
+          detailText = `Pipeline completed an automated run and deployed the updated model (score ` + latest + `).`;
+        }
+
+        if (strip) {
+          strip.className = 'status-strip ' + stateClass;
+        }
+        if (badge) badge.textContent = badgeText;
+        if (detail) detail.textContent = detailText;
+
+        renderTelemetryChart();
+        renderLogs();
+      }
+
+      function renderTelemetryChart() {
+        var svg = document.getElementById('telemetry-svg');
+        if (!svg) return;
+
+        var w = 560;
+        var h = 220;
+        var padL = 42;
+        var padR = 68;
+        var padT = 16;
+        var padB = 28;
+        var plotW = w - padL - padR;
+        var plotH = h - padT - padB;
+        var minY = 30;
+        var maxY = 100;
+
+        function yPos(val) {
+          return padT + ((maxY - val) / (maxY - minY)) * plotH;
+        }
+
+        var parts = [];
+
+        // Horizontal gridlines (40, 60, 80, 100)
+        var ticks = [40, 60, 80, 100];
+        for (var t = 0; t < ticks.length; t++) {
+          var ty = yPos(ticks[t]);
+          parts.push(`<line x1="` + padL + `" y1="` + ty.toFixed(1) + `" x2="` + (w - padR) + `" y2="` + ty.toFixed(1) + `" stroke="var(--outline-variant)" stroke-width="1"></line>`);
+          parts.push(`<text x="` + (padL - 8) + `" y="` + (ty + 4).toFixed(1) + `" text-anchor="end" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">` + ticks[t] + `</text>`);
+        }
+
+        // Solid baseline
+        var baseY = yPos(minY);
+        parts.push(`<line x1="` + padL + `" y1="` + baseY.toFixed(1) + `" x2="` + (w - padR) + `" y2="` + baseY.toFixed(1) + `" stroke="var(--outline)" stroke-width="1"></line>`);
+
+        // Threshold lines
+        var ay = yPos(simState.alertThreshold);
+        var ry = yPos(simState.retrainThreshold);
+        parts.push(`<line x1="` + padL + `" y1="` + ay.toFixed(1) + `" x2="` + (w - padR) + `" y2="` + ay.toFixed(1) + `" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="4 3"></line>`);
+        parts.push(`<text x="` + (w - padR + 6) + `" y="` + (ay + 4).toFixed(1) + `" font-family="var(--font-label)" font-size="10" fill="var(--warning)">ALERT ` + simState.alertThreshold + `</text>`);
+
+        parts.push(`<line x1="` + padL + `" y1="` + ry.toFixed(1) + `" x2="` + (w - padR) + `" y2="` + ry.toFixed(1) + `" stroke="var(--error)" stroke-width="1.5" stroke-dasharray="4 3"></line>`);
+        parts.push(`<text x="` + (w - padR + 6) + `" y="` + (ry + 4).toFixed(1) + `" font-family="var(--font-label)" font-size="10" fill="var(--error)">RETRAIN ` + simState.retrainThreshold + `</text>`);
+
+        // Data line
+        var pts = [];
+        var count = simState.history.length;
+        for (var i = 0; i < count; i++) {
+          var x = padL + (count === 1 ? 0 : (i / (count - 1)) * plotW);
+          var y = yPos(simState.history[i]);
+          pts.push({ x: x, y: y, v: simState.history[i] });
+        }
+
+        var pathD = '';
+        for (var p = 0; p < pts.length; p++) {
+          pathD += (p === 0 ? 'M ' : ' L ') + pts[p].x.toFixed(1) + ' ' + pts[p].y.toFixed(1);
+        }
+        parts.push(`<path d="` + pathD + `" fill="none" stroke="var(--data-1)" stroke-width="2"></path>`);
+
+        // Point markers + latest label
+        for (var m = 0; m < pts.length; m++) {
+          var pt = pts[m];
+          var pointColor = 'var(--data-1)';
+          if (pt.v <= simState.retrainThreshold) {
+            pointColor = 'var(--error)';
+          } else if (pt.v <= simState.alertThreshold) {
+            pointColor = 'var(--warning)';
+          }
+          parts.push(`<rect x="` + (pt.x - 3).toFixed(1) + `" y="` + (pt.y - 3).toFixed(1) + `" width="6" height="6" fill="` + pointColor + `"></rect>`);
+        }
+
+        var last = pts[pts.length - 1];
+        parts.push(`<text x="` + (last.x + 8).toFixed(1) + `" y="` + (last.y - 6).toFixed(1) + `" font-family="var(--font-label)" font-size="11" font-weight="600" fill="var(--on-surface)">` + last.v + `</text>`);
+
+        svg.innerHTML = parts.join('');
+      }
+
+      function renderLogs() {
+        var list = document.getElementById('sim-log-list');
+        if (!list) return;
+        var html = [];
+        for (var i = 0; i < simState.logs.length; i++) {
+          var item = simState.logs[i];
+          html.push(`<div class="log-entry"><span class="log-tick">` + item.tick + `</span><p class="log-msg">` + item.msg + `</p></div>`);
+        }
+        list.innerHTML = html.join('');
+      }
+
+      // Initialize views
+      renderPipelineDiagram();
+      evaluateAndRenderSim();
+  </script>
+</body>
+</html>

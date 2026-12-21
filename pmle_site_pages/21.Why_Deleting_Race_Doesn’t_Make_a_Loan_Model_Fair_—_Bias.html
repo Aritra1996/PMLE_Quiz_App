@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>Why Deleting Race Doesn’t Make a Loan Model Fair — Bias Reduction in ML</title>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Figure) */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+
+      /* Semantic tokens */
+      --positive: #1b8a6b;
+      --warning: #9a4a00;
+      --focus: var(--primary);
+      --positive-tint: color-mix(in srgb, var(--positive) 10%, var(--background));
+      --error-tint: color-mix(in srgb, var(--error) 8%, var(--background));
+      --story-tint: color-mix(in srgb, var(--data-1) 10%, var(--background));
+      --compare-tint: color-mix(in srgb, var(--data-2) 10%, var(--background));
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.5rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.35rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Flush-left reading column */
+    .reading-col {
+      max-width: 65ch;
+      width: 100%;
+    }
+
+    /* Header / Masthead */
+    .article-header {
+      border-bottom: var(--ink-rule);
+      padding-bottom: var(--space-xl);
+    }
+
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm);
+    }
+
+    h1 {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+      max-width: 22ch;
+    }
+
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.15rem, 1.05rem + 0.45vw, 1.35rem);
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-lg);
+      max-width: 56ch;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Section headings & prose */
+    .essay-section {
+      padding-top: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    h2 {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm);
+      max-width: 30ch;
+    }
+
+    h3 {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    p {
+      margin: 0 0 var(--space-md);
+    }
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Color-keyed text highlights (matches plotted series) */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 2px;
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 2px;
+    }
+
+    /* Breakout figure block */
+    .figure-block {
+      width: 100%;
+      border-top: var(--ink-rule);
+      border-bottom: var(--hairline);
+      padding: var(--space-lg) 0 var(--space-xl);
+      margin: var(--space-sm) 0;
+    }
+
+    .figure-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .figure-title-group {
+      max-width: 65ch;
+    }
+
+    .figure-kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    .chart-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-xs);
+    }
+
+    .chart-sub, .source-line {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .source-line {
+      margin-top: var(--space-md);
+    }
+
+    /* Controls (squarish tabs & inputs) */
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: flex-end;
+      margin-bottom: var(--space-lg);
+    }
+
+    .tab-btn {
+      font-family: var(--font-headline);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background-color: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .tab-btn:hover {
+      background-color: var(--surface-container);
+      border-color: var(--on-surface);
+    }
+
+    .tab-btn[aria-pressed="true"] {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .tab-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tab-index {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      opacity: 0.75;
+    }
+
+    /* Form controls with visible labels */
+    .control-panel {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-lg);
+      align-items: end;
+      background-color: var(--surface-container-low);
+      padding: var(--space-md) var(--space-lg);
+      margin-bottom: var(--space-lg);
+      border-left: 2px solid var(--on-surface);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface);
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .field-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--tertiary);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      min-height: 44px;
+      accent-color: var(--data-1);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    select.figure-select {
+      font-family: var(--font-headline);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      background-color: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--on-surface) 50%),
+                        linear-gradient(135deg, var(--on-surface) 50%, transparent 50%);
+      background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+    }
+
+    select.figure-select:hover {
+      border-color: var(--on-surface);
+    }
+
+    /* Container-queried split charts */
+    .viz-wrapper {
+      container-type: inline-size;
+      width: 100%;
+    }
+
+    .viz-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    @container (max-width: 720px) {
+      .viz-split {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .chart-box {
+      width: 100%;
+      min-height: 280px;
+    }
+
+    .chart-box-tall {
+      width: 100%;
+      min-height: 330px;
+    }
+
+    .subchart-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-xs);
+    }
+
+    /* SVG classes (Figure tokens) */
+    .svg-plot {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+    .gridline {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      stroke-dasharray: var(--grid-dash);
+    }
+    .baseline {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+    }
+    .tick-label {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-label {
+      font-family: var(--font-label);
+      font-size: 12px;
+      fill: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .series-context {
+      stroke: var(--data-context);
+      stroke-width: var(--context-stroke);
+      fill: none;
+    }
+    .series-compare {
+      stroke: var(--data-2);
+      stroke-width: var(--compare-stroke);
+      fill: none;
+    }
+    .series-story {
+      stroke: var(--data-1);
+      stroke-width: var(--story-stroke);
+      fill: none;
+      stroke-linejoin: round;
+    }
+    .label-story {
+      fill: var(--tertiary);
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .label-compare {
+      fill: var(--secondary);
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: 12px;
+    }
+    .annot-text {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface);
+    }
+    .annot-line {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+      fill: none;
+    }
+
+    /* Ink-ruled stat row */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-lg);
+    }
+
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+    }
+
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+
+    .figure-value {
+      font-family: var(--font-label);
+      font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      margin-top: var(--space-xs);
+    }
+
+    .stat-delta.is-compare {
+      color: var(--secondary);
+    }
+
+    .stat-delta.is-positive {
+      color: var(--positive);
+    }
+
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-sm);
+      overflow: hidden;
+    }
+
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--data-1);
+      transform-origin: left center;
+      transition: transform var(--dur-long) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+
+    .stat-bar.is-compare > span {
+      background: var(--data-2);
+    }
+
+    .stat-bar.is-positive > span {
+      background: var(--positive);
+    }
+
+    /* Callout / Methodological note */
+    .aside-note {
+      background-color: var(--surface-container-low);
+      border-left: 2px solid var(--on-surface);
+      padding: var(--space-md) var(--space-lg);
+      margin: var(--space-sm) 0;
+      max-width: 65ch;
+    }
+
+    .aside-note-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin-bottom: var(--space-xs);
+    }
+
+    /* Network Web Interactive Layout */
+    .web-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    @container (max-width: 760px) {
+      .web-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .node-group {
+      cursor: pointer;
+    }
+
+    .node-rect {
+      fill: var(--background);
+      stroke: var(--outline);
+      stroke-width: 1;
+      transition: stroke var(--dur-micro) var(--ease-out), fill var(--dur-micro) var(--ease-out);
+    }
+
+    .node-group:hover .node-rect {
+      stroke: var(--on-surface);
+      fill: var(--surface-container-low);
+    }
+
+    .node-group[aria-pressed="true"] .node-rect {
+      fill: var(--primary);
+      stroke: var(--primary);
+    }
+
+    .node-group[aria-pressed="true"] .node-text {
+      fill: var(--on-primary);
+    }
+
+    .node-group[aria-pressed="true"] .node-sub {
+      fill: var(--primary-container);
+    }
+
+    .node-text {
+      font-family: var(--font-headline);
+      font-size: 13px;
+      font-weight: 600;
+      fill: var(--on-surface);
+      pointer-events: none;
+    }
+
+    .node-sub {
+      font-family: var(--font-label);
+      font-size: 10px;
+      fill: var(--on-surface-variant);
+      pointer-events: none;
+    }
+
+    .audit-detail {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+    }
+
+    .chip {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      background-color: var(--surface-container);
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-sm);
+    }
+
+    .chip.is-story {
+      background-color: var(--story-tint);
+      color: var(--tertiary);
+    }
+
+    .chip.is-compare {
+      background-color: var(--compare-tint);
+      color: var(--secondary);
+    }
+
+    .chip.is-error {
+      background-color: var(--error-tint);
+      color: var(--error);
+    }
+
+    .chip.is-positive {
+      background-color: var(--positive-tint);
+      color: var(--positive);
+    }
+
+    .audit-list {
+      margin: var(--space-md) 0 0;
+      padding: 0;
+      list-style: none;
+      border-top: var(--hairline);
+    }
+
+    .audit-list li {
+      padding: var(--space-sm) 0;
+      border-bottom: var(--hairline);
+      font-size: 0.96875rem;
+    }
+
+    .audit-key {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .node-btn-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .chip-btn {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded-full);
+      background-color: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .chip-btn:hover {
+      background-color: var(--surface-container);
+    }
+
+    .chip-btn[aria-pressed="true"] {
+      background-color: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Consequences 4-column ink-ruled grid */
+    .consequences-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-lg);
+      margin: var(--space-md) 0;
+    }
+
+    .consequence-item {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+    }
+
+    .consequence-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--tertiary);
+      margin-bottom: var(--space-xs);
+    }
+
+    .consequence-title {
+      font-family: var(--font-headline);
+      font-size: 1.0625rem;
+      font-weight: 700;
+      margin: 0 0 var(--space-xs);
+    }
+
+    .consequence-desc {
+      font-size: 0.96875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    /* Interactive Concept Check */
+    .quiz-block {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-md);
+    }
+
+    .quiz-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    .quiz-item {
+      border-bottom: var(--hairline);
+      padding-bottom: var(--space-lg);
+    }
+
+    .quiz-q {
+      font-family: var(--font-headline);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      margin: 0 0 var(--space-md);
+      max-width: 65ch;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .quiz-opt {
+      font-family: var(--font-body);
+      font-size: 0.96875rem;
+      text-align: left;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      background-color: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      line-height: 1.4;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-opt:hover {
+      background-color: var(--surface-container-low);
+      border-color: var(--on-surface);
+    }
+
+    .quiz-opt.is-correct {
+      background-color: var(--positive-tint);
+      border-color: var(--positive);
+      color: var(--on-surface);
+    }
+
+    .quiz-opt.is-wrong {
+      background-color: var(--error-tint);
+      border-color: var(--error);
+      color: var(--on-surface);
+    }
+
+    .quiz-feedback {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      margin-top: var(--space-sm);
+      min-height: 1.4em;
+      color: var(--on-surface-variant);
+      max-width: 68ch;
+    }
+
+    .quiz-feedback.is-correct {
+      color: var(--positive);
+    }
+
+    .quiz-feedback.is-wrong {
+      color: var(--error);
+    }
+
+    .quiz-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    .quiz-score {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface);
+    }
+
+    .secondary-btn {
+      font-family: var(--font-headline);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: 1px solid var(--outline);
+      border-radius: var(--rounded);
+      background-color: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .secondary-btn:hover {
+      background-color: var(--surface-container);
+      border-color: var(--on-surface);
+    }
+
+    /* Footer */
+    .article-footer {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-xl);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity var(--dur-long) var(--ease-out),
+                  transform var(--dur-long) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-lg);
+      }
+      .control-panel {
+        padding: var(--space-md);
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HEADER -->
+    <header class="article-header">
+      <p class="kicker">Responsible AI · Bias Reduction</p>
+      <h1>Why Deleting Race Doesn’t Make a Loan Model Fair</h1>
+      <p class="deck">
+        Fair lending laws bar machine learning models from using race directly. Yet when engineers strip out protected attributes, seemingly neutral inputs like zip code quietly reconstruct the exact disparities they meant to remove.
+      </p>
+      <div class="meta-strip">
+        <span>Domain: Financial Lending &amp; Credit Risk</span>
+        <span>Core Mechanism: Proxy Variables &amp; Correlation Webs</span>
+        <span>Interactive Figures: 3 Models + Exam Check</span>
+      </div>
+    </header>
+
+    <!-- SECTION 1: DIRECT EXCLUSION IS NOT ENOUGH -->
+    <section class="essay-section" aria-labelledby="sec1-heading">
+      <div class="reading-col">
+        <h2 id="sec1-heading">Removing race from the inputs leaves an invisible backdoor open</h2>
+        <p>
+          Consider a financial institution building an automated loan approval system. To predict whether an applicant will repay a loan, the model ingests standard applicant variables: annual income, employment history, <span class="hl-2">credit score</span>, education level, and <span class="hl-1">zip code</span>.
+        </p>
+        <p>
+          Suppose the raw training table also contains a bottom column: race. Even if an engineer wanted to test whether race is statistically predictive of repayment, using it directly is both illegal and unethical—fair lending laws explicitly prohibit racial discrimination in credit decisions. So the team deletes the race column entirely.
+        </p>
+        <p>
+          On paper, the model is now blind to race. In practice, eliminating that column does not solve the bias problem. Toggle between the three model stages below to see what happens to feature weights and approval rates when <span class="hl-1">zip code</span> remains in the pipeline.
+        </p>
+      </div>
+
+      <!-- FIGURE 1 -->
+      <figure class="figure-block" aria-labelledby="fig1-title">
+        <div class="figure-header">
+          <div class="figure-title-group">
+            <div class="figure-kicker">Figure 1 · Model Audit Simulation</div>
+            <h3 class="chart-title" id="fig1-title">Deleting race shifts predictive weight onto zip code, preserving most of the approval gap</h3>
+            <p class="chart-sub">Illustrative loan-model simulation · Feature importance (% weight) and simulated approval rate by demographic group</p>
+          </div>
+        </div>
+
+        <div class="control-bar" role="group" aria-label="Select loan model pipeline stage">
+          <button type="button" class="tab-btn" id="btn-stage-baseline" aria-pressed="false" onclick="setModelStage('baseline')">
+            <span class="tab-index">01</span> Baseline (Race Included)
+          </button>
+          <button type="button" class="tab-btn" id="btn-stage-naive" aria-pressed="true" onclick="setModelStage('naive')">
+            <span class="tab-index">02</span> Naive Removal (Race Dropped)
+          </button>
+          <button type="button" class="tab-btn" id="btn-stage-mitigated" aria-pressed="false" onclick="setModelStage('mitigated')">
+            <span class="tab-index">03</span> Bias-Reduced (Proxy Mitigated)
+          </button>
+        </div>
+
+        <div class="viz-wrapper">
+          <div class="viz-split">
+            <div>
+              <div class="subchart-label">Feature Weight in Lending Decision (%)</div>
+              <div class="chart-box" id="fig1-weights-wrap">
+                <svg id="fig1-weights-svg" class="svg-plot" viewBox="0 0 540 285" role="img" aria-label="Horizontal bar chart of loan model feature weights"></svg>
+              </div>
+            </div>
+            <div>
+              <div class="subchart-label">Simulated Loan Approval Rate (%)</div>
+              <div class="chart-box" id="fig1-gap-wrap">
+                <svg id="fig1-gap-svg" class="svg-plot" viewBox="0 0 420 270" role="img" aria-label="Dumbbell chart comparing simulated approval rates between demographic groups"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-row" aria-live="polite">
+          <div class="stat">
+            <div class="stat-label">Direct Race Weight</div>
+            <div class="figure-value" id="stat-race-weight">0%</div>
+            <div class="stat-delta is-compare" id="stat-race-note">Excluded by fair lending policy</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Zip Code Proxy Weight</div>
+            <div class="figure-value" id="stat-zip-weight">34%</div>
+            <div class="stat-delta" id="stat-zip-note">+24 pts absorbed after race removal</div>
+            <div class="stat-bar" id="stat-zip-bar-wrap"><span id="stat-zip-bar" style="transform: scaleX(0.34);"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Simulated Approval Gap</div>
+            <div class="figure-value" id="stat-gap-value">24 pts</div>
+            <div class="stat-delta" id="stat-gap-note">83% of baseline disparity remains</div>
+            <div class="stat-bar" id="stat-gap-bar-wrap"><span id="stat-gap-bar" style="transform: scaleX(0.83);"></span></div>
+          </div>
+        </div>
+
+        <p class="source-line" id="fig1-caption">
+          Stage note: Under Naive Removal, the model complies superficially with fair lending rules while relying heavily on zip code to reconstruct racial patterns. Values illustrate the mechanism described in Lecture 21, Bias Reduction.
+        </p>
+      </figure>
+    </section>
+
+    <!-- SECTION 2: PROXY VARIABLES & RESIDENTIAL SEGREGATION -->
+    <section class="essay-section reveal" aria-labelledby="sec2-heading">
+      <div class="reading-col">
+        <h2 id="sec2-heading">Zip code becomes a proxy variable through residential segregation</h2>
+        <p>
+          Why does a geographic indicator behave like a protected demographic attribute? Because of historical housing patterns and residential segregation, <span class="hl-1">zip code</span> often correlates strongly with racial demographics.
+        </p>
+        <p>
+          When a lending model learns from historical outcomes that certain zip codes predict higher default rates, it may actually be learning racial patterns without ever reading a race column. A variable that indirectly contains information about another variable is called a <strong>proxy variable</strong>.
+        </p>
+        <p>
+          Engineers face a direct design choice: exclude the proxy variable altogether, or mathematically reduce its correlation with race while preserving legitimate <span class="hl-2">local economic signal</span>. Adjust the segregation level and mitigation strategy below to observe how the bias pathway forms and recedes.
+        </p>
+      </div>
+
+      <!-- FIGURE 2 -->
+      <figure class="figure-block" aria-labelledby="fig2-title">
+        <div class="figure-header">
+          <div class="figure-title-group">
+            <div class="figure-kicker">Figure 2 · Proxy Variable Mechanism</div>
+            <h3 class="chart-title" id="fig2-title">Higher residential segregation turns a neutral zip code into a high-leakage racial proxy</h3>
+            <p class="chart-sub">Illustrative 5-district simulation · Demographic concentration vs. learned model risk penalty</p>
+          </div>
+        </div>
+
+        <div class="control-panel">
+          <div class="field-group">
+            <label class="field-label" for="segregation-slider">
+              <span>Residential Segregation (Zip–Race Correlation r)</span>
+              <span class="field-value" id="segregation-readout">r = 0.78</span>
+            </label>
+            <input type="range" id="segregation-slider" min="0" max="90" value="78" oninput="updateProxyExplorer()">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="mitigation-select">
+              <span>Zip Code Handling Strategy</span>
+            </label>
+            <select id="mitigation-select" class="figure-select" onchange="updateProxyExplorer()">
+              <option value="raw">Include Raw Zip Code (Unmitigated Proxy)</option>
+              <option value="decorrelate">Reduce Correlation with Race (Decorrelate)</option>
+              <option value="exclude">Exclude Zip Code Entirely</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="viz-wrapper">
+          <div class="chart-box-tall" id="fig2-proxy-wrap">
+            <svg id="fig2-proxy-svg" class="svg-plot" viewBox="0 0 960 320" role="img" aria-label="Five zip code districts comparing demographic concentration and learned model risk penalty"></svg>
+          </div>
+        </div>
+
+        <div class="stat-row" aria-live="polite">
+          <div class="stat">
+            <div class="stat-label">Indirect Race Signal Retained</div>
+            <div class="figure-value" id="stat-proxy-leak">61%</div>
+            <div class="stat-delta" id="stat-proxy-leak-note">High proxy leakage via housing patterns</div>
+            <div class="stat-bar" id="stat-leak-bar-wrap"><span id="stat-leak-bar" style="transform: scaleX(0.61);"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Repayment Prediction Utility</div>
+            <div class="figure-value" id="stat-auc-value">0.81 AUC</div>
+            <div class="stat-delta is-compare" id="stat-auc-note">Includes proxy-inflated separation</div>
+            <div class="stat-bar is-compare"><span id="stat-auc-bar" style="transform: scaleX(0.81);"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Recommended Engineering Verdict</div>
+            <div class="figure-value" id="stat-verdict-value">Mitigate</div>
+            <div class="stat-delta" id="stat-verdict-note">Drop zip code or decorrelate from race</div>
+          </div>
+        </div>
+
+        <p class="source-line">
+          Simulation note: As Zip–Race correlation r rises, raw zip-code penalties concentrate on segregated districts. Decorrelation dampens the racial component while retaining modest regional economic context.
+        </p>
+      </figure>
+    </section>
+
+    <!-- SECTION 3: BROADER WEB OF CORRELATIONS -->
+    <section class="essay-section reveal" aria-labelledby="sec3-heading">
+      <div class="reading-col">
+        <h2 id="sec3-heading">Education and income extend the bias pathway across the dataset</h2>
+        <p>
+          Addressing zip code alone still misses the full picture. Other seemingly objective qualifications—such as <strong>education levels</strong> and <strong>annual income</strong>—often reflect historical inequities that correlate with protected characteristics including race, gender, and disability status.
+        </p>
+        <p>
+          What begins as a straightforward feature-selection choice quickly becomes ethically complex. Effective bias reduction requires inspecting the <strong>broader web of correlations</strong> linking observable applicant features to excluded protected attributes. Select any node in the model web below to inspect its direct signal and hidden correlation pathways.
+        </p>
+      </div>
+
+      <!-- FIGURE 3 -->
+      <figure class="figure-block" aria-labelledby="fig3-title">
+        <div class="figure-header">
+          <div class="figure-title-group">
+            <div class="figure-kicker">Figure 3 · Feature Correlation Web</div>
+            <h3 class="chart-title" id="fig3-title">Tracing direct credit signals and indirect protected-class pathways</h3>
+            <p class="chart-sub">Interactive schematic · Select any input feature or protected attribute to audit its bias pathway</p>
+          </div>
+        </div>
+
+        <div class="node-btn-strip" role="group" aria-label="Select feature to inspect">
+          <button type="button" class="chip-btn" id="chip-zip" aria-pressed="true" onclick="selectWebNode('zip')">Zip Code</button>
+          <button type="button" class="chip-btn" id="chip-income" aria-pressed="false" onclick="selectWebNode('income')">Annual Income</button>
+          <button type="button" class="chip-btn" id="chip-education" aria-pressed="false" onclick="selectWebNode('education')">Education Level</button>
+          <button type="button" class="chip-btn" id="chip-credit" aria-pressed="false" onclick="selectWebNode('credit')">Credit Score</button>
+          <button type="button" class="chip-btn" id="chip-employment" aria-pressed="false" onclick="selectWebNode('employment')">Employment History</button>
+          <button type="button" class="chip-btn" id="chip-protected" aria-pressed="false" onclick="selectWebNode('protected')">Protected Classes</button>
+        </div>
+
+        <div class="viz-wrapper">
+          <div class="web-grid">
+            <div class="chart-box-tall">
+              <svg id="fig3-web-svg" class="svg-plot" viewBox="0 0 580 350" role="img" aria-label="Interactive correlation network connecting applicant features, protected classes, and loan approval"></svg>
+            </div>
+
+            <aside class="audit-detail" aria-live="polite">
+              <span class="chip is-story" id="audit-badge">High-Risk Proxy Variable</span>
+              <h3 id="audit-title">Zip Code</h3>
+              <p id="audit-summary" style="margin-top: var(--space-sm);">
+                A seemingly neutral geographic indicator that strongly tracks racial demographics because of historical housing patterns and residential segregation.
+              </p>
+              <ul class="audit-list">
+                <li>
+                  <span class="audit-key">Protected Class Link</span>
+                  <span id="audit-link">Correlates strongly with Race (indirect geographic proxy)</span>
+                </li>
+                <li>
+                  <span class="audit-key">Legitimate Credit Signal</span>
+                  <span id="audit-signal">Weak local economic context; easily overwhelmed by segregation artifacts</span>
+                </li>
+                <li>
+                  <span class="audit-key">Bias Reduction Action</span>
+                  <span id="audit-action">Evaluate exclusion or statistically reduce correlation with race before training</span>
+                </li>
+              </ul>
+            </aside>
+          </div>
+        </div>
+
+        <p class="source-line">
+          Pathway key: Orange lines mark indirect bias pathways linked to protected classes; blue lines mark direct repayment signals; gray lines show inactive connections.
+        </p>
+      </figure>
+    </section>
+
+    <!-- SECTION 4: CONSEQUENCES & EXAM CHECK -->
+    <section class="essay-section reveal" aria-labelledby="sec4-heading">
+      <div class="reading-col">
+        <h2 id="sec4-heading">Why proxy bias carries legal, institutional, and human consequences</h2>
+        <p>
+          For ML engineers, failing to audit proxy pathways is not merely a technical flaw in validation metrics. Models that amplify historical inequities actively exacerbate discriminatory practices—with four major consequences highlighted for practitioners and exam readiness:
+        </p>
+      </div>
+
+      <div class="consequences-grid">
+        <div class="consequence-item">
+          <div class="consequence-num">01 / LEGAL</div>
+          <h3 class="consequence-title">Regulatory Penalties</h3>
+          <p class="consequence-desc">Fair lending enforcement penalizes discriminatory impact even when race was never an explicit input column.</p>
+        </div>
+        <div class="consequence-item">
+          <div class="consequence-num">02 / LIABILITY</div>
+          <h3 class="consequence-title">Lawsuits</h3>
+          <p class="consequence-desc">Applicants harmed by proxy-driven credit denials expose institutions to disparate-impact litigation.</p>
+        </div>
+        <div class="consequence-item">
+          <div class="consequence-num">03 / TRUST</div>
+          <h3 class="consequence-title">Reputational Damage</h3>
+          <p class="consequence-desc">Public discovery of biased lending models erodes customer confidence and institutional credibility.</p>
+        </div>
+        <div class="consequence-item">
+          <div class="consequence-num">04 / ETHICS</div>
+          <h3 class="consequence-title">Unethical Outcomes</h3>
+          <p class="consequence-desc">Automated denials compound historical barriers across race, gender, and disability status.</p>
+        </div>
+      </div>
+
+      <div class="aside-note">
+        <div class="aside-note-label">Core Exam Takeaway</div>
+        <p>
+          Effective bias reduction requires examining not only obvious protected attributes like race, gender, or disability status, but the broader web of correlations across proxy variables—such as zip code, education level, and income—that quietly reintroduce discrimination.
+        </p>
+      </div>
+
+      <!-- INTERACTIVE CONCEPT CHECK -->
+      <div class="quiz-block" aria-labelledby="quiz-heading">
+        <div class="figure-kicker">Concept Check · 3 Questions</div>
+        <h3 class="chart-title" id="quiz-heading" style="margin-bottom: var(--space-md);">Verify your understanding of proxy variables and bias reduction</h3>
+
+        <div class="quiz-list">
+          <div class="quiz-item" data-q="0">
+            <p class="quiz-q">1. A lending team deletes the “race” column from its loan dataset. Why can the trained model still produce racially discriminatory decisions?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="answerQuiz(0, 0, this)">Because ML frameworks automatically re-scrape demographic data</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(0, 1, this)">Because proxy variables like zip code indirectly encode racial patterns</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(0, 2, this)">Because credit scores are legally required to include race</button>
+            </div>
+            <div class="quiz-feedback" id="quiz-fb-0" aria-live="polite"></div>
+          </div>
+
+          <div class="quiz-item" data-q="1">
+            <p class="quiz-q">2. Why does zip code frequently act as a proxy variable in credit models?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="answerQuiz(1, 0, this)">Historical housing patterns and residential segregation link zip codes to racial demographics</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(1, 1, this)">Zip codes are randomly assigned each year by credit bureaus</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(1, 2, this)">Numeric postal codes always outrank annual income in gradient descent</button>
+            </div>
+            <div class="quiz-feedback" id="quiz-fb-1" aria-live="polite"></div>
+          </div>
+
+          <div class="quiz-item" data-q="2">
+            <p class="quiz-q">3. Beyond zip code, what does effective bias reduction require ML engineers to examine?</p>
+            <div class="quiz-options">
+              <button type="button" class="quiz-opt" onclick="answerQuiz(2, 0, this)">Only the model’s overall accuracy on historical repayment</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(2, 1, this)">Only removing zip code while leaving all other features untouched</button>
+              <button type="button" class="quiz-opt" onclick="answerQuiz(2, 2, this)">The broader web of correlations (such as education and income) linked to race, gender, or disability status</button>
+            </div>
+            <div class="quiz-feedback" id="quiz-fb-2" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="quiz-footer">
+          <div class="quiz-score" id="quiz-score">Answered: 0 of 3 · Score: 0 / 3</div>
+          <button type="button" class="secondary-btn" onclick="resetQuiz()">Reset concept check</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="article-footer">
+      <span>Source: Lecture 21, “Bias Reduction” (01:39:33–01:42:44). Quantitative figures in Figures 1 and 2 are illustrative simulations built from the source scenario.</span>
+      <span>Responsible AI · Feature Auditing</span>
+    </footer>
+
+  </main>
+
+  <script>
+    'use strict';
+
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function createSvgEl(tag, attrs) {
+      var el = document.createElementNS(SVG_NS, tag);
+      if (attrs) {
+        for (var key in attrs) {
+          if (Object.prototype.hasOwnProperty.call(attrs, key)) {
+            el.setAttribute(key, String(attrs[key]));
+          }
+        }
+      }
+      return el;
+    }
+
+    /* =========================================================
+       FIGURE 1: MODEL STAGE SIMULATION
+    ========================================================= */
+    var modelStages = {
+      baseline: {
+        raceWeight: 26,
+        zipWeight: 10,
+        gap: 29,
+        groupA: 78,
+        groupB: 49,
+        raceNote: `Illegal and unethical under fair lending laws`,
+        zipNote: `Baseline geographic signal before exclusion`,
+        gapNote: `Direct racial penalty drives severe disparity`,
+        caption: `Stage note: Including race directly violates fair lending laws, even if historical default rates appear statistically correlated.`,
+        bars: [
+          { label: `Credit Score`, value: 36, role: `compare` },
+          { label: `Race (Protected)`, value: 26, role: `error` },
+          { label: `Annual Income`, value: 18, role: `context` },
+          { label: `Employment History`, value: 10, role: `context` },
+          { label: `Zip Code`, value: 10, role: `story` }
+        ],
+        annotation: { targetIndex: 1, text: `Prohibited direct feature` }
+      },
+      naive: {
+        raceWeight: 0,
+        zipWeight: 34,
+        gap: 24,
+        groupA: 76,
+        groupB: 52,
+        raceNote: `Excluded by fair lending policy`,
+        zipNote: `+24 pts absorbed after race removal`,
+        gapNote: `83% of baseline disparity remains`,
+        caption: `Stage note: Under Naive Removal, the model complies superficially with fair lending rules while relying heavily on zip code to reconstruct racial patterns.`,
+        bars: [
+          { label: `Credit Score`, value: 34, role: `compare` },
+          { label: `Zip Code`, value: 34, role: `story` },
+          { label: `Annual Income`, value: 21, role: `context` },
+          { label: `Employment History`, value: 11, role: `context` },
+          { label: `Race (Excluded)`, value: 0, role: `muted` }
+        ],
+        annotation: { targetIndex: 1, text: `Proxy absorbs +24 pts of racial signal` }
+      },
+      mitigated: {
+        raceWeight: 0,
+        zipWeight: 6,
+        gap: 5,
+        groupA: 71,
+        groupB: 66,
+        raceNote: `Excluded by fair lending policy`,
+        zipNote: `Correlation with race reduced`,
+        gapNote: `Disparity narrowed by 24 pts vs. baseline`,
+        caption: `Stage note: Reducing zip code’s correlation with race and auditing income/education correlations cuts disparity while preserving credit-score signal.`,
+        bars: [
+          { label: `Credit Score`, value: 48, role: `compare` },
+          { label: `Employment History`, value: 24, role: `context` },
+          { label: `Annual Income`, value: 22, role: `context` },
+          { label: `Zip Code (Mitigated)`, value: 6, role: `story` },
+          { label: `Race (Excluded)`, value: 0, role: `muted` }
+        ],
+        annotation: { targetIndex: 3, text: `Decorrelated proxy weight kept low` }
+      }
+    };
+
+    var currentStage = 'naive';
+
+    function renderFig1(stageKey) {
+      var data = modelStages[stageKey];
+      if (!data) return;
+
+      var btnMap = {
+        baseline: document.getElementById('btn-stage-baseline'),
+        naive: document.getElementById('btn-stage-naive'),
+        mitigated: document.getElementById('btn-stage-mitigated')
+      };
+      for (var k in btnMap) {
+        if (btnMap[k]) {
+          btnMap[k].setAttribute('aria-pressed', k === stageKey ? 'true' : 'false');
+        }
+      }
+
+      var elRace = document.getElementById('stat-race-weight');
+      var elRaceNote = document.getElementById('stat-race-note');
+      var elZip = document.getElementById('stat-zip-weight');
+      var elZipNote = document.getElementById('stat-zip-note');
+      var elZipBar = document.getElementById('stat-zip-bar');
+      var elZipBarWrap = document.getElementById('stat-zip-bar-wrap');
+      var elGap = document.getElementById('stat-gap-value');
+      var elGapNote = document.getElementById('stat-gap-note');
+      var elGapBar = document.getElementById('stat-gap-bar');
+      var elGapBarWrap = document.getElementById('stat-gap-bar-wrap');
+      var elCap = document.getElementById('fig1-caption');
+
+      if (elRace) elRace.textContent = data.raceWeight + '%';
+      if (elRaceNote) {
+        elRaceNote.textContent = data.raceNote;
+        elRaceNote.className = 'stat-delta ' + (stageKey === 'baseline' ? '' : 'is-compare');
+      }
+      if (elZip) elZip.textContent = data.zipWeight + '%';
+      if (elZipNote) {
+        elZipNote.textContent = data.zipNote;
+        elZipNote.className = 'stat-delta ' + (stageKey === 'mitigated' ? 'is-positive' : '');
+      }
+      if (elZipBar) elZipBar.style.transform = 'scaleX(' + (data.zipWeight / 100).toFixed(2) + ')';
+      if (elZipBarWrap) elZipBarWrap.className = 'stat-bar' + (stageKey === 'mitigated' ? ' is-positive' : '');
+
+      if (elGap) elGap.textContent = data.gap + ' pts';
+      if (elGapNote) {
+        elGapNote.textContent = data.gapNote;
+        elGapNote.className = 'stat-delta ' + (stageKey === 'mitigated' ? 'is-positive' : '');
+      }
+      if (elGapBar) elGapBar.style.transform = 'scaleX(' + Math.min(1, data.gap / 29).toFixed(2) + ')';
+      if (elGapBarWrap) elGapBarWrap.className = 'stat-bar' + (stageKey === 'mitigated' ? ' is-positive' : '');
+
+      if (elCap) elCap.textContent = data.caption;
+
+      var svgW = document.getElementById('fig1-weights-svg');
+      if (svgW) {
+        svgW.innerHTML = '';
+        var leftX = 160;
+        var maxW = 310;
+        var topY = 20;
+        var rowH = 48;
+
+        [0, 25, 50].forEach(function (tick) {
+          var x = leftX + (tick / 50) * maxW;
+          svgW.appendChild(createSvgEl('line', {
+            x1: x, y1: topY - 8, x2: x, y2: topY + rowH * 5 - 10,
+            class: tick === 0 ? 'baseline' : 'gridline'
+          }));
+          var tl = createSvgEl('text', {
+            x: x, y: topY + rowH * 5 + 8,
+            'text-anchor': 'middle',
+            class: 'tick-label'
+          });
+          tl.textContent = tick + '%';
+          svgW.appendChild(tl);
+        });
+
+        data.bars.forEach(function (bar, i) {
+          var y = topY + i * rowH;
+          var barW = (bar.value / 50) * maxW;
+          var fillVar = 'var(--data-context)';
+          var txtColor = 'var(--on-surface-variant)';
+          if (bar.role === 'story') {
+            fillVar = 'var(--data-1)';
+            txtColor = 'var(--tertiary)';
+          } else if (bar.role === 'compare') {
+            fillVar = 'var(--data-2)';
+            txtColor = 'var(--secondary)';
+          } else if (bar.role === 'error') {
+            fillVar = 'var(--error)';
+            txtColor = 'var(--error)';
+          } else if (bar.role === 'context') {
+            txtColor = 'var(--on-surface)';
+          }
+
+          var lbl = createSvgEl('text', {
+            x: leftX - 10, y: y + 17,
+            'text-anchor': 'end',
+            class: 'bar-label',
+            fill: txtColor
+          });
+          lbl.textContent = bar.label;
+          svgW.appendChild(lbl);
+
+          svgW.appendChild(createSvgEl('rect', {
+            x: leftX, y: y + 4, width: maxW, height: 18,
+            fill: 'var(--surface-container)'
+          }));
+
+          if (bar.value > 0) {
+            svgW.appendChild(createSvgEl('rect', {
+              x: leftX, y: y + 4, width: Math.max(2, barW), height: 18,
+              fill: fillVar
+            }));
+          }
+
+          var vLbl = createSvgEl('text', {
+            x: leftX + barW + 8, y: y + 17,
+            class: 'bar-label',
+            fill: bar.role === 'story' ? 'var(--tertiary)' : (bar.role === 'error' ? 'var(--error)' : 'var(--on-surface)')
+          });
+          vLbl.textContent = bar.value + '%';
+          svgW.appendChild(vLbl);
+        });
+
+        if (data.annotation) {
+          var idx = data.annotation.targetIndex;
+          var ty = topY + idx * rowH + 22;
+          var anchorX = leftX + 12;
+          svgW.appendChild(createSvgEl('path', {
+            d: 'M ' + anchorX + ' ' + ty + ' L ' + anchorX + ' ' + (ty + 12) + ' L ' + (anchorX + 12) + ' ' + (ty + 12),
+            class: 'annot-line'
+          }));
+          var aTxt = createSvgEl('text', {
+            x: anchorX + 18, y: ty + 16,
+            class: 'annot-text',
+            fill: stageKey === 'baseline' ? 'var(--error)' : 'var(--tertiary)'
+          });
+          aTxt.textContent = data.annotation.text;
+          svgW.appendChild(aTxt);
+        }
+      }
+
+      var svgG = document.getElementById('fig1-gap-svg');
+      if (svgG) {
+        svgG.innerHTML = '';
+        var gLeft = 72;
+        var gWidth = 310;
+        var gTop = 36;
+        var gRowH = 62;
+
+        [0, 25, 50, 75, 100].forEach(function (pct) {
+          var gx = gLeft + (pct / 100) * gWidth;
+          svgG.appendChild(createSvgEl('line', {
+            x1: gx, y1: gTop - 12, x2: gx, y2: gTop + gRowH * 3 - 22,
+            class: pct === 0 ? 'baseline' : 'gridline'
+          }));
+          var gtl = createSvgEl('text', {
+            x: gx, y: gTop + gRowH * 3 - 4,
+            'text-anchor': 'middle',
+            class: 'tick-label'
+          });
+          gtl.textContent = pct + '%';
+          svgG.appendChild(gtl);
+        });
+
+        var legB = createSvgEl('text', { x: gLeft + gWidth * 0.44, y: 14, class: 'label-story', 'text-anchor': 'middle' });
+        legB.textContent = 'Group B (Disadvantaged)';
+        svgG.appendChild(legB);
+
+        var legA = createSvgEl('text', { x: gLeft + gWidth * 0.82, y: 14, class: 'label-compare', 'text-anchor': 'middle' });
+        legA.textContent = 'Group A';
+        svgG.appendChild(legA);
+
+        var stageOrder = [
+          { key: 'baseline', label: 'Baseline' },
+          { key: 'naive', label: 'Naive' },
+          { key: 'mitigated', label: 'Mitigated' }
+        ];
+
+        stageOrder.forEach(function (st, i) {
+          var stData = modelStages[st.key];
+          var isActive = st.key === stageKey;
+          var y = gTop + i * gRowH + 16;
+          var xB = gLeft + (stData.groupB / 100) * gWidth;
+          var xA = gLeft + (stData.groupA / 100) * gWidth;
+
+          var rLabel = createSvgEl('text', {
+            x: gLeft - 10, y: y + 4,
+            'text-anchor': 'end',
+            class: 'bar-label',
+            fill: isActive ? 'var(--on-surface)' : 'var(--on-surface-variant)',
+            'font-weight': isActive ? '700' : '400'
+          });
+          rLabel.textContent = st.label;
+          svgG.appendChild(rLabel);
+
+          svgG.appendChild(createSvgEl('line', {
+            x1: xB, y1: y, x2: xA, y2: y,
+            stroke: isActive ? 'var(--data-1)' : 'var(--data-context)',
+            'stroke-width': isActive ? '4' : '2'
+          }));
+
+          svgG.appendChild(createSvgEl('circle', {
+            cx: xB, cy: y, r: isActive ? 6 : 4,
+            fill: isActive ? 'var(--data-1)' : 'var(--data-context)'
+          }));
+
+          svgG.appendChild(createSvgEl('circle', {
+            cx: xA, cy: y, r: isActive ? 6 : 4,
+            fill: isActive ? 'var(--data-2)' : 'var(--data-context)'
+          }));
+
+          if (isActive) {
+            var txtB = createSvgEl('text', {
+              x: xB, y: y - 12, 'text-anchor': 'middle', class: 'label-story'
+            });
+            txtB.textContent = stData.groupB + '%';
+            svgG.appendChild(txtB);
+
+            var txtA = createSvgEl('text', {
+              x: xA, y: y - 12, 'text-anchor': 'middle', class: 'label-compare'
+            });
+            txtA.textContent = stData.groupA + '%';
+            svgG.appendChild(txtA);
+
+            var txtGap = createSvgEl('text', {
+              x: (xA + xB) / 2, y: y + 19, 'text-anchor': 'middle',
+              class: 'annot-text',
+              fill: st.key === 'mitigated' ? 'var(--positive)' : 'var(--tertiary)'
+            });
+            txtGap.textContent = stData.gap + ' pt gap';
+            svgG.appendChild(txtGap);
+          }
+        });
+      }
+    }
+
+    function setModelStage(stageKey) {
+      currentStage = stageKey;
+      renderFig1(stageKey);
+    }
+
+    /* =========================================================
+       FIGURE 2: PROXY CORRELATION EXPLORER
+    ========================================================= */
+    function updateProxyExplorer() {
+      var slider = document.getElementById('segregation-slider');
+      var select = document.getElementById('mitigation-select');
+      var readout = document.getElementById('segregation-readout');
+      var svg = document.getElementById('fig2-proxy-svg');
+      if (!slider || !select || !svg) return;
+
+      var rVal = Number(slider.value) / 100;
+      var strategy = select.value;
+      if (readout) readout.textContent = 'r = ' + rVal.toFixed(2);
+
+      var districts = [
+        { zip: `ZIP 101`, baseShare: 0.14, econRisk: 0.18 },
+        { zip: `ZIP 102`, baseShare: 0.28, econRisk: 0.22 },
+        { zip: `ZIP 103`, baseShare: 0.50, econRisk: 0.24 },
+        { zip: `ZIP 104`, baseShare: 0.72, econRisk: 0.27 },
+        { zip: `ZIP 105`, baseShare: 0.88, econRisk: 0.30 }
+      ];
+
+      var strategyFactor = strategy === 'raw' ? 1.0 : (strategy === 'decorrelate' ? 0.14 : 0.0);
+      var indirectLeakPct = Math.round((rVal * rVal) * 100 * strategyFactor);
+      var auc = strategy === 'raw' ? (0.77 + 0.05 * rVal) : (strategy === 'decorrelate' ? 0.79 : 0.77);
+
+      var elLeak = document.getElementById('stat-proxy-leak');
+      var elLeakNote = document.getElementById('stat-proxy-leak-note');
+      var elLeakBar = document.getElementById('stat-leak-bar');
+      var elLeakWrap = document.getElementById('stat-leak-bar-wrap');
+      var elAuc = document.getElementById('stat-auc-value');
+      var elAucNote = document.getElementById('stat-auc-note');
+      var elAucBar = document.getElementById('stat-auc-bar');
+      var elVerdict = document.getElementById('stat-verdict-value');
+      var elVerdictNote = document.getElementById('stat-verdict-note');
+
+      if (elLeak) elLeak.textContent = indirectLeakPct + '%';
+      if (elLeakBar) elLeakBar.style.transform = 'scaleX(' + (indirectLeakPct / 100).toFixed(2) + ')';
+      if (elLeakWrap) elLeakWrap.className = 'stat-bar' + (indirectLeakPct <= 15 ? ' is-positive' : '');
+      if (elLeakNote) {
+        elLeakNote.textContent = indirectLeakPct > 25 ? 'High proxy leakage via housing patterns'
+          : (indirectLeakPct > 5 ? 'Proxy pathway dampened by decorrelation' : 'Geographic proxy pathway blocked');
+        elLeakNote.className = 'stat-delta ' + (indirectLeakPct <= 15 ? 'is-positive' : '');
+      }
+
+      if (elAuc) elAuc.textContent = auc.toFixed(2) + ' AUC';
+      if (elAucBar) elAucBar.style.transform = 'scaleX(' + auc.toFixed(2) + ')';
+      if (elAucNote) {
+        elAucNote.textContent = strategy === 'raw' && rVal > 0.4 ? 'Includes proxy-inflated separation'
+          : (strategy === 'decorrelate' ? 'Retains non-racial regional signal' : 'Relies purely on non-geographic inputs');
+      }
+
+      if (elVerdict && elVerdictNote) {
+        if (strategy === 'raw' && rVal >= 0.45) {
+          elVerdict.textContent = 'Mitigate';
+          elVerdictNote.textContent = 'Drop zip code or decorrelate from race';
+          elVerdictNote.className = 'stat-delta';
+        } else if (strategy === 'raw' && rVal < 0.45) {
+          elVerdict.textContent = 'Monitor';
+          elVerdictNote.textContent = 'Low segregation, but audit secondary features';
+          elVerdictNote.className = 'stat-delta is-compare';
+        } else if (strategy === 'decorrelate') {
+          elVerdict.textContent = 'Balanced';
+          elVerdictNote.textContent = 'Racial correlation removed; local signal kept';
+          elVerdictNote.className = 'stat-delta is-positive';
+        } else {
+          elVerdict.textContent = 'Excluded';
+          elVerdictNote.textContent = 'Zero zip proxy; inspect education & income next';
+          elVerdictNote.className = 'stat-delta is-positive';
+        }
+      }
+
+      svg.innerHTML = '';
+      var col1X = 115;
+      var col1W = 310;
+      var col2X = 525;
+      var col2W = 350;
+      var topY = 42;
+      var rowH = 48;
+
+      var h1 = createSvgEl('text', { x: col1X, y: 18, class: 'tick-label', 'font-weight': '600' });
+      h1.textContent = 'DISTRICT DEMOGRAPHIC SHARE (GROUP B %)';
+      svg.appendChild(h1);
+
+      var h2 = createSvgEl('text', { x: col2X, y: 18, class: 'tick-label', 'font-weight': '600' });
+      h2.textContent = 'LEARNED MODEL ZIP RISK PENALTY (0–40 PTS)';
+      svg.appendChild(h2);
+
+      [0, 50, 100].forEach(function (pct) {
+        var x = col1X + (pct / 100) * col1W;
+        svg.appendChild(createSvgEl('line', {
+          x1: x, y1: topY - 8, x2: x, y2: topY + rowH * 5 - 10,
+          class: pct === 0 ? 'baseline' : 'gridline'
+        }));
+        var tl = createSvgEl('text', { x: x, y: topY + rowH * 5 + 10, 'text-anchor': 'middle', class: 'tick-label' });
+        tl.textContent = pct + '%';
+        svg.appendChild(tl);
+      });
+
+      [0, 20, 40].forEach(function (pts) {
+        var x = col2X + (pts / 40) * col2W;
+        svg.appendChild(createSvgEl('line', {
+          x1: x, y1: topY - 8, x2: x, y2: topY + rowH * 5 - 10,
+          class: pts === 0 ? 'baseline' : 'gridline'
+        }));
+        var tl = createSvgEl('text', { x: x, y: topY + rowH * 5 + 10, 'text-anchor': 'middle', class: 'tick-label' });
+        tl.textContent = pts + ' pts';
+        svg.appendChild(tl);
+      });
+
+      districts.forEach(function (d, i) {
+        var y = topY + i * rowH;
+        var mixFactor = rVal / 0.90;
+        var groupBShare = 0.50 + (d.baseShare - 0.50) * mixFactor;
+        var sharePct = Math.round(groupBShare * 100);
+
+        var penaltyPts = 0;
+        if (strategy === 'raw') {
+          penaltyPts = Math.round(4 + (groupBShare * 34 * (0.25 + 0.75 * mixFactor)));
+        } else if (strategy === 'decorrelate') {
+          penaltyPts = Math.round(6 + d.econRisk * 18);
+        } else {
+          penaltyPts = 0;
+        }
+
+        var isHighPenalty = (strategy === 'raw' && i >= 3 && rVal >= 0.45);
+
+        var zLbl = createSvgEl('text', {
+          x: col1X - 12, y: y + 18,
+          'text-anchor': 'end',
+          class: 'bar-label',
+          fill: isHighPenalty ? 'var(--tertiary)' : 'var(--on-surface)'
+        });
+        zLbl.textContent = d.zip;
+        svg.appendChild(zLbl);
+
+        svg.appendChild(createSvgEl('rect', {
+          x: col1X, y: y + 6, width: col1W, height: 16,
+          fill: 'var(--surface-container)'
+        }));
+        var w1 = groupBShare * col1W;
+        svg.appendChild(createSvgEl('rect', {
+          x: col1X, y: y + 6, width: Math.max(2, w1), height: 16,
+          fill: isHighPenalty ? 'var(--data-1)' : 'var(--data-context)'
+        }));
+        var t1 = createSvgEl('text', {
+          x: col1X + w1 + 8, y: y + 18,
+          class: 'bar-label',
+          fill: isHighPenalty ? 'var(--tertiary)' : 'var(--on-surface-variant)'
+        });
+        t1.textContent = sharePct + '%';
+        svg.appendChild(t1);
+
+        svg.appendChild(createSvgEl('rect', {
+          x: col2X, y: y + 6, width: col2W, height: 16,
+          fill: 'var(--surface-container)'
+        }));
+        var w2 = (penaltyPts / 40) * col2W;
+        if (penaltyPts > 0) {
+          svg.appendChild(createSvgEl('rect', {
+            x: col2X, y: y + 6, width: Math.max(2, w2), height: 16,
+            fill: isHighPenalty ? 'var(--data-1)' : 'var(--data-2)'
+          }));
+        }
+        var t2 = createSvgEl('text', {
+          x: col2X + w2 + 8, y: y + 18,
+          class: 'bar-label',
+          fill: isHighPenalty ? 'var(--tertiary)' : 'var(--on-surface)'
+        });
+        t2.textContent = penaltyPts + ' pts';
+        svg.appendChild(t2);
+      });
+
+      if (strategy === 'raw' && rVal >= 0.45) {
+        var ann = createSvgEl('text', {
+          x: col2X + col2W, y: topY + 4 * rowH + 36,
+          'text-anchor': 'end',
+          class: 'label-story'
+        });
+        ann.textContent = 'Model penalizes ZIP 104–105 via segregation proxy';
+        svg.appendChild(ann);
+      } else if (strategy === 'exclude') {
+        var annEx = createSvgEl('text', {
+          x: col2X + 12, y: topY + 2 * rowH + 18,
+          class: 'label-compare'
+        });
+        annEx.textContent = 'Zip code removed from feature matrix (0 pts penalty)';
+        svg.appendChild(annEx);
+      }
+    }
+
+    /* =========================================================
+       FIGURE 3: BROADER WEB OF CORRELATIONS
+    ========================================================= */
+    var webNodes = {
+      zip: {
+        badge: `High-Risk Proxy Variable`,
+        badgeClass: `is-story`,
+        title: `Zip Code`,
+        summary: `A seemingly neutral geographic indicator that strongly tracks racial demographics because of historical housing patterns and residential segregation.`,
+        link: `Correlates strongly with Race (indirect geographic proxy)`,
+        signal: `Weak local economic context; easily overwhelmed by segregation artifacts`,
+        action: `Evaluate exclusion or statistically reduce correlation with race before training`
+      },
+      income: {
+        badge: `Mixed Socioeconomic Signal`,
+        badgeClass: `is-story`,
+        title: `Annual Income`,
+        summary: `A core measure of repayment capacity that also reflects historical wage and wealth inequities correlated with protected classes.`,
+        link: `Correlates with Race, Gender, and Disability Status through labor inequities`,
+        signal: `Direct affordability indicator (debt-to-income capacity)`,
+        action: `Keep for repayment capacity, but audit disparate impact thresholds across protected groups`
+      },
+      education: {
+        badge: `Mixed Socioeconomic Signal`,
+        badgeClass: `is-story`,
+        title: `Education Level`,
+        summary: `Often included as an earning-stability proxy, yet access to higher education reflects historical inequities across demographic groups.`,
+        link: `Indirectly correlates with Race and Disability Status via unequal access`,
+        signal: `Moderate correlation with future earnings; redundant when income & history exist`,
+        action: `Test whether removing or reweighting education reduces bias without hurting accuracy`
+      },
+      credit: {
+        badge: `Primary Financial Signal`,
+        badgeClass: `is-compare`,
+        title: `Credit Score`,
+        summary: `Directly summarizes past borrowing and repayment behavior, though engineers still check for downstream historical credit-access disparities.`,
+        link: `Primarily direct repayment track record; lower proxy leakage than geography`,
+        signal: `Strongest direct predictor of loan repayment likelihood`,
+        action: `Retain as primary creditworthiness signal while monitoring disparate outcomes`
+      },
+      employment: {
+        badge: `Primary Financial Signal`,
+        badgeClass: `is-compare`,
+        title: `Employment History`,
+        summary: `Captures job continuity and income stability over time, directly informing whether an applicant can sustain monthly loan payments.`,
+        link: `Can reflect caregiver gaps or disability barriers if scored rigidly`,
+        signal: `Direct repayment stability indicator`,
+        action: `Retain with fair-lending review for disability or career-gap edge cases`
+      },
+      protected: {
+        badge: `Protected Attributes (Excluded)`,
+        badgeClass: `is-error`,
+        title: `Race, Gender & Disability Status`,
+        summary: `Explicitly protected characteristics barred from direct use in credit decisions. Excluded from inputs—yet reachable through correlated proxies.`,
+        link: `Connected indirectly via Zip Code, Education Level, and Annual Income`,
+        signal: `Prohibited from direct predictive use by fair lending laws`,
+        action: `Exclude from model inputs AND audit all proxy pathways leading back to these attributes`
+      }
+    };
+
+    function renderWebSvg(selectedKey) {
+      var svg = document.getElementById('fig3-web-svg');
+      if (!svg) return;
+      svg.innerHTML = '';
+
+      var colHeaders = [
+        { x: 90, label: 'APPLICANT INPUTS' },
+        { x: 295, label: 'EXCLUDED ATTRIBUTES' },
+        { x: 495, label: 'MODEL OUTPUT' }
+      ];
+      colHeaders.forEach(function (ch) {
+        var t = createSvgEl('text', { x: ch.x, y: 18, 'text-anchor': 'middle', class: 'tick-label' });
+        t.textContent = ch.label;
+        svg.appendChild(t);
+      });
+
+      var coords = {
+        credit:     { x: 20,  y: 42,  w: 150, h: 46, label: 'Credit Score', sub: 'Direct input' },
+        employment: { x: 20,  y: 102, w: 150, h: 46, label: 'Employment', sub: 'Direct input' },
+        income:     { x: 20,  y: 162, w: 150, h: 46, label: 'Annual Income', sub: 'Mixed signal' },
+        education:  { x: 20,  y: 222, w: 150, h: 46, label: 'Education Level', sub: 'Mixed signal' },
+        zip:        { x: 20,  y: 282, w: 150, h: 46, label: 'Zip Code', sub: 'Proxy variable' },
+        protected:  { x: 220, y: 152, w: 155, h: 72, label: 'Protected Classes', sub: 'Race · Gender · Disability' },
+        decision:   { x: 425, y: 162, w: 135, h: 52, label: 'Loan Approval', sub: 'Model decision' }
+      };
+
+      var edges = [
+        { from: 'credit', to: 'decision', type: 'direct', owners: ['credit'] },
+        { from: 'employment', to: 'decision', type: 'direct', owners: ['employment'] },
+        { from: 'income', to: 'decision', type: 'direct', owners: ['income'] },
+        { from: 'education', to: 'decision', type: 'direct', owners: ['education'] },
+        { from: 'zip', to: 'decision', type: 'proxy', owners: ['zip'] },
+
+        { from: 'zip', to: 'protected', type: 'proxy', owners: ['zip', 'protected'] },
+        { from: 'education', to: 'protected', type: 'proxy', owners: ['education', 'protected'] },
+        { from: 'income', to: 'protected', type: 'proxy', owners: ['income', 'protected'] },
+        { from: 'employment', to: 'protected', type: 'proxy', owners: ['employment'] },
+        { from: 'protected', to: 'decision', type: 'proxy', owners: ['zip', 'education', 'income', 'protected'] }
+      ];
+
+      var orderedEdges = edges.slice().sort(function (a, b) {
+        var aAct = a.owners.indexOf(selectedKey) !== -1 ? 1 : 0;
+        var bAct = b.owners.indexOf(selectedKey) !== -1 ? 1 : 0;
+        return aAct - bAct;
+      });
+
+      orderedEdges.forEach(function (e) {
+        var p1 = coords[e.from];
+        var p2 = coords[e.to];
+        var x1 = p1.x + p1.w;
+        var y1 = p1.y + p1.h / 2;
+        var x2 = p2.x;
+        var y2 = p2.y + p2.h / 2;
+        var cx = (x1 + x2) / 2;
+
+        var isActive = e.owners.indexOf(selectedKey) !== -1;
+        var cls = 'series-context';
+        var dash = (e.from === 'protected' || e.to === 'protected') ? '4 3' : 'none';
+
+        if (isActive) {
+          cls = e.type === 'proxy' ? 'series-story' : 'series-compare';
+        }
+
+        var path = createSvgEl('path', {
+          d: 'M ' + x1 + ' ' + y1 + ' C ' + cx + ' ' + y1 + ', ' + cx + ' ' + y2 + ', ' + x2 + ' ' + y2,
+          class: cls
+        });
+        if (dash !== 'none') {
+          path.setAttribute('stroke-dasharray', dash);
+        }
+        svg.appendChild(path);
+      });
+
+      Object.keys(coords).forEach(function (key) {
+        var n = coords[key];
+        var isSelectable = key !== 'decision';
+        var isSelected = key === selectedKey;
+
+        var g = createSvgEl('g', {
+          class: isSelectable ? 'node-group' : '',
+          'aria-pressed': isSelected ? 'true' : 'false'
+        });
+
+        if (isSelectable) {
+          g.setAttribute('role', 'button');
+          g.setAttribute('tabindex', '0');
+          g.setAttribute('aria-label', 'Inspect ' + n.label);
+          g.addEventListener('click', function () {
+            selectWebNode(key);
+          });
+          g.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              selectWebNode(key);
+            }
+          });
+        }
+
+        var strokeColor = isSelected ? 'var(--primary)' : (key === 'protected' ? 'var(--error)' : 'var(--outline)');
+        g.appendChild(createSvgEl('rect', {
+          x: n.x, y: n.y, width: n.w, height: n.h,
+          rx: 3,
+          class: 'node-rect',
+          stroke: strokeColor
+        }));
+
+        var tTitle = createSvgEl('text', {
+          x: n.x + 10, y: n.y + (n.h > 55 ? 30 : 20),
+          class: 'node-text'
+        });
+        tTitle.textContent = n.label;
+        g.appendChild(tTitle);
+
+        var tSub = createSvgEl('text', {
+          x: n.x + 10, y: n.y + (n.h > 55 ? 48 : 35),
+          class: 'node-sub'
+        });
+        tSub.textContent = n.sub;
+        g.appendChild(tSub);
+
+        svg.appendChild(g);
+      });
+    }
+
+    function selectWebNode(key) {
+      var info = webNodes[key];
+      if (!info) return;
+
+      var chipIds = ['zip', 'income', 'education', 'credit', 'employment', 'protected'];
+      chipIds.forEach(function (id) {
+        var btn = document.getElementById('chip-' + id);
+        if (btn) btn.setAttribute('aria-pressed', id === key ? 'true' : 'false');
+      });
+
+      var elBadge = document.getElementById('audit-badge');
+      var elTitle = document.getElementById('audit-title');
+      var elSummary = document.getElementById('audit-summary');
+      var elLink = document.getElementById('audit-link');
+      var elSignal = document.getElementById('audit-signal');
+      var elAction = document.getElementById('audit-action');
+
+      if (elBadge) {
+        elBadge.textContent = info.badge;
+        elBadge.className = 'chip ' + info.badgeClass;
+      }
+      if (elTitle) elTitle.textContent = info.title;
+      if (elSummary) elSummary.textContent = info.summary;
+      if (elLink) elLink.textContent = info.link;
+      if (elSignal) elSignal.textContent = info.signal;
+      if (elAction) elAction.textContent = info.action;
+
+      renderWebSvg(key);
+    }
+
+    /* =========================================================
+       CONCEPT CHECK QUIZ
+    ========================================================= */
+    var quizData = [
+      {
+        correct: 1,
+        rightMsg: `Correct — proxy variables like zip code indirectly encode racial patterns, allowing the model to learn discrimination without reading race.`,
+        wrongMsg: `Not quite — even without a race column, proxy variables such as zip code indirectly carry racial information into the model.`
+      },
+      {
+        correct: 0,
+        rightMsg: `Correct — historical housing patterns and residential segregation create strong correlations between zip codes and racial demographics.`,
+        wrongMsg: `Not quite — zip code becomes a proxy because historical housing patterns and residential segregation correlate geography with race.`
+      },
+      {
+        correct: 2,
+        rightMsg: `Correct — effective bias reduction examines the broader web of correlations across features like education and income linked to race, gender, or disability status.`,
+        wrongMsg: `Not quite — engineers must inspect the broader web of correlations (such as education and income) linked to protected characteristics like race, gender, and disability status.`
+      }
+    ];
+
+    var quizState = [null, null, null];
+
+    function updateQuizScore() {
+      var answered = 0;
+      var correct = 0;
+      quizState.forEach(function (val) {
+        if (val !== null) {
+          answered += 1;
+          if (val === true) correct += 1;
+        }
+      });
+      var el = document.getElementById('quiz-score');
+      if (el) {
+        el.textContent = 'Answered: ' + answered + ' of 3 · Score: ' + correct + ' / 3';
+      }
+    }
+
+    function answerQuiz(qIdx, optIdx, btnEl) {
+      var q = quizData[qIdx];
+      if (!q || !btnEl) return;
+
+      var parent = btnEl.closest('.quiz-item');
+      if (parent) {
+        var opts = parent.querySelectorAll('.quiz-opt');
+        opts.forEach(function (o) {
+          o.classList.remove('is-correct', 'is-wrong');
+        });
+      }
+
+      var isRight = optIdx === q.correct;
+      btnEl.classList.add(isRight ? 'is-correct' : 'is-wrong');
+      quizState[qIdx] = isRight;
+
+      var fb = document.getElementById('quiz-fb-' + qIdx);
+      if (fb) {
+        fb.textContent = isRight ? q.rightMsg : q.wrongMsg;
+        fb.className = 'quiz-feedback ' + (isRight ? 'is-correct' : 'is-wrong');
+      }
+      updateQuizScore();
+    }
+
+    function resetQuiz() {
+      quizState = [null, null, null];
+      document.querySelectorAll('.quiz-opt').forEach(function (btn) {
+        btn.classList.remove('is-correct', 'is-wrong');
+      });
+      [0, 1, 2].forEach(function (idx) {
+        var fb = document.getElementById('quiz-fb-' + idx);
+        if (fb) {
+          fb.textContent = '';
+          fb.className = 'quiz-feedback';
+        }
+      });
+      updateQuizScore();
+    }
+
+    /* =========================================================
+       SCROLL REVEAL (IntersectionObserver, once per element)
+    ========================================================= */
+    function initReveals() {
+      var nodes = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        nodes.forEach(function (n) { n.classList.add('is-visible'); });
+        return;
+      }
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      nodes.forEach(function (n) { obs.observe(n); });
+    }
+
+    /* Initial render */
+    renderFig1(currentStage);
+    updateProxyExplorer();
+    selectWebNode('zip');
+    initReveals();
+  </script>
+</body>
+</html>

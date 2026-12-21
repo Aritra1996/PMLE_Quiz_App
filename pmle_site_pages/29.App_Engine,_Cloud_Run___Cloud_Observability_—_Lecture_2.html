@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>App Engine, Cloud Run &amp; Cloud Observability — Lecture 29 Field Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Carbon style tokens */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --primary-hover: #0043ce;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-success: 3px solid var(--tertiary);
+      --indicator-error: 3px solid var(--error);
+      --indicator-info: 3px solid var(--primary);
+
+      /* 3. Shared tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size:  clamp(2.375rem, 1.5rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+      --subhead-size:  clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size:     clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --label-size:    clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Main layout container */
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Carbon Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface);
+    }
+    .display-title strong { font-weight: 600; }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface);
+    }
+    .section-title strong { font-weight: 600; }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose { margin-top: var(--space-md); }
+
+    .helper-text {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+      margin: var(--space-xs) 0;
+    }
+
+    /* Header / Masthead */
+    .hero-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded-full);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+    }
+    .tag-neutral {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      max-width: 64ch;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Carbon Flat Gray Layers */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background-color: var(--surface-container-high);
+    }
+
+    /* Summary Grid */
+    .summary-tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .summary-tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      min-height: 120px;
+    }
+    .summary-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+    .tile-title {
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0 0;
+    }
+
+    /* Section Architecture */
+    .narrative-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-sm);
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Asymmetric Narrative Split (5 / 7 on desktop) */
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .split-layout.reverse-weight {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    }
+
+    /* Interactive Tabs (Carbon baseline + 2px blue indicator) */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn[aria-selected="true"] {
+      border-bottom: var(--indicator);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Carbon Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .btn {
+      appearance: none;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      text-align: left;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-danger {
+      background-color: var(--error);
+      color: var(--on-error);
+    }
+    .btn-danger:hover {
+      background-color: var(--on-surface);
+      color: var(--on-primary);
+    }
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover {
+      background-color: var(--surface-container);
+    }
+    .btn[aria-pressed="true"] {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Container wrapper for @container queries */
+    .panel-wrapper {
+      container-type: inline-size;
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .responsibility-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+    @container (max-width: 520px) {
+      .responsibility-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .clean-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .clean-list > li {
+      padding: var(--space-sm) 0;
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      color: var(--on-surface);
+    }
+    .clean-list > li + li {
+      border-top: var(--rule);
+    }
+
+    /* Carbon Table */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+      text-align: left;
+    }
+    .carbon-table thead th {
+      background-color: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+    .carbon-table tbody td.mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+
+    /* Diagram Canvas */
+    .schematic-box {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      overflow-x: auto;
+    }
+    .schematic-svg {
+      display: block;
+      width: 100%;
+      min-width: 520px;
+      height: auto;
+    }
+
+    /* Scenario List (Vertical side-nav style with left 2px blue indicator) */
+    .scenario-list {
+      display: grid;
+      gap: 0;
+      border-top: var(--rule);
+    }
+    .scenario-item {
+      appearance: none;
+      width: 100%;
+      background-color: var(--background);
+      border: 0;
+      border-bottom: var(--rule);
+      border-left: 3px solid transparent;
+      padding: var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .scenario-item:hover {
+      background-color: var(--surface-container);
+    }
+    .scenario-item.is-active {
+      background-color: var(--surface-container);
+      border-left: var(--indicator);
+    }
+    .scenario-title {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Form Controls (Carbon: gray 10 fill, bottom underline, label above) */
+    .control-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: end;
+    }
+    @container (max-width: 480px) {
+      .control-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+    }
+    .carbon-select {
+      appearance: none;
+      width: 100%;
+      height: 44px;
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, var(--on-surface) 50%),
+                        linear-gradient(135deg, var(--on-surface) 50%, transparent 50%);
+      background-position: calc(100% - 18px) 19px, calc(100% - 12px) 19px;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+    }
+    .carbon-select:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Notification Strip (Carbon: gray 10 + 3px left bar in state color) */
+    .notification-strip {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--indicator-info);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .notification-strip.is-success {
+      border-left: var(--indicator-success);
+    }
+    .notification-strip.is-error {
+      border-left: var(--indicator-error);
+    }
+    .status-text-ok { color: var(--tertiary); font-weight: 600; }
+    .status-text-err { color: var(--error); font-weight: 600; }
+    .status-text-info { color: var(--primary); font-weight: 600; }
+
+    /* Observability Simulator Grid */
+    .telemetry-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .metric-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      border-bottom: 2px solid transparent;
+    }
+    .metric-tile.is-alert {
+      border-bottom-color: var(--error);
+    }
+    .metric-tile.is-healthy {
+      border-bottom-color: var(--tertiary);
+    }
+
+    /* Knowledge Check */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+    .quiz-card {
+      background-color: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+    .quiz-options {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .quiz-opt {
+      appearance: none;
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      border: var(--rule);
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover:not(:disabled) {
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .quiz-opt.is-correct {
+      background-color: var(--background);
+      border-left: var(--indicator-success);
+      font-weight: 600;
+    }
+    .quiz-opt.is-wrong {
+      background-color: var(--background);
+      border-left: var(--indicator-error);
+    }
+    .quiz-opt:disabled {
+      cursor: default;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    /* Subtle reveal animation */
+    .fade-in {
+      animation: fadeSlide var(--dur-short) var(--ease-out) both;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Mobile Page Breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .split-layout,
+      .split-layout.reverse-weight,
+      .quiz-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-lg);
+      }
+      .btn {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Hero / Masthead -->
+    <header class="hero-header">
+      <div class="meta-bar">
+        <span class="label">Section 29 · 02:06:51 – 02:11:13</span>
+        <span class="tag-pill">Google Cloud Compute</span>
+        <span class="tag-pill tag-neutral">Cloud Observability</span>
+      </div>
+      <h1 class="display-title">Managed compute and <strong>real-time observability</strong> in Google Cloud</h1>
+      <p class="lede">
+        Google Cloud separates infrastructure toil from application delivery through two managed runtimes — <strong>App Engine</strong> and <strong>Cloud Run</strong> — while uniting <strong>Cloud Logging</strong>, <strong>Cloud Monitoring</strong>, and <strong>Cloud Trace</strong> to keep production systems visible and reliable.
+      </p>
+
+      <div class="summary-tiles" role="region" aria-label="Core services overview">
+        <div class="layer summary-tile is-indicated">
+          <span class="label">01 · PaaS Runtime</span>
+          <div class="tile-title">App Engine</div>
+          <p class="helper-text">Automates containerization and scaling; controlled via configuration files.</p>
+        </div>
+        <div class="layer summary-tile">
+          <span class="label">02 · Serverless Containers</span>
+          <div class="tile-title">Cloud Run</div>
+          <p class="helper-text">No-ops serverless platform for stateless, HTTP-invocable containers.</p>
+        </div>
+        <div class="layer summary-tile">
+          <span class="label">03 · Event &amp; Log Store</span>
+          <div class="tile-title">Cloud Logging</div>
+          <p class="helper-text">Formerly Stackdriver Logging. Store, search, analyze, and trigger alerts.</p>
+        </div>
+        <div class="layer summary-tile">
+          <span class="label">04 · Health &amp; Metrics</span>
+          <div class="tile-title">Cloud Monitoring</div>
+          <p class="helper-text">Formerly Stackdriver Monitoring. Real-time metrics, alerts, and custom dashboards.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Compute Model Comparison -->
+    <section class="narrative-section" aria-labelledby="sec-compute-title">
+      <div class="section-head">
+        <span class="label">01 · Compute Abstraction Spectrum</span>
+        <h2 class="section-title" id="sec-compute-title">App Engine <strong>automates the container</strong>; Cloud Run <strong>eliminates the server</strong></h2>
+      </div>
+
+      <div class="split-layout">
+        <div>
+          <p class="prose">
+            <strong>App Engine</strong> operates as a Platform as a Service (PaaS). Its defining advantage is a higher level of abstraction: developers write applications across a wide range of supported languages and frameworks, and Google Cloud automates heavy operational tasks such as containerization and scaling. You never have to build or manage containers manually, yet you retain deliberate control over key application settings through configuration files.
+          </p>
+          <p class="prose">
+            <strong>Cloud Run</strong> pushes operational simplicity even further as a fully managed, no-ops serverless platform. Built to execute stateless containers invoked over HTTP requests, it is suited for microservices, web applications, and APIs. By completely eliminating server provisioning, scaling, and maintenance, Cloud Run lets engineering teams focus exclusively on writing and deploying code.
+          </p>
+        </div>
+
+        <div class="panel-wrapper">
+          <div class="tab-bar" role="tablist" aria-label="Compute architecture views">
+            <button type="button" class="tab-btn" role="tab" id="tab-appengine" aria-selected="true" onclick="selectComputeView('appengine')">App Engine (PaaS)</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-cloudrun" aria-selected="false" onclick="selectComputeView('cloudrun')">Cloud Run (Serverless)</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-diff" aria-selected="false" onclick="selectComputeView('diff')">Side-by-Side Matrix</button>
+          </div>
+
+          <div id="compute-view-container" class="fade-in"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Workload Decision Explorer -->
+    <section class="narrative-section" aria-labelledby="sec-decision-title">
+      <div class="section-head">
+        <span class="label">02 · Architectural Fit</span>
+        <h2 class="section-title" id="sec-decision-title">Balancing <strong>configuration control</strong> against <strong>zero-ops velocity</strong></h2>
+      </div>
+
+      <div class="split-layout reverse-weight">
+        <div class="panel-wrapper">
+          <p class="prose">
+            Both services reduce operational overhead and provide reliable scaling without manual infrastructure upkeep. The choice hinges on how your team packages workloads and how much configuration control you want to keep.
+          </p>
+          <div class="layer">
+            <span class="label">Parameter Filter</span>
+            <p class="helper-text" style="margin-top: var(--space-xs); margin-bottom: var(--space-md);">
+              Adjust project constraints to see which platform aligns with the requirements described in the lecture.
+            </p>
+            <div class="control-row">
+              <div class="field-group">
+                <label class="field-label" for="select-packaging">Packaging preference</label>
+                <select id="select-packaging" class="carbon-select" onchange="evaluateCustomFit()">
+                  <option value="code">Source code + frameworks (no manual containers)</option>
+                  <option value="container">Stateless container invoked via HTTP</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="select-control">Operational priority</label>
+                <select id="select-control" class="carbon-select" onchange="evaluateCustomFit()">
+                  <option value="config">Config-file control + automated scaling</option>
+                  <option value="noops">No-ops serverless; focus solely on code</option>
+                </select>
+              </div>
+            </div>
+            <div id="custom-fit-output" class="notification-strip" style="margin-top: var(--space-md); background-color: var(--background);">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-wrapper">
+          <span class="label">Lecture Scenario Matcher — Select a Use Case</span>
+          <div class="scenario-list" id="scenario-list">
+            <!-- Populated by JS -->
+          </div>
+          <div id="scenario-detail" class="layer">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Cloud Observability Loop -->
+    <section class="narrative-section" aria-labelledby="sec-obs-title">
+      <div class="section-head">
+        <span class="label">03 · Cloud Observability Suite</span>
+        <h2 class="section-title" id="sec-obs-title">Connecting <strong>Cloud Logging</strong> and <strong>Cloud Monitoring</strong> to prevent downtime</h2>
+      </div>
+
+      <div class="split-layout">
+        <div>
+          <p class="prose">
+            Managed compute removes server chores, not the need to see inside live applications. <strong>Cloud Logging</strong> (formerly <em>Stackdriver Logging</em>) stores, searches, and analyzes log data and events emitted across Google Cloud resources and applications. Its integration with Cloud Monitoring turns raw logs into analytics and automated alerts that notify teams when something unusual happens — before an anomaly escalates.
+          </p>
+          <p class="prose">
+            <strong>Cloud Monitoring</strong> (formerly <em>Stackdriver Monitoring</em>) collects, analyzes, and visualizes metrics to track application and infrastructure health. Real-time metrics, custom dashboards, and immediate alerts help minimize downtime and improve reliability. Together with <strong>Cloud Trace</strong>, Cloud Logging and Cloud Monitoring form the <strong>Cloud Observability</strong> suite for a unified view of your environment.
+          </p>
+
+          <div class="layer" style="margin-top: var(--space-lg);">
+            <span class="label">Suite Pillar Inspector</span>
+            <div class="btn-row" style="margin-top: var(--space-sm);">
+              <button type="button" class="btn btn-secondary" id="pillar-logging" aria-pressed="true" onclick="selectObsPillar('logging')">Cloud Logging</button>
+              <button type="button" class="btn btn-secondary" id="pillar-monitoring" aria-pressed="false" onclick="selectObsPillar('monitoring')">Cloud Monitoring</button>
+              <button type="button" class="btn btn-secondary" id="pillar-trace" aria-pressed="false" onclick="selectObsPillar('trace')">Cloud Trace</button>
+            </div>
+            <div id="pillar-detail" style="margin-top: var(--space-md);"></div>
+          </div>
+        </div>
+
+        <div class="panel-wrapper">
+          <div class="layer">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md);">
+              <div>
+                <span class="label">Illustrative Telemetry Simulation</span>
+                <div class="subhead" style="margin: var(--space-xs) 0 0;">Observability Feedback Loop</div>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-danger" id="btn-sim-spike" onclick="setTelemetryMode('anomaly')">Simulate Unusual Event</button>
+                <button type="button" class="btn btn-secondary" id="btn-sim-normal" onclick="setTelemetryMode('normal')">Restore Steady State</button>
+              </div>
+            </div>
+
+            <!-- Live Alert Banner -->
+            <div id="obs-alert-banner" class="notification-strip is-success" style="background-color: var(--background); margin-bottom: var(--space-md);">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- SVG Telemetry Pipeline Diagram -->
+            <div class="schematic-box" style="margin-bottom: var(--space-md);">
+              <svg id="obs-svg" class="schematic-svg" viewBox="0 0 680 215" role="img" aria-label="Cloud Observability pipeline diagram linking compute services to Cloud Logging, Cloud Monitoring, and Cloud Trace">
+                <!-- Compute Source Box -->
+                <rect x="12" y="42" width="164" height="126" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+                <text x="26" y="66" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)" letter-spacing="1">MANAGED RUNTIME</text>
+                <text x="26" y="90" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--on-surface)">App Engine /</text>
+                <text x="26" y="108" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--on-surface)">Cloud Run</text>
+                <text x="26" y="136" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)">Emits events, logs,</text>
+                <text x="26" y="152" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)">metrics, &amp; traces</text>
+
+                <!-- Connector Lines from Compute to Observability -->
+                <line x1="176" y1="72" x2="254" y2="48" stroke="var(--primary)" stroke-width="2"/>
+                <line x1="176" y1="105" x2="254" y2="105" stroke="var(--primary)" stroke-width="2"/>
+                <line x1="176" y1="138" x2="254" y2="162" stroke="var(--outline)" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+                <!-- Cloud Logging Box -->
+                <rect id="svg-box-logging" x="254" y="16" width="204" height="58" fill="var(--surface-container)" stroke="var(--primary)" stroke-width="2"/>
+                <text x="268" y="37" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)" letter-spacing="1">STACKDRIVER LOGGING →</text>
+                <text x="268" y="57" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--on-surface)">Cloud Logging</text>
+
+                <!-- Cloud Monitoring Box -->
+                <rect id="svg-box-monitoring" x="254" y="84" width="204" height="58" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+                <text x="268" y="105" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)" letter-spacing="1">STACKDRIVER MONITORING →</text>
+                <text x="268" y="125" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--on-surface)">Cloud Monitoring</text>
+
+                <!-- Cloud Trace Box -->
+                <rect id="svg-box-trace" x="254" y="152" width="204" height="46" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+                <text x="268" y="171" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)" letter-spacing="1">CLOUD OBSERVABILITY</text>
+                <text x="268" y="188" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Cloud Trace</text>
+
+                <!-- Integration link: Cloud Logging -> Cloud Monitoring -->
+                <path id="svg-alert-link" d="M 458 45 L 486 45 L 486 113 L 458 113" fill="none" stroke="var(--tertiary)" stroke-width="2"/>
+                <polygon id="svg-alert-arrow" points="464,108 456,113 464,118" fill="var(--tertiary)"/>
+
+                <!-- Outcome Box: Dashboards & Automated Alerts -->
+                <line id="svg-out-line" x1="486" y1="113" x2="516" y2="113" stroke="var(--tertiary)" stroke-width="2"/>
+                <rect id="svg-box-outcome" x="516" y="42" width="152" height="126" fill="var(--background)" stroke="var(--tertiary)" stroke-width="2"/>
+                <text x="528" y="66" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)" letter-spacing="1">RESPONSE</text>
+                <text id="svg-outcome-title" x="528" y="92" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--tertiary)">Healthy Baseline</text>
+                <text id="svg-outcome-sub1" x="528" y="116" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">Custom dashboards</text>
+                <text id="svg-outcome-sub2" x="528" y="132" font-family="var(--font-body)" font-size="11" fill="var(--on-surface)">&amp; automated alerts</text>
+                <text id="svg-outcome-sub3" x="528" y="152" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">STATUS: NOMINAL</text>
+              </svg>
+            </div>
+
+            <!-- Metric Tiles -->
+            <div class="telemetry-metrics" id="telemetry-metrics">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Log Stream Sample -->
+            <div class="table-scroll" style="margin-top: var(--space-md); background-color: var(--background);">
+              <table class="carbon-table" aria-label="Simulated Cloud Logging event stream">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Source</th>
+                    <th>Severity</th>
+                    <th>Event Payload</th>
+                  </tr>
+                </thead>
+                <tbody id="log-stream-body">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Knowledge Check -->
+    <section class="narrative-section" aria-labelledby="sec-quiz-title">
+      <div class="section-head" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--space-md);">
+        <div>
+          <span class="label">04 · Synthesis Check</span>
+          <h2 class="section-title" id="sec-quiz-title">Verify the <strong>core distinctions</strong></h2>
+        </div>
+        <div class="btn-row">
+          <span class="label" id="quiz-score-readout" style="color: var(--on-surface);">0 / 4 VERIFIED</span>
+          <button type="button" class="btn btn-ghost" id="btn-reset-quiz" onclick="resetQuiz(this)">Reset answers</button>
+        </div>
+      </div>
+
+      <div class="quiz-grid" id="quiz-container">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <p class="helper-text">
+        <strong>Source Material:</strong> Excerpts from <em>29. App Engine and Cloud Run</em> (02:06:51 – 02:11:13), Google Cloud lecture transcript (YouTube ID: W1o_MSfUwmA).
+      </p>
+      <p class="label">Interactive Conceptual Field Guide</p>
+    </footer>
+  </main>
+
+  <script>
+    // --- Data Grounded Strictly in Source Transcript ---
+    const computeViews = {
+      appengine: {
+        label: `App Engine (PaaS) · 02:06:51 – 02:08:02`,
+        summary: `Platform as a Service offering a higher level of abstraction: Google Cloud automates containerization and scaling while you control key settings through configuration files.`,
+        youManage: [
+          `Application code in your chosen language or framework`,
+          `Configuration files defining key application settings`,
+          `Tool selection aligned with project requirements`
+        ],
+        googleManages: [
+          `Automated containerization (no manual container builds)`,
+          `Application deployment streamlining and scaling`,
+          `Underlying infrastructure reliability and heavy lifting`
+        ],
+        svgSteps: [
+          { tag: `YOU WRITE`, title: `App Code + Config Files`, sub: `Wide language & framework support` },
+          { tag: `GCP AUTOMATES`, title: `Containerization & Scaling`, sub: `Higher abstraction PaaS layer` },
+          { tag: `OUTCOME`, title: `Reliable Deployment`, sub: `Balance of automation & control` }
+        ]
+      },
+      cloudrun: {
+        label: `Cloud Run (No-Ops Serverless) · 02:08:02 – 02:09:19`,
+        summary: `Fully managed, no-ops serverless platform built to run stateless containers easily invocable via HTTP requests — completely eliminating server management.`,
+        youManage: [
+          `Writing and deploying stateless container code`,
+          `HTTP endpoints for microservices, web apps, or APIs`,
+          `Rapid code iteration without infrastructure tasks`
+        ],
+        googleManages: [
+          `Zero server provisioning or maintenance`,
+          `Automatic request-driven scaling for HTTP traffic`,
+          `Underlying infrastructure & serverless execution`
+        ],
+        svgSteps: [
+          { tag: `YOU DEPLOY`, title: `Stateless Container`, sub: `Microservices, web apps, & APIs` },
+          { tag: `TRIGGER`, title: `HTTP Requests`, sub: `Easily invocable serverless endpoints` },
+          { tag: `OUTCOME`, title: `Zero Server Management`, sub: `No provisioning, scaling, or upkeep` }
+        ]
+      }
+    };
+
+    const comparisonRows = [
+      {
+        dim: `Service Category`,
+        ae: `Platform as a Service (PaaS)`,
+        cr: `Fully managed, no-ops serverless platform`
+      },
+      {
+        dim: `Primary Workload`,
+        ae: `Applications built with diverse languages & frameworks`,
+        cr: `Stateless containers (microservices, web apps, APIs)`
+      },
+      {
+        dim: `Containerization`,
+        ae: `Automated by App Engine — no manual container builds`,
+        cr: `Runs stateless containers directly`
+      },
+      {
+        dim: `Invocation Model`,
+        ae: `Managed web/application deployment runtime`,
+        cr: `Easily invocable via HTTP requests`
+      },
+      {
+        dim: `Server Management`,
+        ae: `Reduces need to manage underlying infrastructure`,
+        cr: `Completely eliminates provisioning, scaling, or maintaining servers`
+      },
+      {
+        dim: `Control Surface`,
+        ae: `Configuration files for important application settings`,
+        cr: `Focus solely on writing and deploying code`
+      }
+    ];
+
+    const scenarios = [
+      {
+        id: `s1`,
+        tag: `PaaS Abstraction`,
+        title: `Multi-language web app without manual container management`,
+        platform: `App Engine`,
+        reason: `App Engine supports a wide range of languages and frameworks and automates containerization and scaling so your team does not have to manually build and manage containers.`
+      },
+      {
+        id: `s2`,
+        tag: `No-Ops Serverless`,
+        title: `Stateless HTTP API or microservice needing rapid deployment cycles`,
+        platform: `Cloud Run`,
+        reason: `Cloud Run is purpose-built for stateless containers invocable via HTTP requests, removing server provisioning, scaling, and maintenance so teams focus solely on code.`
+      },
+      {
+        id: `s3`,
+        tag: `Config + Automation`,
+        title: `Application needing explicit settings via configuration files`,
+        platform: `App Engine`,
+        reason: `While automating heavy lifting, App Engine lets teams maintain control over important settings via configuration files — balancing automation and configurability.`
+      },
+      {
+        id: `s4`,
+        tag: `Zero Server Ops`,
+        title: `Team wanting zero server management overhead for web apps`,
+        platform: `Cloud Run`,
+        reason: `Cloud Run completely eliminates server management complexities, accelerating development cycles and reducing operational overhead for web apps, APIs, and microservices.`
+      }
+    ];
+
+    const obsPillars = {
+      logging: {
+        title: `Cloud Logging`,
+        former: `Formerly Stackdriver Logging`,
+        timestamp: `02:09:19 – 02:09:55`,
+        desc: `Enables teams to store, search, and analyze log data and events generated by Google Cloud resources and applications. Integrates directly with Cloud Monitoring to turn log data into analytics and automated alerts when unusual events occur.`
+      },
+      monitoring: {
+        title: `Cloud Monitoring`,
+        former: `Formerly Stackdriver Monitoring`,
+        timestamp: `02:09:55 – 02:11:08`,
+        desc: `Collects, analyzes, and visualizes metrics from Google Cloud resources to track application and infrastructure health. Features real-time metrics, automated alerts to minimize downtime, and custom dashboards for intuitive visibility.`
+      },
+      trace: {
+        title: `Cloud Trace`,
+        former: `Part of the Cloud Observability Suite`,
+        timestamp: `02:11:08 – 02:11:13`,
+        desc: `Works seamlessly alongside Cloud Logging and Cloud Monitoring inside the broader Cloud Observability suite to provide a comprehensive view of your cloud environment.`
+      }
+    };
+
+    const quizQuestions = [
+      {
+        id: `q1`,
+        time: `02:07:26`,
+        prompt: `What distinguishing heavy lifting does App Engine automate so developers do not have to do it manually?`,
+        options: [
+          `Writing application configuration files`,
+          `Containerization and scaling`,
+          `Choosing programming languages`
+        ],
+        correct: 1,
+        explanation: `App Engine offers a higher level of abstraction by automating containerization and scaling while still allowing control over important settings via configuration files.`
+      },
+      {
+        id: `q2`,
+        time: `02:08:02`,
+        prompt: `What kind of workloads is Cloud Run specifically designed to execute?`,
+        options: [
+          `Stateful virtual machines managed over SSH`,
+          `Stateless containers easily invocable via HTTP requests`,
+          `Long-running bare-metal database clusters`
+        ],
+        correct: 1,
+        explanation: `Cloud Run is a fully managed, no-ops serverless platform designed to run stateless containers invocable via HTTP requests — ideal for microservices, web apps, and APIs.`
+      },
+      {
+        id: `q3`,
+        time: `02:09:19`,
+        prompt: `What were Cloud Logging and Cloud Monitoring previously named before their Google Cloud rebrand?`,
+        options: [
+          `Stackdriver Logging and Stackdriver Monitoring`,
+          `App Engine Logs and Compute Metrics`,
+          `Cloud Trace Logs and Server Watch`
+        ],
+        correct: 0,
+        explanation: `Both services were previously part of Stackdriver (Stackdriver Logging and Stackdriver Monitoring) and retain their core functionality under the Cloud Logging and Cloud Monitoring names.`
+      },
+      {
+        id: `q4`,
+        time: `02:10:32`,
+        prompt: `Which third service works seamlessly with Cloud Logging and Cloud Monitoring inside the Cloud Observability suite?`,
+        options: [
+          `Cloud Build`,
+          `Cloud Trace`,
+          `Cloud Storage`
+        ],
+        correct: 1,
+        explanation: `Cloud Monitoring is part of the broader Cloud Observability suite, working seamlessly with Cloud Logging and Cloud Trace to provide a comprehensive environmental view.`
+      }
+    ];
+
+    // --- State ---
+    let activeComputeTab = `appengine`;
+    let activeScenarioId = `s1`;
+    let activeObsPillar = `logging`;
+    let telemetryMode = `normal`;
+    const quizAnswers = {};
+
+    // --- Section 1: Compute Tabs ---
+    function selectComputeView(viewKey) {
+      activeComputeTab = viewKey;
+      const tabs = [`appengine`, `cloudrun`, `diff`];
+      tabs.forEach(function (t) {
+        const btn = document.getElementById(`tab-` + t);
+        if (btn) {
+          btn.setAttribute(`aria-selected`, t === viewKey ? `true` : `false`);
+        }
+      });
+      renderComputeView();
+    }
+
+    function renderComputeView() {
+      const container = document.getElementById(`compute-view-container`);
+      if (!container) return;
+
+      if (activeComputeTab === `diff`) {
+        let rowsHtml = ``;
+        comparisonRows.forEach(function (row) {
+          rowsHtml += `
+            <tr>
+              <td class="mono-cell"><strong>` + row.dim + `</strong></td>
+              <td>` + row.ae + `</td>
+              <td>` + row.cr + `</td>
+            </tr>
+          `;
+        });
+        container.innerHTML = `
+          <div class="layer">
+            <span class="label">Side-by-Side Architecture Comparison</span>
+            <div class="table-scroll" style="margin-top: var(--space-sm); background-color: var(--background);">
+              <table class="carbon-table" aria-label="App Engine versus Cloud Run comparison">
+                <thead>
+                  <tr>
+                    <th>Dimension</th>
+                    <th>App Engine (PaaS)</th>
+                    <th>Cloud Run (Serverless)</th>
+                  </tr>
+                </thead>
+                <tbody>` + rowsHtml + `</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const data = computeViews[activeComputeTab];
+      if (!data) return;
+
+      let youList = ``;
+      data.youManage.forEach(function (item) {
+        youList += `<li>` + item + `</li>`;
+      });
+      let gcpList = ``;
+      data.googleManages.forEach(function (item) {
+        gcpList += `<li>` + item + `</li>`;
+      });
+
+      const s0 = data.svgSteps[0];
+      const s1 = data.svgSteps[1];
+      const s2 = data.svgSteps[2];
+
+      container.innerHTML = `
+        <div class="layer" style="display: grid; gap: var(--space-md);">
+          <div>
+            <span class="label">` + data.label + `</span>
+            <p class="helper-text" style="margin-top: var(--space-xs); color: var(--on-surface);">` + data.summary + `</p>
+          </div>
+
+          <div class="schematic-box">
+            <svg class="schematic-svg" viewBox="0 0 640 120" role="img" aria-label="Deployment flow diagram for ` + activeComputeTab + `">
+              <rect x="8" y="14" width="184" height="92" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+              <text x="20" y="34" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)" letter-spacing="1">` + s0.tag + `</text>
+              <text x="20" y="58" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--on-surface)">` + s0.title + `</text>
+              <text x="20" y="82" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)">` + s0.sub + `</text>
+
+              <line x1="192" y1="60" x2="224" y2="60" stroke="var(--primary)" stroke-width="2"/>
+              <polygon points="218,55 226,60 218,65" fill="var(--primary)"/>
+
+              <rect x="228" y="14" width="184" height="92" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="2"/>
+              <text x="240" y="34" font-family="var(--font-label)" font-size="10" fill="var(--on-primary-container)" letter-spacing="1">` + s1.tag + `</text>
+              <text x="240" y="58" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--on-primary-container)">` + s1.title + `</text>
+              <text x="240" y="82" font-family="var(--font-body)" font-size="11" fill="var(--on-primary-container)">` + s1.sub + `</text>
+
+              <line x1="412" y1="60" x2="444" y2="60" stroke="var(--primary)" stroke-width="2"/>
+              <polygon points="438,55 446,60 438,65" fill="var(--primary)"/>
+
+              <rect x="448" y="14" width="184" height="92" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+              <text x="460" y="34" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)" letter-spacing="1">` + s2.tag + `</text>
+              <text x="460" y="58" font-family="var(--font-headline)" font-size="14" font-weight="600" fill="var(--on-surface)">` + s2.title + `</text>
+              <text x="460" y="82" font-family="var(--font-body)" font-size="11" fill="var(--on-surface-variant)">` + s2.sub + `</text>
+            </svg>
+          </div>
+
+          <div class="responsibility-grid">
+            <div style="background-color: var(--background); padding: var(--space-md); border-top: var(--indicator);">
+              <span class="label">Developer Scope</span>
+              <ul class="clean-list" style="margin-top: var(--space-xs);">` + youList + `</ul>
+            </div>
+            <div style="background-color: var(--background); padding: var(--space-md); border-top: var(--rule);">
+              <span class="label">Google Cloud Scope</span>
+              <ul class="clean-list" style="margin-top: var(--space-xs);">` + gcpList + `</ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- Section 2: Workload Decision Explorer ---
+    function selectScenario(id) {
+      activeScenarioId = id;
+      renderScenarios();
+    }
+
+    function renderScenarios() {
+      const listEl = document.getElementById(`scenario-list`);
+      const detailEl = document.getElementById(`scenario-detail`);
+      if (!listEl || !detailEl) return;
+
+      let listHtml = ``;
+      let activeItem = scenarios[0];
+
+      scenarios.forEach(function (sc) {
+        const isCurrent = sc.id === activeScenarioId;
+        if (isCurrent) activeItem = sc;
+        listHtml += `
+          <button type="button" class="scenario-item ` + (isCurrent ? `is-active` : ``) + `" onclick="selectScenario('` + sc.id + `')">
+            <span class="label">` + sc.tag + ` · ` + sc.platform + `</span>
+            <span class="scenario-title">` + sc.title + `</span>
+          </button>
+        `;
+      });
+      listEl.innerHTML = listHtml;
+
+      detailEl.innerHTML = `
+        <span class="label">Recommended Runtime</span>
+        <div class="key-value" style="color: var(--primary);">` + activeItem.platform + `</div>
+        <p class="prose" style="font-size: 0.9375rem;">` + activeItem.reason + `</p>
+      `;
+    }
+
+    function evaluateCustomFit() {
+      const pkgEl = document.getElementById(`select-packaging`);
+      const ctrlEl = document.getElementById(`select-control`);
+      const outEl = document.getElementById(`custom-fit-output`);
+      if (!pkgEl || !ctrlEl || !outEl) return;
+
+      const pkg = pkgEl.value;
+      const ctrl = ctrlEl.value;
+
+      let title = ``;
+      let msg = ``;
+
+      if (pkg === `code` && ctrl === `config`) {
+        title = `Strong Fit: App Engine`;
+        msg = `App Engine automates containerization across many languages and frameworks while giving you control over key application settings via configuration files.`;
+      } else if (pkg === `container` && ctrl === `noops`) {
+        title = `Strong Fit: Cloud Run`;
+        msg = `Cloud Run runs stateless HTTP-invocable containers with zero server provisioning, scaling, or maintenance so your team focuses solely on code.`;
+      } else if (pkg === `code` && ctrl === `noops`) {
+        title = `App Engine (for automatic containerization)`;
+        msg = `Because you prefer not to manage or build containers manually, App Engine handles containerization automatically while still simplifying deployment.`;
+      } else {
+        title = `Hybrid Consideration: Cloud Run vs. App Engine`;
+        msg = `If your priority is stateless containers invoked via HTTP, Cloud Run removes server management completely; if you need configuration-file control without building containers, choose App Engine.`;
+      }
+
+      outEl.innerHTML = `
+        <span class="label">Fit Assessment</span>
+        <div class="status-text-info">` + title + `</div>
+        <p class="helper-text" style="color: var(--on-surface);">` + msg + `</p>
+      `;
+    }
+
+    // --- Section 3: Observability Pillar & Simulator ---
+    function selectObsPillar(pillarKey) {
+      activeObsPillar = pillarKey;
+      const keys = [`logging`, `monitoring`, `trace`];
+      keys.forEach(function (k) {
+        const btn = document.getElementById(`pillar-` + k);
+        if (btn) {
+          btn.setAttribute(`aria-pressed`, k === pillarKey ? `true` : `false`);
+        }
+      });
+      renderObsPillar();
+    }
+
+    function renderObsPillar() {
+      const target = document.getElementById(`pillar-detail`);
+      if (!target) return;
+      const item = obsPillars[activeObsPillar];
+      if (!item) return;
+
+      target.innerHTML = `
+        <div style="background-color: var(--background); padding: var(--space-md); border-left: var(--indicator);">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs);">
+            <span class="label">` + item.former + `</span>
+            <span class="label">` + item.timestamp + `</span>
+          </div>
+          <div class="subhead" style="margin-top: var(--space-xs);">` + item.title + `</div>
+          <p class="helper-text" style="color: var(--on-surface);">` + item.desc + `</p>
+        </div>
+      `;
+    }
+
+    function setTelemetryMode(mode) {
+      telemetryMode = mode;
+      renderTelemetry();
+    }
+
+    function renderTelemetry() {
+      const bannerEl = document.getElementById(`obs-alert-banner`);
+      const metricsEl = document.getElementById(`telemetry-metrics`);
+      const logsEl = document.getElementById(`log-stream-body`);
+      const svgLink = document.getElementById(`svg-alert-link`);
+      const svgArrow = document.getElementById(`svg-alert-arrow`);
+      const svgOutLine = document.getElementById(`svg-out-line`);
+      const svgOutcomeBox = document.getElementById(`svg-box-outcome`);
+      const svgOutcomeTitle = document.getElementById(`svg-outcome-title`);
+      const svgOutcomeSub3 = document.getElementById(`svg-outcome-sub3`);
+
+      const isAnomaly = telemetryMode === `anomaly`;
+      const stateColor = isAnomaly ? `var(--error)` : `var(--tertiary)`;
+
+      if (svgLink) svgLink.setAttribute(`stroke`, stateColor);
+      if (svgArrow) svgArrow.setAttribute(`fill`, stateColor);
+      if (svgOutLine) svgOutLine.setAttribute(`stroke`, stateColor);
+      if (svgOutcomeBox) svgOutcomeBox.setAttribute(`stroke`, stateColor);
+      if (svgOutcomeTitle) {
+        svgOutcomeTitle.setAttribute(`fill`, stateColor);
+        svgOutcomeTitle.textContent = isAnomaly ? `Automated Alert` : `Healthy Baseline`;
+      }
+      if (svgOutcomeSub3) {
+        svgOutcomeSub3.textContent = isAnomaly ? `STATUS: ALERT FIRED` : `STATUS: NOMINAL`;
+      }
+
+      if (bannerEl) {
+        bannerEl.className = `notification-strip ` + (isAnomaly ? `is-error` : `is-success`);
+        if (isAnomaly) {
+          bannerEl.innerHTML = `
+            <span class="label">Cloud Logging → Cloud Monitoring Alert</span>
+            <div class="status-text-err">Unusual event spike detected — automated alert triggered</div>
+            <p class="helper-text" style="color: var(--on-surface);">Log-based analytics flagged anomalous HTTP 503 errors on Cloud Run and notified on-call responders before downtime escalated.</p>
+          `;
+        } else {
+          bannerEl.innerHTML = `
+            <span class="label">Cloud Monitoring Real-Time Health</span>
+            <div class="status-text-ok">All monitored runtime metrics within healthy thresholds</div>
+            <p class="helper-text" style="color: var(--on-surface);">Custom dashboards show steady HTTP responses and normal log ingestion across App Engine and Cloud Run.</p>
+          `;
+        }
+      }
+
+      if (metricsEl) {
+        metricsEl.innerHTML = `
+          <div class="metric-tile ` + (isAnomaly ? `is-alert` : `is-healthy`) + `" style="background-color: var(--background);">
+            <span class="label">Real-Time Error Rate</span>
+            <div class="key-value">` + (isAnomaly ? `4.8%` : `0.02%`) + `</div>
+            <span class="` + (isAnomaly ? `status-text-err` : `status-text-ok`) + `" style="font-size: 0.75rem;">` + (isAnomaly ? `Alert threshold exceeded` : `Nominal`) + `</span>
+          </div>
+          <div class="metric-tile ` + (isAnomaly ? `is-alert` : `is-healthy`) + `" style="background-color: var(--background);">
+            <span class="label">Log Events / Min</span>
+            <div class="key-value">` + (isAnomaly ? `1,420` : `185`) + `</div>
+            <span class="helper-text">Indexed in Cloud Logging</span>
+          </div>
+          <div class="metric-tile ` + (isAnomaly ? `is-alert` : `is-healthy`) + `" style="background-color: var(--background);">
+            <span class="label">Alert Policy State</span>
+            <div class="key-value">` + (isAnomaly ? `FIRING` : `OK`) + `</div>
+            <span class="helper-text">Cloud Monitoring policy</span>
+          </div>
+        `;
+      }
+
+      if (logsEl) {
+        if (isAnomaly) {
+          logsEl.innerHTML = `
+            <tr>
+              <td class="mono-cell">14:22:08.412</td>
+              <td class="mono-cell">Cloud Run</td>
+              <td class="mono-cell"><span class="status-text-err">ERROR</span></td>
+              <td>HTTP 503 upstream timeout on stateless container endpoint /api/orders</td>
+            </tr>
+            <tr>
+              <td class="mono-cell">14:22:09.004</td>
+              <td class="mono-cell">Cloud Logging</td>
+              <td class="mono-cell"><span class="status-text-err">ALERT</span></td>
+              <td>Log-based metric threshold breached; forwarded event to Cloud Monitoring</td>
+            </tr>
+            <tr>
+              <td class="mono-cell">14:22:10.118</td>
+              <td class="mono-cell">App Engine</td>
+              <td class="mono-cell"><span class="status-text-ok">INFO</span></td>
+              <td>Auto-scaled worker instance healthy; config settings verified</td>
+            </tr>
+          `;
+        } else {
+          logsEl.innerHTML = `
+            <tr>
+              <td class="mono-cell">14:20:01.104</td>
+              <td class="mono-cell">Cloud Run</td>
+              <td class="mono-cell"><span class="status-text-ok">INFO</span></td>
+              <td>HTTP 200 GET /api/health — stateless container responded normally</td>
+            </tr>
+            <tr>
+              <td class="mono-cell">14:20:14.890</td>
+              <td class="mono-cell">App Engine</td>
+              <td class="mono-cell"><span class="status-text-ok">INFO</span></td>
+              <td>Deployment finalized using configuration file; scaling managed by PaaS</td>
+            </tr>
+            <tr>
+              <td class="mono-cell">14:20:30.220</td>
+              <td class="mono-cell">Cloud Trace</td>
+              <td class="mono-cell"><span class="status-text-info">TRACE</span></td>
+              <td>End-to-end request span recorded in Cloud Observability suite</td>
+            </tr>
+          `;
+        }
+      }
+    }
+
+    // --- Section 4: Knowledge Check ---
+    function selectQuizOption(qId, optIdx) {
+      quizAnswers[qId] = optIdx;
+      renderQuiz();
+    }
+
+    function resetQuiz(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Click again to confirm reset`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reset answers`;
+      Object.keys(quizAnswers).forEach(function (k) {
+        delete quizAnswers[k];
+      });
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById(`quiz-container`);
+      const scoreEl = document.getElementById(`quiz-score-readout`);
+      if (!container) return;
+
+      let verifiedCount = 0;
+      let html = ``;
+
+      quizQuestions.forEach(function (q, index) {
+        const chosen = quizAnswers[q.id];
+        const hasAnswered = typeof chosen === `number`;
+        const isCorrect = chosen === q.correct;
+        if (hasAnswered && isCorrect) verifiedCount += 1;
+
+        let optionsHtml = ``;
+        q.options.forEach(function (optText, idx) {
+          let cls = `quiz-opt`;
+          if (hasAnswered) {
+            if (idx === q.correct) cls += ` is-correct`;
+            else if (idx === chosen) cls += ` is-wrong`;
+          }
+          optionsHtml += `
+            <button type="button" class="` + cls + `" ` + (hasAnswered ? `disabled` : ``) + ` onclick="selectQuizOption('` + q.id + `', ` + idx + `)">
+              ` + optText + `
+            </button>
+          `;
+        });
+
+        let feedbackHtml = ``;
+        if (hasAnswered) {
+          feedbackHtml = `
+            <div class="notification-strip ` + (isCorrect ? `is-success` : `is-error`) + `" style="background-color: var(--background);">
+              <span class="label">` + (isCorrect ? `Verified` : `Review Lecture Note`) + ` · ` + q.time + `</span>
+              <p class="helper-text" style="color: var(--on-surface);">` + q.explanation + `</p>
+            </div>
+          `;
+        }
+
+        html += `
+          <article class="quiz-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="label">Question 0` + (index + 1) + `</span>
+              <span class="label">Timestamp ` + q.time + `</span>
+            </div>
+            <h3 class="subhead" style="margin: 0; font-size: 1.0625rem;">` + q.prompt + `</h3>
+            <div class="quiz-options">` + optionsHtml + `</div>
+            ` + feedbackHtml + `
+          </article>
+        `;
+      });
+
+      container.innerHTML = html;
+      if (scoreEl) {
+        scoreEl.textContent = verifiedCount + ` / ` + quizQuestions.length + ` VERIFIED`;
+      }
+    }
+
+    // --- Initial Boot ---
+    document.addEventListener(`DOMContentLoaded`, function () {
+      renderComputeView();
+      renderScenarios();
+      evaluateCustomFit();
+      renderObsPillar();
+      renderTelemetry();
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>

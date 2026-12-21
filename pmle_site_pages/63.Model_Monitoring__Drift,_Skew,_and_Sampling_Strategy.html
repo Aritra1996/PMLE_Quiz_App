@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>Model Monitoring: Drift, Skew, and Sampling Strategy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Figure style tokens */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      --ink-rule: 1px solid var(--on-surface);
+      --ink-rule-heavy: 2px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --outline-border: 1px solid var(--outline);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+      --area-1: color-mix(in srgb, var(--data-1) 11%, transparent);
+      --area-2: color-mix(in srgb, var(--data-2) 8%, transparent);
+      --error-tint: color-mix(in srgb, var(--error) 8%, var(--background));
+      --positive-tint: color-mix(in srgb, var(--data-3) 10%, var(--background));
+      --story-tint: color-mix(in srgb, var(--data-1) 8%, var(--background));
+
+      /* 3. Shared tokens */
+      --positive: #13664f;
+      --warning: #92400e;
+      --focus: var(--primary);
+
+      /* Narrative type scale */
+      --display-size: clamp(2.35rem, 1.4rem + 3.4vw, 3.85rem);
+      --headline-size: clamp(1.65rem, 1.2rem + 1.6vw, 2.35rem);
+      --subhead-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.45rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+      --stat-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.85rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Prose column (flush-left, 65ch) */
+    .prose-col {
+      max-width: 65ch;
+    }
+    .prose-col p {
+      margin: 0 0 var(--space-md);
+    }
+    .prose-col p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Typography roles */
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm);
+    }
+
+    h1.doc-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+      max-width: 22ch;
+    }
+
+    .doc-deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.15rem, 1.05rem + 0.4vw, 1.375rem);
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-lg);
+      max-width: 58ch;
+    }
+
+    .doc-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      padding-top: var(--space-sm);
+      border-top: var(--ink-rule);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+    }
+
+    section.chapter {
+      padding-top: var(--space-xl);
+      border-top: var(--hairline);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    h2.section-head {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--on-surface);
+      margin: 0;
+      max-width: 34ch;
+    }
+
+    h3.chart-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+
+    .chart-sub, .source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .source {
+      margin-top: var(--space-xs);
+    }
+
+    /* Color-keyed text highlights (only where matching plotted series) */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 0.15em;
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 0.15em;
+    }
+
+    /* Ink-ruled stat strip */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+    }
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .stat-value {
+      font-family: var(--font-label);
+      font-size: var(--stat-size);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+    .stat-value--compact {
+      font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.25rem);
+      font-family: var(--font-headline);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin-top: var(--space-xs);
+    }
+    .stat-delta.is-story { color: var(--tertiary); font-weight: 500; }
+    .stat-delta.is-compare { color: var(--secondary); font-weight: 500; }
+    .stat-delta.is-positive { color: var(--positive); font-weight: 500; }
+    .stat-delta.is-error { color: var(--error); font-weight: 500; }
+
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-sm);
+      overflow: hidden;
+    }
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .stat-bar > span.bar-compare { background: var(--data-2); }
+    .stat-bar > span.bar-positive { background: var(--data-3); }
+    .stat-bar > span.bar-ink { background: var(--on-surface); }
+
+    /* Interactive figure container & control bars */
+    .figure-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+      margin-top: var(--space-xs);
+    }
+
+    .controls-panel {
+      background: var(--surface-container-low);
+      border-top: var(--ink-rule);
+      border-bottom: var(--hairline);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md) var(--space-lg);
+      align-items: end;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .control-readout {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    .seg-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    button.btn-seg,
+    button.btn-preset,
+    button.btn-action {
+      font-family: var(--font-headline);
+      font-size: 0.9rem;
+      font-weight: 600;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border-radius: var(--rounded);
+      border: var(--outline-border);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-in-out),
+                  color var(--dur-micro) var(--ease-in-out),
+                  border-color var(--dur-micro) var(--ease-in-out);
+    }
+    button.btn-seg:hover,
+    button.btn-preset:hover,
+    button.btn-action:hover {
+      background: var(--surface-container);
+      border-color: var(--on-surface);
+    }
+    button.btn-seg[aria-pressed="true"],
+    button.btn-preset[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    button.btn-action--primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    button.btn-action--primary:hover {
+      background: var(--on-surface-variant);
+      border-color: var(--on-surface-variant);
+    }
+
+    /* Range slider styling */
+    input[type="range"].fig-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 44px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+    input[type="range"].fig-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      background: var(--surface-container-high);
+      border: var(--hairline);
+    }
+    input[type="range"].fig-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 24px;
+      margin-top: -10px;
+      background: var(--primary);
+      border: 2px solid var(--background);
+      border-radius: var(--rounded);
+    }
+    input[type="range"].fig-slider::-moz-range-track {
+      height: 6px;
+      background: var(--surface-container-high);
+      border: var(--hairline);
+    }
+    input[type="range"].fig-slider::-moz-range-thumb {
+      width: 18px;
+      height: 24px;
+      background: var(--primary);
+      border: 2px solid var(--background);
+      border-radius: var(--rounded);
+    }
+
+    /* Newsroom chart container */
+    .chart-block {
+      padding: var(--space-sm) 0;
+    }
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-sm) var(--space-lg);
+      margin-bottom: var(--space-sm);
+    }
+    .chart-legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .legend-swatch {
+      width: 16px;
+      height: 3px;
+      display: inline-block;
+    }
+    .swatch-story { background: var(--data-1); height: 3px; }
+    .swatch-compare { background: var(--data-2); height: 2px; }
+    .swatch-context { background: var(--data-context); height: 1.5px; }
+
+    .svg-stage {
+      width: 100%;
+      min-height: 260px;
+    }
+    .svg-stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Figure SVG classes */
+    .gridline { stroke: var(--outline-variant); stroke-width: 1; stroke-dasharray: var(--grid-dash); }
+    .baseline { stroke: var(--on-surface); stroke-width: 1.25; }
+    .threshold-line { stroke: var(--error); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .series-context { stroke: var(--data-context); stroke-width: var(--context-stroke); fill: none; }
+    .series-compare { stroke: var(--data-2); stroke-width: var(--compare-stroke); fill: none; stroke-linejoin: round; }
+    .series-story { stroke: var(--data-1); stroke-width: var(--story-stroke); fill: none; stroke-linejoin: round; }
+    .area-compare { fill: var(--area-2); stroke: none; }
+    .area-story { fill: var(--area-1); stroke: none; }
+    .series-story-end { fill: var(--data-1); }
+    .series-compare-end { fill: var(--data-2); }
+    .label-story { fill: var(--tertiary); font-family: var(--font-label); font-size: 12px; font-weight: 500; }
+    .label-compare { fill: var(--secondary); font-family: var(--font-label); font-size: 12px; font-weight: 500; }
+    .label-error { fill: var(--error); font-family: var(--font-label); font-size: 12px; font-weight: 500; }
+    .label-ink { fill: var(--on-surface); font-family: var(--font-label); font-size: 12px; font-weight: 500; }
+    .axis-tick { fill: var(--on-surface-variant); font-family: var(--font-label); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .leader-line { stroke: var(--on-surface); stroke-width: 1; fill: none; }
+
+    /* Interactive 2x2 Matrix selector */
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0;
+      border-top: var(--ink-rule-heavy);
+      border-bottom: var(--ink-rule);
+    }
+    .matrix-cell {
+      text-align: left;
+      background: var(--background);
+      border: none;
+      border-right: var(--hairline);
+      border-bottom: var(--hairline);
+      padding: var(--space-md);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-height: 44px;
+      transition: background-color var(--dur-micro) var(--ease-in-out);
+    }
+    .matrix-cell:nth-child(2n) { border-right: none; }
+    .matrix-cell:nth-last-child(-n+2) { border-bottom: none; }
+    .matrix-cell:hover { background: var(--surface-container-low); }
+    .matrix-cell[aria-pressed="true"] {
+      background: var(--story-tint);
+      box-shadow: inset 3px 0 0 var(--data-1);
+    }
+    .matrix-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+    }
+    .matrix-cell[aria-pressed="true"] .matrix-tag {
+      color: var(--tertiary);
+    }
+    .matrix-title {
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+    .matrix-desc {
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+    }
+
+    /* Two-panel Strategy layout with container query */
+    .strategy-wrapper {
+      container-type: inline-size;
+    }
+    .strategy-charts {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    @container (max-width: 720px) {
+      .strategy-charts {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .guidance-note {
+      border-left: 3px solid var(--data-1);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-low);
+      font-family: var(--font-body);
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+    }
+    .guidance-note strong {
+      font-family: var(--font-headline);
+      font-weight: 700;
+    }
+
+    /* Figure-style data table */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.fig-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+    table.fig-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+      border-bottom: var(--ink-rule);
+      vertical-align: bottom;
+    }
+    table.fig-table td {
+      padding: var(--space-md) var(--space-md) var(--space-md) 0;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+      line-height: 1.45;
+    }
+    table.fig-table td.mono-cell,
+    table.fig-table th.mono-cell {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    table.fig-table tr:last-child td {
+      border-bottom: var(--ink-rule);
+    }
+    .scenario-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      color: var(--on-surface);
+      display: block;
+      margin-bottom: 2px;
+    }
+    .tag-chip {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding: 2px var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tag-chip--story {
+      background: var(--story-tint);
+      color: var(--tertiary);
+      font-weight: 500;
+    }
+
+    /* Interactive Quiz / Exam Check */
+    .quiz-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--ink-rule);
+    }
+    .quiz-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+    }
+    .quiz-item {
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--hairline);
+    }
+    .quiz-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .quiz-num {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .quiz-prompt {
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+      max-width: 65ch;
+    }
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    button.quiz-opt {
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      text-align: left;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      line-height: 1.35;
+      transition: background-color var(--dur-micro) var(--ease-in-out),
+                  border-color var(--dur-micro) var(--ease-in-out);
+    }
+    button.quiz-opt:hover {
+      background: var(--surface-container-low);
+      border-color: var(--on-surface);
+    }
+    button.quiz-opt.is-correct {
+      background: var(--positive-tint);
+      border-color: var(--positive);
+      color: var(--positive);
+      font-weight: 500;
+    }
+    button.quiz-opt.is-wrong {
+      background: var(--error-tint);
+      border-color: var(--error);
+      color: var(--error);
+    }
+    .quiz-feedback {
+      margin-top: var(--space-sm);
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      line-height: 1.5;
+      max-width: 65ch;
+      padding-left: var(--space-md);
+      border-left: 2px solid var(--outline);
+      color: var(--on-surface-variant);
+    }
+    .quiz-feedback.is-correct {
+      border-left-color: var(--positive);
+      color: var(--on-surface);
+    }
+    .quiz-feedback.is-wrong {
+      border-left-color: var(--error);
+      color: var(--on-surface);
+    }
+
+    /* Footer */
+    footer.doc-footer {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm) var(--space-lg);
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-lg);
+      }
+      .matrix-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .matrix-cell {
+        border-right: none;
+        border-bottom: var(--hairline);
+      }
+      .matrix-cell:nth-last-child(-n+2) {
+        border-bottom: var(--hairline);
+      }
+      .matrix-cell:last-child {
+        border-bottom: none;
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- Masthead / Opening -->
+    <header>
+      <p class="kicker">ML Production Operations · Model Monitoring</p>
+      <h1 class="doc-title">Catching Silent Degradation Before Predictions Fail</h1>
+      <p class="doc-deck">Why deployed models decay in a moving world, how monitoring separates temporal drift from training-serving skew, and how sampling rate and check frequency trade detection speed against cost.</p>
+      <div class="doc-meta">
+        <span>FORMERLY: CONTINUOUS EVALUATION</span>
+        <span>PRIMARY SCOPE: ONLINE ENDPOINTS &amp; BATCH PREDICTION</span>
+        <span>ALERTING: AUTOMATED EMAIL THRESHOLDS</span>
+      </div>
+    </header>
+
+    <!-- Chapter 1: Purpose & Scope -->
+    <section class="chapter" aria-labelledby="ch1-head">
+      <h2 id="ch1-head" class="section-head">1. Even retrained models decay once they meet a changing world</h2>
+      <div class="prose-col">
+        <p>Deploying a machine learning model is not the finish line. Even when teams schedule periodic retraining, models inevitably degrade over time because the real world is never static. Customer habits shift, input pipelines mutate, and statistical relationships that held during training quietly erode.</p>
+        <p>Model monitoring—previously called <em>Continuous Evaluation</em>—tracks prediction quality on live production traffic so teams detect degradation as early as possible. Rather than requiring engineers to inspect dashboards manually, monitoring supports automated email notifications whenever a defined metric crosses its threshold.</p>
+        <p>In both real-world operations and architecture exams, monitoring is used overwhelmingly on <strong>online prediction endpoints</strong>, though it also supports <strong>batch prediction</strong> jobs when scoring runs offline.</p>
+      </div>
+
+      <div class="stat-row" aria-label="Core monitoring capabilities">
+        <div class="stat">
+          <div class="stat-label">Primary Target</div>
+          <div class="stat-value stat-value--compact">Online Endpoints</div>
+          <div class="stat-delta">Majority of production &amp; exam cases; batch prediction also supported</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Alert Mechanism</div>
+          <div class="stat-value stat-value--compact">Automated Email</div>
+          <div class="stat-delta is-story">Fires immediately when configured divergence thresholds are exceeded</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Continuity Note</div>
+          <div class="stat-value stat-value--compact">Continuous Evaluation</div>
+          <div class="stat-delta">Earlier product name for the same monitoring capability</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 2: Drift vs. Skew Lab -->
+    <section class="chapter" aria-labelledby="ch2-head">
+      <h2 id="ch2-head" class="section-head">2. Drift compares production to itself; skew compares production to training</h2>
+      <div class="prose-col">
+        <p>Monitoring exposes two distinct failure patterns across two kinds of signals. The decisive boundary is what serves as the <span class="hl-2">reference baseline</span> against your <span class="hl-1">production traffic</span>.</p>
+        <p><strong>Drift</strong> is purely temporal within production: you compare a feature or its predictive attribution in <span class="hl-1">current production</span> against <span class="hl-2">itself at an earlier period</span> in the same production environment. <strong>Skew</strong>—also known as <em>training-serving skew</em>—compares across environments, testing whether <span class="hl-1">production serving data</span> diverges from the <span class="hl-2">original training dataset</span>.</p>
+        <p>Both drift and skew can be tracked for <strong>feature distributions</strong> (what values enter the model) and for <strong>feature attributions</strong> (how much each feature drives the model’s predictions).</p>
+      </div>
+
+      <div class="figure-wrap" aria-label="Interactive Drift and Skew Diagnostic Lab">
+        <!-- Controls -->
+        <div class="controls-panel">
+          <div class="control-group">
+            <span class="control-label">Comparison Axis (What is baseline?)</span>
+            <div class="seg-group" role="group" aria-label="Comparison axis">
+              <button type="button" class="btn-seg" id="btn-cmp-drift" aria-pressed="true" onclick="setDiagnosticMode('drift', null)">Drift · Prod over time</button>
+              <button type="button" class="btn-seg" id="btn-cmp-skew" aria-pressed="false" onclick="setDiagnosticMode('skew', null)">Skew · Train vs. prod</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Tracked Signal (What is measured?)</span>
+            <div class="seg-group" role="group" aria-label="Tracked signal">
+              <button type="button" class="btn-seg" id="btn-sig-feature" aria-pressed="true" onclick="setDiagnosticMode(null, 'feature')">Feature Distribution</button>
+              <button type="button" class="btn-seg" id="btn-sig-attr" aria-pressed="false" onclick="setDiagnosticMode(null, 'attribution')">Feature Attributions</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="slider-severity" class="control-label">
+              <span>Shift Magnitude</span>
+              <span class="control-readout" id="severity-readout">68% shift</span>
+            </label>
+            <input type="range" id="slider-severity" class="fig-slider" min="0" max="100" value="68" oninput="updateSeverity(this.value)">
+          </div>
+        </div>
+
+        <!-- Dynamic SVG Chart -->
+        <div class="chart-block">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title" id="diag-chart-title">Feature Drift: Production Distribution Shifts Over Time</h3>
+              <p class="chart-sub" id="diag-chart-sub">Probability density of Feature A · Comparing earlier vs. current production windows · Alert threshold = 0.30</p>
+            </div>
+            <div class="chart-legend-inline">
+              <span class="legend-item">
+                <span class="legend-swatch swatch-compare"></span>
+                <span id="legend-baseline-text" style="color: var(--secondary);">Earlier Production</span>
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch swatch-story"></span>
+                <span id="legend-current-text" style="color: var(--tertiary);">Current Production</span>
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch swatch-context"></span>
+                <span style="color: var(--on-surface-variant);">Prior context</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="svg-stage" style="min-height: 280px;">
+            <svg id="diag-svg" viewBox="0 0 760 290" role="img" aria-labelledby="diag-chart-title"></svg>
+          </div>
+          <p class="source" id="diag-chart-source">Method: Statistical distribution distance measured solely within production traffic across two time windows.</p>
+        </div>
+
+        <!-- 4 Ink-ruled stat readouts -->
+        <div class="stat-row">
+          <div class="stat">
+            <div class="stat-label">Active Diagnostic</div>
+            <div class="stat-value stat-value--compact" id="stat-diag-name">Feature Drift</div>
+            <div class="stat-delta" id="stat-diag-alias">Temporal distribution shift</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Comparison Scope</div>
+            <div class="stat-value stat-value--compact" id="stat-diag-scope">Same Env · Over Time</div>
+            <div class="stat-delta is-compare" id="stat-diag-baseline">Earlier Prod vs. Current Prod</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Measured Divergence</div>
+            <div class="stat-value" id="stat-diag-score">0.49</div>
+            <div class="stat-bar"><span id="stat-diag-bar" style="width: 68%;"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Alert Status (Limit 0.30)</div>
+            <div class="stat-value stat-value--compact" id="stat-diag-alert">Threshold Exceeded</div>
+            <div class="stat-delta is-error" id="stat-diag-email">Email notification triggered</div>
+          </div>
+        </div>
+
+        <!-- Clickable 2x2 Quadrant Selector -->
+        <div class="matrix-grid" role="group" aria-label="All four drift and skew combinations">
+          <button type="button" class="matrix-cell" id="quad-drift-feature" aria-pressed="true" onclick="setDiagnosticMode('drift', 'feature')">
+            <span class="matrix-tag">Time · Production Only</span>
+            <span class="matrix-title">Feature Drift</span>
+            <span class="matrix-desc">Input feature distribution in production changes compared to itself over time.</span>
+          </button>
+          <button type="button" class="matrix-cell" id="quad-skew-feature" aria-pressed="false" onclick="setDiagnosticMode('skew', 'feature')">
+            <span class="matrix-tag">Environment · Training vs. Serving</span>
+            <span class="matrix-title">Feature Skew</span>
+            <span class="matrix-desc">Input feature distribution in production differs from its statistical distribution in training.</span>
+          </button>
+          <button type="button" class="matrix-cell" id="quad-drift-attribution" aria-pressed="false" onclick="setDiagnosticMode('drift', 'attribution')">
+            <span class="matrix-tag">Time · Production Only</span>
+            <span class="matrix-title">Feature Attribution Drift</span>
+            <span class="matrix-desc">Predictive contributions of features in production shift compared to themselves over time.</span>
+          </button>
+          <button type="button" class="matrix-cell" id="quad-skew-attribution" aria-pressed="false" onclick="setDiagnosticMode('skew', 'attribution')">
+            <span class="matrix-tag">Environment · Training vs. Serving</span>
+            <span class="matrix-title">Feature Attribution Skew</span>
+            <span class="matrix-desc">Predictive importance of features in production differs from how much they mattered in training.</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 3: Sampling Rate & Monitoring Frequency Simulator -->
+    <section class="chapter" aria-labelledby="ch3-head">
+      <h2 id="ch3-head" class="section-head">3. Sampling rate buys coverage; monitoring frequency buys speed</h2>
+      <div class="prose-col">
+        <p>Configuring model monitoring comes down to two parameters that control detection speed, statistical reliability, and infrastructure cost. <strong>Sampling rate</strong> determines which prediction requests get logged for analysis: higher sampling provides broader coverage of production traffic, raising your odds of catching changes while increasing storage and processing cost.</p>
+        <p><strong>Monitoring frequency</strong> sets how often the analysis job runs on those logged requests: higher frequency shrinks the delay before an alert fires, at the expense of higher compute consumption. The right pairing depends on traffic volume, how quickly patterns change, and the financial or clinical cost of undetected errors.</p>
+      </div>
+
+      <div class="figure-wrap strategy-wrapper" aria-label="Sampling and Frequency Strategy Simulator">
+        <!-- Preset Workload Buttons -->
+        <div>
+          <div class="control-label" style="margin-bottom: var(--space-xs);">Load Canonical Production Archetype</div>
+          <div class="preset-strip" role="group" aria-label="Production use-case presets">
+            <button type="button" class="btn-preset" id="preset-financial" aria-pressed="true" onclick="applyStrategyPreset('financial')">Critical Financial Model</button>
+            <button type="button" class="btn-preset" id="preset-recommender-hv" aria-pressed="false" onclick="applyStrategyPreset('recommender-hv')">High-Volume Recommender</button>
+            <button type="button" class="btn-preset" id="preset-diagnostic" aria-pressed="false" onclick="applyStrategyPreset('diagnostic')">Clinical Diagnostic Model</button>
+            <button type="button" class="btn-preset" id="preset-content-scale" aria-pressed="false" onclick="applyStrategyPreset('content-scale')">Large-Scale Content Feed</button>
+          </div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="controls-panel">
+          <div class="control-group">
+            <label for="slider-sampling" class="control-label">
+              <span>Sampling Rate (Requests Logged)</span>
+              <span class="control-readout" id="sampling-readout">95% of traffic</span>
+            </label>
+            <input type="range" id="slider-sampling" class="fig-slider" min="5" max="100" value="95" oninput="updateSamplingSlider(this.value)">
+          </div>
+
+          <div class="control-group">
+            <label for="slider-frequency" class="control-label">
+              <span>Monitoring Frequency (Job Cadence)</span>
+              <span class="control-readout" id="frequency-readout">High · Every 1 hr</span>
+            </label>
+            <input type="range" id="slider-frequency" class="fig-slider" min="5" max="100" value="95" oninput="updateFrequencySlider(this.value)">
+          </div>
+        </div>
+
+        <!-- Two Linked Visualizations -->
+        <div class="strategy-charts">
+          <!-- Quadrant Plot -->
+          <div class="chart-block">
+            <h3 class="chart-title">Strategy Position vs. Benchmarks</h3>
+            <p class="chart-sub">Sampling rate (%) vs. check frequency · Click any benchmark point</p>
+            <div class="svg-stage" style="min-height: 270px;">
+              <svg id="quadrant-svg" viewBox="0 0 380 280" role="img" aria-label="Quadrant plot comparing sampling rate and monitoring frequency"></svg>
+            </div>
+            <p class="source">Note: Archetype coordinates reflect relative high/low operating regimes.</p>
+          </div>
+
+          <!-- Detection Timeline -->
+          <div class="chart-block">
+            <h3 class="chart-title">72-Hour Request Logging &amp; Alert Lag</h3>
+            <p class="chart-sub">Synthetic drift begins at Hour 12 · Highlighted ticks show logged samples</p>
+            <div class="svg-stage" style="min-height: 270px;">
+              <svg id="timeline-svg" viewBox="0 0 440 280" role="img" aria-label="Timeline showing request sampling and time to detect drift"></svg>
+            </div>
+            <p class="source">Detection occurs on the first scheduled run after sufficient drifted samples accumulate.</p>
+          </div>
+        </div>
+
+        <!-- Strategy Readouts -->
+        <div class="stat-row">
+          <div class="stat">
+            <div class="stat-label">Detection Speed</div>
+            <div class="stat-value" id="strat-speed">~1.3 hrs</div>
+            <div class="stat-delta is-story" id="strat-speed-note">Immediate alerting after drift onset</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Coverage Reliability</div>
+            <div class="stat-value" id="strat-coverage">95%</div>
+            <div class="stat-bar"><span id="strat-coverage-bar" class="bar-compare" style="width: 95%;"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Storage &amp; Processing Cost</div>
+            <div class="stat-value stat-value--compact" id="strat-storage">High</div>
+            <div class="stat-bar"><span id="strat-storage-bar" class="bar-ink" style="width: 95%;"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Analysis Compute Cost</div>
+            <div class="stat-value stat-value--compact" id="strat-compute">High</div>
+            <div class="stat-bar"><span id="strat-compute-bar" class="bar-ink" style="width: 95%;"></span></div>
+          </div>
+        </div>
+
+        <div class="guidance-note" id="strat-guidance">
+          <strong>Critical Financial Model:</strong> Rapid degradation can cost millions, so both high sampling (comprehensive traffic coverage) and high frequency (immediate alerts) justify the elevated storage and compute costs.
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter 4: Reference Decision Matrix -->
+    <section class="chapter" aria-labelledby="ch4-head">
+      <h2 id="ch4-head" class="section-head">4. Matching risk tolerance and traffic dynamics to monitoring configuration</h2>
+      <div class="prose-col">
+        <p>Exam and architecture decisions rarely require blind maximums. Instead, each parameter answers a distinct operational constraint: use high sampling when you cannot afford to miss changes or need regulatory auditability, and use high frequency when minutes or hours of delay carry heavy cost.</p>
+      </div>
+
+      <div class="table-scroll">
+        <table class="fig-table">
+          <thead>
+            <tr>
+              <th>Workload Archetype</th>
+              <th class="mono-cell">Sampling Rate</th>
+              <th class="mono-cell">Frequency</th>
+              <th>Operational Rationale</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="scenario-name">Critical Financial Models</span>High-stakes fraud, credit, or trading</td>
+              <td class="mono-cell"><span class="tag-chip tag-chip--story">High</span></td>
+              <td class="mono-cell"><span class="tag-chip tag-chip--story">High</span></td>
+              <td>Rapid degradation could cost millions; requires both comprehensive coverage and immediate alerts.</td>
+            </tr>
+            <tr>
+              <td><span class="scenario-name">High-Volume Predictable Recommenders</span>Stable traffic needing fast reaction</td>
+              <td class="mono-cell"><span class="tag-chip">Low</span></td>
+              <td class="mono-cell"><span class="tag-chip tag-chip--story">High</span></td>
+              <td>Traffic patterns are stable enough that small samples represent the stream, while fast alerts still matter.</td>
+            </tr>
+            <tr>
+              <td><span class="scenario-name">Clinical Diagnostic Models</span>Manageable volume, regulated domain</td>
+              <td class="mono-cell"><span class="tag-chip tag-chip--story">High</span></td>
+              <td class="mono-cell"><span class="tag-chip">Low (Daily)</span></td>
+              <td>Comprehensive logging supports regulatory compliance; medical and diagnostic patterns do not shift rapidly.</td>
+            </tr>
+            <tr>
+              <td><span class="scenario-name">Large-Scale Content Recommendations</span>Millions of users, gradual taste shifts</td>
+              <td class="mono-cell"><span class="tag-chip">Low</span></td>
+              <td class="mono-cell"><span class="tag-chip">Low</span></td>
+              <td>Massive request volume makes full logging costly, and content preferences evolve gradually over weeks or months.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Chapter 5: Exam Scenario Check -->
+    <section class="chapter" aria-labelledby="ch5-head">
+      <h2 id="ch5-head" class="section-head">5. Five field scenarios to verify drift, skew, and tuning calls</h2>
+      <div class="prose-col">
+        <p>Test your grasp of the distinctions most likely to appear in architecture reviews and certification questions. Select an answer in each scenario to verify the underlying rule.</p>
+      </div>
+
+      <div class="quiz-header-bar">
+        <span class="stat-label" id="quiz-score-readout" style="margin: 0;">0 / 5 SCENARIOS ANSWERED</span>
+        <button type="button" class="btn-action" id="btn-quiz-reset" onclick="resetQuiz(this)">Reset check</button>
+      </div>
+
+      <div class="quiz-list" id="quiz-container"></div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="doc-footer">
+      <span>Source: Lecture 63 — Model Monitoring (04:01:30–04:08:38)</span>
+      <span>Covers online/batch endpoints, continuous evaluation naming, drift vs. skew, and sampling/frequency trade-offs</span>
+    </footer>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+       STATE & CONSTANTS
+       ========================================================================= */
+    var diagState = {
+      compare: 'drift',     // 'drift' | 'skew'
+      signal: 'feature',    // 'feature' | 'attribution'
+      severity: 68          // 0..100
+    };
+
+    var stratState = {
+      sampling: 95,
+      frequency: 95,
+      preset: 'financial'
+    };
+
+    var PRESETS = {
+      'financial': {
+        label: `Critical Financial Model`,
+        sampling: 95,
+        frequency: 95,
+        guidance: `<strong>Critical Financial Model:</strong> Rapid degradation could cost millions, so you need both comprehensive coverage (high sampling) and immediate alerts (high frequency) despite higher storage and compute costs.`
+      },
+      'recommender-hv': {
+        label: `High-Volume Recommender`,
+        sampling: 18,
+        frequency: 90,
+        guidance: `<strong>High-Volume Predictable Recommender:</strong> Traffic patterns are stable enough that small samples suffice (low sampling saves storage), while frequent runs still catch anomalies rapidly.`
+      },
+      'diagnostic': {
+        label: `Clinical Diagnostic Model`,
+        sampling: 92,
+        frequency: 22,
+        guidance: `<strong>Clinical Diagnostic Model:</strong> Manageable patient volume and regulatory compliance favor comprehensive logging (high sampling), while daily checks (low frequency) suffice because medical patterns shift slowly.`
+      },
+      'content-scale': {
+        label: `Large-Scale Content Feed`,
+        sampling: 10,
+        frequency: 12,
+        guidance: `<strong>Large-Scale Content Recommendation:</strong> Serving millions of users makes intensive monitoring expensive, and content preferences shift gradually over weeks or months—making low sampling and low frequency ideal.`
+      }
+    };
+
+    var QUIZ_DATA = [
+      {
+        id: 'q1',
+        prompt: `Your monitoring job compares the statistical distribution of a payment feature in production this week against the same feature in production six weeks ago. Which condition does this detect?`,
+        options: [
+          `Feature Drift`,
+          `Feature Skew (Training-Serving Skew)`,
+          `Feature Attribution Drift`,
+          `Feature Attribution Skew`
+        ],
+        correct: 0,
+        explanation: `Comparing a feature's distribution in production against itself at an earlier time in the same production environment is Feature Drift.`
+      },
+      {
+        id: 'q2',
+        prompt: `A team notices that the predictive contribution (importance) of features during live inference no longer matches how much those same features mattered during model training. What is this called?`,
+        options: [
+          `Feature Drift`,
+          `Feature Attribution Drift`,
+          `Feature Attribution Skew`,
+          `Batch Continuous Evaluation`
+        ],
+        correct: 2,
+        explanation: `Comparing feature predictive contributions across environments—training versus production—is Feature Attribution Skew.`
+      },
+      {
+        id: 'q3',
+        prompt: `A hospital deploys a diagnostic model with manageable daily patient volume. Regulatory compliance requires comprehensive data retention, and clinical patterns evolve slowly. Which monitoring setup fits best?`,
+        options: [
+          `Low sampling rate, high monitoring frequency`,
+          `High sampling rate, low monitoring frequency`,
+          `Low sampling rate, low monitoring frequency`,
+          `High sampling rate, high monitoring frequency`
+        ],
+        correct: 1,
+        explanation: `High sampling captures comprehensive data for compliance across manageable volume, while low (e.g., daily) frequency is sufficient because diagnostic patterns do not shift rapidly.`
+      },
+      {
+        id: 'q4',
+        prompt: `A high-volume recommender exhibits stable, predictable traffic patterns, yet the product team still needs fast alerts when an issue occurs. How should they tune monitoring?`,
+        options: [
+          `Low sampling rate, high monitoring frequency`,
+          `High sampling rate, low monitoring frequency`,
+          `High sampling rate, high monitoring frequency`,
+          `Low sampling rate, low monitoring frequency`
+        ],
+        correct: 0,
+        explanation: `Stable, predictable traffic allows a small sample to represent the stream reliably (low sampling), while high frequency preserves fast alert turnaround.`
+      },
+      {
+        id: 'q5',
+        prompt: `Which statement accurately describes where Model Monitoring runs and how it notifies teams?`,
+        options: [
+          `It works exclusively on batch prediction and requires manual dashboard checks.`,
+          `It is used primarily on online prediction endpoints (and also supports batch prediction), and can send automated email notifications when thresholds are exceeded.`,
+          `It was previously called Model Serving Skew and only tracks input feature averages.`,
+          `It eliminates the need for retraining once threshold alerts are enabled.`
+        ],
+        correct: 1,
+        explanation: `Model monitoring (formerly called Continuous Evaluation) is most commonly used on online prediction endpoints—though it also supports batch prediction—and sends automated email notifications when set thresholds are breached.`
+      }
+    ];
+
+    var quizAnswers = {};
+
+    /* =========================================================================
+       CHAPTER 2: DRIFT & SKEW DIAGNOSTIC LAB
+       ========================================================================= */
+    function setDiagnosticMode(compare, signal) {
+      if (compare !== null) diagState.compare = compare;
+      if (signal !== null) diagState.signal = signal;
+      renderDiagnosticLab();
+    }
+
+    function updateSeverity(val) {
+      diagState.severity = Number(val);
+      var readout = document.getElementById('severity-readout');
+      if (readout) readout.textContent = diagState.severity + `% shift`;
+      renderDiagnosticLab();
+    }
+
+    function gaussian(x, mu, sigma) {
+      var z = (x - mu) / sigma;
+      return Math.exp(-0.5 * z * z) / (sigma * Math.sqrt(2 * Math.PI));
+    }
+
+    function renderDiagnosticLab() {
+      var isDrift = diagState.compare === 'drift';
+      var isFeature = diagState.signal === 'feature';
+      var sev = diagState.severity / 100;
+
+      // Update toggle pressed states
+      var btnDrift = document.getElementById('btn-cmp-drift');
+      var btnSkew = document.getElementById('btn-cmp-skew');
+      var btnFeat = document.getElementById('btn-sig-feature');
+      var btnAttr = document.getElementById('btn-sig-attr');
+      if (btnDrift) btnDrift.setAttribute('aria-pressed', String(isDrift));
+      if (btnSkew) btnSkew.setAttribute('aria-pressed', String(!isDrift));
+      if (btnFeat) btnFeat.setAttribute('aria-pressed', String(isFeature));
+      if (btnAttr) btnAttr.setAttribute('aria-pressed', String(!isFeature));
+
+      // Update 2x2 matrix cells
+      var quads = {
+        'quad-drift-feature': isDrift && isFeature,
+        'quad-skew-feature': !isDrift && isFeature,
+        'quad-drift-attribution': isDrift && !isFeature,
+        'quad-skew-attribution': !isDrift && !isFeature
+      };
+      for (var qId in quads) {
+        if (Object.prototype.hasOwnProperty.call(quads, qId)) {
+          var qEl = document.getElementById(qId);
+          if (qEl) qEl.setAttribute('aria-pressed', String(quads[qId]));
+        }
+      }
+
+      // Copy & metadata
+      var titleEl = document.getElementById('diag-chart-title');
+      var subEl = document.getElementById('diag-chart-sub');
+      var srcEl = document.getElementById('diag-chart-source');
+      var legBase = document.getElementById('legend-baseline-text');
+      var legCurr = document.getElementById('legend-current-text');
+
+      var diagName = '';
+      var diagAlias = '';
+      var diagScope = isDrift ? `Same Env · Over Time` : `Cross-Env · Train vs. Prod`;
+      var baselineLabel = isDrift ? `Earlier Production` : `Training Baseline`;
+      var currentLabel = isDrift ? `Current Production` : `Production Serving`;
+
+      if (isDrift && isFeature) {
+        diagName = `Feature Drift`;
+        diagAlias = `Temporal input distribution change`;
+        if (titleEl) titleEl.textContent = `Feature Drift: Production Distribution Shifts Over Time`;
+        if (subEl) subEl.textContent = `Density of Feature A · Earlier production window vs. current production · Alert limit = 0.30`;
+        if (srcEl) srcEl.textContent = `Comparison: Same feature in the same production environment across two time windows ("compared to itself").`;
+      } else if (!isDrift && isFeature) {
+        diagName = `Feature Skew`;
+        diagAlias = `Also called Training-Serving Skew`;
+        if (titleEl) titleEl.textContent = `Feature Skew: Production Serving Diverges from Training`;
+        if (subEl) subEl.textContent = `Density of Feature A · Training dataset vs. live production serving · Alert limit = 0.30`;
+        if (srcEl) srcEl.textContent = `Comparison: Across environments — statistical distribution in training versus production serving.`;
+      } else if (isDrift && !isFeature) {
+        diagName = `Feature Attribution Drift`;
+        diagAlias = `Temporal feature-importance shift`;
+        if (titleEl) titleEl.textContent = `Feature Attribution Drift: Predictive Contributions Shift Over Time`;
+        if (subEl) subEl.textContent = `Share of model prediction weight (%) · Earlier production vs. current production · Alert limit = 0.30`;
+        if (srcEl) srcEl.textContent = `Comparison: Predictive contribution of each feature in production compared to itself at an earlier period.`;
+      } else {
+        diagName = `Feature Attribution Skew`;
+        diagAlias = `Training-serving importance divergence`;
+        if (titleEl) titleEl.textContent = `Feature Attribution Skew: Importance Differs Between Training and Production`;
+        if (subEl) subEl.textContent = `Share of model prediction weight (%) · Training importance vs. production serving · Alert limit = 0.30`;
+        if (srcEl) srcEl.textContent = `Comparison: How much each feature mattered during training versus how much it drives live production decisions.`;
+      }
+
+      if (legBase) legBase.textContent = baselineLabel;
+      if (legCurr) legCurr.textContent = currentLabel;
+
+      // Compute divergence score (0.04 to 0.72)
+      var divergence = Number((0.03 + sev * 0.68).toFixed(2));
+      var threshold = 0.30;
+      var breached = divergence > threshold;
+
+      var nameEl = document.getElementById('stat-diag-name');
+      var aliasEl = document.getElementById('stat-diag-alias');
+      var scopeEl = document.getElementById('stat-diag-scope');
+      var baseEl = document.getElementById('stat-diag-baseline');
+      var scoreEl = document.getElementById('stat-diag-score');
+      var barEl = document.getElementById('stat-diag-bar');
+      var alertEl = document.getElementById('stat-diag-alert');
+      var emailEl = document.getElementById('stat-diag-email');
+
+      if (nameEl) nameEl.textContent = diagName;
+      if (aliasEl) aliasEl.textContent = diagAlias;
+      if (scopeEl) scopeEl.textContent = diagScope;
+      if (baseEl) baseEl.textContent = baselineLabel + ` vs. ` + currentLabel;
+      if (scoreEl) scoreEl.textContent = divergence.toFixed(2);
+      if (barEl) {
+        var pctWidth = Math.min(100, Math.round((divergence / 0.75) * 100));
+        barEl.style.width = pctWidth + `%`;
+        barEl.className = breached ? `` : `bar-positive`;
+      }
+      if (alertEl) alertEl.textContent = breached ? `Threshold Exceeded` : `Within Threshold`;
+      if (emailEl) {
+        emailEl.textContent = breached ? `Email notification triggered (> 0.30)` : `Healthy · No email alert sent`;
+        emailEl.className = breached ? `stat-delta is-error` : `stat-delta is-positive`;
+      }
+
+      var svg = document.getElementById('diag-svg');
+      if (!svg) return;
+
+      if (isFeature) {
+        renderFeatureDistributionSVG(svg, sev, baselineLabel, currentLabel, divergence, breached);
+      } else {
+        renderAttributionBarsSVG(svg, sev, baselineLabel, currentLabel, breached);
+      }
+    }
+
+    function renderFeatureDistributionSVG(svg, sev, baselineLabel, currentLabel, divergence, breached) {
+      var W = 760, H = 290;
+      var padL = 48, padR = 36, padT = 28, padB = 42;
+      var plotW = W - padL - padR;
+      var plotH = H - padT - padB;
+      var baseY = padT + plotH;
+
+      function mapX(val) { return padL + (val / 100) * plotW; }
+      function mapY(dens) { return baseY - (dens / 0.052) * plotH; }
+
+      // Gridlines (dashed horizontal)
+      var gridLevels = [0.015, 0.030, 0.045];
+      var out = [];
+      for (var g = 0; g < gridLevels.length; g++) {
+        var gy = mapY(gridLevels[g]).toFixed(1);
+        out.push(`<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" class="gridline" />`);
+        out.push(`<text x="${padL - 8}" y="${Number(gy) + 4}" text-anchor="end" class="axis-tick">${(gridLevels[g] * 100).toFixed(1)}%</text>`);
+      }
+      // Solid baseline
+      out.push(`<line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" class="baseline" />`);
+
+      // X axis ticks
+      var xTicks = [0, 20, 40, 60, 80, 100];
+      for (var t = 0; t < xTicks.length; t++) {
+        var tx = mapX(xTicks[t]).toFixed(1);
+        out.push(`<line x1="${tx}" y1="${baseY}" x2="${tx}" y2="${baseY + 5}" class="baseline" />`);
+        out.push(`<text x="${tx}" y="${baseY + 20}" text-anchor="middle" class="axis-tick">${xTicks[t]}</text>`);
+      }
+      out.push(`<text x="${mapX(50)}" y="${baseY + 36}" text-anchor="middle" class="axis-tick">Feature A observed value (normalized units)</text>`);
+
+      // Context prior curves
+      var ctxConfigs = [
+        { mu: 36, sig: 10.2 },
+        { mu: 40, sig: 10.8 }
+      ];
+      for (var c = 0; c < ctxConfigs.length; c++) {
+        var cPts = [];
+        for (var x = 0; x <= 100; x += 2) {
+          var cy = mapY(gaussian(x, ctxConfigs[c].mu, ctxConfigs[c].sig));
+          cPts.push(mapX(x).toFixed(1) + `,` + cy.toFixed(1));
+        }
+        out.push(`<polyline points="${cPts.join(' ')}" class="series-context" />`);
+      }
+
+      // Baseline curve (blue)
+      var baseMu = 38, baseSig = 10.5;
+      var basePts = [];
+      var baseArea = [`${mapX(0).toFixed(1)},${baseY}`];
+      for (var bx = 0; bx <= 100; bx += 1.5) {
+        var bVal = gaussian(bx, baseMu, baseSig);
+        var px = mapX(bx).toFixed(1);
+        var py = mapY(bVal).toFixed(1);
+        basePts.push(`${px},${py}`);
+        baseArea.push(`${px},${py}`);
+      }
+      baseArea.push(`${mapX(100).toFixed(1)},${baseY}`);
+      out.push(`<polygon points="${baseArea.join(' ')}" class="area-compare" />`);
+      out.push(`<polyline points="${basePts.join(' ')}" class="series-compare" />`);
+
+      // Current production curve (orange) - shifts and develops secondary shoulder
+      var currMu = 38 + sev * 25;
+      var currSig = 10.5 + sev * 4.5;
+      var currPts = [];
+      var currArea = [`${mapX(0).toFixed(1)},${baseY}`];
+      var peakX = 0, peakY = baseY, peakVal = -1;
+
+      for (var cx = 0; cx <= 100; cx += 1.5) {
+        var mainComp = (1 - sev * 0.28) * gaussian(cx, currMu, currSig);
+        var shoulderComp = (sev * 0.28) * gaussian(cx, Math.min(86, currMu + 15), 7.5);
+        var cVal = mainComp + shoulderComp;
+        var sx = mapX(cx);
+        var sy = mapY(cVal);
+        currPts.push(`${sx.toFixed(1)},${sy.toFixed(1)}`);
+        currArea.push(`${sx.toFixed(1)},${sy.toFixed(1)}`);
+        if (cVal > peakVal) {
+          peakVal = cVal;
+          peakX = sx;
+          peakY = sy;
+        }
+      }
+      currArea.push(`${mapX(100).toFixed(1)},${baseY}`);
+      out.push(`<polygon points="${currArea.join(' ')}" class="area-story" />`);
+      out.push(`<polyline points="${currPts.join(' ')}" class="series-story" />`);
+
+      // Direct peak dots & labels
+      var basePeakX = mapX(baseMu);
+      var basePeakY = mapY(gaussian(baseMu, baseMu, baseSig));
+      out.push(`<circle cx="${basePeakX.toFixed(1)}" cy="${basePeakY.toFixed(1)}" r="4" class="series-compare-end" />`);
+      out.push(`<text x="${(basePeakX - 10).toFixed(1)}" y="${(basePeakY - 10).toFixed(1)}" text-anchor="end" class="label-compare">${baselineLabel}</text>`);
+
+      out.push(`<circle cx="${peakX.toFixed(1)}" cy="${peakY.toFixed(1)}" r="5" class="series-story-end" />`);
+      var labelAnchor = peakX > 540 ? `end` : `start`;
+      var labelDx = peakX > 540 ? -10 : 10;
+      out.push(`<text x="${(peakX + labelDx).toFixed(1)}" y="${(peakY - 10).toFixed(1)}" text-anchor="${labelAnchor}" class="label-story">${currentLabel}</text>`);
+
+      // Mean shift callout arrow
+      if (sev > 0.08) {
+        var callY = padT + 8;
+        out.push(`<line x1="${basePeakX.toFixed(1)}" y1="${callY}" x2="${peakX.toFixed(1)}" y2="${callY}" class="leader-line" />`);
+        out.push(`<line x1="${basePeakX.toFixed(1)}" y1="${callY}" x2="${basePeakX.toFixed(1)}" y2="${(basePeakY - 5).toFixed(1)}" class="gridline" />`);
+        out.push(`<line x1="${peakX.toFixed(1)}" y1="${callY}" x2="${peakX.toFixed(1)}" y2="${(peakY - 6).toFixed(1)}" class="gridline" />`);
+        var midX = (basePeakX + peakX) / 2;
+        var alertTag = breached ? `Divergence ${divergence.toFixed(2)} (ALERT)` : `Divergence ${divergence.toFixed(2)} (OK)`;
+        out.push(`<text x="${midX.toFixed(1)}" y="${callY - 5}" text-anchor="middle" class="${breached ? 'label-error' : 'label-ink'}">${alertTag}</text>`);
+      }
+
+      svg.innerHTML = out.join('');
+    }
+
+    function renderAttributionBarsSVG(svg, sev, baselineLabel, currentLabel, breached) {
+      var W = 760, H = 290;
+      var padL = 158, padR = 92, padT = 26, padB = 38;
+      var plotW = W - padL - padR;
+      var plotH = H - padT - padB;
+      var baseY = padT + plotH;
+
+      var features = [
+        { name: `Income Stability`, base: 42, deltaMax: -20 },
+        { name: `Recent Velocity`,  base: 18, deltaMax: 24 },
+        { name: `Account Tenure`,   base: 26, deltaMax: -7 },
+        { name: `Device Region`,    base: 14, deltaMax: 3 }
+      ];
+
+      function mapX(pct) { return padL + (pct / 50) * plotW; }
+
+      var out = [];
+      // Vertical gridlines
+      var ticks = [0, 10, 20, 30, 40, 50];
+      for (var i = 0; i < ticks.length; i++) {
+        var gx = mapX(ticks[i]).toFixed(1);
+        if (ticks[i] === 0) {
+          out.push(`<line x1="${gx}" y1="${padT}" x2="${gx}" y2="${baseY}" class="baseline" />`);
+        } else {
+          out.push(`<line x1="${gx}" y1="${padT}" x2="${gx}" y2="${baseY}" class="gridline" />`);
+        }
+        out.push(`<text x="${gx}" y="${baseY + 18}" text-anchor="middle" class="axis-tick">${ticks[i]}%</text>`);
+      }
+      out.push(`<text x="${mapX(25)}" y="${baseY + 34}" text-anchor="middle" class="axis-tick">Share of predictive contribution (%)</text>`);
+
+      var rowStep = plotH / features.length;
+      for (var f = 0; f < features.length; f++) {
+        var feat = features[f];
+        var yCenter = padT + f * rowStep + rowStep / 2;
+        var baseVal = feat.base;
+        var currVal = Math.max(2, feat.base + sev * feat.deltaMax);
+        var diff = Math.round(currVal - baseVal);
+        var diffSign = diff > 0 ? `+` + diff : String(diff);
+
+        // Feature label
+        out.push(`<text x="${padL - 12}" y="${(yCenter + 4).toFixed(1)}" text-anchor="end" class="label-ink">${feat.name}</text>`);
+
+        // Track background
+        out.push(`<rect x="${padL}" y="${(yCenter - 15).toFixed(1)}" width="${plotW}" height="12" style="fill: var(--surface-container-low);" />`);
+        out.push(`<rect x="${padL}" y="${(yCenter + 1).toFixed(1)}" width="${plotW}" height="14" style="fill: var(--surface-container-low);" />`);
+
+        // Baseline bar (blue)
+        var wBase = (baseVal / 50) * plotW;
+        out.push(`<rect x="${padL}" y="${(yCenter - 15).toFixed(1)}" width="${wBase.toFixed(1)}" height="12" style="fill: var(--data-2);" />`);
+        out.push(`<text x="${(padL + wBase + 6).toFixed(1)}" y="${(yCenter - 5).toFixed(1)}" class="label-compare">${baseVal.toFixed(0)}%</text>`);
+
+        // Current bar (orange)
+        var wCurr = (currVal / 50) * plotW;
+        out.push(`<rect x="${padL}" y="${(yCenter + 1).toFixed(1)}" width="${wCurr.toFixed(1)}" height="14" style="fill: var(--data-1);" />`);
+        var deltaText = Math.abs(diff) >= 1 ? `${currVal.toFixed(0)}% (${diffSign} pp)` : `${currVal.toFixed(0)}%`;
+        out.push(`<text x="${(padL + wCurr + 6).toFixed(1)}" y="${(yCenter + 12).toFixed(1)}" class="label-story">${deltaText}</text>`);
+      }
+
+      // Direct series annotation in open right margin
+      out.push(`<text x="${W - 4}" y="${padT + 12}" text-anchor="end" class="label-compare">Top bar: ${baselineLabel}</text>`);
+      out.push(`<text x="${W - 4}" y="${padT + 28}" text-anchor="end" class="label-story">Bottom bar: ${currentLabel}</text>`);
+      if (breached) {
+        out.push(`<text x="${W - 4}" y="${padT + 48}" text-anchor="end" class="label-error">Attribution shift alerts active</text>`);
+      }
+
+      svg.innerHTML = out.join('');
+    }
+
+    /* =========================================================================
+       CHAPTER 3: SAMPLING & MONITORING FREQUENCY SIMULATOR
+       ========================================================================= */
+    function applyStrategyPreset(presetKey) {
+      var p = PRESETS[presetKey];
+      if (!p) return;
+      stratState.sampling = p.sampling;
+      stratState.frequency = p.frequency;
+      stratState.preset = presetKey;
+
+      var sSlider = document.getElementById('slider-sampling');
+      var fSlider = document.getElementById('slider-frequency');
+      if (sSlider) sSlider.value = String(p.sampling);
+      if (fSlider) fSlider.value = String(p.frequency);
+
+      renderStrategySimulator();
+    }
+
+    function updateSamplingSlider(val) {
+      stratState.sampling = Number(val);
+      stratState.preset = 'custom';
+      renderStrategySimulator();
+    }
+
+    function updateFrequencySlider(val) {
+      stratState.frequency = Number(val);
+      stratState.preset = 'custom';
+      renderStrategySimulator();
+    }
+
+    function freqScoreToHours(freqScore) {
+      // Exponential mapping: 100 -> 1 hr, 60 -> 6 hrs, 25 -> 24 hrs (daily), 5 -> 120 hrs (5 days)
+      var norm = (100 - freqScore) / 95;
+      return Math.round(Math.pow(120, norm) * 10) / 10;
+    }
+
+    function formatCadence(hours) {
+      if (hours <= 2) return `High · Every ` + hours.toFixed(1).replace('.0', '') + ` hr`;
+      if (hours < 18) return `Moderate · Every ` + Math.round(hours) + ` hrs`;
+      if (hours <= 36) return `Low · Daily (~` + Math.round(hours) + ` hrs)`;
+      return `Low · Every ` + (hours / 24).toFixed(1) + ` days`;
+    }
+
+    function costTier(score) {
+      if (score >= 70) return `High`;
+      if (score >= 35) return `Moderate`;
+      return `Low`;
+    }
+
+    function renderStrategySimulator() {
+      var samp = stratState.sampling;
+      var freq = stratState.frequency;
+      var cadenceHours = freqScoreToHours(freq);
+
+      // Update preset buttons
+      var presetKeys = ['financial', 'recommender-hv', 'diagnostic', 'content-scale'];
+      for (var k = 0; k < presetKeys.length; k++) {
+        var pk = presetKeys[k];
+        var pBtn = document.getElementById('preset-' + pk);
+        if (pBtn) pBtn.setAttribute('aria-pressed', String(stratState.preset === pk));
+      }
+
+      // Readouts
+      var sReadout = document.getElementById('sampling-readout');
+      var fReadout = document.getElementById('frequency-readout');
+      if (sReadout) sReadout.textContent = samp + `% of traffic`;
+      if (fReadout) fReadout.textContent = formatCadence(cadenceHours);
+
+      // Detection delay: base scheduling lag + statistical sample accumulation lag when sampling is very low
+      var scheduleWait = cadenceHours * 0.65;
+      var sampleLag = samp < 25 ? (25 - samp) * 0.14 : 0;
+      var detectHours = scheduleWait + sampleLag;
+
+      var speedEl = document.getElementById('strat-speed');
+      var speedNote = document.getElementById('strat-speed-note');
+      var covEl = document.getElementById('strat-coverage');
+      var covBar = document.getElementById('strat-coverage-bar');
+      var stoEl = document.getElementById('strat-storage');
+      var stoBar = document.getElementById('strat-storage-bar');
+      var cmpEl = document.getElementById('strat-compute');
+      var cmpBar = document.getElementById('strat-compute-bar');
+      var guideEl = document.getElementById('strat-guidance');
+
+      if (speedEl) {
+        speedEl.textContent = detectHours < 24
+          ? `~` + detectHours.toFixed(1) + ` hrs`
+          : `~` + (detectHours / 24).toFixed(1) + ` days`;
+      }
+      if (speedNote) {
+        if (detectHours <= 3) {
+          speedNote.textContent = `Immediate alerting after drift onset`;
+          speedNote.className = `stat-delta is-story`;
+        } else if (detectHours <= 24) {
+          speedNote.textContent = `Same-day detection window`;
+          speedNote.className = `stat-delta is-compare`;
+        } else {
+          speedNote.textContent = `Multi-day lag; suited for gradual shifts`;
+          speedNote.className = `stat-delta`;
+        }
+      }
+
+      if (covEl) covEl.textContent = samp + `%`;
+      if (covBar) covBar.style.width = samp + `%`;
+
+      if (stoEl) stoEl.textContent = costTier(samp);
+      if (stoBar) stoBar.style.width = samp + `%`;
+
+      if (cmpEl) cmpEl.textContent = costTier(freq);
+      if (cmpBar) cmpBar.style.width = freq + `%`;
+
+      // Guidance note
+      if (guideEl) {
+        if (stratState.preset !== 'custom' && PRESETS[stratState.preset]) {
+          guideEl.innerHTML = PRESETS[stratState.preset].guidance;
+        } else {
+          var sHigh = samp >= 55;
+          var fHigh = freq >= 55;
+          if (sHigh && fHigh) {
+            guideEl.innerHTML = `<strong>Custom High Sampling + High Frequency:</strong> Mirrors critical financial workloads—maximizes coverage and alert speed at maximum storage and compute cost.`;
+          } else if (!sHigh && fHigh) {
+            guideEl.innerHTML = `<strong>Custom Low Sampling + High Frequency:</strong> Suits high-volume systems with predictable patterns where small samples suffice, yet fast alerts remain essential.`;
+          } else if (sHigh && !fHigh) {
+            guideEl.innerHTML = `<strong>Custom High Sampling + Low Frequency:</strong> Mirrors regulated diagnostic models—captures comprehensive audit data while saving compute on slowly shifting patterns.`;
+          } else {
+            guideEl.innerHTML = `<strong>Custom Low Sampling + Low Frequency:</strong> Mirrors massive-scale content feeds—keeps storage and compute lean when preferences shift over weeks or months.`;
+          }
+        }
+      }
+
+      renderQuadrantSVG(samp, freq);
+      renderTimelineSVG(samp, cadenceHours, detectHours);
+    }
+
+    function renderQuadrantSVG(samp, freq) {
+      var svg = document.getElementById('quadrant-svg');
+      if (!svg) return;
+
+      var W = 380, H = 280;
+      var padL = 46, padR = 22, padT = 20, padB = 40;
+      var plotW = W - padL - padR;
+      var plotH = H - padT - padB;
+      var baseY = padT + plotH;
+
+      function mx(s) { return padL + (s / 100) * plotW; }
+      function my(f) { return baseY - (f / 100) * plotH; }
+
+      var out = [];
+      // Midpoint quadrant crosshairs
+      out.push(`<line x1="${mx(50).toFixed(1)}" y1="${padT}" x2="${mx(50).toFixed(1)}" y2="${baseY}" class="gridline" />`);
+      out.push(`<line x1="${padL}" y1="${my(50).toFixed(1)}" x2="${W - padR}" y2="${my(50).toFixed(1)}" class="gridline" />`);
+
+      // Axes
+      out.push(`<line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" class="baseline" />`);
+      out.push(`<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${baseY}" class="baseline" />`);
+
+      out.push(`<text x="${mx(10)}" y="${baseY + 16}" text-anchor="start" class="axis-tick">Low Sampling</text>`);
+      out.push(`<text x="${mx(95)}" y="${baseY + 16}" text-anchor="end" class="axis-tick">High Sampling</text>`);
+      out.push(`<text x="${mx(50)}" y="${baseY + 32}" text-anchor="middle" class="axis-tick">Sampling Rate (% logged)</text>`);
+
+      out.push(`<text x="${padL - 8}" y="${my(92).toFixed(1)}" text-anchor="end" class="axis-tick">High</text>`);
+      out.push(`<text x="${padL - 8}" y="${my(8).toFixed(1)}" text-anchor="end" class="axis-tick">Low</text>`);
+      out.push(`<text x="${padL + 6}" y="${padT + 10}" class="axis-tick">Frequency</text>`);
+
+      // Reference benchmarks (clickable!)
+      var refs = [
+        { key: 'financial',      short: `Financial`,       x: 95, y: 95, ax: 'end',   dy: 16 },
+        { key: 'recommender-hv', short: `HV Recommender`,  x: 18, y: 90, ax: 'start', dy: 16 },
+        { key: 'diagnostic',     short: `Diagnostic`,      x: 92, y: 22, ax: 'end',   dy: -10 },
+        { key: 'content-scale',  short: `Content Feed`,    x: 10, y: 12, ax: 'start', dy: -10 }
+      ];
+
+      for (var r = 0; r < refs.length; r++) {
+        var rf = refs[r];
+        var rx = mx(rf.x);
+        var ry = my(rf.y);
+        var isCurrent = stratState.preset === rf.key;
+        out.push(
+          `<g style="cursor: pointer;" onclick="applyStrategyPreset('${rf.key}')">` +
+          `<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="12" style="fill: transparent;" />` +
+          `<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="5" style="fill: var(--background); stroke: ${isCurrent ? 'var(--data-1)' : 'var(--data-2)'}; stroke-width: 2;" />` +
+          `<text x="${rx.toFixed(1)}" y="${(ry + rf.dy).toFixed(1)}" text-anchor="${rf.ax}" class="label-compare">${rf.short}</text>` +
+          `</g>`
+        );
+      }
+
+      // Active cursor point
+      var ux = mx(samp);
+      var uy = my(freq);
+      out.push(`<line x1="${ux.toFixed(1)}" y1="${uy.toFixed(1)}" x2="${ux.toFixed(1)}" y2="${baseY}" class="gridline" />`);
+      out.push(`<line x1="${padL}" y1="${uy.toFixed(1)}" x2="${ux.toFixed(1)}" y2="${uy.toFixed(1)}" class="gridline" />`);
+      out.push(`<circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="6" class="series-story-end" />`);
+      var coordAnchor = samp > 60 ? `end` : `start`;
+      var coordDx = samp > 60 ? -10 : 10;
+      var coordDy = freq > 80 ? 16 : -10;
+      out.push(`<text x="${(ux + coordDx).toFixed(1)}" y="${(uy + coordDy).toFixed(1)}" text-anchor="${coordAnchor}" class="label-story">You (${samp}%, ${freq})</text>`);
+
+      svg.innerHTML = out.join('');
+    }
+
+    function renderTimelineSVG(samp, cadenceHours, detectHours) {
+      var svg = document.getElementById('timeline-svg');
+      if (!svg) return;
+
+      var W = 440, H = 280;
+      var padL = 24, padR = 24, padT = 36, padB = 46;
+      var plotW = W - padL - padR;
+      var plotH = H - padT - padB;
+      var baseY = padT + plotH;
+      var totalHours = 72;
+
+      function mx(hr) { return padL + (Math.min(totalHours, Math.max(0, hr)) / totalHours) * plotW; }
+
+      var out = [];
+
+      // Track labels
+      out.push(`<text x="${padL}" y="${padT + 14}" class="axis-tick">Incoming traffic stream (72-hour window)</text>`);
+      out.push(`<text x="${padL}" y="${padT + 92}" class="axis-tick">Scheduled monitoring runs</text>`);
+
+      // Baseline
+      out.push(`<line x1="${padL}" y1="${baseY}" x2="${W - padR}" y2="${baseY}" class="baseline" />`);
+      var hrTicks = [0, 12, 24, 36, 48, 60, 72];
+      for (var i = 0; i < hrTicks.length; i++) {
+        var hx = mx(hrTicks[i]).toFixed(1);
+        out.push(`<line x1="${hx}" y1="${baseY}" x2="${hx}" y2="${baseY + 5}" class="baseline" />`);
+        out.push(`<text x="${hx}" y="${baseY + 19}" text-anchor="middle" class="axis-tick">${hrTicks[i]}h</text>`);
+      }
+
+      // Deterministic pseudo-random request ticks along stream
+      var streamY = padT + 46;
+      var numReqs = 72;
+      for (var r = 0; r < numReqs; r++) {
+        var rHour = (r + 0.5) * (totalHours / numReqs);
+        var rx = mx(rHour);
+        // Deterministic hash in [0, 100)
+        var hash = ((r * 37 + 13) % 100);
+        var isSampled = hash < samp;
+        var isDrifted = rHour >= 12;
+        var tickH = isSampled ? 22 : 10;
+        var strokeStyle = !isSampled
+          ? `var(--data-context)`
+          : (isDrifted ? `var(--data-1)` : `var(--data-2)`);
+        var strokeW = isSampled ? 2 : 1.2;
+        out.push(`<line x1="${rx.toFixed(1)}" y1="${(streamY - tickH / 2).toFixed(1)}" x2="${rx.toFixed(1)}" y2="${(streamY + tickH / 2).toFixed(1)}" style="stroke: ${strokeStyle}; stroke-width: ${strokeW};" />`);
+      }
+
+      // Drift onset marker at t = 12h
+      var onsetX = mx(12);
+      out.push(`<line x1="${onsetX.toFixed(1)}" y1="${padT + 22}" x2="${onsetX.toFixed(1)}" y2="${baseY}" class="series-compare" style="stroke-dasharray: 4 3;" />`);
+      out.push(`<text x="${onsetX.toFixed(1)}" y="${padT - 8}" text-anchor="middle" class="label-compare">Drift begins (12h)</text>`);
+
+      // Scheduled monitoring runs
+      var runY = padT + 124;
+      out.push(`<line x1="${padL}" y1="${runY}" x2="${W - padR}" y2="${runY}" class="gridline" />`);
+      var stepH = Math.max(1.5, cadenceHours);
+      var maxRuns = 48;
+      var runCount = 0;
+      for (var t = stepH; t <= totalHours && runCount < maxRuns; t += stepH) {
+        var tx = mx(t);
+        out.push(`<line x1="${tx.toFixed(1)}" y1="${runY - 8}" x2="${tx.toFixed(1)}" y2="${runY + 8}" style="stroke: var(--on-surface); stroke-width: 1.4;" />`);
+        runCount++;
+      }
+
+      // Detection marker
+      var detectTime = 12 + detectHours;
+      var clampedDetect = Math.min(totalHours, detectTime);
+      var detX = mx(clampedDetect);
+      out.push(`<line x1="${detX.toFixed(1)}" y1="${padT + 22}" x2="${detX.toFixed(1)}" y2="${baseY}" class="series-story" />`);
+      out.push(`<circle cx="${detX.toFixed(1)}" cy="${runY}" r="5" class="series-story-end" />`);
+
+      // Lag span bracket between 12h and detection
+      var spanY = baseY - 22;
+      out.push(`<line x1="${onsetX.toFixed(1)}" y1="${spanY}" x2="${detX.toFixed(1)}" y2="${spanY}" class="leader-line" />`);
+      var detText = detectTime > totalHours
+        ? `Alert > 72h (${detectHours.toFixed(0)}h lag)`
+        : `Alert fires (+${detectHours.toFixed(1)}h)`;
+      var detAnchor = clampedDetect > 50 ? `end` : `start`;
+      var detDx = clampedDetect > 50 ? -6 : 6;
+      out.push(`<text x="${(detX + detDx).toFixed(1)}" y="${spanY - 8}" text-anchor="${detAnchor}" class="label-story">${detText}</text>`);
+
+      svg.innerHTML = out.join('');
+    }
+
+    /* =========================================================================
+       CHAPTER 5: DIAGNOSTIC EXAM CHECK
+       ========================================================================= */
+    function renderQuiz() {
+      var container = document.getElementById('quiz-container');
+      if (!container) return;
+
+      var html = [];
+      for (var i = 0; i < QUIZ_DATA.length; i++) {
+        var q = QUIZ_DATA[i];
+        var chosen = quizAnswers[q.id];
+        var answered = typeof chosen === 'number';
+
+        html.push(`<article class="quiz-item" id="quiz-item-${q.id}">`);
+        html.push(`<div class="quiz-num">Scenario ${i + 1} of ${QUIZ_DATA.length}</div>`);
+        html.push(`<p class="quiz-prompt">${q.prompt}</p>`);
+        html.push(`<div class="quiz-options">`);
+
+        for (var j = 0; j < q.options.length; j++) {
+          var cls = `quiz-opt`;
+          if (answered) {
+            if (j === q.correct) cls += ` is-correct`;
+            else if (j === chosen) cls += ` is-wrong`;
+          }
+          html.push(
+            `<button type="button" class="${cls}" onclick="answerQuiz('${q.id}', ${j})">${q.options[j]}</button>`
+          );
+        }
+
+        html.push(`</div>`);
+        if (answered) {
+          var isRight = chosen === q.correct;
+          html.push(
+            `<div class="quiz-feedback ${isRight ? 'is-correct' : 'is-wrong'}">` +
+            `<strong>${isRight ? 'Verified:' : 'Review:'}</strong> ${q.explanation}` +
+            `</div>`
+          );
+        }
+        html.push(`</article>`);
+      }
+
+      container.innerHTML = html.join('');
+      updateQuizScore();
+    }
+
+    function answerQuiz(qId, optIdx) {
+      quizAnswers[qId] = optIdx;
+      var resetBtn = document.getElementById('btn-quiz-reset');
+      if (resetBtn) {
+        resetBtn.dataset.armed = 'false';
+        resetBtn.textContent = `Reset check`;
+      }
+      renderQuiz();
+    }
+
+    function updateQuizScore() {
+      var answeredCount = 0;
+      var correctCount = 0;
+      for (var i = 0; i < QUIZ_DATA.length; i++) {
+        var q = QUIZ_DATA[i];
+        if (typeof quizAnswers[q.id] === 'number') {
+          answeredCount++;
+          if (quizAnswers[q.id] === q.correct) correctCount++;
+        }
+      }
+      var el = document.getElementById('quiz-score-readout');
+      if (!el) return;
+      if (answeredCount === 0) {
+        el.textContent = `0 / ${QUIZ_DATA.length} SCENARIOS ANSWERED`;
+      } else {
+        el.textContent = `${correctCount} / ${QUIZ_DATA.length} VERIFIED (${answeredCount} ANSWERED)`;
+      }
+    }
+
+    function resetQuiz(btn) {
+      if (Object.keys(quizAnswers).length === 0) return;
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = `Click again to clear`;
+        return;
+      }
+      quizAnswers = {};
+      if (btn) {
+        btn.dataset.armed = 'false';
+        btn.textContent = `Reset check`;
+      }
+      renderQuiz();
+    }
+
+    /* =========================================================================
+       INITIALIZE
+       ========================================================================= */
+    document.addEventListener('DOMContentLoaded', function() {
+      renderDiagnosticLab();
+      renderStrategySimulator();
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>

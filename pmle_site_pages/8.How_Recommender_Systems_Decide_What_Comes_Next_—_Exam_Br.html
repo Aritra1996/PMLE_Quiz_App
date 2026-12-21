@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="briefing">
+  <title>How Recommender Systems Decide What Comes Next — Exam Briefing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Briefing style tokens */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+      --border-subtle: #c8c4b8;
+
+      --primary: #17181a;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1f4e5f;
+      --tertiary: #785008;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      --data-1: #1f4e5f;
+      --data-2: #d99000;
+      --data-3: #2b6e52;
+      --data-4: #b84a39;
+      --data-context: #c4bfb2;
+
+      --font-headline: 'Source Serif 4', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+
+      --section-rule: 1.5px solid var(--outline);
+      --card-border: 1px solid var(--outline-variant);
+      --badge-radius: 2px;
+      --heading-tracking: -0.02em;
+      --label-tracking: 0.08em;
+
+      /* 2. Shared semantic, focus, type scale, spacing & motion tokens */
+      --positive: #2b6e52;
+      --positive-surface: #eaf3ee;
+      --warning: #785008;
+      --warning-surface: #f5e6c4;
+      --error-surface: #fbeceb;
+      --secondary-surface: #e8f0f2;
+      --focus: #1f4e5f;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.4rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.4rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* 4pt Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1140px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography & Briefing Defining Treatments */
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--badge-radius);
+      line-height: 1.2;
+    }
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: var(--label-size);
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--display-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+      max-width: 22ch;
+    }
+    .standfirst {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.45;
+      color: var(--secondary);
+      margin: 0 0 var(--space-xl);
+      max-width: 64ch;
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--headline-size);
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.12;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+      max-width: 28ch;
+    }
+
+    h3 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-sm);
+    }
+
+    p {
+      margin: 0 0 var(--space-md);
+      max-width: 65ch;
+      color: var(--on-surface);
+    }
+    p:last-child { margin-bottom: 0; }
+
+    .prose-lead {
+      font-weight: 600;
+      color: var(--secondary);
+    }
+
+    /* Cards & Callouts */
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+    .figure-card .value {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .index-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--secondary);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md) var(--space-lg);
+      border-radius: 0 0 var(--rounded) var(--rounded);
+      margin-top: var(--space-md);
+    }
+    .aside-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--tertiary);
+      margin-bottom: var(--space-xs);
+      display: block;
+    }
+
+    /* Adaptive grids */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .overview-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .overview-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+      padding-bottom: var(--space-sm);
+    }
+    .overview-signal {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      color: var(--on-surface);
+      line-height: 1.2;
+    }
+    .overview-desc {
+      font-size: 0.95rem;
+      color: var(--on-surface-variant);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    /* Tags & chips */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-size: var(--label-size);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      background: var(--warning-surface);
+      color: var(--tertiary);
+      white-space: nowrap;
+    }
+    .tag-slate {
+      background: var(--secondary-surface);
+      color: var(--secondary);
+    }
+    .tag-positive {
+      background: var(--positive-surface);
+      color: var(--positive);
+    }
+    .tag-error {
+      background: var(--error-surface);
+      color: var(--error);
+    }
+    .tag-neutral {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+    .tag-gold {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 700;
+    }
+
+    /* Asymmetric split layouts */
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    .split-grid-reverse {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    /* Interactive Controls & Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+
+    .btn {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.875rem;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+    .btn:active:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn[aria-pressed="true"],
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn[aria-pressed="true"]:hover:not(:disabled),
+    .btn-primary:hover:not(:disabled) {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--on-primary);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-accent {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--outline);
+      font-weight: 700;
+    }
+    .btn-accent:hover:not(:disabled) {
+      background: var(--warning-surface);
+      border-color: var(--outline);
+      color: var(--on-surface);
+    }
+
+    /* Form Controls — Always-visible labels above inputs */
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+      margin-bottom: var(--space-md);
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface);
+    }
+    .field-hint {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    select,
+    input[type="number"] {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      background: var(--surface-container-low);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--rounded);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      width: 100%;
+      transition: border-color var(--dur-micro) var(--ease-out);
+    }
+    select {
+      padding-right: var(--space-xl);
+      cursor: pointer;
+    }
+    select:hover,
+    input[type="number"]:hover {
+      border-color: var(--outline);
+    }
+
+    .range-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 88px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    input[type="range"] {
+      width: 100%;
+      min-height: 44px;
+      accent-color: var(--secondary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: var(--rounded);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface-container-low);
+      font-size: 0.9375rem;
+    }
+    th {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--on-surface);
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--section-rule);
+      background: var(--surface-container);
+      vertical-align: bottom;
+    }
+    td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    .num-col {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Module 1: Collaborative Filtering Matrix */
+    .matrix-table th,
+    .matrix-table td {
+      text-align: center;
+      padding: var(--space-sm);
+    }
+    .matrix-table th:first-child,
+    .matrix-table td:first-child {
+      text-align: left;
+    }
+    .matrix-row-btn {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.875rem;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--rounded);
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 44px;
+      color: var(--on-surface);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      width: 100%;
+      text-align: left;
+    }
+    .matrix-row-btn:hover {
+      background: var(--surface-container);
+      border-color: var(--outline-variant);
+    }
+    .matrix-row-active {
+      background: var(--secondary-surface);
+    }
+    .matrix-row-match {
+      background: var(--warning-surface);
+    }
+
+    .cell-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 64px;
+      min-height: 36px;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .cell-read {
+      background: var(--secondary-surface);
+      color: var(--secondary);
+      border: 1px solid var(--outline-variant);
+    }
+    .cell-recommend {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: 1.5px solid var(--outline);
+    }
+    .cell-unread {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+    .cell-cold {
+      background: var(--error-surface);
+      color: var(--error);
+      border: 1px dashed var(--error);
+    }
+
+    .readout-panel {
+      margin-top: var(--space-md);
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-left: 3px solid var(--secondary);
+      border-radius: 0 var(--rounded) var(--rounded) 0;
+    }
+    .readout-panel-error {
+      border-left-color: var(--error);
+      background: var(--error-surface);
+    }
+    .readout-panel-positive {
+      border-left-color: var(--positive);
+      background: var(--positive-surface);
+    }
+    .readout-kicker {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--secondary);
+      margin-bottom: var(--space-xs);
+    }
+    .readout-panel-error .readout-kicker { color: var(--error); }
+    .readout-panel-positive .readout-kicker { color: var(--positive); }
+
+    /* Module 2: Content-Based Similarity SVG & Candidate Cards */
+    .candidate-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .candidate-btn {
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      border-radius: var(--rounded);
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-container-low);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .candidate-btn:hover {
+      background: var(--surface-container);
+      border-color: var(--outline);
+    }
+    .candidate-btn[aria-pressed="true"] {
+      background: var(--secondary-surface);
+      border-color: var(--secondary);
+      box-shadow: inset 3px 0 0 var(--secondary);
+    }
+    .candidate-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--on-surface);
+      line-height: 1.25;
+    }
+    .candidate-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    .sim-chart-wrap {
+      min-height: 220px;
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      margin-bottom: var(--space-md);
+    }
+
+    .score-compare-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .score-tile {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+    }
+    .score-tile-num {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 2rem;
+      line-height: 1.05;
+      font-variant-numeric: lining-nums tabular-nums;
+      margin: var(--space-xs) 0;
+    }
+
+    /* Module 3: Knowledge-Based Pipeline */
+    .pipeline-stages {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+    .stage-box {
+      background: var(--surface-container);
+      border-top: 2px solid var(--secondary);
+      padding: var(--space-sm) var(--space-md);
+      border-radius: 0 0 var(--rounded) var(--rounded);
+    }
+    .stage-box-pass {
+      border-top-color: var(--positive);
+    }
+    .stage-count {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1.5rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+      line-height: 1.1;
+      margin-top: var(--space-xs);
+    }
+
+    .kb-catalog {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kb-book-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .kb-book-winner {
+      border: 2px solid var(--positive);
+      background: var(--positive-surface);
+    }
+    .kb-book-rejected {
+      background: var(--surface-container);
+      opacity: 0.78;
+    }
+    .kb-rule-checks {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-top: 1px solid var(--outline-variant);
+      padding-top: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+    }
+    .kb-check-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .check-pass { color: var(--positive); font-weight: 600; }
+    .check-fail { color: var(--error); font-weight: 600; }
+    .check-skip { color: var(--on-surface-variant); }
+
+    /* Module 4: Exam Check */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .quiz-card {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .quiz-opt-btn {
+      justify-content: flex-start;
+      text-align: left;
+      width: 100%;
+    }
+    .quiz-opt-correct {
+      background: var(--positive-surface);
+      border-color: var(--positive);
+      color: var(--positive);
+    }
+    .quiz-opt-wrong {
+      background: var(--error-surface);
+      border-color: var(--error);
+      color: var(--error);
+    }
+    .quiz-feedback {
+      padding: var(--space-sm) var(--space-md);
+      border-radius: var(--rounded);
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      border-left: 3px solid var(--outline-variant);
+      background: var(--surface-container);
+    }
+    .quiz-feedback-correct {
+      border-left-color: var(--positive);
+      background: var(--positive-surface);
+    }
+    .quiz-feedback-wrong {
+      border-left-color: var(--error);
+      background: var(--error-surface);
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--section-rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Container & Responsive rules */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 520px) {
+      .split-inner { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 860px) {
+      .split-grid,
+      .split-grid-reverse {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .figure-card {
+        padding: var(--space-md);
+      }
+      .quiz-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Reveal animation */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-long) var(--ease-out),
+                  transform var(--dur-long) var(--ease-out);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO / BRIEFING HEADER -->
+    <header>
+      <div class="dossier-bar">
+        <span class="dossier-pill">Briefing</span>
+        <span class="dossier-meta">Module 08 · Recommendation Systems · Exam Study Guide</span>
+      </div>
+      <h1 class="title">How Recommender Systems Decide What Comes Next</h1>
+      <p class="standfirst">
+        Collaborative filtering, content-based filtering, and knowledge-based recommenders solve the same problem—matching a person to the next book—using three fundamentally different signals.
+      </p>
+
+      <div class="card-grid" aria-label="Three recommender strategies overview">
+        <article class="figure-card overview-card">
+          <div class="overview-card-top">
+            <span class="index-num">01 · Collaborative</span>
+            <span class="tag tag-slate">ML · History</span>
+          </div>
+          <div class="overview-signal">User Interaction Patterns</div>
+          <p class="overview-desc">
+            Finds overlapping purchases, views, or ratings across similar users or items—completely blind to what the items actually contain.
+          </p>
+        </article>
+
+        <article class="figure-card overview-card">
+          <div class="overview-card-top">
+            <span class="index-num">02 · Content-Based</span>
+            <span class="tag tag-positive">Cold-Start Ready</span>
+          </div>
+          <div class="overview-signal">Intrinsic Item Attributes</div>
+          <p class="overview-desc">
+            Scores similarity across genre, style, tone, and author against what a user liked before—working even when an item has zero ratings.
+          </p>
+        </article>
+
+        <article class="figure-card overview-card">
+          <div class="overview-card-top">
+            <span class="index-num">03 · Knowledge-Based</span>
+            <span class="tag">Non-ML · Rules</span>
+          </div>
+          <div class="overview-signal">Explicit Domain Constraints</div>
+          <p class="overview-desc">
+            Applies codified rules—such as reading grade level, page limits, and themes—without training on historical data.
+          </p>
+        </article>
+      </div>
+    </header>
+
+    <!-- SECTION 01: COLLABORATIVE FILTERING -->
+    <section aria-labelledby="sec1-heading" class="reveal-section">
+      <div class="dossier-bar">
+        <span class="dossier-pill">Strategy 01</span>
+        <span class="dossier-meta">Collaborative Filtering · Behavior Over Attributes</span>
+      </div>
+      <h2 id="sec1-heading" class="section-title">
+        Collaborative filtering follows overlapping behavior, even when it knows nothing about the books
+      </h2>
+
+      <div class="split-grid">
+        <div>
+          <p class="prose-lead">
+            Collaborative filtering recommends items by identifying patterns across similar users or similar items based solely on past behavior.
+          </p>
+          <p>
+            Instead of inspecting a book’s genre, author, or prose style, collaborative filtering relies entirely on <strong>user interaction data</strong>—such as purchases, views, or ratings. It can be implemented through <strong>user-based</strong> or <strong>item-based</strong> similarity approaches, using either traditional statistical techniques or deep neural networks.
+          </p>
+          <p>
+            Consider the classic bookshop scenario: Customer A has read three books. The system scans historical interactions and finds Customer B, who read the exact same three books—plus a fourth book that Customer A has not yet read. Because their reading behavior aligns, the recommender suggests that fourth book to Customer A.
+          </p>
+
+          <div class="aside-box">
+            <span class="aside-label">Exam Checkpoint · Where It Breaks</span>
+            <p>
+              Because collaborative filtering depends on interaction history, a <strong>brand-new book with zero purchases or ratings</strong> cannot be matched to any reader pattern. This limitation is known as the <strong>cold start problem</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div class="figure-card card-wrapper">
+          <div class="overview-card-top" style="margin-bottom: var(--space-md);">
+            <div>
+              <span class="index-num">Interactive Matrix · Behavioral Overlap</span>
+              <h3 style="margin-top: var(--space-xs); margin-bottom: 0;">Customer–Book Interaction Log</h3>
+            </div>
+            <span class="tag tag-slate" id="cf-mode-badge">User-Based</span>
+          </div>
+
+          <div class="btn-row" role="group" aria-label="Collaborative filtering mode">
+            <button type="button" class="btn" id="cf-btn-user" aria-pressed="true" onclick="setCfMode('user')">
+              User-Based (Customer A)
+            </button>
+            <button type="button" class="btn" id="cf-btn-item" aria-pressed="false" onclick="setCfMode('item')">
+              Item-Based (Co-Reads)
+            </button>
+            <button type="button" class="btn" id="cf-btn-cold" aria-pressed="false" onclick="setCfMode('cold')">
+              Test New Book (Cold Start)
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="matrix-table" aria-label="User-item reading history matrix">
+              <thead>
+                <tr>
+                  <th scope="col">Reader</th>
+                  <th scope="col">Book 1</th>
+                  <th scope="col">Book 2</th>
+                  <th scope="col">Book 3</th>
+                  <th scope="col">Book 4</th>
+                  <th scope="col" id="cf-col-b5">Book 5 (New)</th>
+                </tr>
+              </thead>
+              <tbody id="cf-matrix-body">
+                <!-- Populated by script -->
+              </tbody>
+            </table>
+          </div>
+
+          <div id="cf-readout" class="readout-panel" aria-live="polite">
+            <!-- Populated by script -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 02: CONTENT-BASED FILTERING -->
+    <section aria-labelledby="sec2-heading" class="reveal-section">
+      <div class="dossier-bar">
+        <span class="dossier-pill">Strategy 02</span>
+        <span class="dossier-meta">Content-Based Filtering · Intrinsic Attributes &amp; Cold Start</span>
+      </div>
+      <h2 id="sec2-heading" class="section-title">
+        Content-based filtering scores intrinsic traits, recommending new items with zero history
+      </h2>
+
+      <div class="split-grid-reverse">
+        <div class="figure-card card-wrapper">
+          <div class="overview-card-top" style="margin-bottom: var(--space-md);">
+            <div>
+              <span class="index-num">Interactive Matcher · Feature Similarity</span>
+              <h3 style="margin-top: var(--space-xs); margin-bottom: 0;">Intrinsic Attribute Comparison</h3>
+            </div>
+            <button type="button" class="btn" id="cb-cold-toggle" aria-pressed="true" onclick="toggleCbColdStart()">
+              Zero-History Mode: ON
+            </button>
+          </div>
+
+          <p style="font-size: 0.9375rem; color: var(--on-surface-variant); margin-bottom: var(--space-md);">
+            <strong>Customer A’s 3-Book Profile:</strong> Coming-of-Age Literary Fiction · Lyrical Tone · Vignette Style · Varied Voices. Select a candidate book below to compare intrinsic feature similarity:
+          </p>
+
+          <div class="candidate-list" id="cb-candidate-list" role="group" aria-label="Candidate books for content-based matching">
+            <!-- Populated by script -->
+          </div>
+
+          <div class="sim-chart-wrap" id="cb-chart-container">
+            <!-- SVG bar chart rendered by script -->
+          </div>
+
+          <div class="score-compare-row">
+            <div class="score-tile">
+              <span class="index-num">Content-Based Score</span>
+              <div class="score-tile-num" id="cb-score-val" style="color: var(--positive);">94%</div>
+              <div class="field-hint" id="cb-score-note">Matches genre, tone, and style directly</div>
+            </div>
+            <div class="score-tile">
+              <span class="index-num">Collaborative Score</span>
+              <div class="score-tile-num" id="cb-cf-val" style="color: var(--error);">0%</div>
+              <div class="field-hint" id="cb-cf-note">Blocked when interaction history = 0</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p class="prose-lead">
+            Content-based filtering looks inside the items themselves—analyzing genre, style, author, and tone—while ignoring what other users have done.
+          </p>
+          <p>
+            Return to the reader who finished three books. Instead of hunting for another customer with identical habits, a content-based system extracts the shared characteristics of those three books—perhaps they share the same genre and reflective tone—and computes <strong>similarity scores</strong> against candidate titles.
+          </p>
+          <p>
+            When it finds a fourth book with matching intrinsic features, it recommends that book regardless of whether anyone else has ever read it. Because it does not depend on crowd interaction logs, content-based filtering directly addresses the <strong>cold start problem</strong> for newly published items.
+          </p>
+
+          <div class="aside-box">
+            <span class="aside-label">Exam Checkpoint · Attributes vs. Similarity</span>
+            <p>
+              Remember how content-based filtering uses item attributes: it matches features to a user’s preferences through <strong>similarity calculations</strong>. Keep that mechanism in mind—it is the exact boundary separating content-based filtering from knowledge-based recommenders.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: KNOWLEDGE-BASED RECOMMENDERS -->
+    <section aria-labelledby="sec3-heading" class="reveal-section">
+      <div class="dossier-bar">
+        <span class="dossier-pill">Strategy 03</span>
+        <span class="dossier-meta">Knowledge-Based Recommenders · Explicit Rules, Not ML</span>
+      </div>
+      <h2 id="sec3-heading" class="section-title">
+        Knowledge-based recommenders apply explicit expert rules—no training data required
+      </h2>
+
+      <div class="split-grid" style="margin-bottom: var(--space-xl);">
+        <div>
+          <p class="prose-lead">
+            Knowledge-based recommenders rely on codified domain knowledge—explicit rules and hard constraints—rather than behavioral patterns or similarity scoring.
+          </p>
+          <p>
+            While knowledge-based systems are indeed <strong>models</strong>, they are <strong>not machine learning</strong>, because they are not trained or learned from historical data. Instead, domain experts encode rules that systematically filter items against a user’s stated requirements.
+          </p>
+          <p>
+            This makes knowledge-based recommenders especially practical when you are just starting out and lack the historical interaction data needed for collaborative filtering or other ML-based recommenders.
+          </p>
+        </div>
+
+        <div class="figure-card">
+          <span class="index-num">Critical Exam Distinction</span>
+          <h3 style="margin-top: var(--space-xs);">Both use item attributes—how do they differ?</h3>
+          <div class="table-wrap" style="margin-top: var(--space-sm);">
+            <table aria-label="Content-based vs knowledge-based comparison">
+              <thead>
+                <tr>
+                  <th scope="col">Dimension</th>
+                  <th scope="col">Content-Based</th>
+                  <th scope="col">Knowledge-Based</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Decision Logic</strong></td>
+                  <td>Computes <strong>similarity scores</strong> against past likes</td>
+                  <td>Evaluates <strong>explicit rules &amp; constraints</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>ML Training</strong></td>
+                  <td>Learns user preference vector from history</td>
+                  <td><strong>Not ML</strong> — expert rules, no training</td>
+                </tr>
+                <tr>
+                  <td><strong>Day-One Data</strong></td>
+                  <td>Needs user’s prior liked items</td>
+                  <td>Works immediately from stated requirements</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Source Table: Prioritized Personalization Rules -->
+      <div class="figure-card" style="margin-bottom: var(--space-xl);">
+        <div class="overview-card-top" style="margin-bottom: var(--space-md);">
+          <div>
+            <span class="index-num">Source Specification · Prioritized Personalization Rules</span>
+            <h3 style="margin-top: var(--space-xs); margin-bottom: 0;">How Classroom Book Constraints Are Ordered</h3>
+          </div>
+          <span class="tag">Rules Table</span>
+        </div>
+
+        <div class="table-wrap">
+          <table aria-label="Prioritized personalization rules table">
+            <thead>
+              <tr>
+                <th scope="col">Priority</th>
+                <th scope="col">Rule Condition</th>
+                <th scope="col">Constraint Applied</th>
+                <th scope="col">Domain Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag tag-error">High</span></td>
+                <td>Purpose is <strong>classroom</strong></td>
+                <td>Reading levels must fall within appropriate grade ranges</td>
+                <td>Ensures educational suitability</td>
+              </tr>
+              <tr>
+                <td><span class="tag">Medium 1</span></td>
+                <td>Page limit is provided</td>
+                <td>Book page count must <strong>not exceed limit by more than 10%</strong></td>
+                <td>Keeps reading load manageable</td>
+              </tr>
+              <tr>
+                <td><span class="tag">Medium 2</span></td>
+                <td>User wants <strong>coming-of-age</strong> books</td>
+                <td>Titles must contain themes like <em>identity</em> or <em>growing up</em></td>
+                <td>Matches thematic curriculum goal</td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-slate">Low</span></td>
+                <td><strong>Diverse authors</strong> are requested</td>
+                <td>Select books written by authors from varied backgrounds</td>
+                <td>Supports representative authorship</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Interactive Rule Pipeline Simulator -->
+      <div class="figure-card card-wrapper">
+        <div class="overview-card-top" style="margin-bottom: var(--space-md);">
+          <div>
+            <span class="index-num">Interactive Rule Pipeline · Live Constraint Check</span>
+            <h3 style="margin-top: var(--space-xs); margin-bottom: 0;">Test the Teacher’s Classroom Requirements Flow</h3>
+          </div>
+          <button type="button" class="btn btn-accent" onclick="resetKbPreset()">
+            Load Teacher Scenario (300p · Coming of Age)
+          </button>
+        </div>
+
+        <div class="control-grid">
+          <div class="field">
+            <label class="field-label" for="kb-purpose">Purpose (High Priority)</label>
+            <select id="kb-purpose" onchange="updateKbPipeline()">
+              <option value="classroom" selected>Classroom (Grade 7–10 Suitability)</option>
+              <option value="leisure">Independent Leisure (Any Reading Level)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="kb-pages-num">Page Limit (+10% Tolerance)</label>
+            <div class="range-pair">
+              <input type="range" id="kb-pages-slider" min="100" max="500" step="10" value="300" aria-label="Page limit slider" oninput="syncKbPagesFromSlider(this.value)">
+              <input type="number" id="kb-pages-num" min="100" max="500" step="10" value="300" oninput="syncKbPagesFromNumber(this.value)">
+            </div>
+            <span class="field-hint" id="kb-tolerance-hint">Max allowed (+10%): 330 pages</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="kb-theme">Theme (Medium Priority 2)</label>
+            <select id="kb-theme" onchange="updateKbPipeline()">
+              <option value="coming-of-age" selected>Coming of Age (Identity / Growing Up)</option>
+              <option value="any">Any Theme</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="kb-diversity">Diverse Authorship (Low Priority)</label>
+            <select id="kb-diversity" onchange="updateKbPipeline()">
+              <option value="required" selected>Requested (Varied Backgrounds)</option>
+              <option value="optional">Not Required</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pipeline-stages" id="kb-stages" aria-live="polite">
+          <!-- Populated by script -->
+        </div>
+
+        <div class="kb-catalog" id="kb-catalog">
+          <!-- Populated by script -->
+        </div>
+
+        <p style="font-family: var(--font-label); font-size: var(--label-size); color: var(--on-surface-variant); margin-top: var(--space-md);">
+          Note: <em>The House of Mango Street</em> by Sandra Cisneros is the source’s exact recommendation example for the classroom scenario (300-page limit, coming-of-age theme, diverse authorship). Additional titles illustrate how books drop out when they violate individual priority rules.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 04: EXAM SYNTHESIS & CONCEPT CHECK -->
+    <section aria-labelledby="sec4-heading" class="reveal-section">
+      <div class="dossier-bar">
+        <span class="dossier-pill">Synthesis</span>
+        <span class="dossier-meta">Side-by-Side Comparison &amp; Exam Practice</span>
+      </div>
+      <h2 id="sec4-heading" class="section-title">
+        Distinguishing the three recommender strategies on exam day
+      </h2>
+
+      <div class="figure-card" style="margin-bottom: var(--space-xl);">
+        <div class="table-wrap">
+          <table aria-label="Master comparison of the three recommendation strategies">
+            <thead>
+              <tr>
+                <th scope="col">Strategy</th>
+                <th scope="col">Primary Input Signal</th>
+                <th scope="col">Machine Learning?</th>
+                <th scope="col">How It Decides</th>
+                <th scope="col">New-Item Cold Start</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Collaborative Filtering</strong></td>
+                <td>User interactions (purchases, views, ratings)</td>
+                <td>Yes (traditional ML or deep neural networks)</td>
+                <td>Finds overlapping behavior across similar users or items</td>
+                <td><span class="tag tag-error">Struggles</span> Needs prior interaction history</td>
+              </tr>
+              <tr>
+                <td><strong>Content-Based Filtering</strong></td>
+                <td>Intrinsic item attributes (genre, style, author, tone)</td>
+                <td>Yes (preference / similarity scoring)</td>
+                <td>Calculates feature similarity to items the user liked</td>
+                <td><span class="tag tag-positive">Handles Well</span> Works with 0 item ratings</td>
+              </tr>
+              <tr>
+                <td><strong>Knowledge-Based</strong></td>
+                <td>Explicit domain rules + item attributes</td>
+                <td><strong>No</strong> (rules-based model, not trained)</td>
+                <td>Checks explicit constraints and priority rules</td>
+                <td><span class="tag tag-positive">Ideal Day-One</span> Works with 0 historical data</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="overview-card-top" style="margin-bottom: var(--space-md);">
+        <div>
+          <span class="index-num">Exam Practice · 4 Scenario Questions</span>
+          <h3 style="margin-top: var(--space-xs); margin-bottom: 0;">Identify the Right Strategy</h3>
+        </div>
+        <div style="display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap;">
+          <span class="tag tag-gold" id="quiz-score-badge">0 / 4 Answered</span>
+          <button type="button" class="btn" id="quiz-reset-btn" onclick="resetQuiz(this)">Reset Answers</button>
+        </div>
+      </div>
+
+      <div class="quiz-grid" id="quiz-container">
+        <!-- Populated by script -->
+      </div>
+    </section>
+
+    <footer class="doc-footer">
+      <span>Source: Lecture Notes — “08_recommendation_systems.md” (Recommendation Systems, 35:48–42:41)</span>
+      <span>Interactive Exam Briefing · Self-Contained Reference</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------- DATA ---------------- */
+      const cfReaders = [
+        { id: 'A', name: `Customer A`, role: `Target Reader`, reads: [1, 1, 1, 0, 0] },
+        { id: 'B', name: `Customer B`, role: `3/3 Overlap`, reads: [1, 1, 1, 1, 0] },
+        { id: 'C', name: `Customer C`, role: `1/3 Overlap`, reads: [1, 0, 0, 1, 0] },
+        { id: 'D', name: `Customer D`, role: `0/3 Overlap`, reads: [0, 0, 0, 1, 0] }
+      ];
+
+      const cbCandidates = [
+        {
+          id: 'mango',
+          title: `Book 4: Lyrical Vignette Novel`,
+          author: `New Release · 0 Ratings`,
+          isNew: true,
+          scores: { genre: 95, tone: 92, style: 90, author: 88 },
+          overall: 92,
+          summary: `Shares coming-of-age genre, reflective tone, and vignette structure with Customer A’s 3 liked books.`
+        },
+        {
+          id: 'sci',
+          title: `Candidate X: Hard Sci-Fi Manual`,
+          author: `Established · 420 Ratings`,
+          isNew: false,
+          scores: { genre: 15, tone: 22, style: 18, author: 20 },
+          overall: 19,
+          summary: `High popularity among other readers, but low intrinsic feature similarity to Customer A’s 3 liked books.`
+        },
+        {
+          id: 'memoir',
+          title: `Candidate Y: Identity Essay Collection`,
+          author: `New Release · 0 Ratings`,
+          isNew: true,
+          scores: { genre: 74, tone: 84, style: 70, author: 76 },
+          overall: 76,
+          summary: `Moderate-to-strong feature match on reflective tone and identity themes despite zero interaction history.`
+        },
+        {
+          id: 'thriller',
+          title: `Candidate Z: Action Spy Thriller`,
+          author: `Established · 890 Ratings`,
+          isNew: false,
+          scores: { genre: 28, tone: 18, style: 32, author: 24 },
+          overall: 25,
+          summary: `Fast-paced plot structure diverges sharply from Customer A’s literary vignette preferences.`
+        }
+      ];
+
+      const kbBooks = [
+        {
+          id: 'mango-street',
+          title: `The House of Mango Street`,
+          author: `Sandra Cisneros`,
+          readingLevel: `Grades 7–10 (Classroom Ready)`,
+          classroomOk: true,
+          pages: 110,
+          comingOfAge: true,
+          themeLabel: `Identity & Growing Up`,
+          diverseAuthor: true,
+          sourceExample: true
+        },
+        {
+          id: 'long-epic',
+          title: `The Sweeping Victorian Chronicle`,
+          author: `Illustrative Contrast Title`,
+          readingLevel: `Grades 9–11 (Classroom Ready)`,
+          classroomOk: true,
+          pages: 460,
+          comingOfAge: true,
+          themeLabel: `Identity & Growing Up`,
+          diverseAuthor: true,
+          sourceExample: false
+        },
+        {
+          id: 'adult-theory',
+          title: `Graduate Seminar on Literary Form`,
+          author: `Illustrative Contrast Title`,
+          readingLevel: `College / Adult (Above Grade Range)`,
+          classroomOk: false,
+          pages: 210,
+          comingOfAge: true,
+          themeLabel: `Identity & Literary Theory`,
+          diverseAuthor: true,
+          sourceExample: false
+        },
+        {
+          id: 'botany-guide',
+          title: `Field Guide to Temperate Ferns`,
+          author: `Illustrative Contrast Title`,
+          readingLevel: `Grades 7–9 (Classroom Ready)`,
+          classroomOk: true,
+          pages: 185,
+          comingOfAge: false,
+          themeLabel: `Botany & Ecology`,
+          diverseAuthor: true,
+          sourceExample: false
+        },
+        {
+          id: 'short-classic',
+          title: `Mid-Century Boarding School Tale`,
+          author: `Illustrative Contrast Title`,
+          readingLevel: `Grades 8–10 (Classroom Ready)`,
+          classroomOk: true,
+          pages: 240,
+          comingOfAge: true,
+          themeLabel: `Growing Up`,
+          diverseAuthor: false,
+          sourceExample: false
+        }
+      ];
+
+      const quizQuestions = [
+        {
+          id: 'q1',
+          prompt: `Customer A read three books. The recommender ignores genre and author, finds Customer B who read the same three books, and suggests a fourth book Customer B read.`,
+          answer: `Collaborative Filtering`,
+          rationale: `Collaborative filtering relies entirely on user interaction patterns across similar users (Customer A and Customer B), not intrinsic item attributes.`
+        },
+        {
+          id: 'q2',
+          prompt: `A publisher releases a brand-new novel today with zero purchases or ratings. A system recommends it to a reader because its tone, genre, and style score highly against three books she already loved.`,
+          answer: `Content-Based Filtering`,
+          rationale: `Content-based filtering computes similarity scores on intrinsic item features—allowing it to solve the cold start problem for new items with no interaction history.`
+        },
+        {
+          id: 'q3',
+          prompt: `A school launches a brand-new portal with no historical interaction data and encodes strict rules: classroom grade-level range, page limit within +10% tolerance, coming-of-age themes, and diverse authorship.`,
+          answer: `Knowledge-Based Recommender`,
+          rationale: `Knowledge-based recommenders apply explicit domain rules and constraints rather than training on historical data (so they are models, not machine learning).`
+        },
+        {
+          id: 'q4',
+          prompt: `Which strategy looks at item attributes like genre or page count, yet does NOT compute similarity scores—applying hard constraints instead?`,
+          answer: `Knowledge-Based Recommender`,
+          rationale: `Both content-based and knowledge-based systems examine item attributes, but content-based calculates similarity scores whereas knowledge-based enforces explicit rules and constraints.`
+        }
+      ];
+
+      /* ---------------- STATE ---------------- */
+      const appState = {
+        cfMode: 'user',
+        cfSelectedReader: 'A',
+        cbSelectedId: 'mango',
+        cbColdStart: true,
+        kbPurpose: 'classroom',
+        kbPageLimit: 300,
+        kbTheme: 'coming-of-age',
+        kbDiversity: 'required',
+        quizAnswers: {}
+      };
+
+      /* ---------------- PERSISTENCE ---------------- */
+      async function saveAppState() {
+        try {
+          if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+            await window.notebookAppApi.setAppState(appState);
+          }
+        } catch (err) {
+          /* Non-blocking in standalone environments */
+        }
+      }
+
+      async function loadAppState() {
+        try {
+          if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+            const saved = await window.notebookAppApi.getAppState();
+            if (saved && typeof saved === 'object') {
+              if (saved.cfMode) appState.cfMode = saved.cfMode;
+              if (saved.cfSelectedReader) appState.cfSelectedReader = saved.cfSelectedReader;
+              if (saved.cbSelectedId) appState.cbSelectedId = saved.cbSelectedId;
+              if (typeof saved.cbColdStart === 'boolean') appState.cbColdStart = saved.cbColdStart;
+              if (saved.kbPurpose) appState.kbPurpose = saved.kbPurpose;
+              if (typeof saved.kbPageLimit === 'number') appState.kbPageLimit = saved.kbPageLimit;
+              if (saved.kbTheme) appState.kbTheme = saved.kbTheme;
+              if (saved.kbDiversity) appState.kbDiversity = saved.kbDiversity;
+              if (saved.quizAnswers && typeof saved.quizAnswers === 'object') {
+                appState.quizAnswers = saved.quizAnswers;
+              }
+            }
+          }
+        } catch (err) {
+          /* Ignore storage load errors */
+        }
+      }
+
+      /* ---------------- MODULE 1: COLLABORATIVE FILTERING ---------------- */
+      function setCfMode(mode) {
+        appState.cfMode = mode;
+        renderCfModule();
+        saveAppState();
+      }
+
+      function selectCfReader(readerId) {
+        appState.cfSelectedReader = readerId;
+        if (appState.cfMode === 'item') {
+          appState.cfMode = 'user';
+        }
+        renderCfModule();
+        saveAppState();
+      }
+
+      function renderCfModule() {
+        const btnUser = document.getElementById('cf-btn-user');
+        const btnItem = document.getElementById('cf-btn-item');
+        const btnCold = document.getElementById('cf-btn-cold');
+        const badge = document.getElementById('cf-mode-badge');
+        const tbody = document.getElementById('cf-matrix-body');
+        const readout = document.getElementById('cf-readout');
+        const colB5 = document.getElementById('cf-col-b5');
+
+        if (!btnUser || !btnItem || !btnCold || !badge || !tbody || !readout || !colB5) return;
+
+        btnUser.setAttribute('aria-pressed', String(appState.cfMode === 'user'));
+        btnItem.setAttribute('aria-pressed', String(appState.cfMode === 'item'));
+        btnCold.setAttribute('aria-pressed', String(appState.cfMode === 'cold'));
+
+        if (appState.cfMode === 'user') {
+          badge.textContent = `User-Based`;
+          badge.className = `tag tag-slate`;
+        } else if (appState.cfMode === 'item') {
+          badge.textContent = `Item-Based`;
+          badge.className = `tag tag-slate`;
+        } else {
+          badge.textContent = `Cold Start Test`;
+          badge.className = `tag tag-error`;
+        }
+
+        colB5.textContent = appState.cfMode === 'cold' ? `Book 5 (0 Reads)` : `Book 5 (New)`;
+
+        let rowsHtml = ``;
+        for (let i = 0; i < cfReaders.length; i++) {
+          const r = cfReaders[i];
+          const isTarget = (appState.cfMode !== 'item') && (r.id === appState.cfSelectedReader);
+          const isBMatch = (appState.cfMode === 'user' && appState.cfSelectedReader === 'A' && r.id === 'B');
+          const rowClass = isTarget ? `matrix-row-active` : (isBMatch ? `matrix-row-match` : ``);
+
+          let cellsHtml = ``;
+          for (let b = 0; b < 5; b++) {
+            const read = r.reads[b] === 1;
+            let cellClass = read ? `cell-read` : `cell-unread`;
+            let cellText = read ? `Read` : `—`;
+
+            if (b === 3 && appState.cfMode === 'user' && appState.cfSelectedReader === 'A' && r.id === 'B') {
+              cellClass = `cell-recommend`;
+              cellText = `4th Book`;
+            } else if (b === 3 && appState.cfMode === 'item' && (r.id === 'A' || r.id === 'B')) {
+              cellClass = r.id === 'A' ? `cell-recommend` : `cell-read`;
+              cellText = r.id === 'A' ? `Co-Read` : `Read`;
+            } else if (b === 4 && appState.cfMode === 'cold') {
+              cellClass = `cell-cold`;
+              cellText = `0 Data`;
+            }
+
+            cellsHtml += `<td><span class="cell-mark ${cellClass}">${cellText}</span></td>`;
+          }
+
+          rowsHtml += `<tr class="${rowClass}">
+            <td>
+              <button type="button" class="matrix-row-btn" onclick="selectCfReader('${r.id}')">
+                <span>${r.name}</span>
+              </button>
+            </td>
+            ${cellsHtml}
+          </tr>`;
+        }
+        tbody.innerHTML = rowsHtml;
+
+        if (appState.cfMode === 'cold') {
+          readout.className = `readout-panel readout-panel-error`;
+          readout.innerHTML = `<div class="readout-kicker">Cold Start Failure · Zero Interactions</div>
+            <p style="margin:0; font-size:0.9375rem;"><strong>Book 5 has 0 purchases, 0 views, and 0 ratings.</strong> Because collaborative filtering relies solely on user interaction data (never item attributes), it cannot connect Book 5 to Customer A or Customer B.</p>`;
+        } else if (appState.cfMode === 'item') {
+          readout.className = `readout-panel`;
+          readout.innerHTML = `<div class="readout-kicker">Item-Based Similarity · Co-Read Pattern</div>
+            <p style="margin:0; font-size:0.9375rem;">Instead of comparing customers directly, item-based collaborative filtering notices that readers who interacted with <strong>Books 1, 2, and 3</strong> also frequently interacted with <strong>Book 4</strong>—recommending Book 4 to Customer A based on item co-occurrence.</p>`;
+        } else if (appState.cfSelectedReader === 'A') {
+          readout.className = `readout-panel readout-panel-positive`;
+          readout.innerHTML = `<div class="readout-kicker">Recommendation for Customer A → Book 4</div>
+            <p style="margin:0; font-size:0.9375rem;"><strong>Customer A</strong> and <strong>Customer B</strong> both read Books 1, 2, and 3 (100% overlap on A’s history). Since Customer B also read <strong>Book 4</strong>, the system recommends Book 4 to Customer A—without knowing anything about the books’ genres or authors.</p>`;
+        } else if (appState.cfSelectedReader === 'B') {
+          readout.className = `readout-panel`;
+          readout.innerHTML = `<div class="readout-kicker">Inspecting Customer B · Behavioral Peer</div>
+            <p style="margin:0; font-size:0.9375rem;">Customer B already read Books 1–4. Their strong overlap with Customer A makes Customer B the behavioral neighbor driving the recommendation of Book 4 to Customer A.</p>`;
+        } else if (appState.cfSelectedReader === 'C') {
+          readout.className = `readout-panel`;
+          readout.innerHTML = `<div class="readout-kicker">Inspecting Customer C · Partial Overlap (1/3)</div>
+            <p style="margin:0; font-size:0.9375rem;">Customer C only shares Book 1 with Customer A (weak overlap), so Customer B remains the stronger peer. For Customer C, the system would look to Customers A and B to recommend <strong>Books 2 and 3</strong>.</p>`;
+        } else {
+          readout.className = `readout-panel`;
+          readout.innerHTML = `<div class="readout-kicker">Inspecting Customer D · Zero Overlap With A</div>
+            <p style="margin:0; font-size:0.9375rem;">Customer D shares no reading history with Customer A’s Books 1–3, illustrating how collaborative filtering weights overlapping behavior rather than isolated reads.</p>`;
+        }
+      }
+
+      /* ---------------- MODULE 2: CONTENT-BASED FILTERING ---------------- */
+      function selectCbCandidate(id) {
+        appState.cbSelectedId = id;
+        renderCbModule();
+        saveAppState();
+      }
+
+      function toggleCbColdStart() {
+        appState.cbColdStart = !appState.cbColdStart;
+        renderCbModule();
+        saveAppState();
+      }
+
+      function renderCbModule() {
+        const listEl = document.getElementById('cb-candidate-list');
+        const chartEl = document.getElementById('cb-chart-container');
+        const toggleBtn = document.getElementById('cb-cold-toggle');
+        const scoreVal = document.getElementById('cb-score-val');
+        const scoreNote = document.getElementById('cb-score-note');
+        const cfVal = document.getElementById('cb-cf-val');
+        const cfNote = document.getElementById('cb-cf-note');
+
+        if (!listEl || !chartEl || !toggleBtn || !scoreVal || !scoreNote || !cfVal || !cfNote) return;
+
+        toggleBtn.setAttribute('aria-pressed', String(appState.cbColdStart));
+        toggleBtn.textContent = appState.cbColdStart ? `Zero-History Mode: ON` : `Zero-History Mode: OFF`;
+
+        let btnsHtml = ``;
+        let selected = cbCandidates[0];
+        for (let i = 0; i < cbCandidates.length; i++) {
+          const item = cbCandidates[i];
+          const isSelected = item.id === appState.cbSelectedId;
+          if (isSelected) selected = item;
+          btnsHtml += `<button type="button" class="candidate-btn" aria-pressed="${isSelected}" onclick="selectCbCandidate('${item.id}')">
+            <span class="candidate-title">${item.title}</span>
+            <span class="candidate-meta">${item.author}</span>
+          </button>`;
+        }
+        listEl.innerHTML = btnsHtml;
+
+        const dims = [
+          { label: `Genre Match`, val: selected.scores.genre },
+          { label: `Tone Match`, val: selected.scores.tone },
+          { label: `Style Match`, val: selected.scores.style },
+          { label: `Author / Voice`, val: selected.scores.author }
+        ];
+
+        const svgHeight = 168;
+        const barRows = dims.map(function (d, idx) {
+          const y = 14 + idx * 38;
+          const barWidth = Math.round((d.val / 100) * 260);
+          const barColor = d.val >= 70 ? `var(--data-3)` : `var(--data-context)`;
+          return `<g transform="translate(0, ${y})">
+            <text x="0" y="16" fill="var(--on-surface)" font-family="var(--font-label)" font-size="11" font-weight="600">${d.label.toUpperCase()}</text>
+            <rect x="130" y="4" width="260" height="16" rx="2" fill="var(--surface-container-high)"></rect>
+            <rect x="130" y="4" width="${barWidth}" height="16" rx="2" fill="${barColor}"></rect>
+            <text x="400" y="16" fill="var(--on-surface)" font-family="var(--font-label)" font-size="12" font-weight="600">${d.val}%</text>
+          </g>`;
+        }).join('');
+
+        chartEl.innerHTML = `<svg viewBox="0 0 445 ${svgHeight}" width="100%" role="img" aria-label="Feature similarity breakdown for ${selected.title}">
+          ${barRows}
+        </svg>
+        <p style="margin: var(--space-xs) 0 0; font-size: 0.9rem; color: var(--on-surface-variant);">${selected.summary}</p>`;
+
+        scoreVal.textContent = `${selected.overall}%`;
+        if (selected.overall >= 70) {
+          scoreVal.style.color = `var(--positive)`;
+          scoreNote.textContent = `Recommended — strong intrinsic feature match`;
+        } else {
+          scoreVal.style.color = `var(--on-surface-variant)`;
+          scoreNote.textContent = `Not recommended — low attribute similarity`;
+        }
+
+        const effectiveZeroHistory = appState.cbColdStart || selected.isNew;
+        if (effectiveZeroHistory) {
+          cfVal.textContent = `0%`;
+          cfVal.style.color = `var(--error)`;
+          cfNote.textContent = `Blocked — no interaction history to correlate`;
+        } else {
+          cfVal.textContent = `Active`;
+          cfVal.style.color = `var(--secondary)`;
+          cfNote.textContent = `Has prior user ratings, regardless of genre fit`;
+        }
+      }
+
+      /* ---------------- MODULE 3: KNOWLEDGE-BASED PIPELINE ---------------- */
+      function syncKbPagesFromSlider(val) {
+        const num = parseInt(val, 10) || 300;
+        const numInput = document.getElementById('kb-pages-num');
+        if (numInput) numInput.value = num;
+        appState.kbPageLimit = num;
+        renderKbPipeline();
+        saveAppState();
+      }
+
+      function syncKbPagesFromNumber(val) {
+        let num = parseInt(val, 10);
+        if (isNaN(num)) num = 300;
+        if (num < 100) num = 100;
+        if (num > 500) num = 500;
+        const sliderInput = document.getElementById('kb-pages-slider');
+        if (sliderInput) sliderInput.value = num;
+        appState.kbPageLimit = num;
+        renderKbPipeline();
+        saveAppState();
+      }
+
+      function updateKbPipeline() {
+        const purposeEl = document.getElementById('kb-purpose');
+        const themeEl = document.getElementById('kb-theme');
+        const divEl = document.getElementById('kb-diversity');
+
+        if (purposeEl) appState.kbPurpose = purposeEl.value;
+        if (themeEl) appState.kbTheme = themeEl.value;
+        if (divEl) appState.kbDiversity = divEl.value;
+
+        renderKbPipeline();
+        saveAppState();
+      }
+
+      function resetKbPreset() {
+        appState.kbPurpose = 'classroom';
+        appState.kbPageLimit = 300;
+        appState.kbTheme = 'coming-of-age';
+        appState.kbDiversity = 'required';
+
+        const purposeEl = document.getElementById('kb-purpose');
+        const sliderEl = document.getElementById('kb-pages-slider');
+        const numEl = document.getElementById('kb-pages-num');
+        const themeEl = document.getElementById('kb-theme');
+        const divEl = document.getElementById('kb-diversity');
+
+        if (purposeEl) purposeEl.value = 'classroom';
+        if (sliderEl) sliderEl.value = 300;
+        if (numEl) numEl.value = 300;
+        if (themeEl) themeEl.value = 'coming-of-age';
+        if (divEl) divEl.value = 'required';
+
+        renderKbPipeline();
+        saveAppState();
+      }
+
+      function renderKbPipeline() {
+        const tolHint = document.getElementById('kb-tolerance-hint');
+        const stagesEl = document.getElementById('kb-stages');
+        const catalogEl = document.getElementById('kb-catalog');
+
+        const purposeEl = document.getElementById('kb-purpose');
+        const sliderEl = document.getElementById('kb-pages-slider');
+        const numEl = document.getElementById('kb-pages-num');
+        const themeEl = document.getElementById('kb-theme');
+        const divEl = document.getElementById('kb-diversity');
+
+        if (purposeEl) purposeEl.value = appState.kbPurpose;
+        if (sliderEl) sliderEl.value = appState.kbPageLimit;
+        if (numEl) numEl.value = appState.kbPageLimit;
+        if (themeEl) themeEl.value = appState.kbTheme;
+        if (divEl) divEl.value = appState.kbDiversity;
+
+        if (!tolHint || !stagesEl || !catalogEl) return;
+
+        const maxAllowedPages = Math.round(appState.kbPageLimit * 1.1);
+        tolHint.textContent = `Max allowed (+10%): ${maxAllowedPages} pages`;
+
+        let passStage1 = 0;
+        let passStage2 = 0;
+        let passStage3 = 0;
+        let passStage4 = 0;
+
+        let cardsHtml = ``;
+        for (let i = 0; i < kbBooks.length; i++) {
+          const b = kbBooks[i];
+          const r1 = (appState.kbPurpose === 'leisure') || b.classroomOk;
+          const r2 = b.pages <= maxAllowedPages;
+          const r3 = (appState.kbTheme === 'any') || b.comingOfAge;
+          const r4 = (appState.kbDiversity === 'optional') || b.diverseAuthor;
+
+          if (r1) passStage1++;
+          if (r1 && r2) passStage2++;
+          if (r1 && r2 && r3) passStage3++;
+          if (r1 && r2 && r3 && r4) passStage4++;
+
+          const allPass = r1 && r2 && r3 && r4;
+          const cardClass = allPass ? `kb-book-card kb-book-winner` : `kb-book-card kb-book-rejected`;
+          const statusBadge = allPass
+            ? `<span class="tag tag-positive">Recommended</span>`
+            : `<span class="tag tag-error">Filtered Out</span>`;
+
+          const sourceBadge = b.sourceExample
+            ? `<span class="tag tag-gold">Source Example</span>`
+            : `<span class="tag tag-neutral">Test Case</span>`;
+
+          cardsHtml += `<article class="${cardClass}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-xs); flex-wrap:wrap;">
+              ${sourceBadge}
+              ${statusBadge}
+            </div>
+            <div>
+              <h4 style="font-family:var(--font-headline); font-weight:600; font-size:1.1rem; margin:0 0 var(--space-xs);">${b.title}</h4>
+              <div style="font-size:0.875rem; color:var(--on-surface-variant);">by ${b.author} · ${b.pages} pages</div>
+            </div>
+            <div class="kb-rule-checks">
+              <div class="kb-check-item">
+                <span>1. High · Grade Level</span>
+                <span class="${r1 ? 'check-pass' : 'check-fail'}">${r1 ? 'PASS' : 'FAIL'}</span>
+              </div>
+              <div class="kb-check-item">
+                <span>2. Med · ≤ ${maxAllowedPages}p</span>
+                <span class="${r2 ? 'check-pass' : 'check-fail'}">${b.pages}p (${r2 ? 'PASS' : 'FAIL'})</span>
+              </div>
+              <div class="kb-check-item">
+                <span>3. Med · Theme</span>
+                <span class="${r3 ? 'check-pass' : 'check-fail'}">${r3 ? 'PASS' : 'FAIL'}</span>
+              </div>
+              <div class="kb-check-item">
+                <span>4. Low · Diversity</span>
+                <span class="${r4 ? 'check-pass' : 'check-fail'}">${r4 ? 'PASS' : 'FAIL'}</span>
+              </div>
+            </div>
+          </article>`;
+        }
+
+        stagesEl.innerHTML = `
+          <div class="stage-box">
+            <span class="index-num">High · Reading Level</span>
+            <div class="stage-count">${passStage1} / ${kbBooks.length} Pass</div>
+          </div>
+          <div class="stage-box">
+            <span class="index-num">Med 1 · ≤ ${maxAllowedPages} Pages</span>
+            <div class="stage-count">${passStage2} / ${kbBooks.length} Pass</div>
+          </div>
+          <div class="stage-box">
+            <span class="index-num">Med 2 · Theme Match</span>
+            <div class="stage-count">${passStage3} / ${kbBooks.length} Pass</div>
+          </div>
+          <div class="stage-box stage-box-pass">
+            <span class="index-num">Low · Diversity Final</span>
+            <div class="stage-count">${passStage4} Match${passStage4 === 1 ? '' : 'es'}</div>
+          </div>`;
+
+        catalogEl.innerHTML = cardsHtml;
+      }
+
+      /* ---------------- MODULE 4: EXAM PRACTICE QUIZ ---------------- */
+      const quizChoices = [
+        `Collaborative Filtering`,
+        `Content-Based Filtering`,
+        `Knowledge-Based Recommender`
+      ];
+
+      function answerQuiz(qId, choice) {
+        appState.quizAnswers[qId] = choice;
+        renderQuiz();
+        saveAppState();
+      }
+
+      function resetQuiz(btn) {
+        if (btn && btn.dataset.armed !== 'true') {
+          btn.dataset.armed = 'true';
+          btn.textContent = `Click Again to Reset`;
+          return;
+        }
+        if (btn) {
+          btn.dataset.armed = 'false';
+          btn.textContent = `Reset Answers`;
+        }
+        appState.quizAnswers = {};
+        renderQuiz();
+        saveAppState();
+      }
+
+      function renderQuiz() {
+        const container = document.getElementById('quiz-container');
+        const scoreBadge = document.getElementById('quiz-score-badge');
+        if (!container || !scoreBadge) return;
+
+        let answeredCount = 0;
+        let correctCount = 0;
+        let html = ``;
+
+        for (let i = 0; i < quizQuestions.length; i++) {
+          const q = quizQuestions[i];
+          const chosen = appState.quizAnswers[q.id];
+          const isAnswered = Boolean(chosen);
+          const isCorrect = chosen === q.answer;
+          if (isAnswered) answeredCount++;
+          if (isCorrect) correctCount++;
+
+          let optionsHtml = ``;
+          for (let j = 0; j < quizChoices.length; j++) {
+            const opt = quizChoices[j];
+            let optClass = `btn quiz-opt-btn`;
+            if (isAnswered) {
+              if (opt === q.answer) {
+                optClass += ` quiz-opt-correct`;
+              } else if (opt === chosen && opt !== q.answer) {
+                optClass += ` quiz-opt-wrong`;
+              }
+            }
+            optionsHtml += `<button type="button" class="${optClass}" onclick="answerQuiz('${q.id}', '${opt}')">${opt}</button>`;
+          }
+
+          let feedbackHtml = ``;
+          if (isAnswered) {
+            const fbClass = isCorrect ? `quiz-feedback quiz-feedback-correct` : `quiz-feedback quiz-feedback-wrong`;
+            const fbHeading = isCorrect ? `Correct — ${q.answer}` : `Not quite — Correct answer: ${q.answer}`;
+            feedbackHtml = `<div class="${fbClass}">
+              <strong>${fbHeading}.</strong> ${q.rationale}
+            </div>`;
+          }
+
+          html += `<article class="figure-card quiz-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-sm);">
+              <span class="index-num">Question 0${i + 1}</span>
+              ${isAnswered ? (isCorrect ? `<span class="tag tag-positive">Correct</span>` : `<span class="tag tag-error">Review</span>`) : `<span class="tag tag-neutral">Unanswered</span>`}
+            </div>
+            <p style="margin:0; font-weight:500;">${q.prompt}</p>
+            <div class="quiz-options">${optionsHtml}</div>
+            ${feedbackHtml}
+          </article>`;
+        }
+
+        container.innerHTML = html;
+        scoreBadge.textContent = `${correctCount} / ${quizQuestions.length} Correct (${answeredCount} Answered)`;
+      }
+
+      /* Expose inline handlers globally */
+      window.setCfMode = setCfMode;
+      window.selectCfReader = selectCfReader;
+      window.selectCbCandidate = selectCbCandidate;
+      window.toggleCbColdStart = toggleCbColdStart;
+      window.syncKbPagesFromSlider = syncKbPagesFromSlider;
+      window.syncKbPagesFromNumber = syncKbPagesFromNumber;
+      window.updateKbPipeline = updateKbPipeline;
+      window.resetKbPreset = resetKbPreset;
+      window.answerQuiz = answerQuiz;
+      window.resetQuiz = resetQuiz;
+
+      /* ---------------- INIT ---------------- */
+      async function init() {
+        await loadAppState();
+        renderCfModule();
+        renderCbModule();
+        renderKbPipeline();
+        renderQuiz();
+
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+          window.notebookAppApi.notifyAppReady();
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

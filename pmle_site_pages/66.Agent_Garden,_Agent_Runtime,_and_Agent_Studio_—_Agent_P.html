@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Agent Garden, Agent Runtime, and Agent Studio — Agent Platform Architecture</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Carbon style tokens */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* 3. Shared foundation tokens */
+      --positive: #198038;
+      --warning: #8a6200;
+      --focus: var(--primary);
+
+      /* Narrative type scale */
+      --display-size: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.02rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography & Carbon treatments */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+      display: block;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .display-title {
+      font-size: var(--display-size);
+      max-width: 24ch;
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      max-width: 34ch;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .prose-muted {
+      max-width: 65ch;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Flat gray layers (Carbon #1) */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    /* Section structure & hairline separation (Carbon #5) */
+    .masthead {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    /* Summary KPI strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-tile {
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .kpi-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+
+    /* Tag pills (Carbon: only tags use --rounded-full) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Buttons (Carbon square corners, 44px+ touch target, left aligned) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      line-height: 1.2;
+      cursor: pointer;
+      text-align: left;
+      border: 1px solid transparent;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-choice {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      width: 100%;
+    }
+    .btn-choice:hover {
+      background: var(--surface-container-high);
+    }
+    .btn-choice[aria-pressed="true"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+      border-left: var(--indicator);
+      font-weight: 600;
+    }
+
+    /* Interactive split grids with container queries */
+    .workspace-container {
+      container-type: inline-size;
+    }
+
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    @container (max-width: 780px) {
+      .split-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .two-col-equal {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    @container (max-width: 680px) {
+      .two-col-equal {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Control groups & Carbon inputs */
+    .control-stack {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .choice-group {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .carbon-select {
+      height: 44px;
+      width: 100%;
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded) var(--rounded) 0 0;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      cursor: pointer;
+    }
+    .carbon-select:hover {
+      background: var(--surface-container-high);
+    }
+
+    .layer .carbon-select {
+      background: var(--background);
+    }
+
+    /* Custom checkbox list items (44px min touch target) */
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border-bottom: var(--rule);
+      cursor: pointer;
+      font-size: 0.9375rem;
+    }
+    .check-row:hover {
+      background: var(--surface-container-high);
+    }
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Range slider row */
+    .slider-wrap {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .carbon-range {
+      width: 100%;
+      min-height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* SVG schematic frame */
+    .schematic-box {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .svg-stage {
+      width: 100%;
+      min-height: 230px;
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-sm);
+    }
+
+    .svg-stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Readout strip */
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .readout-cell {
+      background: var(--background);
+      padding: var(--space-md);
+      border-top: var(--indicator);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Carbon Notification Strip */
+    .notification-strip {
+      background: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      border-left: 3px solid var(--primary);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .notification-strip.is-positive {
+      border-left-color: var(--positive);
+    }
+
+    /* Carbon Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+
+    .carbon-table tbody tr.is-selected {
+      background: var(--primary-container);
+    }
+    .carbon-table tbody tr.is-selected td:first-child {
+      border-left: var(--indicator);
+      font-weight: 600;
+    }
+
+    /* Tabs (Carbon: plain text over gray 20 baseline, 2px blue indicator bar) */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Code / Config block */
+    .code-panel {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre;
+      margin: 0;
+    }
+
+    /* Studio Comparison Response Card */
+    .response-box {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+    }
+
+    /* Sub-agent node buttons & interactive SVG */
+    .node-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .node-chip-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+    }
+    .node-chip-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .node-chip-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .svg-node-group {
+      cursor: pointer;
+    }
+
+    /* Inline collapsible glossary */
+    .glossary-details {
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+      padding: var(--space-md) 0;
+    }
+    .glossary-summary {
+      list-style: none;
+      cursor: pointer;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--on-surface);
+    }
+    .glossary-summary::-webkit-details-marker { display: none; }
+
+    .glossary-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+    }
+
+    .glossary-item {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+
+    /* Reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      display: grid;
+      gap: var(--space-sm);
+      padding-top: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md) var(--space-sm) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .metric-strip {
+        grid-template-columns: 1fr;
+      }
+      .btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <span class="label">Agent Platform Architecture · Section 66</span>
+      <h1 class="headline display-title">From pre-built templates to <strong>governed production</strong></h1>
+      <p class="prose-muted">
+        Moving from the models layer into the agent layer of Agent Platform introduces two complementary entry points—<strong>Agent Garden</strong> and <strong>Agent Studio</strong>—and three distinct deployment targets. Across every path, one architectural principle governs how systems scale: customization and deployment are independent choices.
+      </p>
+
+      <div class="kpi-grid" aria-label="Architecture overview metrics">
+        <div class="layer kpi-tile is-indicated">
+          <span class="label">01 · Building Entry Points</span>
+          <p class="key-value">2 Paths</p>
+          <p class="helper-text"><strong>Agent Garden</strong> for pre-built, code-backed templates; <strong>Agent Studio</strong> for low-code visual assembly.</p>
+        </div>
+        <div class="layer kpi-tile">
+          <span class="label">02 · Deployment Targets</span>
+          <p class="key-value">3 Targets</p>
+          <p class="helper-text"><strong>Agent Runtime</strong> (dev/test), <strong>Agent Cloud</strong> (production scale), and <strong>Gemini Enterprise Applications</strong> (org governance).</p>
+        </div>
+        <div class="layer kpi-tile">
+          <span class="label">03 · Studio Handoffs</span>
+          <p class="key-value">ADK + Cloud Run</p>
+          <p class="helper-text">Export visual workflows to the <strong>Agent Development Kit</strong> or publish standalone prompt web apps.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: TWO-AXIS ARCHITECTURE -->
+    <section class="section-block workspace-container reveal" aria-labelledby="sec-1-title">
+      <div class="section-head">
+        <span class="label">01 · Agent Garden &amp; Deployment Independence</span>
+        <h2 id="sec-1-title" class="headline section-title">Customization decides what an agent does; the target decides <strong>where it runs and who can reach it</strong></h2>
+      </div>
+
+      <p class="prose">
+        <strong>Agent Garden</strong> is a library of pre-built agent templates inside Agent Platform. Each template is a working sample structured around a common agent pattern with its orchestration logic already configured. If a sample matches your use case—call this <strong>Template A</strong>—you deploy it untouched. When a sample is close but not exact—<strong>Template B</strong>—you pull down its underlying source repository to swap the model, add a tool, or rewrite how it handles requests. Either way, that choice never locks you into a single runtime destination.
+      </p>
+
+      <div class="split-layout">
+        <!-- Interactive Controls -->
+        <div class="layer control-stack">
+          <div class="choice-group" role="group" aria-labelledby="axis-1-label">
+            <span id="axis-1-label" class="label">Axis 1 · What the Agent Does (Template Path)</span>
+            <button type="button" id="btn-tpl-a" class="btn btn-choice" aria-pressed="true" onclick="selectTemplate('A')">
+              <span><strong>Template A</strong> — Run sample as-is (no code edits)</span>
+            </button>
+            <button type="button" id="btn-tpl-b" class="btn btn-choice" aria-pressed="false" onclick="selectTemplate('B')">
+              <span><strong>Template B</strong> — Pull repo &amp; customize source code</span>
+            </button>
+          </div>
+
+          <div id="tpl-b-mods" class="choice-group" hidden>
+            <span class="label">Source Repository Modifications</span>
+            <label class="check-row" for="mod-model">
+              <input type="checkbox" id="mod-model" checked onchange="updatePipeline()">
+              <span>Swap the underlying model</span>
+            </label>
+            <label class="check-row" for="mod-tool">
+              <input type="checkbox" id="mod-tool" onchange="updatePipeline()">
+              <span>Add a domain-specific tool</span>
+            </label>
+            <label class="check-row" for="mod-logic">
+              <input type="checkbox" id="mod-logic" onchange="updatePipeline()">
+              <span>Rewrite request handling &amp; orchestration</span>
+            </label>
+          </div>
+
+          <div class="choice-group" role="group" aria-labelledby="axis-2-label">
+            <span id="axis-2-label" class="label">Axis 2 · Where It Runs (Deployment Target)</span>
+            <button type="button" id="btn-tgt-runtime" class="btn btn-choice" aria-pressed="true" onclick="selectTarget('runtime')">
+              <span><strong>Agent Runtime</strong> — Rapid dev &amp; test iteration</span>
+            </button>
+            <button type="button" id="btn-tgt-cloud" class="btn btn-choice" aria-pressed="false" onclick="selectTarget('cloud')">
+              <span><strong>Agent Cloud</strong> — Reliable production scale</span>
+            </button>
+            <button type="button" id="btn-tgt-enterprise" class="btn btn-choice" aria-pressed="false" onclick="selectTarget('enterprise')">
+              <span><strong>Gemini Enterprise Apps</strong> — Org discovery &amp; policy</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Architectural Pipeline Schematic -->
+        <div class="schematic-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-sm);">
+            <span class="label">Live Deployment Pipeline Schematic</span>
+            <span id="pipeline-badge" class="tag">Template A → Agent Runtime</span>
+          </div>
+
+          <div class="svg-stage" aria-label="Interactive pipeline diagram from Agent Garden template to deployment target">
+            <svg viewBox="0 0 760 220" role="img" aria-labelledby="svg-pipe-title">
+              <title id="svg-pipe-title">Agent Garden customization and deployment pipeline</title>
+              <defs>
+                <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+                </marker>
+                <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--outline)" />
+                </marker>
+              </defs>
+
+              <!-- Stage 1: Agent Garden -->
+              <rect x="16" y="46" width="154" height="118" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+              <rect x="16" y="46" width="154" height="3" fill="var(--primary)" />
+              <text x="28" y="70" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">01 / AGENT GARDEN</text>
+              <text x="28" y="94" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="var(--on-surface)">Pre-built Template</text>
+              <text x="28" y="114" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Working sample +</text>
+              <text x="28" y="130" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">configured pattern</text>
+
+              <!-- Connector 1 -> 2 -->
+              <line id="pipe-conn-1" x1="170" y1="105" x2="206" y2="105" stroke="var(--primary)" stroke-width="2" marker-end="url(#arrow-active)" />
+
+              <!-- Stage 2: Code Repo Layer -->
+              <rect id="pipe-stage-2-box" x="210" y="46" width="164" height="118" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+              <rect id="pipe-stage-2-bar" x="210" y="46" width="164" height="3" fill="var(--outline)" />
+              <text x="222" y="70" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">02 / SOURCE REPO</text>
+              <text id="pipe-stage-2-title" x="222" y="94" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="var(--on-surface)">Bypassed (As-Is)</text>
+              <text id="pipe-stage-2-sub1" x="222" y="114" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Logic, tools &amp; prompts</text>
+              <text id="pipe-stage-2-sub2" x="222" y="130" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">deployed untouched</text>
+
+              <!-- Connector 2 -> 3 -->
+              <line x1="374" y1="105" x2="410" y2="105" stroke="var(--primary)" stroke-width="2" marker-end="url(#arrow-active)" />
+
+              <!-- Stage 3: Deployment Target -->
+              <rect x="414" y="46" width="164" height="118" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="1" />
+              <rect x="414" y="46" width="164" height="3" fill="var(--primary)" />
+              <text x="426" y="70" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-primary-container)">03 / DEPLOY TARGET</text>
+              <text id="pipe-stage-3-title" x="426" y="94" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="var(--on-primary-container)">Agent Runtime</text>
+              <text id="pipe-stage-3-sub1" x="426" y="114" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-primary-container)">Development &amp; testing</text>
+              <text id="pipe-stage-3-sub2" x="426" y="130" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-primary-container)">Rapid iteration loop</text>
+
+              <!-- Connector 3 -> 4 -->
+              <line x1="578" y1="105" x2="612" y2="105" stroke="var(--primary)" stroke-width="2" marker-end="url(#arrow-active)" />
+
+              <!-- Stage 4: Operational Outcome -->
+              <rect x="616" y="46" width="128" height="118" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+              <rect x="616" y="46" width="128" height="3" fill="var(--tertiary)" />
+              <text x="628" y="70" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">04 / REACH</text>
+              <text id="pipe-stage-4-title" x="628" y="94" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Builder Sandbox</text>
+              <text id="pipe-stage-4-sub1" x="628" y="114" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Test prompts &amp;</text>
+              <text id="pipe-stage-4-sub2" x="628" y="130" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">verify behavior</text>
+
+              <!-- Axis decoupling annotation -->
+              <line x1="16" y1="190" x2="374" y2="190" stroke="var(--outline)" stroke-width="1" />
+              <text x="16" y="206" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">AXIS 1: DECIDES WHAT THE AGENT DOES</text>
+              <line x1="414" y1="190" x2="744" y2="190" stroke="var(--primary)" stroke-width="1" />
+              <text x="414" y="206" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--primary)">AXIS 2: DECIDES WHERE IT RUNS &amp; REACH</text>
+            </svg>
+          </div>
+
+          <div class="readout-grid">
+            <div class="readout-cell">
+              <span class="label">What Agent Does</span>
+              <p id="readout-what" class="helper-text">Runs Template A’s pre-configured pattern, logic, tools, and prompts directly.</p>
+            </div>
+            <div class="readout-cell">
+              <span class="label">Where It Runs</span>
+              <p id="readout-where" class="helper-text">Agent Runtime: fastest path for prototyping and validating behavior.</p>
+            </div>
+            <div class="readout-cell">
+              <span class="label">Who Can Reach It</span>
+              <p id="readout-who" class="helper-text">Scoped to builders iterating in development before production promotion.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: THREE DEPLOYMENT TARGETS -->
+    <section class="section-block reveal" aria-labelledby="sec-2-title">
+      <div class="section-head">
+        <span class="label">02 · Choosing a Deployment Target</span>
+        <h2 id="sec-2-title" class="headline section-title">Three environments separate <strong>prototyping, scale, and enterprise governance</strong></h2>
+      </div>
+
+      <p class="prose">
+        Once an agent is built—whether directly from a sample or customized in source code—the deployment target determines its operational guarantees and organizational visibility. Select a workload scenario below to inspect how each destination fits a distinct stage of maturity.
+      </p>
+
+      <div class="choice-group" role="group" aria-label="Filter deployment target by scenario">
+        <span class="label">Match Your Workload Scenario</span>
+        <div style="display:flex; flex-wrap:wrap; gap:var(--space-sm);">
+          <button type="button" id="scn-runtime" class="btn btn-choice" style="width:auto;" aria-pressed="true" onclick="highlightTarget('runtime')">
+            Validating behavior &amp; rapid iteration
+          </button>
+          <button type="button" id="scn-cloud" class="btn btn-choice" style="width:auto;" aria-pressed="false" onclick="highlightTarget('cloud')">
+            Running reliably at production scale
+          </button>
+          <button type="button" id="scn-enterprise" class="btn btn-choice" style="width:auto;" aria-pressed="false" onclick="highlightTarget('enterprise')">
+            Org-wide discovery &amp; policy controls
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table" aria-label="Deployment targets comparison">
+          <thead>
+            <tr>
+              <th scope="col">Target</th>
+              <th scope="col">Primary Role</th>
+              <th scope="col">Workload Fit</th>
+              <th scope="col">Governance &amp; Reach</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr id="row-runtime" class="is-selected">
+              <td>Agent Runtime</td>
+              <td>Development &amp; testing</td>
+              <td>Quickest path for prototyping while checking whether the agent behaves as intended.</td>
+              <td>Builder-focused environment for rapid iteration before production hardening.</td>
+            </tr>
+            <tr id="row-cloud">
+              <td>Agent Cloud</td>
+              <td>Production workloads</td>
+              <td>Serving real workloads reliably at scale rather than answering a few test prompts.</td>
+              <td>Managed production execution for dependable throughput and availability.</td>
+            </tr>
+            <tr id="row-enterprise">
+              <td>Gemini Enterprise Applications</td>
+              <td>Organizational access &amp; governance</td>
+              <td>Registering mature agents for broad internal adoption across teams.</td>
+              <td>Makes the agent discoverable across the organization under enterprise policy controls.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="target-note" class="notification-strip" role="status" aria-live="polite">
+        <span class="label">Selected Target Rationale</span>
+        <p id="target-note-text" class="prose">
+          <strong>Agent Runtime</strong> is optimized for speed of iteration: deploy here first to test prompts, verify tool calls, and confirm the agent behaves as intended without provisioning full production infrastructure.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 3: AGENT STUDIO & COMPARISON VIEW -->
+    <section class="section-block workspace-container reveal" aria-labelledby="sec-3-title">
+      <div class="section-head">
+        <span class="label">03 · Agent Studio · Low-Code Prompt &amp; Config Testing</span>
+        <h2 id="sec-3-title" class="headline section-title">Agent Studio lets you test <strong>two configurations side by side</strong> against identical inputs</h2>
+      </div>
+
+      <p class="prose">
+        Rather than starting in a repository, <strong>Agent Studio</strong> provides a low-code visual designer inside the console. You assemble an agent by writing instructions and attaching tools through the interface, then test and manage prompts across <strong>Gemini models</strong> as well as <strong>selected partner and open models</strong>. Its Comparison View places two configurations side by side against the same input so any change to a system instruction, temperature setting, or model choice is immediately observable.
+      </p>
+
+      <div class="layer control-stack">
+        <!-- Shared Test Input & Quick Action Row -->
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:var(--space-md); border-bottom:var(--rule); padding-bottom:var(--space-md);">
+          <div class="field-group" style="flex:1 1 320px;">
+            <label for="studio-input-select" class="field-label">Shared Evaluation Input (Identical Across A &amp; B)</label>
+            <select id="studio-input-select" class="carbon-select" onchange="updateStudioComparison()">
+              <option value="policy">Input 01 — “Can our regional team waive the 30-day audit review for an urgent vendor?” </option>
+              <option value="ops">Input 02 — “Summarize last week’s fulfillment delays and recommend next tool actions.”</option>
+              <option value="triage">Input 03 — “Customer reports duplicate billing on invoice #4812; route or resolve.”</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-secondary" onclick="cloneConfigAToB()">
+            Mirror Config A → B to isolate one variable
+          </button>
+        </div>
+
+        <p class="helper-text">
+          Interactive simulation: adjust model family, system instruction, or temperature independently on each panel to inspect how side-by-side testing isolates behavioral shifts.
+        </p>
+
+        <!-- Side-by-Side Comparison Panels -->
+        <div class="two-col-equal">
+          <!-- Config A -->
+          <div class="layer" style="background:var(--background); border-top:var(--indicator); display:grid; gap:var(--space-md);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="subhead">Configuration A</span>
+              <span class="tag">Baseline</span>
+            </div>
+
+            <div class="field-group">
+              <label for="model-a" class="field-label">Model Family</label>
+              <select id="model-a" class="carbon-select" onchange="updateStudioComparison()">
+                <option value="gemini" selected>Gemini Model (Default Platform)</option>
+                <option value="partner">Selected Partner Model</option>
+                <option value="open">Selected Open Model</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="instr-a" class="field-label">System Instruction Strategy</label>
+              <select id="instr-a" class="carbon-select" onchange="updateStudioComparison()">
+                <option value="strict" selected>Strict Policy &amp; Citation Guardrails</option>
+                <option value="action">Tool-First Action Orchestrator</option>
+                <option value="concise">Concise Executive Brief</option>
+              </select>
+            </div>
+
+            <div class="slider-wrap">
+              <div class="slider-header">
+                <label for="temp-a" class="field-label">Temperature Setting</label>
+                <span id="temp-a-val" class="label" style="color:var(--on-surface);">0.2</span>
+              </div>
+              <input id="temp-a" type="range" min="0" max="1" step="0.2" value="0.2" class="carbon-range" oninput="updateStudioComparison()">
+            </div>
+
+            <div class="response-box">
+              <span class="label">Simulated Real-Time Output · Config A</span>
+              <p id="resp-a-text" class="helper-text" style="color:var(--on-surface);"></p>
+              <div class="metric-strip">
+                <div>
+                  <span class="label">Determinism</span>
+                  <span id="meta-a-det" class="helper-text"></span>
+                </div>
+                <div>
+                  <span class="label">Tool Binding</span>
+                  <span id="meta-a-tool" class="helper-text"></span>
+                </div>
+                <div>
+                  <span class="label">Tone</span>
+                  <span id="meta-a-tone" class="helper-text"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Config B -->
+          <div class="layer" style="background:var(--background); border-top:2px solid var(--data-2); display:grid; gap:var(--space-md);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="subhead">Configuration B</span>
+              <span class="tag tag-neutral">Challenger</span>
+            </div>
+
+            <div class="field-group">
+              <label for="model-b" class="field-label">Model Family</label>
+              <select id="model-b" class="carbon-select" onchange="updateStudioComparison()">
+                <option value="gemini">Gemini Model (Default Platform)</option>
+                <option value="partner" selected>Selected Partner Model</option>
+                <option value="open">Selected Open Model</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="instr-b" class="field-label">System Instruction Strategy</label>
+              <select id="instr-b" class="carbon-select" onchange="updateStudioComparison()">
+                <option value="strict">Strict Policy &amp; Citation Guardrails</option>
+                <option value="action" selected>Tool-First Action Orchestrator</option>
+                <option value="concise">Concise Executive Brief</option>
+              </select>
+            </div>
+
+            <div class="slider-wrap">
+              <div class="slider-header">
+                <label for="temp-b" class="field-label">Temperature Setting</label>
+                <span id="temp-b-val" class="label" style="color:var(--on-surface);">0.6</span>
+              </div>
+              <input id="temp-b" type="range" min="0" max="1" step="0.2" value="0.6" class="carbon-range" oninput="updateStudioComparison()">
+            </div>
+
+            <div class="response-box">
+              <span class="label">Simulated Real-Time Output · Config B</span>
+              <p id="resp-b-text" class="helper-text" style="color:var(--on-surface);"></p>
+              <div class="metric-strip">
+                <div>
+                  <span class="label">Determinism</span>
+                  <span id="meta-b-det" class="helper-text"></span>
+                </div>
+                <div>
+                  <span class="label">Tool Binding</span>
+                  <span id="meta-b-tool" class="helper-text"></span>
+                </div>
+                <div>
+                  <span class="label">Tone</span>
+                  <span id="meta-b-tone" class="helper-text"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="studio-diff-banner" class="notification-strip is-positive">
+          <span class="label">Side-by-Side Comparison Delta</span>
+          <p id="studio-diff-text" class="helper-text" style="color:var(--on-surface);"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: VISUAL WORKFLOW CANVAS, ADK & CLOUD RUN -->
+    <section class="section-block workspace-container reveal" aria-labelledby="sec-4-title">
+      <div class="section-head">
+        <span class="label">04 · Visual Workflow Canvas, ADK Export &amp; Cloud Run</span>
+        <h2 id="sec-4-title" class="headline section-title">Map main agents and sub-agents visually, then <strong>graduate to code or share via Cloud Run</strong></h2>
+      </div>
+
+      <p class="prose">
+        Beyond single-prompt tuning, Agent Studio lets you map multi-agent workflows visually before deploying or writing code—laying out a main agent and its <strong>sub-agents</strong> on a canvas so control logic reads as a clear diagram. When visual design reaches its boundary, you pull out the underlying code and continue developing in the <strong>Agent Development Kit (ADK)</strong>. For rapid feedback on prompts, you can also deploy directly as a standalone <strong>Cloud Run web application</strong>—allowing stakeholders to test the prompt without project access.
+      </p>
+
+      <div class="split-layout">
+        <!-- Interactive Workflow Canvas -->
+        <div class="schematic-box">
+          <span class="label">Interactive Visual Workflow Canvas (Select a Node)</span>
+
+          <div class="node-btn-row" role="group" aria-label="Select agent node">
+            <button type="button" id="node-btn-main" class="node-chip-btn" aria-pressed="true" onclick="selectCanvasNode('main')">Main Agent</button>
+            <button type="button" id="node-btn-retrieval" class="node-chip-btn" aria-pressed="false" onclick="selectCanvasNode('retrieval')">Sub-Agent: Knowledge</button>
+            <button type="button" id="node-btn-tools" class="node-chip-btn" aria-pressed="false" onclick="selectCanvasNode('tools')">Sub-Agent: Tools</button>
+            <button type="button" id="node-btn-verify" class="node-chip-btn" aria-pressed="false" onclick="selectCanvasNode('verify')">Sub-Agent: Guardrail</button>
+          </div>
+
+          <div class="svg-stage">
+            <svg viewBox="0 0 640 270" role="img" aria-labelledby="svg-canvas-title">
+              <title id="svg-canvas-title">Main agent and sub-agents visual control-logic diagram</title>
+              <defs>
+                <marker id="flow-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--primary)" />
+                </marker>
+              </defs>
+
+              <!-- Control Logic Edges -->
+              <path d="M 320 82 L 320 112 L 108 112 L 108 148" fill="none" stroke="var(--primary)" stroke-width="1.5" marker-end="url(#flow-arrow)" />
+              <path d="M 320 82 L 320 148" fill="none" stroke="var(--primary)" stroke-width="1.5" marker-end="url(#flow-arrow)" />
+              <path d="M 320 82 L 320 112 L 532 112 L 532 148" fill="none" stroke="var(--primary)" stroke-width="1.5" marker-end="url(#flow-arrow)" />
+
+              <!-- Edge Labels -->
+              <rect x="64" y="102" width="88" height="18" fill="var(--background)" />
+              <text x="108" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="var(--on-surface-variant)">01 / CONTEXT</text>
+
+              <rect x="276" y="102" width="88" height="18" fill="var(--background)" />
+              <text x="320" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="var(--on-surface-variant)">02 / EXECUTE</text>
+
+              <rect x="488" y="102" width="88" height="18" fill="var(--background)" />
+              <text x="532" y="114" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9" fill="var(--on-surface-variant)">03 / VERIFY</text>
+
+              <!-- Main Agent Node -->
+              <g id="svg-node-main" class="svg-node-group" onclick="selectCanvasNode('main')">
+                <rect id="svg-rect-main" x="210" y="16" width="220" height="66" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="2" />
+                <text x="224" y="38" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-primary-container)">MAIN ORCHESTRATOR</text>
+                <text x="224" y="60" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600" fill="var(--on-primary-container)">Main Agent</text>
+              </g>
+
+              <!-- Sub-agent 1 -->
+              <g id="svg-node-retrieval" class="svg-node-group" onclick="selectCanvasNode('retrieval')">
+                <rect id="svg-rect-retrieval" x="18" y="152" width="180" height="84" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+                <text x="30" y="176" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">SUB-AGENT A</text>
+                <text x="30" y="198" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Knowledge Retrieval</text>
+                <text x="30" y="218" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Grounding &amp; lookup</text>
+              </g>
+
+              <!-- Sub-agent 2 -->
+              <g id="svg-node-tools" class="svg-node-group" onclick="selectCanvasNode('tools')">
+                <rect id="svg-rect-tools" x="230" y="152" width="180" height="84" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+                <text x="242" y="176" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">SUB-AGENT B</text>
+                <text x="242" y="198" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Tool Execution</text>
+                <text x="242" y="218" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Attached API tools</text>
+              </g>
+
+              <!-- Sub-agent 3 -->
+              <g id="svg-node-verify" class="svg-node-group" onclick="selectCanvasNode('verify')">
+                <rect id="svg-rect-verify" x="442" y="152" width="180" height="84" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+                <text x="454" y="176" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--on-surface-variant)">SUB-AGENT C</text>
+                <text x="454" y="198" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="var(--on-surface)">Policy Verification</text>
+                <text x="454" y="218" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="var(--on-surface-variant)">Control-logic check</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Node Inspector & Exit Path Tabs -->
+        <div class="control-stack">
+          <div class="layer" style="display:grid; gap:var(--space-sm);">
+            <span id="inspector-eyebrow" class="label">Node Inspector · Main Orchestrator</span>
+            <h3 id="inspector-title" class="subhead">Main Agent</h3>
+            <p id="inspector-desc" class="helper-text" style="color:var(--on-surface);">
+              Defines top-level system instructions, evaluates incoming requests, and routes tasks to specialized sub-agents based on visual control logic.
+            </p>
+            <div class="layer">
+              <span class="label">Control Logic &amp; Attached Capabilities</span>
+              <p id="inspector-logic" class="helper-text" style="margin-top:var(--space-xs); color:var(--on-surface);">
+                Routes sequentially: Knowledge Retrieval → Tool Execution → Policy Verification before returning the final response.
+              </p>
+            </div>
+          </div>
+
+          <div class="layer" style="display:grid; gap:var(--space-md);">
+            <span class="label">Studio Graduation &amp; Sharing Paths</span>
+            <div class="tab-bar" role="tablist" aria-label="Agent Studio exit paths">
+              <button type="button" id="tab-adk" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel-adk" onclick="selectExitTab('adk')">
+                Export Code → ADK
+              </button>
+              <button type="button" id="tab-cloudrun" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-cloudrun" onclick="selectExitTab('cloudrun')">
+                Deploy Prompt → Cloud Run
+              </button>
+            </div>
+
+            <div id="panel-adk" role="tabpanel" aria-labelledby="tab-adk" style="display:grid; gap:var(--space-sm);">
+              <p class="helper-text" style="color:var(--on-surface);">
+                When you have taken visual layout as far as needed, pull out the underlying code and continue engineering custom orchestration in the <strong>Agent Development Kit (ADK)</strong>.
+              </p>
+              <pre class="code-panel"><code># Illustrative ADK export from Studio Canvas
+main_agent = Agent(
+  name="orchestrator_main",
+  model="gemini_selected",
+  instructions=studio_system_prompt,
+  sub_agents=[knowledge_agent, tool_agent, verify_agent]
+)</code></pre>
+            </div>
+
+            <div id="panel-cloudrun" role="tabpanel" aria-labelledby="tab-cloudrun" hidden style="display:grid; gap:var(--space-sm);">
+              <p class="helper-text" style="color:var(--on-surface);">
+                Deploy any prompt as a standalone <strong>Cloud Run web application</strong> for user testing and collaboration. Stakeholders interact directly with the web page without needing IAM access to your console project.
+              </p>
+              <div class="readout-grid">
+                <div class="readout-cell">
+                  <span class="label">Console Studio</span>
+                  <p class="helper-text">Requires project permissions; built for prompt engineers &amp; architects.</p>
+                </div>
+                <div class="readout-cell">
+                  <span class="label">Cloud Run App</span>
+                  <p class="helper-text">Standalone web URL; built for reviewers &amp; external testers.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: SYNTHESIS & REFERENCE -->
+    <section class="section-block reveal" aria-labelledby="sec-5-title" style="border-bottom:0; padding-bottom:0;">
+      <div class="section-head">
+        <span class="label">05 · Entry Point Synthesis</span>
+        <h2 id="sec-5-title" class="headline section-title">Choosing between <strong>Agent Garden and Agent Studio</strong></h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table" aria-label="Agent Garden versus Agent Studio comparison">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">Agent Garden</th>
+              <th scope="col">Agent Studio</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Starting Artifact</td>
+              <td>Pre-built agent templates with configured common patterns.</td>
+              <td>Low-code visual designer inside the platform console.</td>
+            </tr>
+            <tr>
+              <td>Customization Mode</td>
+              <td>Run template untouched (Template A) or pull repository code to alter logic, tools, and prompts (Template B).</td>
+              <td>Assemble instructions and attach tools in the interface; swap models and tune temperature interactively.</td>
+            </tr>
+            <tr>
+              <td>Testing &amp; Workflow</td>
+              <td>Deploy sample directly to Agent Runtime for rapid testing.</td>
+              <td>Side-by-side Comparison View for prompts; visual canvas for main agent and sub-agents.</td>
+            </tr>
+            <tr>
+              <td>Code &amp; Sharing Exit</td>
+              <td>Direct repository ownership from the start.</td>
+              <td>Export underlying code to ADK or deploy prompts as standalone Cloud Run web apps.</td>
+            </tr>
+            <tr>
+              <td>Deployment Targets</td>
+              <td>Agent Runtime, Agent Cloud, or Gemini Enterprise Applications.</td>
+              <td>Same independent target ecosystem once ready for runtime testing, scale, or enterprise governance.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="glossary-details">
+        <summary class="glossary-summary">
+          <span>Quick Reference: Six Core Platform Concepts</span>
+          <span class="tag tag-neutral">Expand definitions</span>
+        </summary>
+        <div class="glossary-list">
+          <div class="glossary-item">
+            <span class="label">Agent Garden</span>
+            <p class="helper-text" style="color:var(--on-surface);">Library of working, pre-built agent templates with direct repository access for deep code customization.</p>
+          </div>
+          <div class="glossary-item">
+            <span class="label">Agent Runtime</span>
+            <p class="helper-text" style="color:var(--on-surface);">Fastest deployment target for development, prototyping, and rapid behavior verification.</p>
+          </div>
+          <div class="glossary-item">
+            <span class="label">Agent Cloud</span>
+            <p class="helper-text" style="color:var(--on-surface);">Production deployment target built to run workloads reliably at scale beyond test prompts.</p>
+          </div>
+          <div class="glossary-item">
+            <span class="label">Gemini Enterprise Apps</span>
+            <p class="helper-text" style="color:var(--on-surface);">Registration target that makes agents discoverable across the organization under enterprise policy controls.</p>
+          </div>
+          <div class="glossary-item">
+            <span class="label">Agent Studio</span>
+            <p class="helper-text" style="color:var(--on-surface);">Low-code console designer for prompt testing, side-by-side comparison, and visual sub-agent mapping.</p>
+          </div>
+          <div class="glossary-item">
+            <span class="label">Agent Development Kit (ADK)</span>
+            <p class="helper-text" style="color:var(--on-surface);">Code environment where teams continue developing agents exported from Agent Studio’s visual canvas.</p>
+          </div>
+        </div>
+      </details>
+
+      <footer>
+        <span>Source: “66. Agent Garden, Agent Runtime, and Agent Studio” (Time Range: 4:16:06 – 4:20:41).</span>
+      </footer>
+    </section>
+
+  </main>
+
+  <script>
+    // State for Section 1: Two-Axis Architecture Explorer
+    let currentTemplate = 'A';
+    let currentTarget = 'runtime';
+
+    const TARGET_DATA = {
+      runtime: {
+        name: `Agent Runtime`,
+        sub1: `Development & testing`,
+        sub2: `Rapid iteration loop`,
+        reachTitle: `Builder Sandbox`,
+        reach1: `Test prompts &`,
+        reach2: `verify behavior`,
+        where: `Agent Runtime: quickest path for prototyping and rapid iteration while checking agent behavior.`,
+        who: `Builders and developers testing prompts before promoting to production.`,
+        rationale: `<strong>Agent Runtime</strong> is optimized for speed of iteration: deploy here first to test prompts, verify tool calls, and confirm the agent behaves as intended without provisioning full production infrastructure.`
+      },
+      cloud: {
+        name: `Agent Cloud`,
+        sub1: `Production workloads`,
+        sub2: `Reliable at scale`,
+        reachTitle: `Production Traffic`,
+        reach1: `High-reliability`,
+        reach2: `scaled serving`,
+        where: `Agent Cloud: production target for workloads that must run reliably at scale.`,
+        who: `End-user applications and production services consuming the agent at scale.`,
+        rationale: `<strong>Agent Cloud</strong> takes over once the agent moves past test prompts and needs to serve production workloads reliably at scale.`
+      },
+      enterprise: {
+        name: `Gemini Enterprise`,
+        sub1: `Org-wide discovery`,
+        sub2: `Policy controls`,
+        reachTitle: `Enterprise Directory`,
+        reach1: `Discoverable org`,
+        reach2: `governance layer`,
+        where: `Gemini Enterprise Applications: registered for organization-wide access and governance.`,
+        who: `Employees across the organization, governed by enterprise policy controls.`,
+        rationale: `<strong>Gemini Enterprise Applications</strong> registers the agent for organizational access, making it discoverable across teams while enforcing enterprise policy controls.`
+      }
+    };
+
+    function selectTemplate(tpl) {
+      currentTemplate = tpl;
+      const btnA = document.getElementById('btn-tpl-a');
+      const btnB = document.getElementById('btn-tpl-b');
+      const modsBox = document.getElementById('tpl-b-mods');
+      if (btnA) btnA.setAttribute('aria-pressed', tpl === 'A' ? 'true' : 'false');
+      if (btnB) btnB.setAttribute('aria-pressed', tpl === 'B' ? 'true' : 'false');
+      if (modsBox) modsBox.hidden = tpl !== 'B';
+      updatePipeline();
+    }
+
+    function selectTarget(tgt) {
+      currentTarget = tgt;
+      const map = {
+        runtime: 'btn-tgt-runtime',
+        cloud: 'btn-tgt-cloud',
+        enterprise: 'btn-tgt-enterprise'
+      };
+      Object.keys(map).forEach(function(k) {
+        const el = document.getElementById(map[k]);
+        if (el) el.setAttribute('aria-pressed', k === tgt ? 'true' : 'false');
+      });
+      updatePipeline();
+    }
+
+    function updatePipeline() {
+      const tgt = TARGET_DATA[currentTarget];
+      if (!tgt) return;
+
+      const modModel = document.getElementById('mod-model');
+      const modTool = document.getElementById('mod-tool');
+      const modLogic = document.getElementById('mod-logic');
+
+      const activeMods = [];
+      if (currentTemplate === 'B') {
+        if (modModel && modModel.checked) activeMods.push(`model swapped`);
+        if (modTool && modTool.checked) activeMods.push(`tool added`);
+        if (modLogic && modLogic.checked) activeMods.push(`request logic rewritten`);
+      }
+
+      const badge = document.getElementById('pipeline-badge');
+      if (badge) {
+        badge.textContent = `Template ${currentTemplate} → ${tgt.name}`;
+      }
+
+      const s2Box = document.getElementById('pipe-stage-2-box');
+      const s2Bar = document.getElementById('pipe-stage-2-bar');
+      const s2Title = document.getElementById('pipe-stage-2-title');
+      const s2Sub1 = document.getElementById('pipe-stage-2-sub1');
+      const s2Sub2 = document.getElementById('pipe-stage-2-sub2');
+
+      if (currentTemplate === 'A') {
+        if (s2Box) s2Box.setAttribute('stroke', 'var(--outline-variant)');
+        if (s2Bar) s2Bar.setAttribute('fill', 'var(--outline)');
+        if (s2Title) s2Title.textContent = `Bypassed (As-Is)`;
+        if (s2Sub1) s2Sub1.textContent = `Logic, tools & prompts`;
+        if (s2Sub2) s2Sub2.textContent = `deployed untouched`;
+      } else {
+        if (s2Box) s2Box.setAttribute('stroke', 'var(--primary)');
+        if (s2Bar) s2Bar.setAttribute('fill', 'var(--primary)');
+        if (s2Title) s2Title.textContent = `Source Customized`;
+        if (s2Sub1) s2Sub1.textContent = activeMods.length ? activeMods[0] : `Repo pulled locally`;
+        if (s2Sub2) s2Sub2.textContent = activeMods.length > 1 ? `+ ${activeMods.length - 1} more edit(s)` : `ready for deploy`;
+      }
+
+      const s3Title = document.getElementById('pipe-stage-3-title');
+      const s3Sub1 = document.getElementById('pipe-stage-3-sub1');
+      const s3Sub2 = document.getElementById('pipe-stage-3-sub2');
+      if (s3Title) s3Title.textContent = tgt.name;
+      if (s3Sub1) s3Sub1.textContent = tgt.sub1;
+      if (s3Sub2) s3Sub2.textContent = tgt.sub2;
+
+      const s4Title = document.getElementById('pipe-stage-4-title');
+      const s4Sub1 = document.getElementById('pipe-stage-4-sub1');
+      const s4Sub2 = document.getElementById('pipe-stage-4-sub2');
+      if (s4Title) s4Title.textContent = tgt.reachTitle;
+      if (s4Sub1) s4Sub1.textContent = tgt.reach1;
+      if (s4Sub2) s4Sub2.textContent = tgt.reach2;
+
+      const rWhat = document.getElementById('readout-what');
+      const rWhere = document.getElementById('readout-where');
+      const rWho = document.getElementById('readout-who');
+      if (rWhat) {
+        if (currentTemplate === 'A') {
+          rWhat.textContent = `Runs Template A’s pre-configured pattern, logic, tools, and prompts directly.`;
+        } else if (activeMods.length > 0) {
+          rWhat.textContent = `Template B modified in source code: ${activeMods.join(', ')}.`;
+        } else {
+          rWhat.textContent = `Template B repository pulled; select source edits above to customize behavior.`;
+        }
+      }
+      if (rWhere) rWhere.textContent = tgt.where;
+      if (rWho) rWho.textContent = tgt.who;
+    }
+
+    // State for Section 2: Deployment Target Table Highlighter
+    function highlightTarget(tgt) {
+      const btnMap = { runtime: 'scn-runtime', cloud: 'scn-cloud', enterprise: 'scn-enterprise' };
+      const rowMap = { runtime: 'row-runtime', cloud: 'row-cloud', enterprise: 'row-enterprise' };
+
+      Object.keys(btnMap).forEach(function(k) {
+        const b = document.getElementById(btnMap[k]);
+        const r = document.getElementById(rowMap[k]);
+        if (b) b.setAttribute('aria-pressed', k === tgt ? 'true' : 'false');
+        if (r) {
+          if (k === tgt) r.classList.add('is-selected');
+          else r.classList.remove('is-selected');
+        }
+      });
+
+      const noteEl = document.getElementById('target-note-text');
+      const data = TARGET_DATA[tgt];
+      if (noteEl && data) {
+        noteEl.innerHTML = data.rationale;
+      }
+    }
+
+    // State for Section 3: Agent Studio Comparison View Simulator
+    const STUDIO_OUTPUTS = {
+      policy: {
+        strict: `Policy Check: 30-day audit waivers require VP Compliance sign-off. No unilateral regional waiver is permitted; submit form AUD-14 for expedited 48-hour review.`,
+        action: `Triggered tool [lookup_audit_policy] → Retrieved Clause 4.2. Next step: invoke [create_waiver_ticket] with urgency=high for Compliance routing.`,
+        concise: `Waiver denied at regional level. Escalate via AUD-14 for 48-hour expedited review.`
+      },
+      ops: {
+        strict: `Verified summary from fulfillment logs: 14% delay spike in West hub due to carrier handoff lag. Recommend inspecting carrier SLA log before re-routing.`,
+        action: `Executed [query_fulfillment_metrics] & [inspect_carrier_status]. Ready to run [rebalance_queue(region="West")] upon approval.`,
+        concise: `West hub delays rose 14% from carrier lag; re-route overflow or audit SLA breach.`
+      },
+      triage: {
+        strict: `Invoice #4812 verified against ledger policy. Duplicate charge confirmed; route to Billing Adjustment queue with evidence snapshot attached.`,
+        action: `Called [fetch_invoice(4812)] → Found duplicate transaction TX-992. Proposed tool call: [issue_credit_memo(amount=invoice.dup)].`,
+        concise: `Confirmed duplicate charge on #4812. Route to Billing Adjustment for credit memo.`
+      }
+    };
+
+    const MODEL_LABELS = {
+      gemini: `Gemini Model`,
+      partner: `Partner Model`,
+      open: `Open Model`
+    };
+
+    function buildConfigSummary(inputKey, modelVal, instrVal, tempNum) {
+      const baseText = (STUDIO_OUTPUTS[inputKey] && STUDIO_OUTPUTS[inputKey][instrVal]) || ``;
+      const modelNote = modelVal === 'gemini'
+        ? `[Gemini native tool & instruction alignment]`
+        : modelVal === 'partner'
+          ? `[Partner model comparative response]`
+          : `[Open model comparative response]`;
+
+      const tempNote = tempNum <= 0.2
+        ? `Deterministic phrasing.`
+        : tempNum <= 0.6
+          ? `Balanced variation in wording.`
+          : `Higher exploratory phrasing variance.`;
+
+      return {
+        text: `${baseText} ${modelNote}`,
+        det: tempNum <= 0.2 ? `High (T=${tempNum.toFixed(1)})` : tempNum <= 0.6 ? `Medium (T=${tempNum.toFixed(1)})` : `Low (T=${tempNum.toFixed(1)})`,
+        tool: instrVal === 'action' ? `Active tool calls` : instrVal === 'strict' ? `Read-only check` : `Summary only`,
+        tone: `${MODEL_LABELS[modelVal]} · ${tempNote}`
+      };
+    }
+
+    function updateStudioComparison() {
+      const inputEl = document.getElementById('studio-input-select');
+      const mA = document.getElementById('model-a');
+      const iA = document.getElementById('instr-a');
+      const tA = document.getElementById('temp-a');
+      const mB = document.getElementById('model-b');
+      const iB = document.getElementById('instr-b');
+      const tB = document.getElementById('temp-b');
+
+      if (!inputEl || !mA || !iA || !tA || !mB || !iB || !tB) return;
+
+      const tempANum = parseFloat(tA.value);
+      const tempBNum = parseFloat(tB.value);
+
+      const tAVal = document.getElementById('temp-a-val');
+      const tBVal = document.getElementById('temp-b-val');
+      if (tAVal) tAVal.textContent = tempANum.toFixed(1);
+      if (tBVal) tBVal.textContent = tempBNum.toFixed(1);
+
+      const resA = buildConfigSummary(inputEl.value, mA.value, iA.value, tempANum);
+      const resB = buildConfigSummary(inputEl.value, mB.value, iB.value, tempBNum);
+
+      const outA = document.getElementById('resp-a-text');
+      const outB = document.getElementById('resp-b-text');
+      if (outA) outA.textContent = resA.text;
+      if (outB) outB.textContent = resB.text;
+
+      const setTxt = function(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setTxt('meta-a-det', resA.det);
+      setTxt('meta-a-tool', resA.tool);
+      setTxt('meta-a-tone', resA.tone);
+      setTxt('meta-b-det', resB.det);
+      setTxt('meta-b-tool', resB.tool);
+      setTxt('meta-b-tone', resB.tone);
+
+      const diffs = [];
+      if (mA.value !== mB.value) diffs.push(`model (${MODEL_LABELS[mA.value]} vs. ${MODEL_LABELS[mB.value]})`);
+      if (iA.value !== iB.value) diffs.push(`system instruction (${iA.value} vs. ${iB.value})`);
+      if (Math.abs(tempANum - tempBNum) > 0.05) diffs.push(`temperature (${tempANum.toFixed(1)} vs. ${tempBNum.toFixed(1)})`);
+
+      const diffEl = document.getElementById('studio-diff-text');
+      if (diffEl) {
+        if (diffs.length === 0) {
+          diffEl.textContent = `Configurations A and B are identical. Change one variable—model, system instruction, or temperature—on Configuration B to observe its isolated effect.`;
+        } else {
+          diffEl.textContent = `Currently comparing ${diffs.join(' · ')} against the same input.`;
+        }
+      }
+    }
+
+    function cloneConfigAToB() {
+      const mA = document.getElementById('model-a');
+      const iA = document.getElementById('instr-a');
+      const tA = document.getElementById('temp-a');
+      const mB = document.getElementById('model-b');
+      const iB = document.getElementById('instr-b');
+      const tB = document.getElementById('temp-b');
+      if (mA && mB) mB.value = mA.value;
+      if (iA && iB) iB.value = iA.value;
+      if (tA && tB) tB.value = tA.value;
+      updateStudioComparison();
+    }
+
+    // State for Section 4: Visual Workflow Canvas & Exit Paths
+    const CANVAS_NODES = {
+      main: {
+        eyebrow: `Node Inspector · Main Orchestrator`,
+        title: `Main Agent`,
+        desc: `Defines top-level system instructions, evaluates incoming requests, and routes tasks to specialized sub-agents based on visual control logic.`,
+        logic: `Routes sequentially: Knowledge Retrieval → Tool Execution → Policy Verification before returning the final response.`
+      },
+      retrieval: {
+        eyebrow: `Node Inspector · Sub-Agent A`,
+        title: `Knowledge Retrieval Sub-Agent`,
+        desc: `Queries grounding sources and policy documentation before any tool action or final answer is formulated.`,
+        logic: `Invoked first by Main Agent when domain context or policy rules are required.`
+      },
+      tools: {
+        eyebrow: `Node Inspector · Sub-Agent B`,
+        title: `Tool Execution Sub-Agent`,
+        desc: `Attaches domain APIs and structured tools assembled in Agent Studio without writing custom boilerplate.`,
+        logic: `Executes parameterized tool calls using grounded context passed from the Main Agent.`
+      },
+      verify: {
+        eyebrow: `Node Inspector · Sub-Agent C`,
+        title: `Policy Verification Sub-Agent`,
+        desc: `Validates candidate outputs and proposed actions against system instructions and enterprise guardrails.`,
+        logic: `Final control-logic gate before output returns to user or graduates to production.`
+      }
+    };
+
+    function selectCanvasNode(nodeKey) {
+      const keys = ['main', 'retrieval', 'tools', 'verify'];
+      keys.forEach(function(k) {
+        const btn = document.getElementById(`node-btn-${k}`);
+        const rect = document.getElementById(`svg-rect-${k}`);
+        const active = k === nodeKey;
+        if (btn) btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        if (rect) {
+          rect.setAttribute('fill', active ? 'var(--primary-container)' : 'var(--surface-container)');
+          rect.setAttribute('stroke', active ? 'var(--primary)' : 'var(--outline-variant)');
+          rect.setAttribute('stroke-width', active ? '2' : '1');
+        }
+      });
+
+      const info = CANVAS_NODES[nodeKey];
+      if (!info) return;
+      const setTxt = function(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setTxt('inspector-eyebrow', info.eyebrow);
+      setTxt('inspector-title', info.title);
+      setTxt('inspector-desc', info.desc);
+      setTxt('inspector-logic', info.logic);
+    }
+
+    function selectExitTab(tabKey) {
+      const tabAdk = document.getElementById('tab-adk');
+      const tabCr = document.getElementById('tab-cloudrun');
+      const panelAdk = document.getElementById('panel-adk');
+      const panelCr = document.getElementById('panel-cloudrun');
+
+      const isAdk = tabKey === 'adk';
+      if (tabAdk) tabAdk.setAttribute('aria-selected', isAdk ? 'true' : 'false');
+      if (tabCr) tabCr.setAttribute('aria-selected', !isAdk ? 'true' : 'false');
+      if (panelAdk) panelAdk.hidden = !isAdk;
+      if (panelCr) panelCr.hidden = isAdk;
+    }
+
+    // Initialization & Scroll Reveal
+    document.addEventListener('DOMContentLoaded', function() {
+      updatePipeline();
+      updateStudioComparison();
+      selectCanvasNode('main');
+
+      const reveals = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver(function(entries, observer) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+        reveals.forEach(function(el) { obs.observe(el); });
+      } else {
+        reveals.forEach(function(el) { el.classList.add('is-visible'); });
+      }
+    });
+  </script>
+</body>
+</html>

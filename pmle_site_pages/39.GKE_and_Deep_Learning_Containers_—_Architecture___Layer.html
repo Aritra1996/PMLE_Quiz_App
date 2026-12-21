@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>GKE and Deep Learning Containers — Architecture &amp; Layering Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Type scale — Narrative */
+      --display-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.25rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.375rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography & Carbon Treatments */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.12;
+      letter-spacing: 0;
+      margin: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface);
+      max-width: 24ch;
+    }
+    .display-title strong {
+      font-weight: 600;
+    }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: var(--space-xs) 0 var(--space-sm);
+      color: var(--on-surface);
+      max-width: 34ch;
+    }
+    .section-heading strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0 0 var(--space-md);
+    }
+    .prose-muted {
+      max-width: 65ch;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    /* Flat gray layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    /* Hero Masthead & Key Concept Strip */
+    .masthead {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+    }
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm) var(--space-lg);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-xl);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.75rem;
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    /* Narrative section spacing */
+    .narrative-section {
+      padding-top: var(--space-lg);
+    }
+    .split-intro {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-xl);
+      align-items: start;
+      margin-bottom: var(--space-lg);
+    }
+
+    /* Callout strip */
+    .callout-strip {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+    }
+    .callout-strip.is-success {
+      border-left-color: var(--tertiary);
+    }
+    .callout-strip.is-error {
+      border-left-color: var(--error);
+    }
+
+    /* Section 1: GKE Interactive Explorer */
+    .gke-explorer {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-md);
+      align-items: stretch;
+    }
+    .pillar-nav {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-container);
+    }
+    .pillar-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: var(--rule);
+      border-left: 2px solid transparent;
+      text-align: left;
+      padding: var(--space-md);
+      min-height: 64px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      font-family: inherit;
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .pillar-btn:last-child {
+      border-bottom: 0;
+    }
+    .pillar-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .pillar-btn.is-active {
+      background: var(--background);
+      border-left: var(--indicator);
+      box-shadow: inset 0 0 0 1px var(--outline-variant);
+    }
+    .pillar-btn-title {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .pillar-btn-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    .gke-stage {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      container-type: inline-size;
+    }
+    .stage-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+    .stage-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+      background: var(--background);
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      min-width: 180px;
+    }
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    /* Buttons (Carbon square corners) */
+    .btn {
+      appearance: none;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 400;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 0;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+    .btn-primary:disabled {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-toggle {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+    }
+    .btn-toggle:hover {
+      background: var(--outline-variant);
+    }
+    .btn-toggle.is-selected {
+      background: var(--background);
+      color: var(--on-surface);
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+
+    /* Range & Select inputs */
+    .carbon-select {
+      appearance: none;
+      height: 44px;
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, var(--on-surface) 50%),
+                        linear-gradient(135deg, var(--on-surface) 50%, transparent 50%);
+      background-position: calc(100% - 18px) 19px, calc(100% - 13px) 19px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+    .carbon-range {
+      width: 100%;
+      min-height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* SVG Diagram Canvas */
+    .diagram-frame {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      min-height: 300px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .diagram-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .stage-readout {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .readout-cell {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 2px solid var(--outline-variant);
+    }
+    .readout-cell.is-highlighted {
+      border-left-color: var(--primary);
+    }
+    .readout-val {
+      font-family: var(--font-label);
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+
+    /* Section 2: Bare OS vs Deep Learning Container */
+    .mode-switch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid var(--outline-variant);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .workflow-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      background: var(--surface-container);
+    }
+    .workflow-item {
+      padding: var(--space-md);
+      border-top: var(--rule);
+      display: grid;
+      grid-template-columns: 3.5rem minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: start;
+    }
+    .workflow-item:first-child {
+      border-top: 0;
+    }
+    .step-index {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .workflow-item.is-ready .step-index {
+      color: var(--tertiary);
+    }
+    .workflow-item.is-friction .step-index {
+      color: var(--error);
+    }
+    .workflow-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      margin: 0 0 var(--space-xs);
+    }
+    .workflow-desc {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Carbon Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-bottom: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.875rem;
+    }
+    table.carbon-table thead tr {
+      background: var(--surface-container-high);
+    }
+    table.carbon-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      white-space: nowrap;
+    }
+    table.carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-top: var(--rule);
+      vertical-align: top;
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+
+    /* Section 3: Derivative Container Layer Builder */
+    .builder-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .builder-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .checkbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .check-option {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      background: var(--background);
+      border: var(--rule);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .check-option:hover {
+      background: var(--surface-container-high);
+    }
+    .check-option input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .check-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .check-name {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .check-note {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Layer Stack Visualization */
+    .layer-stack {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: var(--space-xs);
+      background: var(--background);
+      padding: var(--space-md);
+      border: var(--rule);
+    }
+    .docker-layer {
+      padding: var(--space-sm) var(--space-md);
+      border-left: 3px solid var(--outline);
+      background: var(--surface-container);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: transform var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+    .docker-layer.is-base {
+      border-left-color: var(--data-context);
+    }
+    .docker-layer.is-framework {
+      border-left-color: var(--primary);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .docker-layer.is-derivative {
+      border-left-color: var(--tertiary);
+      background: var(--surface-container-high);
+    }
+    .docker-layer-name {
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+    .docker-layer-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .docker-layer.is-framework .docker-layer-meta {
+      color: var(--on-primary-container);
+    }
+
+    .code-block {
+      background: var(--on-surface);
+      color: var(--background);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      padding: var(--space-md);
+      margin: 0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .code-comment {
+      color: var(--outline);
+    }
+    .code-keyword {
+      color: var(--primary-container);
+      font-weight: 600;
+    }
+
+    /* Section 4: Knowledge Check */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .quiz-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .quiz-q {
+      font-weight: 600;
+      font-size: 1rem;
+      line-height: 1.4;
+      margin: 0;
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .quiz-opt {
+      appearance: none;
+      background: var(--background);
+      border: var(--rule);
+      border-left: 3px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt:hover {
+      background: var(--surface-container-high);
+    }
+    .quiz-opt.is-correct {
+      border-left-color: var(--tertiary);
+      background: var(--background);
+      font-weight: 600;
+    }
+    .quiz-opt.is-wrong {
+      border-left-color: var(--error);
+      background: var(--background);
+    }
+    .quiz-feedback {
+      font-size: 0.875rem;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border-left: 3px solid var(--outline);
+      display: none;
+    }
+    .quiz-feedback.is-visible {
+      display: block;
+    }
+    .quiz-feedback.is-correct {
+      border-left-color: var(--tertiary);
+      color: var(--on-surface);
+    }
+    .quiz-feedback.is-wrong {
+      border-left-color: var(--error);
+      color: var(--on-surface);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      margin-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Container queries & responsive breakpoints */
+    @container (max-width: 520px) {
+      .stage-controls {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .split-intro,
+      .gke-explorer,
+      .comparison-grid,
+      .builder-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .gke-stage,
+      .builder-panel,
+      .quiz-card {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Masthead -->
+    <header class="masthead">
+      <div class="masthead-meta">
+        <span class="label">Infrastructure Architecture Guide</span>
+        <span class="tag">Google Cloud · Kubernetes</span>
+        <span class="tag tag-neutral">Deep Learning Containers</span>
+      </div>
+      <h1 class="display-title">Running ML at scale with <strong>GKE and Deep Learning Containers</strong></h1>
+      <p class="prose-muted">Production machine learning requires two complementary layers: a managed orchestration plane that scales and secures containerized services without operational drag, and pre-tuned container images that eliminate framework setup and dependency conflicts.</p>
+
+      <div class="kpi-grid" aria-label="Core architecture summary">
+        <div class="kpi-tile key-tile">
+          <span class="label">Managed Orchestration</span>
+          <div class="key-value">GKE</div>
+          <p class="helper-text">Runs, manages, and scales containers on Google Cloud without manual Kubernetes control-plane complexity.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Cross-Provider Basis</span>
+          <div class="key-value">Open Source</div>
+          <p class="helper-text">Built on Kubernetes for compatibility across multi-cloud and hybrid cloud environments.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Pre-Tested Stack</span>
+          <div class="key-value">5 Libraries</div>
+          <p class="helper-text">NumPy, TensorFlow, Pandas, PyTorch, and Scikit-learn installed and tested to work together.</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Image Extension</span>
+          <div class="key-value">Layered</div>
+          <p class="helper-text">Derivative containers inherit base framework optimizations and add only custom dependencies.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: GKE -->
+    <section class="narrative-section" aria-labelledby="sec-gke">
+      <div class="section-head">
+        <span class="label">Section 01 · Cluster Orchestration</span>
+        <h2 id="sec-gke" class="section-heading">Google Kubernetes Engine abstracts cluster complexity across <strong>four operational pillars</strong></h2>
+      </div>
+
+      <div class="split-intro">
+        <p class="prose">Google Kubernetes Engine (GKE) is a managed Kubernetes service provided by Google Cloud. Instead of provisioning control planes, configuring upgrades, and wiring observability manually, teams deploy containerized applications directly onto Google Cloud infrastructure while retaining the open-source Kubernetes model.</p>
+        <div class="callout-strip">
+          <span class="label">Why Kubernetes Matters</span>
+          <p class="helper-text" style="margin-top: var(--space-xs); color: var(--on-surface);">Because Kubernetes is open source, workloads packaged for GKE remain compatible with other platforms—preventing lock-in across multi-cloud and hybrid architectures.</p>
+        </div>
+      </div>
+
+      <div class="gke-explorer" id="gke-explorer">
+        <div class="pillar-nav" role="tablist" aria-label="GKE Main Benefits">
+          <button type="button" class="pillar-btn is-active" id="tab-portability" role="tab" aria-selected="true" onclick="selectPillar('portability')">
+            <span class="label">01 · Portability</span>
+            <span class="pillar-btn-title">Open-source multi-cloud &amp; hybrid</span>
+            <span class="pillar-btn-sub">Compatible across cloud providers via standard Kubernetes.</span>
+          </button>
+          <button type="button" class="pillar-btn" id="tab-automation" role="tab" aria-selected="false" onclick="selectPillar('automation')">
+            <span class="label">02 · Automation</span>
+            <span class="pillar-btn-title">Demand scaling &amp; rolling updates</span>
+            <span class="pillar-btn-sub">Automated scaling, updates, and maintenance with minimal downtime.</span>
+          </button>
+          <button type="button" class="pillar-btn" id="tab-integration" role="tab" aria-selected="false" onclick="selectPillar('integration')">
+            <span class="label">03 · GCP Integration</span>
+            <span class="pillar-btn-title">Monitoring, logging &amp; IAM security</span>
+            <span class="pillar-btn-sub">Native integration with Cloud Monitoring, Cloud Logging, and IAM.</span>
+          </button>
+          <button type="button" class="pillar-btn" id="tab-microservices" role="tab" aria-selected="false" onclick="selectPillar('microservices')">
+            <span class="label">04 · Architecture</span>
+            <span class="pillar-btn-title">Complex microservice workloads</span>
+            <span class="pillar-btn-sub">Deploy, scale, and manage independent services for large-scale apps.</span>
+          </button>
+        </div>
+
+        <div class="gke-stage" role="tabpanel" aria-live="polite">
+          <div class="stage-header">
+            <div>
+              <span class="label" id="gke-stage-eyebrow">Pillar 01 · Open-Source Kubernetes Foundation</span>
+              <h3 class="subhead" id="gke-stage-title" style="margin-top: var(--space-xs); margin-bottom: 0;">Portable workloads across Google Cloud, hybrid, and external providers</h3>
+            </div>
+            <span class="tag" id="gke-stage-badge">Portability Verified</span>
+          </div>
+
+          <div class="stage-controls" id="gke-controls">
+            <!-- Dynamically populated per pillar -->
+          </div>
+
+          <div class="diagram-frame">
+            <svg id="gke-svg" class="diagram-svg" viewBox="0 0 720 280" role="img" aria-label="Interactive GKE cluster architecture schematic">
+              <!-- Populated dynamically via JS -->
+            </svg>
+          </div>
+
+          <div class="stage-readout" id="gke-readout">
+            <!-- Dynamically populated per pillar -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Deep Learning Containers -->
+    <section class="narrative-section" aria-labelledby="sec-dlc">
+      <div class="section-head">
+        <span class="label">Section 02 · Preconfigured ML Environments</span>
+        <h2 id="sec-dlc" class="section-heading">Deep Learning Containers eliminate <strong>manual dependency matching</strong> before training starts</h2>
+      </div>
+
+      <p class="prose">Building an ML environment from a bare operating system requires installing Python runtimes, tuning framework builds, and resolving version conflicts across data and modeling libraries. Deep Learning Containers invert that workflow: they are preconfigured Docker images with a target ML framework already installed, tuned for performance, and bundled with compatible ecosystem tools.</p>
+
+      <div class="mode-switch-bar">
+        <div>
+          <span class="label">Compare Provisioning Workflows</span>
+          <p class="helper-text" style="margin-top: var(--space-xs);">Switch between starting from scratch and launching a preconfigured Deep Learning Container.</p>
+        </div>
+        <div class="tab-row" role="tablist" aria-label="Setup workflow comparison">
+          <button type="button" class="tab-btn is-active" id="btn-mode-dlc" onclick="setProvisionMode('dlc')">Deep Learning Container</button>
+          <button type="button" class="tab-btn" id="btn-mode-bare" onclick="setProvisionMode('bare')">Bare Operating System</button>
+        </div>
+      </div>
+
+      <div class="comparison-grid">
+        <div>
+          <ol class="workflow-list" id="workflow-list">
+            <!-- Populated via JS -->
+          </ol>
+        </div>
+
+        <div>
+          <div class="layer" style="margin-bottom: var(--space-md);">
+            <span class="label">Packaged &amp; Tested Ecosystem</span>
+            <h3 class="subhead" style="margin-top: var(--space-xs);">Core libraries pre-verified to work together</h3>
+            <p class="helper-text">A typical training job relies on a coordinated stack. Deep Learning Containers ship these pieces pre-installed and compatibility-tested.</p>
+          </div>
+          <div class="table-wrap">
+            <table class="carbon-table">
+              <thead>
+                <tr>
+                  <th scope="col">Library</th>
+                  <th scope="col">Role in ML Job</th>
+                  <th scope="col">DLC Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono-cell">NumPy</td>
+                  <td>Numerical arrays and vectorized matrix operations</td>
+                  <td><span class="tag">Pre-installed</span></td>
+                </tr>
+                <tr>
+                  <td class="mono-cell">Pandas</td>
+                  <td>Tabular data loading, cleaning, and feature prep</td>
+                  <td><span class="tag">Pre-installed</span></td>
+                </tr>
+                <tr>
+                  <td class="mono-cell">TensorFlow</td>
+                  <td>Deep learning framework, performance-tuned build</td>
+                  <td><span class="tag">Image Variant</span></td>
+                </tr>
+                <tr>
+                  <td class="mono-cell">PyTorch</td>
+                  <td>Deep learning framework, performance-tuned build</td>
+                  <td><span class="tag">Image Variant</span></td>
+                </tr>
+                <tr>
+                  <td class="mono-cell">Scikit-learn</td>
+                  <td>Classical ML models, preprocessing, and evaluation</td>
+                  <td><span class="tag">Pre-installed</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Derivative Containers & Layering -->
+    <section class="narrative-section" aria-labelledby="sec-layers">
+      <div class="section-head">
+        <span class="label">Section 03 · Derivative Containers</span>
+        <h2 id="sec-layers" class="section-heading">Docker layering lets you add custom libraries <strong>without rebuilding framework optimizations</strong></h2>
+      </div>
+
+      <div class="split-intro">
+        <p class="prose">When a training or inference job requires a specialized Python package not included in the standard Deep Learning Container, you build a <strong>derivative container</strong>. Because Docker constructs images in layers, your derivative image inherits the entire pre-tuned base environment underneath and appends only the custom packages you specify—preserving performance optimizations on any platform.</p>
+        <div class="callout-strip is-success">
+          <span class="label">Key Advantage</span>
+          <p class="helper-text" style="margin-top: var(--space-xs); color: var(--on-surface);">Reach for a derivative container whenever a workload needs a standard framework plus specialized Python dependencies—you never recompile the base framework.</p>
+        </div>
+      </div>
+
+      <div class="builder-grid">
+        <div class="builder-panel">
+          <div>
+            <span class="label">Step 1 · Select Base Image</span>
+            <label for="base-framework-select" class="label" style="margin-top: var(--space-md); color: var(--on-surface);">Base Deep Learning Container Framework</label>
+            <select id="base-framework-select" class="carbon-select" style="width: 100%; margin-top: var(--space-xs);" onchange="updateDerivativeBuilder()">
+              <option value="tensorflow">TensorFlow · Pre-tuned DLC Base</option>
+              <option value="pytorch">PyTorch · Pre-tuned DLC Base</option>
+              <option value="sklearn">Scikit-learn · Core Python ML Base</option>
+            </select>
+          </div>
+
+          <div>
+            <span class="label" style="margin-bottom: var(--space-xs);">Step 2 · Layer Custom Python Dependencies</span>
+            <p class="helper-text" style="margin-bottom: var(--space-sm);">Toggle specialized libraries needed by your specific job. Only checked packages are added to the top derivative layer.</p>
+            <div class="checkbox-list">
+              <label class="check-option">
+                <input type="checkbox" id="dep-transformers" checked onchange="updateDerivativeBuilder()">
+                <span class="check-meta">
+                  <span class="check-name">transformers</span>
+                  <span class="check-note">Specialized NLP tokenization and model architectures</span>
+                </span>
+              </label>
+              <label class="check-option">
+                <input type="checkbox" id="dep-xgboost" onchange="updateDerivativeBuilder()">
+                <span class="check-meta">
+                  <span class="check-name">xgboost</span>
+                  <span class="check-note">Gradient-boosted decision trees for tabular pipelines</span>
+                </span>
+              </label>
+              <label class="check-option">
+                <input type="checkbox" id="dep-albumentations" onchange="updateDerivativeBuilder()">
+                <span class="check-meta">
+                  <span class="check-name">albumentations</span>
+                  <span class="check-note">Custom computer-vision image augmentation</span>
+                </span>
+              </label>
+              <label class="check-option">
+                <input type="checkbox" id="dep-fastapi" checked onchange="updateDerivativeBuilder()">
+                <span class="check-meta">
+                  <span class="check-name">fastapi + uvicorn</span>
+                  <span class="check-note">Lightweight microservice HTTP endpoint for GKE serving</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="layer" style="background: var(--background); border-left: var(--indicator);">
+            <span class="label">Build Behavior</span>
+            <p class="helper-text" id="builder-summary" style="margin-top: var(--space-xs); color: var(--on-surface);"></p>
+          </div>
+        </div>
+
+        <div class="builder-panel">
+          <div>
+            <span class="label">Container Image Layer Stack (Bottom to Top)</span>
+            <p class="helper-text" style="margin-top: var(--space-xs); margin-bottom: var(--space-sm);">Base layers remain cached and untouched; only your custom layer is built on top.</p>
+            <div class="layer-stack" id="layer-stack" aria-live="polite">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+
+          <div>
+            <span class="label" style="margin-bottom: var(--space-xs);">Generated Derivative Dockerfile</span>
+            <pre class="code-block" id="dockerfile-output"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Synthesis & Knowledge Check -->
+    <section class="narrative-section" aria-labelledby="sec-check">
+      <div class="section-head">
+        <span class="label">Section 04 · Concept Verification</span>
+        <h2 id="sec-check" class="section-heading">Verify your understanding of <strong>GKE and Deep Learning Containers</strong></h2>
+      </div>
+
+      <p class="prose">Test how the architectural pieces fit together—from Kubernetes portability and GCP integration to layered Deep Learning Container builds.</p>
+
+      <div class="quiz-grid" id="quiz-grid">
+        <!-- Populated via JS -->
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="source-footer">
+      <div>
+        <span class="label" style="display: inline; margin-right: var(--space-sm);">Source</span>
+        <span>Excerpts from &ldquo;39. GKE and Deep Learning Containers&rdquo; (2:36:28&ndash;2:40:05).</span>
+      </div>
+      <div class="mono-cell" style="color: var(--on-surface-variant);">
+        GKE · Kubernetes · Deep Learning Containers
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    const state = {
+      activePillar: `portability`,
+      portabilityTarget: `gke`,
+      demandLevel: 2,
+      rollingUpdateStep: 0,
+      rollingTimer: null,
+      gcpMonitoring: true,
+      gcpLogging: true,
+      gcpIam: true,
+      provisionMode: `dlc`
+    };
+
+    const pillarData = {
+      portability: {
+        eyebrow: `Pillar 01 · Open-Source Kubernetes Foundation`,
+        title: `Portable workloads across Google Cloud, hybrid, and external providers`,
+        badge: `Kubernetes Compatible`,
+        readouts: [
+          { label: `Underlying Engine`, val: `Open-Source K8s`, highlight: true },
+          { label: `Environment Support`, val: `Multi-Cloud & Hybrid`, highlight: false },
+          { label: `Workload Definition`, val: `Standard Containers`, highlight: false }
+        ]
+      },
+      automation: {
+        eyebrow: `Pillar 02 · Automated Operations`,
+        title: `Demand-driven scaling, rolling updates, and routine maintenance`,
+        badge: `Minimal Downtime`,
+        readouts: [
+          { label: `Pod Autoscaling`, val: `Matches Demand`, highlight: true },
+          { label: `Rollout Strategy`, val: `Rolling Updates`, highlight: false },
+          { label: `Service Availability`, val: `Minimal Downtime`, highlight: false }
+        ]
+      },
+      integration: {
+        eyebrow: `Pillar 03 · Native GCP Integration`,
+        title: `Unified observability and access control inside Google Cloud`,
+        badge: `GCP Native`,
+        readouts: [
+          { label: `Telemetry`, val: `Cloud Monitoring`, highlight: true },
+          { label: `Diagnostics`, val: `Cloud Logging`, highlight: false },
+          { label: `Access Control`, val: `Cloud IAM`, highlight: false }
+        ]
+      },
+      microservices: {
+        eyebrow: `Pillar 04 · Complex Microservice Architectures`,
+        title: `Independent deployment and scaling for modern large-scale applications`,
+        badge: `Microservices Ready`,
+        readouts: [
+          { label: `Deployment Unit`, val: `Isolated Services`, highlight: true },
+          { label: `Scaling Granularity`, val: `Per-Microservice`, highlight: false },
+          { label: `Target Scale`, val: `Large-Scale Apps`, highlight: false }
+        ]
+      }
+    };
+
+    function selectPillar(pillarId) {
+      if (!pillarData[pillarId]) return;
+      if (state.rollingTimer) {
+        clearInterval(state.rollingTimer);
+        state.rollingTimer = null;
+      }
+      state.activePillar = pillarId;
+
+      const tabs = [`portability`, `automation`, `integration`, `microservices`];
+      tabs.forEach(function (id) {
+        const btn = document.getElementById(`tab-` + id);
+        if (btn) {
+          const active = id === pillarId;
+          btn.classList.toggle(`is-active`, active);
+          btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+        }
+      });
+
+      renderGkeStage();
+    }
+
+    function setPortabilityTarget(target) {
+      state.portabilityTarget = target;
+      renderGkeStage();
+    }
+
+    function updateDemandSlider(val) {
+      state.demandLevel = parseInt(val, 10) || 1;
+      renderGkeDiagram();
+      const labelEl = document.getElementById(`demand-val-label`);
+      if (labelEl) {
+        const map = { 1: `Low (2 replicas)`, 2: `Moderate (4 replicas)`, 3: `Peak Spike (6 replicas)` };
+        labelEl.textContent = map[state.demandLevel] || `Moderate`;
+      }
+    }
+
+    function triggerRollingUpdate() {
+      if (state.rollingTimer) {
+        clearInterval(state.rollingTimer);
+        state.rollingTimer = null;
+      }
+      state.rollingUpdateStep = 1;
+      renderGkeDiagram();
+      const statusEl = document.getElementById(`rollout-status`);
+      if (statusEl) statusEl.textContent = `Rolling update: migrating pods without dropping traffic…`;
+
+      state.rollingTimer = setInterval(function () {
+        state.rollingUpdateStep += 1;
+        if (state.rollingUpdateStep > 4) {
+          clearInterval(state.rollingTimer);
+          state.rollingTimer = null;
+          state.rollingUpdateStep = 0;
+          if (statusEl) statusEl.textContent = `All replicas updated to v1.1 with minimal downtime.`;
+        }
+        renderGkeDiagram();
+      }, 480);
+    }
+
+    function toggleGcpTool(toolKey) {
+      if (toolKey === `monitoring`) state.gcpMonitoring = !state.gcpMonitoring;
+      if (toolKey === `logging`) state.gcpLogging = !state.gcpLogging;
+      if (toolKey === `iam`) state.gcpIam = !state.gcpIam;
+      renderGkeStage();
+    }
+
+    function renderGkeStage() {
+      const data = pillarData[state.activePillar];
+      const eyebrow = document.getElementById(`gke-stage-eyebrow`);
+      const title = document.getElementById(`gke-stage-title`);
+      const badge = document.getElementById(`gke-stage-badge`);
+      const controls = document.getElementById(`gke-controls`);
+      const readout = document.getElementById(`gke-readout`);
+
+      if (eyebrow) eyebrow.textContent = data.eyebrow;
+      if (title) title.textContent = data.title;
+      if (badge) badge.textContent = data.badge;
+
+      if (controls) {
+        if (state.activePillar === `portability`) {
+          controls.innerHTML = `
+            <div class="control-group" style="flex: 1;">
+              <span class="label">Deploy Same Containerized Workload To</span>
+              <div class="control-row">
+                <button type="button" class="btn btn-toggle ${state.portabilityTarget === `gke` ? `is-selected` : ``}" onclick="setPortabilityTarget('gke')">Google Cloud (GKE)</button>
+                <button type="button" class="btn btn-toggle ${state.portabilityTarget === `hybrid` ? `is-selected` : ``}" onclick="setPortabilityTarget('hybrid')">Hybrid / Multi-Cloud Kubernetes</button>
+              </div>
+            </div>
+          `;
+        } else if (state.activePillar === `automation`) {
+          const labels = { 1: `Low (2 replicas)`, 2: `Moderate (4 replicas)`, 3: `Peak Spike (6 replicas)` };
+          controls.innerHTML = `
+            <div class="control-group" style="flex: 1; min-width: 220px;">
+              <label for="demand-slider" class="label">Application Demand: <span id="demand-val-label" style="color: var(--on-surface);">${labels[state.demandLevel]}</span></label>
+              <input id="demand-slider" type="range" min="1" max="3" step="1" value="${state.demandLevel}" class="carbon-range" oninput="updateDemandSlider(this.value)">
+            </div>
+            <div class="control-group">
+              <span class="label">Zero-Downtime Maintenance</span>
+              <button type="button" class="btn btn-primary" onclick="triggerRollingUpdate()">Simulate Rolling Update</button>
+              <span id="rollout-status" class="helper-text" style="font-size: 0.75rem;">Ready to roll v1.0 &rarr; v1.1</span>
+            </div>
+          `;
+        } else if (state.activePillar === `integration`) {
+          controls.innerHTML = `
+            <div class="control-group" style="flex: 1;">
+              <span class="label">Toggle Active GCP Integrations</span>
+              <div class="control-row">
+                <button type="button" class="btn btn-toggle ${state.gcpMonitoring ? `is-selected` : ``}" onclick="toggleGcpTool('monitoring')">Cloud Monitoring</button>
+                <button type="button" class="btn btn-toggle ${state.gcpLogging ? `is-selected` : ``}" onclick="toggleGcpTool('logging')">Cloud Logging</button>
+                <button type="button" class="btn btn-toggle ${state.gcpIam ? `is-selected` : ``}" onclick="toggleGcpTool('iam')">Identity &amp; Access (IAM)</button>
+              </div>
+            </div>
+          `;
+        } else if (state.activePillar === `microservices`) {
+          controls.innerHTML = `
+            <div class="control-group" style="flex: 1;">
+              <span class="label">Microservice Orchestration Model</span>
+              <p class="helper-text" style="color: var(--on-surface);">GKE deploys, scales, and manages decoupled services independently on shared cluster infrastructure.</p>
+            </div>
+          `;
+        }
+      }
+
+      if (readout) {
+        readout.innerHTML = data.readouts.map(function (item) {
+          return `
+            <div class="readout-cell ${item.highlight ? `is-highlighted` : ``}">
+              <span class="label">${item.label}</span>
+              <div class="readout-val">${item.val}</div>
+            </div>
+          `;
+        }).join(``);
+      }
+
+      renderGkeDiagram();
+    }
+
+    function renderGkeDiagram() {
+      const svg = document.getElementById(`gke-svg`);
+      if (!svg) return;
+
+      if (state.activePillar === `portability`) {
+        const onGke = state.portabilityTarget === `gke`;
+        svg.innerHTML = `
+          <rect x="20" y="24" width="200" height="232" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+          <text x="36" y="50" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">PORTABLE WORKLOAD</text>
+          <rect x="36" y="68" width="168" height="72" fill="var(--background)" stroke="var(--primary)" stroke-width="2" />
+          <text x="48" y="94" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--on-surface)">ML Container Pod</text>
+          <text x="48" y="114" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">Standard K8s Manifest</text>
+          <rect x="36" y="156" width="168" height="80" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1" />
+          <text x="48" y="182" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">OPEN SOURCE CORE</text>
+          <text x="48" y="204" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">Same API across clouds</text>
+          <text x="48" y="222" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">No proprietary rewrite</text>
+
+          <line x1="220" y1="104" x2="294" y2="${onGke ? 86 : 196}" stroke="var(--primary)" stroke-width="2" />
+          <polygon points="294,${onGke ? 86 : 196} 284,${onGke ? 81 : 191} 284,${onGke ? 91 : 201}" fill="var(--primary)" />
+
+          <rect x="300" y="24" width="400" height="106" fill="${onGke ? `var(--primary-container)` : `var(--surface-container)`}" stroke="${onGke ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="${onGke ? 2 : 1}" />
+          <text x="320" y="50" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">TARGET 01 · GOOGLE CLOUD (GKE)</text>
+          <text x="320" y="76" font-family="var(--font-body)" font-size="15" font-weight="600" fill="var(--on-surface)">Managed Google Kubernetes Engine</text>
+          <text x="320" y="98" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Managed control plane + GCP infrastructure &amp; automation</text>
+          <text x="320" y="116" font-family="var(--font-label)" font-size="11" fill="var(--primary)">${onGke ? `ACTIVE DEPLOYMENT` : `STANDBY`}</text>
+
+          <rect x="300" y="150" width="400" height="106" fill="${!onGke ? `var(--primary-container)` : `var(--surface-container)`}" stroke="${!onGke ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="${!onGke ? 2 : 1}" />
+          <text x="320" y="176" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">TARGET 02 · EXTERNAL / ON-PREM KUBERNETES</text>
+          <text x="320" y="202" font-family="var(--font-body)" font-size="15" font-weight="600" fill="var(--on-surface)">Multi-Cloud or Hybrid Environment</text>
+          <text x="320" y="224" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Compatible with other Kubernetes providers without re-architecting</text>
+          <text x="320" y="242" font-family="var(--font-label)" font-size="11" fill="var(--primary)">${!onGke ? `ACTIVE DEPLOYMENT` : `PORTABLE TARGET`}</text>
+        `;
+        return;
+      }
+
+      if (state.activePillar === `automation`) {
+        const count = state.demandLevel * 2;
+        let podsSvg = ``;
+        for (let i = 0; i < 6; i++) {
+          const col = i % 3;
+          const row = Math.floor(i / 3);
+          const x = 250 + col * 145;
+          const y = 68 + row * 94;
+          const active = i < count;
+          const updated = state.rollingUpdateStep > 0 ? i < state.rollingUpdateStep : false;
+          const fill = !active ? `var(--surface-container)` : (updated ? `var(--primary-container)` : `var(--background)`);
+          const stroke = !active ? `var(--outline-variant)` : (updated ? `var(--primary)` : `var(--on-surface)`);
+          const ver = updated ? `v1.1 (Updated)` : `v1.0 (Serving)`;
+          podsSvg += `
+            <rect x="${x}" y="${y}" width="130" height="76" fill="${fill}" stroke="${stroke}" stroke-width="${active ? 1.5 : 1}" stroke-dasharray="${active ? `none` : `4 3`}" />
+            <text x="${x + 12}" y="${y + 24}" font-family="var(--font-label)" font-size="11" fill="${active ? `var(--on-surface)` : `var(--on-surface-variant)`}">POD-0${i + 1}</text>
+            <text x="${x + 12}" y="${y + 46}" font-family="var(--font-body)" font-size="12" font-weight="600" fill="${active ? `var(--on-surface)` : `var(--on-surface-variant)`}">${active ? ver : `Scaled Down`}</text>
+            <text x="${x + 12}" y="${y + 64}" font-family="var(--font-label)" font-size="10" fill="${active ? `var(--tertiary)` : `var(--on-surface-variant)`}">${active ? `HEALTHY` : `IDLE`}</text>
+          `;
+        }
+        svg.innerHTML = `
+          <rect x="20" y="24" width="190" height="232" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+          <text x="36" y="50" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">GKE MANAGED CONTROL</text>
+          <text x="36" y="78" font-family="var(--font-body)" font-size="14" font-weight="600" fill="var(--on-surface)">Automated Operations</text>
+          <rect x="36" y="96" width="158" height="42" fill="var(--background)" stroke="var(--outline-variant)" />
+          <text x="46" y="114" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">ACTIVE REPLICAS</text>
+          <text x="46" y="130" font-family="var(--font-label)" font-size="13" font-weight="600" fill="var(--primary)">${count} / 6 Pods Running</text>
+          <rect x="36" y="150" width="158" height="42" fill="var(--background)" stroke="var(--outline-variant)" />
+          <text x="46" y="168" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">ROUTINE MAINTENANCE</text>
+          <text x="46" y="184" font-family="var(--font-body)" font-size="12" fill="var(--on-surface)">Managed by Google Cloud</text>
+          <rect x="36" y="204" width="158" height="36" fill="var(--background)" stroke="var(--tertiary)" />
+          <text x="46" y="226" font-family="var(--font-label)" font-size="11" fill="var(--tertiary)">TRAFFIC: CONTINUOUS</text>
+
+          <rect x="232" y="24" width="468" height="232" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1" />
+          <text x="250" y="50" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">WORKER NODE POOL · AUTO-SCALING &amp; ROLLING UPDATES</text>
+          ${podsSvg}
+        `;
+        return;
+      }
+
+      if (state.activePillar === `integration`) {
+        const mon = state.gcpMonitoring;
+        const log = state.gcpLogging;
+        const iam = state.gcpIam;
+        svg.innerHTML = `
+          <rect x="20" y="24" width="270" height="232" fill="var(--surface-container)" stroke="${iam ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="${iam ? 2 : 1}" />
+          <text x="38" y="50" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">GKE CLUSTER WORKLOADS</text>
+          <text x="38" y="76" font-family="var(--font-body)" font-size="15" font-weight="600" fill="var(--on-surface)">Containerized ML Services</text>
+          <rect x="38" y="96" width="234" height="58" fill="var(--background)" stroke="var(--outline-variant)" />
+          <text x="50" y="120" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">POD METRICS &amp; STDERR/OUT</text>
+          <text x="50" y="140" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Emitted automatically from nodes</text>
+          <rect x="38" y="170" width="234" height="66" fill="${iam ? `var(--primary-container)` : `var(--background)`}" stroke="${iam ? `var(--primary)` : `var(--outline-variant)`}" />
+          <text x="50" y="196" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">IDENTITY &amp; ACCESS BOUNDARY</text>
+          <text x="50" y="218" font-family="var(--font-body)" font-size="12" font-weight="600" fill="var(--on-surface)">${iam ? `IAM Policies Enforced` : `IAM Overlay Disabled`}</text>
+
+          <line x1="290" y1="68" x2="380" y2="68" stroke="${mon ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="2" />
+          <line x1="290" y1="142" x2="380" y2="142" stroke="${log ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="2" />
+          <line x1="290" y1="216" x2="380" y2="216" stroke="${iam ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="2" />
+
+          <rect x="386" y="32" width="314" height="66" fill="${mon ? `var(--background)` : `var(--surface-container)`}" stroke="${mon ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="${mon ? 2 : 1}" />
+          <text x="404" y="56" font-family="var(--font-label)" font-size="11" fill="${mon ? `var(--primary)` : `var(--on-surface-variant)`}">CLOUD MONITORING · ${mon ? `CONNECTED` : `OFF`}</text>
+          <text x="404" y="78" font-family="var(--font-body)" font-size="13" fill="var(--on-surface)">Track cluster health, resource usage &amp; alerts</text>
+
+          <rect x="386" y="108" width="314" height="66" fill="${log ? `var(--background)` : `var(--surface-container)`}" stroke="${log ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="${log ? 2 : 1}" />
+          <text x="404" y="132" font-family="var(--font-label)" font-size="11" fill="${log ? `var(--primary)` : `var(--on-surface-variant)`}">CLOUD LOGGING · ${log ? `CONNECTED` : `OFF`}</text>
+          <text x="404" y="154" font-family="var(--font-body)" font-size="13" fill="var(--on-surface)">Centralize container &amp; audit logs seamlessly</text>
+
+          <rect x="386" y="184" width="314" height="66" fill="${iam ? `var(--background)` : `var(--surface-container)`}" stroke="${iam ? `var(--primary)` : `var(--outline-variant)`}" stroke-width="${iam ? 2 : 1}" />
+          <text x="404" y="208" font-family="var(--font-label)" font-size="11" fill="${iam ? `var(--primary)` : `var(--on-surface-variant)`}">IAM SECURITY · ${iam ? `CONNECTED` : `OFF`}</text>
+          <text x="404" y="230" font-family="var(--font-body)" font-size="13" fill="var(--on-surface)">Govern cluster &amp; service permissions</text>
+        `;
+        return;
+      }
+
+      svg.innerHTML = `
+        <rect x="20" y="24" width="680" height="232" fill="var(--surface-container)" stroke="var(--outline-variant)" />
+        <text x="38" y="50" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">GKE MICROSERVICE ARCHITECTURE · INDEPENDENT DEPLOY &amp; SCALE</text>
+
+        <rect x="38" y="72" width="146" height="164" fill="var(--background)" stroke="var(--primary)" stroke-width="2" />
+        <text x="52" y="98" font-family="var(--font-label)" font-size="10" fill="var(--primary)">SERVICE 01</text>
+        <text x="52" y="122" font-family="var(--font-body)" font-size="14" font-weight="600" fill="var(--on-surface)">API Gateway</text>
+        <text x="52" y="146" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Routes requests</text>
+        <text x="52" y="218" font-family="var(--font-label)" font-size="11" fill="var(--tertiary)">SCALES INDEPENDENTLY</text>
+
+        <line x1="184" y1="154" x2="212" y2="154" stroke="var(--outline)" stroke-width="1.5" />
+
+        <rect x="212" y="72" width="146" height="164" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1.5" />
+        <text x="226" y="98" font-family="var(--font-label)" font-size="10" fill="var(--data-2)">SERVICE 02</text>
+        <text x="226" y="122" font-family="var(--font-body)" font-size="14" font-weight="600" fill="var(--on-surface)">Preprocessing</text>
+        <text x="226" y="146" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">Pandas &amp; NumPy</text>
+        <text x="226" y="218" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">CONTAINERIZED</text>
+
+        <line x1="358" y1="154" x2="386" y2="154" stroke="var(--outline)" stroke-width="1.5" />
+
+        <rect x="386" y="72" width="146" height="164" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="2" />
+        <text x="400" y="98" font-family="var(--font-label)" font-size="10" fill="var(--on-primary-container)">SERVICE 03</text>
+        <text x="400" y="122" font-family="var(--font-body)" font-size="14" font-weight="600" fill="var(--on-primary-container)">Model Serving</text>
+        <text x="400" y="146" font-family="var(--font-body)" font-size="12" fill="var(--on-primary-container)">DLC Tuned Runtime</text>
+        <text x="400" y="218" font-family="var(--font-label)" font-size="11" fill="var(--on-primary-container)">HIGH REPLICA POOL</text>
+
+        <line x1="532" y1="154" x2="560" y2="154" stroke="var(--outline)" stroke-width="1.5" />
+
+        <rect x="560" y="72" width="122" height="164" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1.5" />
+        <text x="574" y="98" font-family="var(--font-label)" font-size="10" fill="var(--data-3)">SERVICE 04</text>
+        <text x="574" y="122" font-family="var(--font-body)" font-size="14" font-weight="600" fill="var(--on-surface)">Telemetry</text>
+        <text x="574" y="146" font-family="var(--font-body)" font-size="12" fill="var(--on-surface-variant)">GCP Logging</text>
+        <text x="574" y="218" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">OBSERVABLE</text>
+      `;
+    }
+
+    function setProvisionMode(mode) {
+      state.provisionMode = mode;
+      const dlcBtn = document.getElementById(`btn-mode-dlc`);
+      const bareBtn = document.getElementById(`btn-mode-bare`);
+      if (dlcBtn) dlcBtn.classList.toggle(`is-active`, mode === `dlc`);
+      if (bareBtn) bareBtn.classList.toggle(`is-active`, mode === `bare`);
+
+      const list = document.getElementById(`workflow-list`);
+      if (!list) return;
+
+      const steps = mode === `dlc`
+        ? [
+            { num: `01`, status: `is-ready`, title: `Pick the matching framework image`, desc: `Select a preconfigured Deep Learning Container with TensorFlow, PyTorch, or Scikit-learn already installed.` },
+            { num: `02`, status: `is-ready`, title: `Performance tuning already completed`, desc: `The framework and surrounding tools arrive pre-tuned for performance out of the box.` },
+            { num: `03`, status: `is-ready`, title: `Compatibility work already verified`, desc: `NumPy, Pandas, Scikit-learn, and framework versions are tested to work together cleanly.` },
+            { num: `04`, status: `is-ready`, title: `Environment ready to run immediately`, desc: `Dramatically reduces setup time so training or serving jobs begin right away.` }
+          ]
+        : [
+            { num: `01`, status: `is-friction`, title: `Start from a bare operating system`, desc: `Provision an empty OS base image with no machine learning packages or runtimes.` },
+            { num: `02`, status: `is-friction`, title: `Install and tune the ML framework manually`, desc: `Compile or configure TensorFlow or PyTorch and system drivers yourself.` },
+            { num: `03`, status: `is-friction`, title: `Resolve version-matching conflicts`, desc: `Manually align versions across NumPy, Pandas, Scikit-learn, and core Python dependencies.` },
+            { num: `04`, status: `is-friction`, title: `Extended setup time before training`, desc: `Debug environment mismatches before the actual machine learning job can even start.` }
+          ];
+
+      list.innerHTML = steps.map(function (s) {
+        return `
+          <li class="workflow-item ${s.status}">
+            <span class="step-index">STEP ${s.num}</span>
+            <div>
+              <p class="workflow-title">${s.title}</p>
+              <p class="workflow-desc">${s.desc}</p>
+            </div>
+          </li>
+        `;
+      }).join(``);
+    }
+
+    function updateDerivativeBuilder() {
+      const selectEl = document.getElementById(`base-framework-select`);
+      const framework = selectEl ? selectEl.value : `tensorflow`;
+
+      const depDefs = [
+        { id: `dep-transformers`, pkg: `transformers` },
+        { id: `dep-xgboost`, pkg: `xgboost` },
+        { id: `dep-albumentations`, pkg: `albumentations` },
+        { id: `dep-fastapi`, pkg: `fastapi uvicorn` }
+      ];
+
+      const chosenPkgs = [];
+      depDefs.forEach(function (d) {
+        const cb = document.getElementById(d.id);
+        if (cb && cb.checked) chosenPkgs.push(d.pkg);
+      });
+
+      const fwLabels = {
+        tensorflow: { name: `TensorFlow (Tuned Build)`, tag: `dlc-base/tensorflow-tuned:latest` },
+        pytorch: { name: `PyTorch (Tuned Build)`, tag: `dlc-base/pytorch-tuned:latest` },
+        sklearn: { name: `Scikit-learn (Tuned Build)`, tag: `dlc-base/sklearn-core:latest` }
+      };
+      const fwInfo = fwLabels[framework] || fwLabels.tensorflow;
+
+      const stackEl = document.getElementById(`layer-stack`);
+      if (stackEl) {
+        const customLayerHtml = chosenPkgs.length > 0
+          ? `
+            <div class="docker-layer is-derivative">
+              <div>
+                <div class="docker-layer-name">Custom Layer: ${chosenPkgs.join(`, `)}</div>
+                <div class="docker-layer-meta">Only adds your specialized Python packages on top</div>
+              </div>
+              <span class="tag">Derivative Delta</span>
+            </div>
+          `
+          : `
+            <div class="docker-layer is-derivative">
+              <div>
+                <div class="docker-layer-name">No Custom Packages Selected</div>
+                <div class="docker-layer-meta">Using base Deep Learning Container directly</div>
+              </div>
+              <span class="tag tag-neutral">Base Only</span>
+            </div>
+          `;
+
+        stackEl.innerHTML = `
+          <div class="docker-layer is-base">
+            <div>
+              <div class="docker-layer-name">Layer 1 · OS &amp; Python Runtime</div>
+              <div class="docker-layer-meta">Inherited from Deep Learning Container base</div>
+            </div>
+            <span class="docker-layer-meta">CACHED · UNCHANGED</span>
+          </div>
+          <div class="docker-layer is-base">
+            <div>
+              <div class="docker-layer-name">Layer 2 · NumPy, Pandas, Scikit-learn</div>
+              <div class="docker-layer-meta">Compatibility-tested core data &amp; ML libraries</div>
+            </div>
+            <span class="docker-layer-meta">CACHED · UNCHANGED</span>
+          </div>
+          <div class="docker-layer is-framework">
+            <div>
+              <div class="docker-layer-name">Layer 3 · ${fwInfo.name}</div>
+              <div class="docker-layer-meta">Pre-installed &amp; tuned for performance</div>
+            </div>
+            <span class="docker-layer-meta">OPTIMIZATIONS PRESERVED</span>
+          </div>
+          ${customLayerHtml}
+        `;
+      }
+
+      const dockerfileEl = document.getElementById(`dockerfile-output`);
+      if (dockerfileEl) {
+        const pipLine = chosenPkgs.length > 0
+          ? `<span class="code-keyword">RUN</span> pip install --no-cache-dir ${chosenPkgs.join(` `)}\n`
+          : `<span class="code-comment"># No extra packages needed — base image runs directly</span>\n`;
+        dockerfileEl.innerHTML = `<span class="code-comment"># Inherit pre-tuned Deep Learning Container base</span>\n<span class="code-keyword">FROM</span> ${fwInfo.tag}\n\n<span class="code-comment"># Add only specialized Python dependencies in a thin top layer</span>\n${pipLine}<span class="code-keyword">WORKDIR</span> /app\n<span class="code-keyword">CMD</span> ["python", "train.py"]`;
+      }
+
+      const summaryEl = document.getElementById(`builder-summary`);
+      if (summaryEl) {
+        summaryEl.textContent = chosenPkgs.length > 0
+          ? `Docker inherits all 3 optimized base layers and builds only 1 new layer for ${chosenPkgs.length} custom dependency group(s). Ready to deploy on GKE or any container platform.`
+          : `Zero custom layers added. The base Deep Learning Container runs immediately with full framework optimizations.`;
+      }
+    }
+
+    const quizQuestions = [
+      {
+        id: `q1`,
+        label: `Question 01 · Portability`,
+        question: `Why is GKE well suited for multi-cloud and hybrid cloud strategies?`,
+        options: [
+          `It uses proprietary container formats exclusive to Google Cloud`,
+          `It is built on open-source Kubernetes, ensuring cross-provider compatibility`,
+          `It disables Cloud Monitoring and IAM when running outside Google Cloud`
+        ],
+        correctIdx: 1,
+        explanation: `GKE uses open-source Kubernetes, making containerized workloads compatible with other platforms and portable across providers.`
+      },
+      {
+        id: `q2`,
+        label: `Question 02 · GCP Integration`,
+        question: `Which trio of Google Cloud tools integrates directly with GKE to monitor, diagnose, and secure applications?`,
+        options: [
+          `Cloud Monitoring, Cloud Logging, and Identity and Access Management (IAM)`,
+          `NumPy, Pandas, and Scikit-learn`,
+          `Bare OS installers, manual version pinning, and custom kernels`
+        ],
+        correctIdx: 0,
+        explanation: `GKE integrates directly with Cloud Monitoring, Cloud Logging, and IAM so teams can monitor, secure, and manage workloads seamlessly.`
+      },
+      {
+        id: `q3`,
+        label: `Question 03 · Derivative Containers`,
+        question: `What happens when you layer custom Python packages on top of a Deep Learning Container?`,
+        options: [
+          `Docker erases the base image and recompiles the ML framework from source`,
+          `The derivative image inherits the optimized base environment and adds only your custom dependencies`,
+          `You can only deploy the derivative image on a single bare-metal server`
+        ],
+        correctIdx: 1,
+        explanation: `Because Docker builds in layers, a derivative container inherits the full base environment and keeps framework optimizations intact while adding only what you specify.`
+      }
+    ];
+
+    function renderQuiz() {
+      const container = document.getElementById(`quiz-grid`);
+      if (!container) return;
+
+      container.innerHTML = quizQuestions.map(function (q, qIdx) {
+        const optsHtml = q.options.map(function (opt, oIdx) {
+          return `<button type="button" class="quiz-opt" id="${q.id}-opt-${oIdx}" onclick="answerQuiz(${qIdx}, ${oIdx})">${opt}</button>`;
+        }).join(``);
+
+        return `
+          <div class="quiz-card">
+            <span class="label">${q.label}</span>
+            <p class="quiz-q">${q.question}</p>
+            <div class="quiz-options">${optsHtml}</div>
+            <div class="quiz-feedback" id="${q.id}-feedback" role="status" aria-live="polite"></div>
+          </div>
+        `;
+      }).join(``);
+    }
+
+    function answerQuiz(qIdx, oIdx) {
+      const q = quizQuestions[qIdx];
+      if (!q) return;
+
+      q.options.forEach(function (_, idx) {
+        const btn = document.getElementById(q.id + `-opt-` + idx);
+        if (btn) {
+          btn.classList.remove(`is-correct`, `is-wrong`);
+          if (idx === oIdx) {
+            btn.classList.add(idx === q.correctIdx ? `is-correct` : `is-wrong`);
+          }
+        }
+      });
+
+      const fb = document.getElementById(q.id + `-feedback`);
+      if (fb) {
+        const isCorrect = oIdx === q.correctIdx;
+        fb.className = `quiz-feedback is-visible ` + (isCorrect ? `is-correct` : `is-wrong`);
+        fb.innerHTML = `<strong>${isCorrect ? `Correct.` : `Not quite.`}</strong> ${q.explanation}`;
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function () {
+      renderGkeStage();
+      setProvisionMode(`dlc`);
+      updateDerivativeBuilder();
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>

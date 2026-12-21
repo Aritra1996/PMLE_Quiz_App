@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Exporting and Registering BigQuery ML Models</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-blue: 3px solid var(--primary);
+      --state-bar-green: 3px solid var(--tertiary);
+      --state-bar-red: 3px solid var(--error);
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+
+      /* Semantic & focus */
+      --positive: var(--tertiary);
+      --warning: #b28600;
+      --focus: var(--primary);
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.5rem, 1.4rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.375rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+      --key-value-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+      display: block;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .display-title {
+      font-size: var(--display-size);
+      max-width: 18ch;
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      max-width: 30ch;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose-muted {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface-variant);
+      font-size: 0.9375rem;
+    }
+
+    .mono-inline {
+      font-family: var(--font-label);
+      font-size: 0.875em;
+      background: var(--surface-container);
+      padding: 0.1em 0.35em;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: var(--key-value-size);
+      line-height: 1.1;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+
+    /* Carbon structural layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-xl);
+      border-top: var(--rule);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    /* Hero header */
+    .hero {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-md);
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm) var(--space-md);
+    }
+
+    /* Tags (only elements using --rounded-full per Carbon) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 1.5rem;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    /* Summary KPI strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      border-bottom: 2px solid transparent;
+    }
+    .kpi-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+    .kpi-helper {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Pathway overview dual-path schematic */
+    .schematic-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .schematic-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .schematic-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+    .schematic-svg {
+      display: block;
+      width: 100%;
+      min-width: 620px;
+      height: auto;
+    }
+
+    /* Buttons (Carbon: square corners, left-aligned text, extra right room) */
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-compact {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+    .btn.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Interactive Section 1: Model Format Inspector (Asymmetric 5 + 7 layout) */
+    .asymmetric-split {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .model-selector-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .model-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .model-list {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .model-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 0;
+      border-left: 2px solid transparent;
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .model-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .model-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-left: var(--indicator);
+      font-weight: 600;
+    }
+    .model-btn-ext {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .model-btn.is-active .model-btn-ext {
+      color: var(--on-primary-container);
+    }
+
+    .inspector-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      border-top: var(--indicator);
+    }
+
+    .inspector-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .code-block {
+      background: var(--on-surface);
+      color: var(--background);
+      font-family: var(--font-label);
+      font-size: 0.84375rem;
+      line-height: 1.55;
+      padding: var(--space-md);
+      margin: 0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .artifact-tree {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.84375rem;
+      line-height: 1.6;
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .tree-row {
+      display: flex;
+      align-items: baseline;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .tree-name {
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+    .tree-desc {
+      color: var(--on-surface-variant);
+      font-family: var(--font-body);
+      font-size: 0.84375rem;
+    }
+
+    .callout-strip {
+      background: var(--background);
+      border-left: var(--state-bar-blue);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .callout-strip.is-success {
+      border-left: var(--state-bar-green);
+    }
+    .callout-strip.is-error {
+      border-left: var(--state-bar-red);
+    }
+
+    /* 3-up Deployment targets */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .target-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+
+    /* Section 2: Tabs for 4 Registry Interfaces */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .registry-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .benefit-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .benefit-list li {
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .benefit-list li:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    /* Section 3: Pathway Router Form & Comparison Table */
+    .router-box {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .router-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      font-weight: 600;
+    }
+    .carbon-select {
+      height: 44px;
+      width: 100%;
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      cursor: pointer;
+    }
+
+    .router-output {
+      background: var(--background);
+      border-left: var(--state-bar-blue);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    /* Carbon Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+
+    /* Section 4: Intuition Check */
+    .quiz-list {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .quiz-item {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .quiz-options {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .quiz-opt-btn {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .quiz-opt-btn.is-correct {
+      background: var(--background);
+      border-color: var(--tertiary);
+      border-left: var(--state-bar-green);
+      font-weight: 600;
+    }
+    .quiz-opt-btn.is-wrong {
+      background: var(--background);
+      border-color: var(--error);
+      border-left: var(--state-bar-red);
+    }
+    .quiz-feedback {
+      display: none;
+      background: var(--background);
+      padding: var(--space-md);
+      font-size: 0.9375rem;
+    }
+    .quiz-feedback.is-visible {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .quiz-feedback.is-success {
+      border-left: var(--state-bar-green);
+    }
+    .quiz-feedback.is-error {
+      border-left: var(--state-bar-red);
+    }
+
+    /* Footer source note */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Container queries */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 520px) {
+      .inspector-header { flex-direction: column; }
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .asymmetric-split,
+      .registry-grid {
+        grid-template-columns: 1fr;
+      }
+      body { padding: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO -->
+    <header class="hero">
+      <div class="hero-meta">
+        <span class="label">BigQuery ML Production Workflows</span>
+        <span class="tag">Export &amp; Registry Guide</span>
+      </div>
+
+      <h1 class="headline display-title">
+        Taking BigQuery ML models <strong>beyond SQL</strong>
+      </h1>
+
+      <p class="prose">
+        Training a model inside BigQuery with SQL is only half the lifecycle. When you need predictions in external apps, edge devices, batch pipelines, or managed online endpoints, BigQuery ML gives you two distinct pathways: <strong>exporting portable artifacts</strong> to Cloud Storage, or <strong>registering models directly</strong> to the AI Platform Model Registry without exporting a single file.
+      </p>
+
+      <div class="kpi-grid" aria-label="Workflow summary metrics">
+        <div class="kpi-tile is-indicated">
+          <span class="label">Serving Pathways</span>
+          <p class="key-value">2</p>
+          <p class="kpi-helper">Export to Cloud Storage vs. zero-export Model Registry</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Export Formats</span>
+          <p class="key-value">2</p>
+          <p class="kpi-helper">XGBoost (.bst) for trees; TensorFlow SavedModel for all others</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Registry Interfaces</span>
+          <p class="key-value">4</p>
+          <p class="kpi-helper">Console, SQL, bq command-line tool, and API</p>
+        </div>
+      </div>
+
+      <!-- Dual-pathway SVG schematic -->
+      <section class="schematic-card" aria-label="Two pathways from BigQuery ML to production">
+        <div class="schematic-controls">
+          <span class="label" style="margin-right: var(--space-sm);">Highlight Pathway:</span>
+          <button type="button" class="btn btn-compact btn-secondary is-selected" id="path-btn-both" onclick="setSchematicPath('both')">Both Pathways</button>
+          <button type="button" class="btn btn-compact btn-secondary" id="path-btn-export" onclick="setSchematicPath('export')">1. Export Model (GCS)</button>
+          <button type="button" class="btn btn-compact btn-secondary" id="path-btn-register" onclick="setSchematicPath('register')">2. Register Directly</button>
+        </div>
+
+        <div class="schematic-wrap">
+          <svg class="schematic-svg" viewBox="0 0 860 270" role="img" aria-label="Diagram comparing Exporting a BigQuery ML model to Cloud Storage versus registering directly to AI Platform Model Registry">
+            <!-- Origin node: BigQuery ML -->
+            <rect x="16" y="88" width="168" height="94" fill="var(--surface-container)" stroke="var(--on-surface)" stroke-width="1.5"/>
+            <text x="30" y="114" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">SOURCE</text>
+            <text x="30" y="138" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="15" font-weight="600">Trained BigQuery</text>
+            <text x="30" y="158" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="15" font-weight="600">ML Model</text>
+
+            <!-- PATH A (TOP): EXPORT MODEL -->
+            <g id="svg-path-export" opacity="1">
+              <!-- Connector from BQML to GCS -->
+              <line x1="184" y1="115" x2="270" y2="58" stroke="var(--primary)" stroke-width="2"/>
+              <polygon points="272,56 261,58 267,67" fill="var(--primary)"/>
+              <text x="195" y="68" fill="var(--primary)" font-family="var(--font-label)" font-size="11">EXPORT MODEL</text>
+
+              <!-- GCS Node -->
+              <rect x="274" y="18" width="210" height="84" fill="var(--primary-container)" stroke="var(--primary)" stroke-width="1.5"/>
+              <text x="288" y="42" fill="var(--on-primary-container)" font-family="var(--font-label)" font-size="11">CLOUD STORAGE</text>
+              <text x="288" y="63" fill="var(--on-primary-container)" font-family="var(--font-headline)" font-size="14" font-weight="600">Tree models → .bst</text>
+              <text x="288" y="83" fill="var(--on-primary-container)" font-family="var(--font-headline)" font-size="14" font-weight="600">Others → SavedModel</text>
+
+              <!-- Arrow to External Targets -->
+              <line x1="484" y1="60" x2="554" y2="60" stroke="var(--primary)" stroke-width="2"/>
+              <polygon points="558,60 548,55 548,65" fill="var(--primary)"/>
+
+              <!-- Targets Node -->
+              <rect x="560" y="18" width="284" height="84" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1"/>
+              <text x="574" y="42" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">PORTABLE SERVING</text>
+              <text x="574" y="64" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13">Edge devices · Web applications</text>
+              <text x="574" y="84" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13">External batch processing pipelines</text>
+            </g>
+
+            <!-- PATH B (BOTTOM): DIRECT REGISTRATION -->
+            <g id="svg-path-register" opacity="1">
+              <!-- Connector from BQML to Registry -->
+              <line x1="184" y1="155" x2="270" y2="210" stroke="var(--tertiary)" stroke-width="2"/>
+              <polygon points="272,212 267,201 261,210" fill="var(--tertiary)"/>
+              <text x="190" y="206" fill="var(--tertiary)" font-family="var(--font-label)" font-size="11">NO EXPORT NEEDED</text>
+
+              <!-- Registry Node -->
+              <rect x="274" y="166" width="210" height="84" fill="var(--surface-container)" stroke="var(--tertiary)" stroke-width="1.5"/>
+              <text x="288" y="190" fill="var(--tertiary)" font-family="var(--font-label)" font-size="11">AI PLATFORM REGISTRY</text>
+              <text x="288" y="211" fill="var(--on-surface)" font-family="var(--font-headline)" font-size="14" font-weight="600">Console · SQL · bq · API</text>
+              <text x="288" y="231" fill="var(--on-surface-variant)" font-family="var(--font-body)" font-size="13">Versioning &amp; unified tracking</text>
+
+              <!-- Arrow to Endpoint -->
+              <line x1="484" y1="208" x2="554" y2="208" stroke="var(--tertiary)" stroke-width="2"/>
+              <polygon points="558,208 548,203 548,213" fill="var(--tertiary)"/>
+
+              <!-- Online Endpoint Node -->
+              <rect x="560" y="166" width="284" height="84" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="1"/>
+              <text x="574" y="190" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">MANAGED SERVING</text>
+              <text x="574" y="212" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13">Deploy directly to an endpoint</text>
+              <text x="574" y="232" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13">for online predictions</text>
+            </g>
+          </svg>
+        </div>
+        <p class="prose-muted" id="schematic-caption">
+          Both pathways preserve the model’s learned parameters and structure so predictions outside BigQuery match predictions inside BigQuery.
+        </p>
+      </section>
+    </header>
+
+    <!-- SECTION 1: EXPORTING MODELS -->
+    <section class="section-block" aria-labelledby="sec1-heading">
+      <div class="section-head">
+        <span class="label">01 · Pathway A — Exporting to Cloud Storage</span>
+        <h2 class="headline section-title" id="sec1-heading">
+          Tree models export as <strong>XGBoost .bst files</strong>; every other model becomes a <strong>TensorFlow SavedModel</strong>
+        </h2>
+      </div>
+
+      <p class="prose">
+        When you run the <span class="mono-inline">EXPORT MODEL</span> statement, you specify the trained model name and a Cloud Storage location. BigQuery ML inspects the model family and writes out one of two formats. Crucially, even non-deep-learning algorithms—such as linear regression, logistic regression, K-Means, and PCA—are exported as a full TensorFlow SavedModel directory containing the model architecture, weights, and serving metadata.
+      </p>
+
+      <div class="asymmetric-split">
+        <!-- Left column: Interactive Model Family Picker -->
+        <div class="model-selector-panel" role="region" aria-label="Select a BigQuery ML model type">
+          <div class="model-group">
+            <span class="label">Tree-Based Models (3)</span>
+            <div class="model-list">
+              <button type="button" class="model-btn is-active" data-model="boosted_tree_clf" onclick="selectModel('boosted_tree_clf')">
+                <span>Boosted Tree Classifier</span>
+                <span class="model-btn-ext">.bst</span>
+              </button>
+              <button type="button" class="model-btn" data-model="boosted_tree_reg" onclick="selectModel('boosted_tree_reg')">
+                <span>Boosted Tree Regressor</span>
+                <span class="model-btn-ext">.bst</span>
+              </button>
+              <button type="button" class="model-btn" data-model="random_forest_reg" onclick="selectModel('random_forest_reg')">
+                <span>Random Forest Regressor</span>
+                <span class="model-btn-ext">.bst</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="model-group">
+            <span class="label">All Other Models (7)</span>
+            <div class="model-list">
+              <button type="button" class="model-btn" data-model="linear_reg" onclick="selectModel('linear_reg')">
+                <span>Linear Regressor</span>
+                <span class="model-btn-ext">SavedModel</span>
+              </button>
+              <button type="button" class="model-btn" data-model="logistic_reg" onclick="selectModel('logistic_reg')">
+                <span>Logistic Regression</span>
+                <span class="model-btn-ext">SavedModel</span>
+              </button>
+              <button type="button" class="model-btn" data-model="kmeans" onclick="selectModel('kmeans')">
+                <span>K-Means</span>
+                <span class="model-btn-ext">SavedModel</span>
+              </button>
+              <button type="button" class="model-btn" data-model="pca" onclick="selectModel('pca')">
+                <span>PCA</span>
+                <span class="model-btn-ext">SavedModel</span>
+              </button>
+              <button type="button" class="model-btn" data-model="dnn_clf" onclick="selectModel('dnn_clf')">
+                <span>DNN Classifier</span>
+                <span class="model-btn-ext">SavedModel</span>
+              </button>
+              <button type="button" class="model-btn" data-model="dnn_reg" onclick="selectModel('dnn_reg')">
+                <span>DNN Regressor</span>
+                <span class="model-btn-ext">SavedModel</span>
+              </button>
+              <button type="button" class="model-btn" data-model="automl" onclick="selectModel('automl')">
+                <span>AutoML Models</span>
+                <span class="model-btn-ext">SavedModel</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right column: Export Output Inspector -->
+        <div class="inspector-panel card-wrapper" aria-live="polite">
+          <div class="inspector-header">
+            <div>
+              <span class="label" id="insp-category">Tree-Based Model Family</span>
+              <h3 class="subhead" id="insp-name" style="margin-top: var(--space-xs);">Boosted Tree Classifier</h3>
+            </div>
+            <span class="tag" id="insp-badge">XGBoost Format (.bst)</span>
+          </div>
+
+          <div>
+            <span class="label" style="margin-bottom: var(--space-xs);">Cloud Storage Output Structure</span>
+            <div class="artifact-tree" id="insp-tree"></div>
+          </div>
+
+          <div>
+            <span class="label" style="margin-bottom: var(--space-xs);">Export Statement Pattern</span>
+            <pre class="code-block" id="insp-sql"></pre>
+          </div>
+
+          <div class="callout-strip" id="insp-note-box">
+            <span class="label">Runtime Portability</span>
+            <p class="prose-muted" id="insp-note" style="color: var(--on-surface);"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Deployment Targets -->
+      <div>
+        <span class="label" style="margin-bottom: var(--space-sm);">Where Exported Artifacts Run</span>
+        <div class="card-grid">
+          <article class="target-tile">
+            <span class="label">Target 01</span>
+            <h3 class="subhead">Edge devices</h3>
+            <p class="prose-muted">
+              Deploy exported <span class="mono-inline">.bst</span> or <span class="mono-inline">SavedModel</span> artifacts directly onto hardware or local runtimes outside BigQuery.
+            </p>
+          </article>
+          <article class="target-tile">
+            <span class="label">Target 02</span>
+            <h3 class="subhead">Web applications</h3>
+            <p class="prose-muted">
+              Load the exported weights and metadata into application backends using standard XGBoost or TensorFlow libraries.
+            </p>
+          </article>
+          <article class="target-tile">
+            <span class="label">Target 03</span>
+            <h3 class="subhead">Batch processing pipelines</h3>
+            <p class="prose-muted">
+              Run external batch inference pipelines while preserving identical learned parameters and consistent predictions.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: DIRECT REGISTRATION -->
+    <section class="section-block" aria-labelledby="sec2-heading">
+      <div class="section-head">
+        <span class="label">02 · Pathway B — Zero-Export Registration</span>
+        <h2 class="headline section-title" id="sec2-heading">
+          Register directly to <strong>AI Platform Model Registry</strong> without writing to Cloud Storage
+        </h2>
+      </div>
+
+      <p class="prose">
+        Exporting is not the only way to operationalize a BigQuery ML model outside BigQuery. You can register a <strong>new or existing</strong> BigQuery ML model directly to the AI Platform Model Registry. The critical difference is that <strong>no export is required</strong>—you bypass Cloud Storage altogether and gain centralized model management immediately.
+      </p>
+
+      <!-- 4 Interfaces Tabs -->
+      <div class="layer" style="display: grid; gap: var(--space-lg);">
+        <div class="tab-bar" role="tablist" aria-label="Registration interfaces">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" id="tab-console" onclick="selectInterface('console')">Cloud Console</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-sql" onclick="selectInterface('sql')">SQL</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-bq" onclick="selectInterface('bq')">bq CLI</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tab-api" onclick="selectInterface('api')">API</button>
+        </div>
+
+        <div class="registry-grid" aria-live="polite">
+          <div style="display: grid; gap: var(--space-md);">
+            <div>
+              <span class="label" id="iface-label">Interface 1 of 4 · Visual UI</span>
+              <h3 class="subhead" id="iface-title" style="margin-top: var(--space-xs);">Register via Cloud Console</h3>
+            </div>
+            <p class="prose" id="iface-desc"></p>
+            <div>
+              <span class="label" style="margin-bottom: var(--space-xs);">Workflow Action</span>
+              <pre class="code-block" id="iface-code"></pre>
+            </div>
+          </div>
+
+          <div class="layer" style="display: grid; gap: var(--space-md);">
+            <span class="label">What Registration Unlocks</span>
+            <ul class="benefit-list">
+              <li>
+                <strong>Zero Cloud Storage step</strong>
+                <span class="prose-muted">No need to run <span class="mono-inline">EXPORT MODEL</span> or manage intermediate <span class="mono-inline">gs://</span> buckets first.</span>
+              </li>
+              <li>
+                <strong>Built-in versioning</strong>
+                <span class="prose-muted">Track iterations cleanly as your BigQuery ML model evolves across training runs.</span>
+              </li>
+              <li>
+                <strong>Single unified registry</strong>
+                <span class="prose-muted">View and govern BigQuery ML models in the same place as models trained natively in AI Platform.</span>
+              </li>
+              <li>
+                <strong>Online prediction endpoints</strong>
+                <span class="prose-muted">Deploy registered models directly to an endpoint for low-latency online predictions.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: INTERACTIVE DECISION ROUTER & MATRIX -->
+    <section class="section-block" aria-labelledby="sec3-heading">
+      <div class="section-head">
+        <span class="label">03 · Choosing Your Workflow</span>
+        <h2 class="headline section-title" id="sec3-heading">
+          Route any <strong>model type and deployment target</strong> to the right architecture
+        </h2>
+      </div>
+
+      <p class="prose">
+        Use the scenario router below to combine a BigQuery ML model family with your serving requirement and inspect the exact output format and workflow recommended by the rules.
+      </p>
+
+      <div class="router-box">
+        <div class="router-controls">
+          <div class="field-group">
+            <label class="field-label" for="router-model">BigQuery ML Model Type</label>
+            <select class="carbon-select" id="router-model" onchange="updateRouter()">
+              <option value="boosted_tree_clf">Boosted Tree Classifier</option>
+              <option value="boosted_tree_reg">Boosted Tree Regressor</option>
+              <option value="random_forest_reg">Random Forest Regressor</option>
+              <option value="linear_reg">Linear Regressor</option>
+              <option value="logistic_reg">Logistic Regression</option>
+              <option value="kmeans">K-Means Clustering</option>
+              <option value="pca">PCA</option>
+              <option value="dnn_clf">DNN Classifier</option>
+              <option value="dnn_reg">DNN Regressor</option>
+              <option value="automl">AutoML Model</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="router-target">Primary Serving Requirement</label>
+            <select class="carbon-select" id="router-target" onchange="updateRouter()">
+              <option value="online_endpoint">Managed online prediction endpoint</option>
+              <option value="unified_governance">Central versioning &amp; tracking with AI Platform models</option>
+              <option value="edge">Edge device deployment</option>
+              <option value="webapp">Web application integration</option>
+              <option value="batch">External batch processing pipeline</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="router-output" id="router-output" aria-live="polite">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm);">
+            <span class="label" id="router-pathway-label">Recommended Pathway</span>
+            <span class="tag" id="router-tag">AI Platform Model Registry</span>
+          </div>
+          <h3 class="subhead" id="router-headline"></h3>
+          <p class="prose" id="router-rationale"></p>
+          <div class="kpi-grid">
+            <div class="kpi-tile">
+              <span class="label">Cloud Storage Export</span>
+              <p class="subhead" id="router-gcs" style="margin-top: var(--space-xs);"></p>
+            </div>
+            <div class="kpi-tile">
+              <span class="label">Produced Artifact / State</span>
+              <p class="subhead" id="router-artifact" style="margin-top: var(--space-xs);"></p>
+            </div>
+            <div class="kpi-tile">
+              <span class="label">Supported Interfaces</span>
+              <p class="subhead" id="router-interfaces" style="margin-top: var(--space-xs);"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison Table -->
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">Export Model (Pathway A)</th>
+              <th scope="col">Direct Registry (Pathway B)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Cloud Storage Required?</strong></td>
+              <td>Yes — <span class="mono-inline">EXPORT MODEL</span> writes artifacts to a specified Cloud Storage bucket.</td>
+              <td>No — registers new or existing models without writing to Cloud Storage first.</td>
+            </tr>
+            <tr>
+              <td><strong>Output Format</strong></td>
+              <td>XGBoost <span class="mono-inline">.bst</span> (tree models) or TensorFlow <span class="mono-inline">SavedModel</span> (all other models).</td>
+              <td>Managed model entry directly inside AI Platform Model Registry.</td>
+            </tr>
+            <tr>
+              <td><strong>Trigger Interfaces</strong></td>
+              <td>BigQuery SQL (<span class="mono-inline">EXPORT MODEL</span> statement).</td>
+              <td>Cloud Console, SQL, <span class="mono-inline">bq</span> CLI, or API.</td>
+            </tr>
+            <tr>
+              <td><strong>Versioning &amp; Tracking</strong></td>
+              <td>Managed manually via Cloud Storage object paths.</td>
+              <td>Built-in versioning and single-place tracking alongside AI Platform-trained models.</td>
+            </tr>
+            <tr>
+              <td><strong>Best-Fit Serving Targets</strong></td>
+              <td>Edge devices, web applications, and external batch processing pipelines.</td>
+              <td>Deployment to an endpoint for managed online predictions.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 4: INTUITION CHECK -->
+    <section class="section-block" aria-labelledby="sec4-heading">
+      <div class="section-head">
+        <span class="label">04 · Intuition Check</span>
+        <h2 class="headline section-title" id="sec4-heading">
+          Verify the three rules that govern <strong>BigQuery ML portability</strong>
+        </h2>
+      </div>
+
+      <div class="quiz-list">
+        <!-- Q1 -->
+        <div class="quiz-item" id="quiz-1">
+          <span class="label">Question 01 · The Non-Deep-Learning Export Rule</span>
+          <p class="prose">
+            <strong>You train a K-Means clustering model in BigQuery ML and run <span class="mono-inline">EXPORT MODEL</span> to save it to Cloud Storage. What artifact format does BigQuery produce?</strong>
+          </p>
+          <div class="quiz-options">
+            <button type="button" class="quiz-opt-btn" onclick="answerQuiz(1, 'a', this)">
+              <span>An XGBoost binary file with a .bst extension</span>
+            </button>
+            <button type="button" class="quiz-opt-btn" onclick="answerQuiz(1, 'b', this)">
+              <span>A TensorFlow SavedModel directory structure</span>
+            </button>
+            <button type="button" class="quiz-opt-btn" onclick="answerQuiz(1, 'c', this)">
+              <span>A plain JSON file of cluster centroids</span>
+            </button>
+          </div>
+          <div class="quiz-feedback" id="quiz-fb-1" aria-live="polite"></div>
+        </div>
+
+        <!-- Q2 -->
+        <div class="quiz-item" id="quiz-2">
+          <span class="label">Question 02 · The .bst Exception</span>
+          <p class="prose">
+            <strong>Which group of BigQuery ML models exports in XGBoost <span class="mono-inline">.bst</span> format rather than TensorFlow SavedModel?</strong>
+          </p>
+          <div class="quiz-options">
+            <button type="button" class="quiz-opt-btn" onclick="answerQuiz(2, 'a', this)">
+              <span>Linear regressors, logistic regression, and PCA models</span>
+            </button>
+            <button type="button" class="quiz-opt-btn" onclick="answerQuiz(2, 'b', this)">
+              <span>Boosted tree classifiers, boosted tree regressors, and random forest regressors</span>
+            </button>
+            <button type="button" class="quiz-opt-btn" onclick="answerQuiz(2, 'c', this)">
+              <span>DNN classifiers, DNN regressors, and AutoML models</span>
+            </button>
+          </div>
+          <div class="quiz-feedback" id="quiz-fb-2" aria-live="polite"></div>
+        </div>
+
+        <!-- Q3 -->
+        <div class="quiz-item" id="quiz-3">
+          <span class="label">Question 03 · Zero-Export Online Serving</span>
+          <p class="prose">
+            <strong>Your team wants centralized versioning, unified tracking alongside models trained in AI Platform, and an online prediction endpoint—without copying files to Cloud Storage. What should you do?</strong>
+          </p>
+          <div class="quiz-options">
+            <button type="button" class="quiz-opt-btn" onclick="answerQuiz(3, 'a', this)">
+              <span>Register the new or existing model directly to AI Platform Model Registry via Console, SQL, bq CLI, or API</span>
+            </button>
+            <button type="button" class="quiz-opt-btn" onclick="answerQuiz(3, 'b', this)">
+              <span>Run EXPORT MODEL first to generate a SavedModel, then delete the Cloud Storage bucket</span>
+            </button>
+            <button type="button" class="quiz-opt-btn" onclick="answerQuiz(3, 'c', this)">
+              <span>Convert the BigQuery ML model into an edge .bst file before uploading it</span>
+            </button>
+          </div>
+          <div class="quiz-feedback" id="quiz-fb-3" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="source-footer">
+      <span class="label">Source Attribution</span>
+      <p class="prose-muted">
+        Grounded in “72. Exporting and Registering BigQuery ML Models” (time range 4:51:38–4:54:23).
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    const MODEL_DATA = {
+      boosted_tree_clf: {
+        name: `Boosted Tree Classifier`,
+        category: `Tree-Based Model Family`,
+        format: `XGBoost (.bst)`,
+        isTree: true,
+        sql: `EXPORT MODEL \`project.dataset.churn_boosted_tree\`\nOPTIONS (\n  uri = 'gs://ml-exports-bucket/churn_boosted_tree/'\n);`,
+        tree: [
+          { name: `gs://ml-exports-bucket/churn_boosted_tree/`, desc: `Cloud Storage destination` },
+          { name: `└── model.bst`, desc: `XGBoost binary model file (.bst extension)` }
+        ],
+        note: `Tree-based models export in XGBoost .bst format, which is widely supported across programming environments via standard XGBoost libraries while preserving identical learned parameters.`
+      },
+      boosted_tree_reg: {
+        name: `Boosted Tree Regressor`,
+        category: `Tree-Based Model Family`,
+        format: `XGBoost (.bst)`,
+        isTree: true,
+        sql: `EXPORT MODEL \`project.dataset.demand_boosted_reg\`\nOPTIONS (\n  uri = 'gs://ml-exports-bucket/demand_boosted_reg/'\n);`,
+        tree: [
+          { name: `gs://ml-exports-bucket/demand_boosted_reg/`, desc: `Cloud Storage destination` },
+          { name: `└── model.bst`, desc: `XGBoost binary model file (.bst extension)` }
+        ],
+        note: `Produces a portable .bst file usable with XGBoost libraries in Python, Java, C++, or external batch pipelines outside BigQuery.`
+      },
+      random_forest_reg: {
+        name: `Random Forest Regressor`,
+        category: `Tree-Based Model Family`,
+        format: `XGBoost (.bst)`,
+        isTree: true,
+        sql: `EXPORT MODEL \`project.dataset.price_rf_reg\`\nOPTIONS (\n  uri = 'gs://ml-exports-bucket/price_rf_reg/'\n);`,
+        tree: [
+          { name: `gs://ml-exports-bucket/price_rf_reg/`, desc: `Cloud Storage destination` },
+          { name: `└── model.bst`, desc: `XGBoost binary model file (.bst extension)` }
+        ],
+        note: `Like boosted tree models, random forest regressors export to the .bst XGBoost format rather than TensorFlow SavedModel.`
+      },
+      linear_reg: {
+        name: `Linear Regressor`,
+        category: `Non-Tree Model Family`,
+        format: `TensorFlow SavedModel`,
+        isTree: false,
+        sql: `EXPORT MODEL \`project.dataset.revenue_linear_reg\`\nOPTIONS (\n  uri = 'gs://ml-exports-bucket/revenue_linear_reg/'\n);`,
+        tree: [
+          { name: `gs://ml-exports-bucket/revenue_linear_reg/`, desc: `Complete SavedModel directory` },
+          { name: `├── saved_model.pb`, desc: `Exported model architecture graph` },
+          { name: `├── variables/`, desc: `Learned weights and parameters` },
+          { name: `└── assets/`, desc: `Metadata needed for serving` }
+        ],
+        note: `Even though linear regression is not a deep learning model, BigQuery ML exports it as a complete TensorFlow SavedModel directory with architecture, weights, and serving metadata.`
+      },
+      logistic_reg: {
+        name: `Logistic Regression`,
+        category: `Non-Tree Model Family`,
+        format: `TensorFlow SavedModel`,
+        isTree: false,
+        sql: `EXPORT MODEL \`project.dataset.fraud_logistic_reg\`\nOPTIONS (\n  uri = 'gs://ml-exports-bucket/fraud_logistic_reg/'\n);`,
+        tree: [
+          { name: `gs://ml-exports-bucket/fraud_logistic_reg/`, desc: `Complete SavedModel directory` },
+          { name: `├── saved_model.pb`, desc: `Exported model architecture graph` },
+          { name: `├── variables/`, desc: `Learned weights and parameters` },
+          { name: `└── assets/`, desc: `Metadata needed for serving` }
+        ],
+        note: `When exported, logistic regression becomes a TensorFlow SavedModel—ensuring consistent predictions in web apps or edge runtimes outside BigQuery.`
+      },
+      kmeans: {
+        name: `K-Means`,
+        category: `Non-Tree Model Family`,
+        format: `TensorFlow SavedModel`,
+        isTree: false,
+        sql: `EXPORT MODEL \`project.dataset.segment_kmeans\`\nOPTIONS (\n  uri = 'gs://ml-exports-bucket/segment_kmeans/'\n);`,
+        tree: [
+          { name: `gs://ml-exports-bucket/segment_kmeans/`, desc: `Complete SavedModel directory` },
+          { name: `├── saved_model.pb`, desc: `Exported model architecture graph` },
+          { name: `├── variables/`, desc: `Learned cluster parameters` },
+          { name: `└── assets/`, desc: `Metadata needed for serving` }
+        ],
+        note: `Even without specifying a deep learning architecture, exporting a K-Means clustering model wraps its parameters and structure into a TensorFlow SavedModel directory.`
+      },
+      pca: {
+        name: `PCA`,
+        category: `Non-Tree Model Family`,
+        format: `TensorFlow SavedModel`,
+        isTree: false,
+        sql: `EXPORT MODEL \`project.dataset.feature_pca\`\nOPTIONS (\n  uri = 'gs://ml-exports-bucket/feature_pca/'\n);`,
+        tree: [
+          { name: `gs://ml-exports-bucket/feature_pca/`, desc: `Complete SavedModel directory` },
+          { name: `├── saved_model.pb`, desc: `Exported model architecture graph` },
+          { name: `├── variables/`, desc: `Learned projection weights` },
+          { name: `└── assets/`, desc: `Metadata needed for serving` }
+        ],
+        note: `PCA dimensionality reduction models also export as TensorFlow SavedModel directories containing the architecture, weights, and serving metadata.`
+      },
+      dnn_clf: {
+        name: `DNN Classifier`,
+        category: `Non-Tree Model Family`,
+        format: `TensorFlow SavedModel`,
+        isTree: false,
+        sql: `EXPORT MODEL \`project.dataset.intent_dnn_clf\`\nOPTIONS (\n  uri = 'gs://ml-exports-bucket/intent_dnn_clf/'\n);`,
+        tree: [
+          { name: `gs://ml-exports-bucket/intent_dnn_clf/`, desc: `Complete SavedModel directory` },
+          { name: `├── saved_model.pb`, desc: `Exported neural architecture` },
+          { name: `├── variables/`, desc: `Trained layer weights` },
+          { name: `└── assets/`, desc: `Metadata needed for serving` }
+        ],
+        note: `DNN classifiers export natively as TensorFlow SavedModel directories ready for TensorFlow serving, web apps, or edge deployment.`
+      },
+      dnn_reg: {
+        name: `DNN Regressor`,
+        category: `Non-Tree Model Family`,
+        format: `TensorFlow SavedModel`,
+        isTree: false,
+        sql: `EXPORT MODEL \`project.dataset.ltv_dnn_reg\`\nOPTIONS (\n  uri = 'gs://ml-exports-bucket/ltv_dnn_reg/'\n);`,
+        tree: [
+          { name: `gs://ml-exports-bucket/ltv_dnn_reg/`, desc: `Complete SavedModel directory` },
+          { name: `├── saved_model.pb`, desc: `Exported neural architecture` },
+          { name: `├── variables/`, desc: `Trained layer weights` },
+          { name: `└── assets/`, desc: `Metadata needed for serving` }
+        ],
+        note: `Retains all trained weights and metadata in a complete SavedModel directory so external batch pipelines produce identical regression outputs.`
+      },
+      automl: {
+        name: `AutoML Models`,
+        category: `Non-Tree Model Family`,
+        format: `TensorFlow SavedModel`,
+        isTree: false,
+        sql: `EXPORT MODEL \`project.dataset.lead_automl\`\nOPTIONS (\n  uri = 'gs://ml-exports-bucket/lead_automl/'\n);`,
+        tree: [
+          { name: `gs://ml-exports-bucket/lead_automl/`, desc: `Complete SavedModel directory` },
+          { name: `├── saved_model.pb`, desc: `Exported AutoML graph` },
+          { name: `├── variables/`, desc: `Learned weights` },
+          { name: `└── assets/`, desc: `Metadata needed for serving` }
+        ],
+        note: `AutoML models trained through BigQuery ML export in TensorFlow SavedModel format for portable serving outside BigQuery.`
+      }
+    };
+
+    const INTERFACE_DATA = {
+      console: {
+        label: `Interface 1 of 4 · Visual UI`,
+        title: `Register via Cloud Console`,
+        desc: `Open an existing BigQuery ML model in the Google Cloud Console and register it directly to AI Platform Model Registry—no Cloud Storage bucket or manual export required.`,
+        code: `Cloud Console Workflow:\n1. Select your new or existing BigQuery ML model\n2. Choose "Register to AI Platform Model Registry"\n3. Assign model name & version\n4. Deploy registered model to an online prediction endpoint`
+      },
+      sql: {
+        label: `Interface 2 of 4 · BigQuery SQL`,
+        title: `Register directly in SQL`,
+        desc: `Register a model as part of your BigQuery SQL workflow—either when creating a new model or by updating an existing model—so registry tracking stays synchronized with SQL pipelines.`,
+        code: `-- Register directly from SQL (no EXPORT MODEL step)\n-- Works for both new and existing BigQuery ML models:\n1. Specify target registry (AI Platform Model Registry)\n2. Provide model identifier and version metadata\n3. Manage & deploy from the unified registry`
+      },
+      bq: {
+        label: `Interface 3 of 4 · Command Line`,
+        title: `Register with the bq CLI tool`,
+        desc: `Use the BigQuery command-line tool (bq) to script model registration in CI/CD pipelines without staging intermediate artifacts in Cloud Storage.`,
+        code: `# bq CLI Workflow (zero Cloud Storage export):\n$ bq update --model ...\n# Links existing BigQuery ML model directly to\n# AI Platform Model Registry with versioning enabled`
+      },
+      api: {
+        label: `Interface 4 of 4 · Programmatic`,
+        title: `Register through the API`,
+        desc: `Automate registration of new or existing BigQuery ML models via the API to integrate model promotion directly into MLOps orchestration services.`,
+        code: `API Integration Pattern:\n- Target: BigQuery ML model resource (new or existing)\n- Action: Register directly to AI Platform Model Registry\n- Result: Versioned registry entry ready for endpoint deployment`
+      }
+    };
+
+    function setSchematicPath(mode) {
+      const btnBoth = document.getElementById('path-btn-both');
+      const btnExport = document.getElementById('path-btn-export');
+      const btnRegister = document.getElementById('path-btn-register');
+      const gExport = document.getElementById('svg-path-export');
+      const gRegister = document.getElementById('svg-path-register');
+      const caption = document.getElementById('schematic-caption');
+
+      [btnBoth, btnExport, btnRegister].forEach(function(b) {
+        if (b) b.classList.remove('is-selected');
+      });
+
+      if (mode === 'export') {
+        if (btnExport) btnExport.classList.add('is-selected');
+        if (gExport) gExport.setAttribute('opacity', '1');
+        if (gRegister) gRegister.setAttribute('opacity', '0.22');
+        if (caption) caption.textContent = `Pathway 1 (Export): Use EXPORT MODEL to write .bst or SavedModel files to Cloud Storage for edge devices, web apps, or external batch pipelines.`;
+      } else if (mode === 'register') {
+        if (btnRegister) btnRegister.classList.add('is-selected');
+        if (gExport) gExport.setAttribute('opacity', '0.22');
+        if (gRegister) gRegister.setAttribute('opacity', '1');
+        if (caption) caption.textContent = `Pathway 2 (Register): Register new or existing models directly to AI Platform Model Registry via Console, SQL, bq CLI, or API—no Cloud Storage export needed.`;
+      } else {
+        if (btnBoth) btnBoth.classList.add('is-selected');
+        if (gExport) gExport.setAttribute('opacity', '1');
+        if (gRegister) gRegister.setAttribute('opacity', '1');
+        if (caption) caption.textContent = `Both pathways preserve the model’s learned parameters and structure so predictions outside BigQuery match predictions inside BigQuery.`;
+      }
+    }
+
+    function selectModel(key) {
+      const data = MODEL_DATA[key];
+      if (!data) return;
+
+      const buttons = document.querySelectorAll('.model-btn');
+      buttons.forEach(function(btn) {
+        if (btn.getAttribute('data-model') === key) {
+          btn.classList.add('is-active');
+        } else {
+          btn.classList.remove('is-active');
+        }
+      });
+
+      const elCat = document.getElementById('insp-category');
+      const elName = document.getElementById('insp-name');
+      const elBadge = document.getElementById('insp-badge');
+      const elTree = document.getElementById('insp-tree');
+      const elSql = document.getElementById('insp-sql');
+      const elNote = document.getElementById('insp-note');
+      const elNoteBox = document.getElementById('insp-note-box');
+
+      if (elCat) elCat.textContent = data.category;
+      if (elName) elName.textContent = data.name;
+      if (elBadge) {
+        elBadge.textContent = data.format;
+        if (data.isTree) {
+          elBadge.className = 'tag';
+        } else {
+          elBadge.className = 'tag tag-neutral';
+        }
+      }
+      if (elSql) elSql.textContent = data.sql;
+      if (elNote) elNote.textContent = data.note;
+      if (elNoteBox) {
+        elNoteBox.className = data.isTree ? 'callout-strip' : 'callout-strip is-success';
+      }
+
+      if (elTree) {
+        elTree.innerHTML = '';
+        data.tree.forEach(function(item) {
+          const row = document.createElement('div');
+          row.className = 'tree-row';
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'tree-name';
+          nameSpan.textContent = item.name;
+          const descSpan = document.createElement('span');
+          descSpan.className = 'tree-desc';
+          descSpan.textContent = '— ' + item.desc;
+          row.appendChild(nameSpan);
+          row.appendChild(descSpan);
+          elTree.appendChild(row);
+        });
+      }
+    }
+
+    function selectInterface(key) {
+      const data = INTERFACE_DATA[key];
+      if (!data) return;
+
+      const tabs = ['console', 'sql', 'bq', 'api'];
+      tabs.forEach(function(t) {
+        const btn = document.getElementById('tab-' + t);
+        if (!btn) return;
+        if (t === key) {
+          btn.classList.add('is-active');
+          btn.setAttribute('aria-selected', 'true');
+        } else {
+          btn.classList.remove('is-active');
+          btn.setAttribute('aria-selected', 'false');
+        }
+      });
+
+      const elLabel = document.getElementById('iface-label');
+      const elTitle = document.getElementById('iface-title');
+      const elDesc = document.getElementById('iface-desc');
+      const elCode = document.getElementById('iface-code');
+
+      if (elLabel) elLabel.textContent = data.label;
+      if (elTitle) elTitle.textContent = data.title;
+      if (elDesc) elDesc.textContent = data.desc;
+      if (elCode) elCode.textContent = data.code;
+    }
+
+    function updateRouter() {
+      const modelSelect = document.getElementById('router-model');
+      const targetSelect = document.getElementById('router-target');
+      if (!modelSelect || !targetSelect) return;
+
+      const modelKey = modelSelect.value;
+      const targetKey = targetSelect.value;
+      const modelInfo = MODEL_DATA[modelKey];
+      if (!modelInfo) return;
+
+      const elPathwayLabel = document.getElementById('router-pathway-label');
+      const elTag = document.getElementById('router-tag');
+      const elHeadline = document.getElementById('router-headline');
+      const elRationale = document.getElementById('router-rationale');
+      const elGcs = document.getElementById('router-gcs');
+      const elArtifact = document.getElementById('router-artifact');
+      const elInterfaces = document.getElementById('router-interfaces');
+      const elOutput = document.getElementById('router-output');
+
+      const isRegistry = (targetKey === 'online_endpoint' || targetKey === 'unified_governance');
+
+      if (isRegistry) {
+        if (elPathwayLabel) elPathwayLabel.textContent = `Recommended Pathway · Zero-Export`;
+        if (elTag) {
+          elTag.textContent = `AI Platform Model Registry`;
+          elTag.className = 'tag';
+        }
+        if (elOutput) elOutput.style.borderLeft = 'var(--state-bar-green)';
+        if (elHeadline) {
+          elHeadline.textContent = `Register your ${modelInfo.name} directly to AI Platform Model Registry`;
+        }
+        if (elRationale) {
+          elRationale.textContent = targetKey === 'online_endpoint'
+            ? `Because your goal is an online prediction endpoint, register the model directly without exporting to Cloud Storage. Once registered, you can deploy it straight to an endpoint and manage versions alongside models trained in AI Platform.`
+            : `To track and version this ${modelInfo.name} in one place alongside models trained in AI Platform, register it directly to AI Platform Model Registry. No Cloud Storage export is needed.`;
+        }
+        if (elGcs) elGcs.textContent = `Not required`;
+        if (elArtifact) elArtifact.textContent = `Versioned Registry Entry`;
+        if (elInterfaces) elInterfaces.textContent = `Console, SQL, bq CLI, API`;
+      } else {
+        if (elPathwayLabel) elPathwayLabel.textContent = `Recommended Pathway · Portable Export`;
+        if (elTag) {
+          elTag.textContent = modelInfo.format;
+          elTag.className = 'tag tag-neutral';
+        }
+        if (elOutput) elOutput.style.borderLeft = 'var(--state-bar-blue)';
+        if (elHeadline) {
+          elHeadline.textContent = `Export your ${modelInfo.name} to Cloud Storage as ${modelInfo.isTree ? 'an XGBoost .bst file' : 'a TensorFlow SavedModel'}`;
+        }
+
+        let targetPhrase = `external batch processing pipelines`;
+        if (targetKey === 'edge') targetPhrase = `edge devices`;
+        if (targetKey === 'webapp') targetPhrase = `web applications`;
+
+        if (elRationale) {
+          elRationale.textContent = `Deploying to ${targetPhrase} outside BigQuery requires a portable artifact. Running EXPORT MODEL writes your ${modelInfo.name} as ${modelInfo.isTree ? 'a .bst XGBoost file usable with standard XGBoost libraries' : 'a TensorFlow SavedModel directory containing its architecture, weights, and serving metadata'}, preserving identical predictions.`;
+        }
+        if (elGcs) elGcs.textContent = `Required (gs:// path)`;
+        if (elArtifact) elArtifact.textContent = modelInfo.isTree ? `.bst binary file` : `SavedModel directory`;
+        if (elInterfaces) elInterfaces.textContent = `SQL (EXPORT MODEL)`;
+      }
+    }
+
+    const QUIZ_KEY = {
+      1: {
+        correct: 'b',
+        right: `Correct. Even though K-Means is not a deep learning model, BigQuery ML exports every non-tree model—including K-Means, PCA, linear regression, and logistic regression—as a TensorFlow SavedModel directory.`,
+        wrong: `Not quite. Only tree-based models (boosted trees and random forest regressors) export as .bst files. All other models—including K-Means—export as a TensorFlow SavedModel directory.`
+      },
+      2: {
+        correct: 'b',
+        right: `Correct. Tree-based models—boosted tree classifiers, boosted tree regressors, and random forest regressors—export in XGBoost format with a .bst extension.`,
+        wrong: `Not quite. Linear/logistic regression, PCA, DNNs, and AutoML models all export in TensorFlow SavedModel format. Only tree-based models export as XGBoost .bst files.`
+      },
+      3: {
+        correct: 'a',
+        right: `Correct. You can register a new or existing model directly to AI Platform Model Registry via Console, SQL, bq CLI, or API without writing anything to Cloud Storage first.`,
+        wrong: `Not quite. Direct registration to AI Platform Model Registry requires no export to Cloud Storage at all—and gives you versioning, unified tracking, and online endpoint deployment.`
+      }
+    };
+
+    function answerQuiz(qNum, choice, btnEl) {
+      const config = QUIZ_KEY[qNum];
+      if (!config) return;
+
+      const container = document.getElementById('quiz-' + qNum);
+      const fb = document.getElementById('quiz-fb-' + qNum);
+      if (!container || !fb) return;
+
+      const btns = container.querySelectorAll('.quiz-opt-btn');
+      btns.forEach(function(b) {
+        b.classList.remove('is-correct', 'is-wrong');
+      });
+
+      const isCorrect = (choice === config.correct);
+      if (btnEl) {
+        btnEl.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
+      }
+
+      fb.className = 'quiz-feedback is-visible ' + (isCorrect ? 'is-success' : 'is-error');
+      fb.textContent = isCorrect ? config.right : config.wrong;
+    }
+
+    // Initialize interactive sections on load
+    document.addEventListener('DOMContentLoaded', function() {
+      selectModel('boosted_tree_clf');
+      selectInterface('console');
+      updateRouter();
+    });
+  </script>
+</body>
+</html>

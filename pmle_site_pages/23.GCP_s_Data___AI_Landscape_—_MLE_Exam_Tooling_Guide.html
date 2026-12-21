@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>GCP's Data &amp; AI Landscape — MLE Exam Tooling Guide</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Carbon style tokens */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* 2. Shared foundation tokens */
+      --positive: #198038;
+      --warning: #7a5900;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1.0rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+
+      /* Additional semantic surface tokens */
+      --positive-bar: 3px solid var(--positive);
+      --primary-bar: 3px solid var(--primary);
+      --error-bar: 3px solid var(--error);
+      --warning-bar: 3px solid var(--warning);
+      --focus-ring: 2px solid var(--focus);
+      --btn-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography */
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: var(--space-sm) 0 var(--space-md);
+      color: var(--on-surface);
+    }
+    .display-title strong { font-weight: 600; }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+    .section-title strong { font-weight: 600; }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface);
+    }
+    .prose:last-child { margin-bottom: 0; }
+
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Section framing */
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Masthead */
+    .masthead {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--rule);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+    }
+
+    .lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      max-width: 62ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    /* Key-figure tiles */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    .kpi-tile {
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      border-bottom: 2px solid transparent;
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+
+    /* Callout / notification strip */
+    .callout-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--primary-bar);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .callout-strip.is-positive { border-left: var(--positive-bar); }
+    .callout-strip.is-error { border-left: var(--error-bar); }
+    .callout-strip.is-warning { border-left: var(--warning-bar); }
+
+    /* Interactive Pyramid Section */
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .pyramid-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .tier-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: 0;
+    }
+
+    .tier-tab {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: left;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tier-tab:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tier-tab.is-active {
+      border-bottom: var(--indicator);
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .svg-frame {
+      width: 100%;
+      min-height: 310px;
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+
+    .pyramid-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .svg-tier-group {
+      cursor: pointer;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+    .svg-tier-group:hover {
+      opacity: 0.9;
+    }
+
+    .svg-guideline { stroke: var(--outline-variant); stroke-width: 1; }
+    .svg-leader-primary { stroke: var(--primary); stroke-width: 1.5; }
+    .svg-leader-muted { stroke: var(--outline); stroke-width: 1.5; }
+    .svg-label-strong { fill: var(--on-surface); font-family: var(--font-label); font-size: 10px; font-weight: 600; }
+    .svg-label-sub { fill: var(--on-surface-variant); font-family: var(--font-body); font-size: 11px; }
+
+    .svg-tier-poly {
+      fill: var(--surface-container);
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      transition: fill var(--dur-micro) var(--ease-out), stroke var(--dur-micro) var(--ease-out);
+    }
+    .svg-tier-poly-ext {
+      fill: var(--background);
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      stroke-dasharray: 5 4;
+      transition: fill var(--dur-micro) var(--ease-out), stroke var(--dur-micro) var(--ease-out);
+    }
+    .svg-tier-title {
+      fill: var(--on-surface);
+      font-family: var(--font-headline);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .svg-tier-sub {
+      fill: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 10px;
+    }
+
+    .svg-tier-group.is-selected-apex .svg-tier-poly {
+      fill: var(--primary);
+      stroke: var(--on-surface);
+      stroke-width: 2;
+    }
+    .svg-tier-group.is-selected-apex .svg-tier-title { fill: var(--on-primary); }
+    .svg-tier-group.is-selected-apex .svg-tier-sub { fill: var(--primary-container); }
+
+    .svg-tier-group.is-selected-soft .svg-tier-poly,
+    .svg-tier-group.is-selected-soft .svg-tier-poly-ext {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .svg-tier-group.is-selected-soft .svg-tier-title { fill: var(--on-primary-container); }
+    .svg-tier-group.is-selected-soft .svg-tier-sub { fill: var(--on-primary-container); }
+
+    .flush-heading { margin: 0; }
+
+    .inspector-panel {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      border-left: var(--indicator);
+    }
+
+    .inspector-meta-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+
+    .inspector-stat {
+      background: var(--surface-container-high);
+      padding: var(--space-sm) var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .stat-text {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .quote-block {
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Section 2: Three Decision Gates & Elimination Simulator */
+    .gate-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .gate-card {
+      appearance: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: var(--surface-container);
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      min-height: 44px;
+      font-family: inherit;
+      color: inherit;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .gate-card:hover {
+      background: var(--surface-container-high);
+    }
+    .gate-card.is-active {
+      border-bottom: var(--indicator);
+    }
+
+    .gate-detail-strip {
+      background: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      border-left: var(--indicator);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Elimination Simulator */
+    .sim-wrapper {
+      container-type: inline-size;
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .sim-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+      min-width: 240px;
+    }
+
+    .control-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+
+    .carbon-select {
+      height: 44px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+
+    .btn {
+      appearance: none;
+      border: 0;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--btn-hover);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .sim-body {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    @container (max-width: 720px) {
+      .sim-body {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .options-list {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .option-row {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .option-row.is-eliminated {
+      background: var(--surface-container-high);
+      border-left: var(--error-bar);
+    }
+    .option-row.is-verified {
+      border-left: var(--positive-bar);
+    }
+
+    .option-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .option-title {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--on-surface);
+      margin: 0;
+    }
+    .option-row.is-eliminated .option-title {
+      text-decoration: line-through;
+      color: var(--on-surface-variant);
+    }
+
+    .option-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .gate-btn {
+      appearance: none;
+      background: var(--surface-container);
+      border: 1px solid var(--outline-variant);
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .gate-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .gate-btn[aria-pressed="true"].btn-keep {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .gate-btn[aria-pressed="true"].btn-cut {
+      background: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+    }
+
+    .option-feedback {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      padding-top: var(--space-xs);
+      border-top: var(--rule);
+    }
+
+    .odds-panel {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .odds-bar-track {
+      width: 100%;
+      height: 16px;
+      background: var(--surface-container-high);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .odds-bar-fill {
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .odds-bar-fill.is-certain {
+      background: var(--positive);
+    }
+
+    .odds-metrics {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+
+    .odds-cell {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    /* Comparison Table */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    table.carbon-table tbody tr {
+      border-bottom: var(--rule);
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    table.carbon-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    table.carbon-table td {
+      padding: var(--space-md);
+      vertical-align: top;
+    }
+
+    .num-col {
+      font-family: var(--font-label);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* Readiness Self-Check */
+    .checklist-grid {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .check-row {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-md);
+      border-left: 2px solid transparent;
+      cursor: pointer;
+    }
+    .check-row.is-checked {
+      border-left: var(--positive-bar);
+    }
+
+    .check-input {
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .check-summary {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      border-bottom: var(--indicator);
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+
+    @media (max-width: 820px) {
+      .split-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .inspector-meta-grid,
+      .odds-metrics {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .btn {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- MASTHEAD & THESIS -->
+    <header class="masthead">
+      <div class="meta-strip">
+        <span class="mono-label">GCP MLE Exam Prep · Section 23</span>
+        <span class="mono-label">Time Range 01:50:35 – 01:52:07</span>
+        <span class="tag-pill">Tooling Strategy</span>
+      </div>
+
+      <div>
+        <h1 class="display-title">Navigating <strong>GCP’s Data &amp; AI Landscape</strong> for the MLE Exam</h1>
+        <p class="lede">
+          Once ML principles are established independently of any vendor tool, exam readiness narrows sharply onto two primary development services—<strong>AI Platform</strong> and <strong>BigQuery ML</strong>—surrounded by supportive GCP and external tools whose boundaries help you eliminate wrong answers.
+        </p>
+      </div>
+
+      <div class="kpi-grid" aria-label="Core exam priorities">
+        <div class="layer kpi-tile key-tile">
+          <p class="mono-label">Apex Service</p>
+          <p class="key-value">AI Platform</p>
+          <p class="helper-text">Positioned at the top of the pyramid; the single most important service to know for the MLE exam.</p>
+        </div>
+        <div class="layer kpi-tile">
+          <p class="mono-label">Co-Primary Tool</p>
+          <p class="key-value">BigQuery ML</p>
+          <p class="helper-text">Paired with AI Platform as the two main ML development tools on GCP and the most heavily tested.</p>
+        </div>
+        <div class="layer kpi-tile">
+          <p class="mono-label">Elimination Logic</p>
+          <p class="key-value">3 Gates</p>
+          <p class="helper-text">Evaluate every peripheral tool by when to use it, when you cannot, and when it is inappropriate.</p>
+        </div>
+      </div>
+
+      <div class="callout-strip" role="note">
+        <p class="mono-label">Pivotal Transition · 01:50:35</p>
+        <p class="prose">
+          Core machine learning principles apply regardless of the tool you choose. From this point forward in exam preparation, the focus shifts to how Google Cloud’s specific services—and a handful of external tools—fit together in practice.
+        </p>
+      </div>
+    </header>
+
+    <!-- SECTION 1: PYRAMID OF IMPORTANCE -->
+    <section class="section-block reveal" aria-labelledby="sec-pyramid-title">
+      <div class="section-head">
+        <p class="mono-label">01 · Hierarchy of Exam Importance</p>
+        <h2 class="section-title" id="sec-pyramid-title">Two core ML tools carry the exam; <strong>supportive services supply context</strong></h2>
+        <p class="prose">
+          Select any tier in the pyramid schematic or its tab bar to inspect what the Machine Learning Engineer exam expects you to know about each layer of the landscape.
+        </p>
+      </div>
+
+      <div class="split-grid">
+        <!-- Left: Interactive Pyramid Schematic -->
+        <div class="pyramid-panel">
+          <div class="tier-tabs" role="tablist" aria-label="Landscape tiers">
+            <button type="button" class="tier-tab is-active" id="tab-apex" role="tab" aria-selected="true" onclick="selectTier('apex')">
+              Tier 1 · Core ML Pair
+            </button>
+            <button type="button" class="tier-tab" id="tab-supportive" role="tab" aria-selected="false" onclick="selectTier('supportive')">
+              Tier 2 · Supportive GCP
+            </button>
+            <button type="button" class="tier-tab" id="tab-external" role="tab" aria-selected="false" onclick="selectTier('external')">
+              Tier 3 · External &amp; OSS
+            </button>
+          </div>
+
+          <div class="svg-frame">
+            <svg class="pyramid-svg" viewBox="0 0 560 320" role="img" aria-label="Interactive Pyramid of Importance for GCP Data and AI tools">
+              <!-- Axis / Context guidelines -->
+              <line x1="20" y1="26" x2="540" y2="26" class="svg-guideline" />
+              <line x1="20" y1="128" x2="540" y2="128" class="svg-guideline" />
+              <line x1="20" y1="232" x2="540" y2="232" class="svg-guideline" />
+
+              <!-- Tier 1: Apex -->
+              <g id="svg-tier-apex" class="svg-tier-group is-selected-apex" onclick="selectTier('apex')" tabindex="0" role="button" aria-label="Inspect Tier 1: AI Platform and BigQuery ML" onkeydown="handleSvgKey(event, 'apex')">
+                <polygon id="poly-apex" class="svg-tier-poly" points="280,26 196,120 364,120" />
+                <text x="280" y="76" text-anchor="middle" class="svg-tier-title">AI Platform</text>
+                <text x="280" y="96" text-anchor="middle" class="svg-tier-sub">&amp; BIGQUERY ML</text>
+                <!-- Callout leader -->
+                <line x1="342" y1="74" x2="410" y2="74" class="svg-leader-primary" />
+                <text x="416" y="70" class="svg-label-strong">MOST HEAVILY TESTED</text>
+                <text x="416" y="85" class="svg-label-sub">Main GCP ML dev tools</text>
+              </g>
+
+              <!-- Tier 2: Supportive GCP Services -->
+              <g id="svg-tier-supportive" class="svg-tier-group" onclick="selectTier('supportive')" tabindex="0" role="button" aria-label="Inspect Tier 2: Supportive GCP Services" onkeydown="handleSvgKey(event, 'supportive')">
+                <polygon id="poly-supportive" class="svg-tier-poly" points="188,128 372,128 438,224 122,224" />
+                <text x="280" y="170" text-anchor="middle" class="svg-tier-title">Supportive GCP Services</text>
+                <text x="280" y="191" text-anchor="middle" class="svg-tier-sub">BROADER DATA &amp; AI CONTEXT</text>
+                <!-- Left annotation -->
+                <line x1="154" y1="176" x2="96" y2="176" class="svg-leader-muted" />
+                <text x="20" y="172" class="svg-label-strong">CURSORY DEPTH</text>
+                <text x="20" y="187" class="svg-label-sub">Most other tools</text>
+              </g>
+
+              <!-- Tier 3: Non-GCP & Open-Source -->
+              <g id="svg-tier-external" class="svg-tier-group" onclick="selectTier('external')" tabindex="0" role="button" aria-label="Inspect Tier 3: Non-GCP and Open-Source Tools" onkeydown="handleSvgKey(event, 'external')">
+                <rect id="poly-external" class="svg-tier-poly-ext" x="80" y="234" width="400" height="60" />
+                <text x="280" y="261" text-anchor="middle" class="svg-tier-title">Non-GCP &amp; Open-Source Tools</text>
+                <text x="280" y="279" text-anchor="middle" class="svg-tier-sub">HANDFUL OF EXTERNAL SERVICES · BOUNDARY RECOGNITION</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Right: Live Tier Inspector -->
+        <aside class="inspector-panel" id="tier-inspector" aria-live="polite">
+          <p class="mono-label" id="inspector-badge">Tier 1 · Apex of Importance</p>
+          <h3 class="subhead" id="inspector-title">AI Platform &amp; BigQuery ML</h3>
+          <p class="prose" id="inspector-desc">
+            AI Platform sits at the very top of the pyramid of importance and is the most important service to know for the MLE exam. Alongside BigQuery ML, these two form the main ML development tools on GCP and receive the heaviest testing.
+          </p>
+
+          <div class="inspector-meta-grid">
+            <div class="inspector-stat">
+              <p class="mono-label">Study Depth</p>
+              <p class="stat-text" id="inspector-depth">Deep functional mastery</p>
+            </div>
+            <div class="inspector-stat">
+              <p class="mono-label">Exam Role</p>
+              <p class="stat-text" id="inspector-role">Primary correct-answer core</p>
+            </div>
+          </div>
+
+          <p class="quote-block" id="inspector-cue">
+            Exam rule: Understand how every other tool in the GCP or open-source ecosystem connects to—or fails to connect with—AI Platform and BigQuery ML.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECTION 2: THREE DECISION GATES & ELIMINATION SIMULATOR -->
+    <section class="section-block reveal" aria-labelledby="sec-gates-title">
+      <div class="section-head">
+        <p class="mono-label">02 · Exam Elimination Mechanics</p>
+        <h2 class="section-title" id="sec-gates-title">Knowing when a tool <strong>cannot be used</strong> narrows every question</h2>
+        <p class="prose">
+          Even when supportive GCP tools or external open-source services are unlikely to be the correct answer on an exam question, recognizing their boundaries lets you cross out distractors and raise your odds on the remaining choices.
+        </p>
+      </div>
+
+      <!-- 3-Gate Interactive Reference -->
+      <div class="gate-grid" role="tablist" aria-label="Three tool compatibility gates">
+        <button type="button" class="gate-card is-active" id="gate-btn-use" role="tab" aria-selected="true" onclick="selectGate('use')">
+          <span class="mono-label">Gate 01 · Compatible</span>
+          <span class="subhead">When to use with core ML tools</span>
+          <span class="helper-text">Supportive or external tools that complement AI Platform or BigQuery ML.</span>
+        </button>
+        <button type="button" class="gate-card" id="gate-btn-cannot" role="tab" aria-selected="false" onclick="selectGate('cannot')">
+          <span class="mono-label">Gate 02 · Incompatible</span>
+          <span class="subhead">When you cannot use them together</span>
+          <span class="helper-text">Tools that conflict with or cannot integrate into AI Platform or BigQuery ML.</span>
+        </button>
+        <button type="button" class="gate-card" id="gate-btn-inappropriate" role="tab" aria-selected="false" onclick="selectGate('inappropriate')">
+          <span class="mono-label">Gate 03 · Disqualified</span>
+          <span class="subhead">When not appropriate at all</span>
+          <span class="helper-text">Tools that do not fit the task or GCP workflow under any circumstance.</span>
+        </button>
+      </div>
+
+      <div class="gate-detail-strip" id="gate-detail" aria-live="polite">
+        <p class="mono-label" id="gate-detail-tag">Gate 01 · Keep as Viable</p>
+        <p class="prose" id="gate-detail-text">
+          Know the exact scenarios where a supportive GCP service or open-source component works directly alongside AI Platform or BigQuery ML. These pairs represent valid architectures that survive elimination.
+        </p>
+      </div>
+
+      <!-- Elimination Simulator -->
+      <div class="sim-wrapper" aria-label="Interactive process of elimination simulator">
+        <div class="sim-header">
+          <div>
+            <p class="mono-label">Interactive Walkthrough</p>
+            <h3 class="subhead">Test the Process of Elimination on a 4-Choice Exam Scenario</h3>
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="scenario-select">Exam Scenario Archetype</label>
+            <select id="scenario-select" class="carbon-select" onchange="loadScenario(this.value)">
+              <option value="core">Scenario A · Core ML Development Focus</option>
+              <option value="supportive">Scenario B · Supportive GCP Integration</option>
+              <option value="boundary">Scenario C · Open-Source Boundary Trap</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="callout-strip" id="scenario-prompt-box">
+          <p class="mono-label" id="scenario-label">Scenario A · Core ML Development Focus</p>
+          <p class="prose" id="scenario-prompt">
+            Suppose a 4-choice MLE exam question centers on primary ML model development on GCP. Classify each candidate role below as viable (Use With Core) or eliminated (Cannot Use / Not Appropriate) to watch your probability converge.
+          </p>
+        </div>
+
+        <div class="sim-body">
+          <div class="options-list" id="sim-options-list">
+            <!-- Populated by script -->
+          </div>
+
+          <div class="odds-panel" aria-live="polite">
+            <p class="mono-label">Elimination Convergence</p>
+            <div>
+              <p class="key-value" id="odds-pct">25%</p>
+              <p class="helper-text" id="odds-caption">Chance of picking the right answer among 4 unexamined choices.</p>
+            </div>
+
+            <div class="odds-bar-track" aria-hidden="true">
+              <div class="odds-bar-fill" id="odds-bar" style="width: 25%;"></div>
+            </div>
+
+            <div class="odds-metrics">
+              <div class="odds-cell">
+                <p class="mono-label">Remaining</p>
+                <p class="stat-text" id="odds-remaining">4 of 4</p>
+              </div>
+              <div class="odds-cell">
+                <p class="mono-label">Eliminated</p>
+                <p class="stat-text" id="odds-eliminated">0 distractors</p>
+              </div>
+            </div>
+
+            <div class="callout-strip" id="sim-status-strip">
+              <p class="mono-label" id="sim-status-label">Status · Unfiltered</p>
+              <p class="helper-text" id="sim-status-text">
+                Use the gate buttons on each option to rule out incompatible or inappropriate choices.
+              </p>
+            </div>
+
+            <button type="button" class="btn btn-secondary" onclick="resetScenario()">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M2.5 8a5.5 5.5 0 1 1 1.6 3.9M2.5 8V4.5M2.5 8H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
+              </svg>
+              <span>Reset scenario choices</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: STUDY CALIBRATION MATRIX & SELF-CHECK -->
+    <section class="section-block reveal" aria-labelledby="sec-matrix-title">
+      <div class="section-head">
+        <p class="mono-label">03 · Study Effort Calibration</p>
+        <h2 class="section-title" id="sec-matrix-title">Calibrate study depth across <strong>all four tool categories</strong></h2>
+        <p class="prose">
+          Not every tool in the Data and AI landscape warrants equal study depth. Match your preparation to the role each category plays on the exam.
+        </p>
+      </div>
+
+      <div class="table-scroll">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Tool Category</th>
+              <th scope="col">Pyramid Position</th>
+              <th scope="col">Required Depth</th>
+              <th scope="col">Primary Exam Objective</th>
+              <th scope="col" class="num-col">Priority</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="is-highlighted">
+              <td><strong>AI Platform</strong></td>
+              <td>Top of pyramid</td>
+              <td>Deep mastery</td>
+              <td>Most important service on the MLE exam; primary ML development environment.</td>
+              <td class="num-col">01 (Apex)</td>
+            </tr>
+            <tr>
+              <td><strong>BigQuery ML</strong></td>
+              <td>Co-primary top tier</td>
+              <td>Deep mastery</td>
+              <td>Paired with AI Platform as one of the two main ML development tools on GCP; heavily tested.</td>
+              <td class="num-col">02 (Core)</td>
+            </tr>
+            <tr>
+              <td><strong>Supportive GCP Services</strong></td>
+              <td>Mid-pyramid base</td>
+              <td>Cursory understanding</td>
+              <td>Provide broader GCP data &amp; AI context; know when they work with or cannot pair with core tools.</td>
+              <td class="num-col">03 (Context)</td>
+            </tr>
+            <tr>
+              <td><strong>Non-GCP &amp; Open-Source</strong></td>
+              <td>External perimeter</td>
+              <td>Boundary awareness</td>
+              <td>Recognize compatibility limits and inappropriate fits to eliminate wrong multiple-choice options.</td>
+              <td class="num-col">04 (Filter)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Diagnostic Readiness Checklist -->
+      <div class="section-block">
+        <div>
+          <h3 class="subhead">Pre-Study Readiness Check</h3>
+          <p class="helper-text">Verify each strategic takeaway from Section 23 before diving into individual GCP services.</p>
+        </div>
+
+        <div class="checklist-grid" id="readiness-list">
+          <label class="check-row" for="chk-1">
+            <input type="checkbox" id="chk-1" class="check-input" onchange="updateChecklist()">
+            <div>
+              <strong>1. Distinguish principles from tools</strong>
+              <p class="helper-text">I treat ML principles as tool-agnostic, and separate them from GCP service selection.</p>
+            </div>
+          </label>
+          <label class="check-row" for="chk-2">
+            <input type="checkbox" id="chk-2" class="check-input" onchange="updateChecklist()">
+            <div>
+              <strong>2. Anchor on AI Platform &amp; BigQuery ML</strong>
+              <p class="helper-text">I prioritize AI Platform at the top of my study pyramid, paired with BigQuery ML.</p>
+            </div>
+          </label>
+          <label class="check-row" for="chk-3">
+            <input type="checkbox" id="chk-3" class="check-input" onchange="updateChecklist()">
+            <div>
+              <strong>3. Map supportive GCP tools at cursory depth first</strong>
+              <p class="helper-text">I study supportive GCP services to understand how they surround AI Platform and BigQuery ML.</p>
+            </div>
+          </label>
+          <label class="check-row" for="chk-4">
+            <input type="checkbox" id="chk-4" class="check-input" onchange="updateChecklist()">
+            <div>
+              <strong>4. Apply the 3-gate elimination filter</strong>
+              <p class="helper-text">For every peripheral GCP or open-source tool, I check when to use it, when I cannot, and when it is inappropriate.</p>
+            </div>
+          </label>
+        </div>
+
+        <div class="check-summary" aria-live="polite">
+          <div>
+            <p class="mono-label">Framework Readiness</p>
+            <p class="subhead flush-heading" id="check-status-heading">0 of 4 core principles verified</p>
+          </div>
+          <p class="helper-text" id="check-status-detail">Check off each principle above as you align your exam study plan.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOURCES & NOTES -->
+    <footer class="doc-footer">
+      <p class="mono-label">Sources &amp; Terminology Notes</p>
+      <p class="helper-text">
+        Source material: Video lecture excerpt “23. GCP’s Data and AI Landscape” (time range 1:50:35 – 1:52:07), GCP Machine Learning Engineer (MLE) exam preparation series.
+      </p>
+      <p class="helper-text">
+        Terminology note: Spoken transcript phrasing “AI and Platform” refers to Google Cloud AI Platform, presented alongside BigQuery ML as the two main ML development tools on GCP.
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    const TIER_DATA = {
+      apex: {
+        badge: `Tier 1 · Apex of Importance`,
+        title: `AI Platform & BigQuery ML`,
+        desc: `AI Platform sits at the very top of the pyramid of importance and is the most important service to know for the MLE exam. Alongside BigQuery ML, these two form the main ML development tools on GCP and receive the heaviest testing.`,
+        depth: `Deep functional mastery`,
+        role: `Primary correct-answer core`,
+        cue: `Exam rule: Understand how every other tool in the GCP or open-source ecosystem connects to—or fails to connect with—AI Platform and BigQuery ML.`
+      },
+      supportive: {
+        badge: `Tier 2 · Supportive GCP Base`,
+        title: `Supportive GCP Services`,
+        desc: `Grouped directly below the apex, these supportive GCP services represent most of the other tools you need to recognize. You need at least a cursory understanding of them to build context around AI Platform and BigQuery ML.`,
+        depth: `Cursory & relational context`,
+        role: `Landscape support & distractors`,
+        cue: `Exam rule: Focus on when a supportive GCP service can be paired with AI Platform or BigQuery ML—and when it cannot.`
+      },
+      external: {
+        badge: `Tier 3 · External & Open-Source Perimeter`,
+        title: `Non-GCP & Open-Source Tools`,
+        desc: `Beyond native GCP services, a handful of relevant tools are either outside GCP or open source. Even if some might never appear as the winning answer, knowing their boundaries helps you eliminate incorrect choices.`,
+        depth: `Boundary & incompatibility check`,
+        role: `Process-of-elimination targets`,
+        cue: `Exam rule: Identify when an external or open-source tool is simply not appropriate at all so you can cross it off immediately.`
+      }
+    };
+
+    const GATE_DATA = {
+      use: {
+        tag: `Gate 01 · Compatible (Keep Viable)`,
+        text: `Know when to use a supportive GCP or external tool alongside AI Platform or BigQuery ML. When a workflow genuinely benefits from that pairing, the option remains a credible candidate.`
+      },
+      cannot: {
+        tag: `Gate 02 · Incompatible (Eliminate)`,
+        text: `Know when you cannot use a tool with AI Platform or BigQuery ML. Recognizing technical or architectural incompatibility lets you rule out an attractive-sounding distractor right away.`
+      },
+      inappropriate: {
+        tag: `Gate 03 · Not Appropriate At All (Eliminate)`,
+        text: `Know when a tool is simply not appropriate for the task or for GCP's ML landscape at all. Eliminating these options narrows the remaining choices and moves you closer to the right answer.`
+      }
+    };
+
+    const SCENARIOS = {
+      core: {
+        label: `Scenario A · Core ML Development Focus`,
+        prompt: `A 4-choice MLE exam question asks which tool serves as the primary ML development environment on GCP. Classify each candidate role using the lecture's 3-gate logic.`,
+        options: [
+          {
+            id: `opt-a1`,
+            title: `Option A · AI Platform (Apex Core Service)`,
+            desc: `Positioned at the top of the pyramid as the most important service for GCP ML development.`,
+            expected: `keep`,
+            reason: `Viable: AI Platform sits at the top of the pyramid and is one of the two main ML development tools on GCP.`
+          },
+          {
+            id: `opt-a2`,
+            title: `Option B · BigQuery ML (Co-Primary ML Tool)`,
+            desc: `One of the two main GCP ML development tools; keep in play while comparing prompt constraints.`,
+            expected: `keep`,
+            reason: `Viable: BigQuery ML is paired with AI Platform as a heavily tested main ML development tool.`
+          },
+          {
+            id: `opt-a3`,
+            title: `Option C · Supportive GCP Service (Non-Core)`,
+            desc: `Provides surrounding context in GCP, but is not a primary ML development tool itself.`,
+            expected: `cut`,
+            reason: `Eliminated (Gate 02/03): Supportive services surround AI Platform and BigQuery ML rather than replacing them as the main ML development tool.`
+          },
+          {
+            id: `opt-a4`,
+            title: `Option D · Unrelated Non-GCP Tool`,
+            desc: `External tool that cannot integrate with the required GCP ML development workflow.`,
+            expected: `cut`,
+            reason: `Eliminated (Gate 03): Simply not appropriate for a native GCP ML development requirement.`
+          }
+        ]
+      },
+      supportive: {
+        label: `Scenario B · Supportive GCP Integration`,
+        prompt: `A question pairs AI Platform with a surrounding service. Test how knowing when tools can and cannot work together narrows the field.`,
+        options: [
+          {
+            id: `opt-b1`,
+            title: `Option A · Compatible Supportive GCP Service`,
+            desc: `Supportive GCP service designed to feed into or support AI Platform / BigQuery ML.`,
+            expected: `keep`,
+            reason: `Viable (Gate 01): Knowing when to use a supportive GCP service with AI Platform preserves the right architecture.`
+          },
+          {
+            id: `opt-b2`,
+            title: `Option B · Incompatible Supportive GCP Service`,
+            desc: `Supportive GCP tool that cannot be used directly with the specified core ML workflow.`,
+            expected: `cut`,
+            reason: `Eliminated (Gate 02): Knowing when a service cannot be used with AI Platform or BigQuery ML removes this distractor.`
+          },
+          {
+            id: `opt-b3`,
+            title: `Option C · Inappropriate Open-Source Substitute`,
+            desc: `Open-source tool that adds no fit and is not appropriate for this GCP-native step.`,
+            expected: `cut`,
+            reason: `Eliminated (Gate 03): Simply not appropriate at all for the scenario.`
+          },
+          {
+            id: `opt-b4`,
+            title: `Option D · Misplaced Non-GCP Service`,
+            desc: `External service that cannot integrate with BigQuery ML or AI Platform here.`,
+            expected: `cut`,
+            reason: `Eliminated (Gate 02): Cannot be used with the core GCP ML pair.`
+          }
+        ]
+      },
+      boundary: {
+        label: `Scenario C · Open-Source Boundary Trap`,
+        prompt: `Even if an external or open-source service might never be the right answer on the exam, recognizing why it fails gets you directly to the correct option.`,
+        options: [
+          {
+            id: `opt-c1`,
+            title: `Option A · Non-GCP Tool (Cannot Pair)`,
+            desc: `A service outside GCP that cannot connect with BigQuery ML in this setup.`,
+            expected: `cut`,
+            reason: `Eliminated (Gate 02): Knowing when a non-GCP tool cannot be used with BigQuery ML rules it out immediately.`
+          },
+          {
+            id: `opt-c2`,
+            title: `Option B · Open-Source Tool (Not Appropriate)`,
+            desc: `An open-source tool included as a distractor that is simply not appropriate at all here.`,
+            expected: `cut`,
+            reason: `Eliminated (Gate 03): Even if it is never the right answer, knowing it is inappropriate clears 25% of the noise.`
+          },
+          {
+            id: `opt-c3`,
+            title: `Option C · Misapplied Supportive GCP Tool`,
+            desc: `A GCP service from the supportive tier that cannot perform the core ML development task.`,
+            expected: `cut`,
+            reason: `Eliminated (Gate 02): Cursory understanding of supportive tools reveals it cannot replace the core ML pair.`
+          },
+          {
+            id: `opt-c4`,
+            title: `Option D · Core GCP ML Pair (AI Platform / BigQuery ML)`,
+            desc: `The primary ML development tool anchored at the top of the GCP exam pyramid.`,
+            expected: `keep`,
+            reason: `Viable (100% Converged): Eliminating all three incompatible or inappropriate choices leaves only the core answer.`
+          }
+        ]
+      }
+    };
+
+    let currentScenarioKey = `core`;
+    let optionStates = {};
+
+    function selectTier(tierKey) {
+      const data = TIER_DATA[tierKey];
+      if (!data) return;
+
+      const tabs = [`apex`, `supportive`, `external`];
+      tabs.forEach(function (key) {
+        const tabBtn = document.getElementById(`tab-` + key);
+        if (tabBtn) {
+          const active = key === tierKey;
+          tabBtn.classList.toggle(`is-active`, active);
+          tabBtn.setAttribute(`aria-selected`, active ? `true` : `false`);
+        }
+      });
+
+      const svgApex = document.getElementById(`svg-tier-apex`);
+      const svgSupp = document.getElementById(`svg-tier-supportive`);
+      const svgExt = document.getElementById(`svg-tier-external`);
+
+      if (svgApex) svgApex.classList.toggle(`is-selected-apex`, tierKey === `apex`);
+      if (svgSupp) svgSupp.classList.toggle(`is-selected-soft`, tierKey === `supportive`);
+      if (svgExt) svgExt.classList.toggle(`is-selected-soft`, tierKey === `external`);
+
+      const badge = document.getElementById(`inspector-badge`);
+      const title = document.getElementById(`inspector-title`);
+      const desc = document.getElementById(`inspector-desc`);
+      const depth = document.getElementById(`inspector-depth`);
+      const role = document.getElementById(`inspector-role`);
+      const cue = document.getElementById(`inspector-cue`);
+
+      if (badge) badge.textContent = data.badge;
+      if (title) title.textContent = data.title;
+      if (desc) desc.textContent = data.desc;
+      if (depth) depth.textContent = data.depth;
+      if (role) role.textContent = data.role;
+      if (cue) cue.textContent = data.cue;
+    }
+
+    function handleSvgKey(evt, tierKey) {
+      if (evt.key === `Enter` || evt.key === ` `) {
+        evt.preventDefault();
+        selectTier(tierKey);
+      }
+    }
+
+    function selectGate(gateKey) {
+      const data = GATE_DATA[gateKey];
+      if (!data) return;
+
+      const keys = [`use`, `cannot`, `inappropriate`];
+      keys.forEach(function (k) {
+        const btn = document.getElementById(`gate-btn-` + k);
+        if (btn) {
+          const active = k === gateKey;
+          btn.classList.toggle(`is-active`, active);
+          btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+        }
+      });
+
+      const tag = document.getElementById(`gate-detail-tag`);
+      const text = document.getElementById(`gate-detail-text`);
+      if (tag) tag.textContent = data.tag;
+      if (text) text.textContent = data.text;
+    }
+
+    function loadScenario(key) {
+      if (!SCENARIOS[key]) return;
+      currentScenarioKey = key;
+      optionStates = {};
+
+      const scenario = SCENARIOS[key];
+      const label = document.getElementById(`scenario-label`);
+      const prompt = document.getElementById(`scenario-prompt`);
+      if (label) label.textContent = scenario.label;
+      if (prompt) prompt.textContent = scenario.prompt;
+
+      renderScenarioOptions();
+      updateEliminationOdds();
+    }
+
+    function resetScenario() {
+      optionStates = {};
+      renderScenarioOptions();
+      updateEliminationOdds();
+    }
+
+    function classifyOption(optId, choice) {
+      if (optionStates[optId] === choice) {
+        delete optionStates[optId];
+      } else {
+        optionStates[optId] = choice;
+      }
+      renderScenarioOptions();
+      updateEliminationOdds();
+    }
+
+    function renderScenarioOptions() {
+      const container = document.getElementById(`sim-options-list`);
+      const scenario = SCENARIOS[currentScenarioKey];
+      if (!container || !scenario) return;
+
+      container.innerHTML = ``;
+
+      scenario.options.forEach(function (opt) {
+        const state = optionStates[opt.id] || `none`;
+        const row = document.createElement(`div`);
+        row.className = `option-row`;
+        if (state === `cut`) row.classList.add(`is-eliminated`);
+        if (state === `keep`) row.classList.add(`is-verified`);
+
+        const top = document.createElement(`div`);
+        top.className = `option-top`;
+
+        const title = document.createElement(`p`);
+        title.className = `option-title`;
+        title.textContent = opt.title;
+
+        const actions = document.createElement(`div`);
+        actions.className = `option-actions`;
+
+        const keepBtn = document.createElement(`button`);
+        keepBtn.type = `button`;
+        keepBtn.className = `gate-btn btn-keep`;
+        keepBtn.textContent = `Use With Core`;
+        keepBtn.setAttribute(`aria-pressed`, state === `keep` ? `true` : `false`);
+        keepBtn.onclick = function () { classifyOption(opt.id, `keep`); };
+
+        const cutBtn = document.createElement(`button`);
+        cutBtn.type = `button`;
+        cutBtn.className = `gate-btn btn-cut`;
+        cutBtn.textContent = `Eliminate`;
+        cutBtn.setAttribute(`aria-pressed`, state === `cut` ? `true` : `false`);
+        cutBtn.onclick = function () { classifyOption(opt.id, `cut`); };
+
+        actions.appendChild(keepBtn);
+        actions.appendChild(cutBtn);
+        top.appendChild(title);
+        top.appendChild(actions);
+
+        const desc = document.createElement(`p`);
+        desc.className = `helper-text`;
+        desc.textContent = opt.desc;
+
+        row.appendChild(top);
+        row.appendChild(desc);
+
+        if (state !== `none`) {
+          const fb = document.createElement(`p`);
+          fb.className = `option-feedback`;
+          const matchesExpectation = state === opt.expected;
+          const prefix = matchesExpectation ? `Aligned with exam logic — ` : `Re-check boundary — `;
+          fb.textContent = prefix + opt.reason;
+          row.appendChild(fb);
+        }
+
+        container.appendChild(row);
+      });
+    }
+
+    function updateEliminationOdds() {
+      const scenario = SCENARIOS[currentScenarioKey];
+      if (!scenario) return;
+
+      let eliminatedCount = 0;
+      scenario.options.forEach(function (opt) {
+        if (optionStates[opt.id] === `cut`) eliminatedCount += 1;
+      });
+
+      const remainingCount = Math.max(1, scenario.options.length - eliminatedCount);
+      const pct = eliminatedCount >= scenario.options.length
+        ? 0
+        : Math.round((1 / remainingCount) * 100);
+
+      const pctEl = document.getElementById(`odds-pct`);
+      const capEl = document.getElementById(`odds-caption`);
+      const barEl = document.getElementById(`odds-bar`);
+      const remEl = document.getElementById(`odds-remaining`);
+      const elimEl = document.getElementById(`odds-eliminated`);
+      const stripEl = document.getElementById(`sim-status-strip`);
+      const statusLabel = document.getElementById(`sim-status-label`);
+      const statusText = document.getElementById(`sim-status-text`);
+
+      if (pctEl) pctEl.textContent = pct + `%`;
+      if (barEl) {
+        barEl.style.width = pct + `%`;
+        barEl.classList.toggle(`is-certain`, remainingCount === 1 && eliminatedCount === 3);
+      }
+
+      if (eliminatedCount >= scenario.options.length) {
+        if (remEl) remEl.textContent = `0 of 4`;
+        if (elimEl) elimEl.textContent = `4 eliminated`;
+        if (capEl) capEl.textContent = `All four options were eliminated—re-evaluate which choice pairs with AI Platform or BigQuery ML.`;
+        if (stripEl) stripEl.className = `callout-strip is-warning`;
+        if (statusLabel) statusLabel.textContent = `Status · Over-filtered`;
+        if (statusText) statusText.textContent = `At least one core or compatible option must remain viable.`;
+        return;
+      }
+
+      if (remEl) remEl.textContent = remainingCount + ` of 4`;
+      if (elimEl) elimEl.textContent = eliminatedCount + (eliminatedCount === 1 ? ` distractor` : ` distractors`);
+
+      if (remainingCount === 1) {
+        if (capEl) capEl.textContent = `Eliminating 3 incompatible or inappropriate options narrows the answer to 100%.`;
+        if (stripEl) stripEl.className = `callout-strip is-positive`;
+        if (statusLabel) statusLabel.textContent = `Status · Converged`;
+        if (statusText) statusText.textContent = `Process of elimination complete: only one viable path remains.`;
+      } else if (eliminatedCount > 0) {
+        if (capEl) capEl.textContent = `Ruling out ` + eliminatedCount + ` option(s) raises your odds among the remaining ` + remainingCount + ` choices.`;
+        if (stripEl) stripEl.className = `callout-strip`;
+        if (statusLabel) statusLabel.textContent = `Status · Narrowing`;
+        if (statusText) statusText.textContent = `Continue checking which remaining tools cannot pair with AI Platform or BigQuery ML.`;
+      } else {
+        if (capEl) capEl.textContent = `Chance of picking the right answer among 4 unexamined choices.`;
+        if (stripEl) stripEl.className = `callout-strip`;
+        if (statusLabel) statusLabel.textContent = `Status · Unfiltered`;
+        if (statusText) statusText.textContent = `Use the gate buttons on each option to rule out incompatible or inappropriate choices.`;
+      }
+    }
+
+    function updateChecklist() {
+      const ids = [`chk-1`, `chk-2`, `chk-3`, `chk-4`];
+      let checkedCount = 0;
+
+      ids.forEach(function (id) {
+        const input = document.getElementById(id);
+        if (!input) return;
+        const row = input.closest(`.check-row`);
+        if (input.checked) checkedCount += 1;
+        if (row) row.classList.toggle(`is-checked`, input.checked);
+      });
+
+      const heading = document.getElementById(`check-status-heading`);
+      const detail = document.getElementById(`check-status-detail`);
+
+      if (heading) heading.textContent = checkedCount + ` of 4 core principles verified`;
+      if (detail) {
+        if (checkedCount === 4) {
+          detail.textContent = `Study strategy calibrated: focus deeply on AI Platform and BigQuery ML, and map peripheral tools by their three decision gates.`;
+        } else if (checkedCount > 0) {
+          detail.textContent = `Keep verifying the remaining ` + (4 - checkedCount) + ` framing principles before drilling into individual services.`;
+        } else {
+          detail.textContent = `Check off each principle above as you align your exam study plan.`;
+        }
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function () {
+      loadScenario(`core`);
+      updateChecklist();
+    });
+  </script>
+</body>
+</html>

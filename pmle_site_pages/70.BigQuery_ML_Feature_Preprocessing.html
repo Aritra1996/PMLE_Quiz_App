@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>BigQuery ML Feature Preprocessing</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Carbon style tokens */
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* 2. Shared foundation tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+      --code-bg: #161616;
+      --code-ink: #f4f4f4;
+      --code-muted: #a8a8a8;
+      --code-accent: #78a9ff;
+      --code-green: #42be65;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.4rem + 3.8vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.5rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus states */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong { font-weight: 600; }
+
+    .display-title {
+      font-size: var(--display-size);
+      margin-bottom: var(--space-md);
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      margin-bottom: var(--space-sm);
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .mono {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    .lede {
+      max-width: 62ch;
+      font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-lg);
+    }
+
+    .helper {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    code.inline-sql {
+      font-family: var(--font-label);
+      font-size: 0.88em;
+      background: var(--surface-container);
+      padding: 0.1em 0.35em;
+      color: var(--on-surface);
+    }
+
+    /* Header & Index Strip */
+    .hero-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-lg);
+      align-items: center;
+      margin-bottom: var(--space-lg);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+    }
+
+    /* Key Figure Tiles */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-lg);
+    }
+
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    .key-tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-bottom: 2px solid transparent;
+    }
+    .key-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+
+    /* Section Architecture */
+    .narrative-section {
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+    .narrative-section:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Asymmetric 2-col grids */
+    .split-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-7-5 {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-equal {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      align-items: start;
+    }
+
+    /* Buttons & Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: left;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      border-bottom: var(--indicator);
+      color: var(--on-surface);
+      font-weight: 600;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+
+    .btn-primary {
+      appearance: none;
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      appearance: none;
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-secondary.is-selected {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Inputs & Controls */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .carbon-input,
+    .carbon-select {
+      appearance: none;
+      height: 44px;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      padding: 0 var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      width: 100%;
+    }
+    .carbon-select {
+      padding-right: var(--space-xl);
+      background-image: linear-gradient(45deg, transparent 50%, var(--on-surface) 50%),
+                        linear-gradient(135deg, var(--on-surface) 50%, transparent 50%);
+      background-position: calc(100% - 18px) 19px, calc(100% - 13px) 19px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+
+    .carbon-range {
+      width: 100%;
+      height: 44px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Code Block (Carbon technical console) */
+    .sql-block {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.84rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      margin: 0;
+    }
+    .sql-line {
+      display: block;
+      padding: 0 var(--space-xs);
+      border-left: 2px solid transparent;
+      white-space: pre;
+    }
+    .sql-line.is-highlighted {
+      border-left: 2px solid var(--code-accent);
+      background: color-mix(in srgb, var(--code-accent) 16%, var(--code-bg));
+    }
+    .sql-kw { color: var(--code-accent); font-weight: 500; }
+    .sql-fn { color: var(--code-green); }
+    .sql-cm { color: var(--code-muted); }
+
+    /* Notifications / Callout Strip */
+    .callout {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .callout.is-positive { border-left-color: var(--positive); }
+    .callout.is-warning { border-left-color: var(--warning); }
+
+    /* Tables (Carbon zebra + gray 20 header) */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    table.carbon-table th.num,
+    table.carbon-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    table.carbon-table tbody tr {
+      background: var(--background);
+      border-bottom: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    table.carbon-table tbody tr.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    table.carbon-table tbody td {
+      padding: var(--space-sm) var(--space-md);
+      vertical-align: middle;
+    }
+    table.carbon-table tbody tr.is-clickable {
+      cursor: pointer;
+    }
+    table.carbon-table tbody tr.is-clickable:hover {
+      background: var(--surface-container-high);
+    }
+    table.carbon-table tbody tr.is-selected:hover {
+      background: var(--primary-container);
+    }
+
+    /* Pipeline diagram */
+    .pipeline-flow {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .pipeline-node {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-top: 2px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out);
+    }
+    .pipeline-node.is-active {
+      border-top-color: var(--primary);
+      background: var(--primary-container);
+    }
+
+    /* SVG chart wrapper */
+    .viz-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .svg-box {
+      background: var(--background);
+      padding: var(--space-md);
+      border: var(--rule);
+      min-height: 210px;
+    }
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Matrix cells for One-Hot & Multi-Hot */
+    .bit-cell {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+    }
+    .bit-cell.is-on {
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+    }
+
+    /* Toggle pills for array builder */
+    .choice-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .choice-btn {
+      appearance: none;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .choice-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .choice-btn.is-checked {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--on-primary);
+    }
+
+    /* Container query adaptation */
+    .sandbox-wrap { container-type: inline-size; }
+    @container (max-width: 680px) {
+      .split-equal,
+      .pipeline-flow {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Footer */
+    .artifact-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .split-5-7,
+      .split-7-5 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md) var(--space-sm) var(--space-2xl);
+        gap: var(--space-lg);
+      }
+      .split-equal,
+      .pipeline-flow {
+        grid-template-columns: 1fr;
+      }
+      .btn-primary,
+      .btn-secondary {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HEADER & THESIS -->
+    <header class="hero-header">
+      <div class="meta-strip">
+        <span class="label">BigQuery ML Engineering Guide</span>
+        <span class="tag">Feature Engineering</span>
+        <span class="label mono">Section 70 · 04:41:46–04:49:23</span>
+      </div>
+
+      <h1 class="headline display-title">BigQuery ML <strong>Feature Preprocessing</strong></h1>
+      <p class="lede">
+        The <code class="inline-sql">TRANSFORM</code> clause freezes dataset statistics inside a model at creation time, guaranteeing identical scaling and sparse encoding during evaluation, prediction, and standalone reuse.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="key-tile is-indicated">
+          <span class="label">01 · Stored State</span>
+          <span class="key-value">TRANSFORM_ONLY</span>
+          <p class="helper">Persists min/max bounds and vocabularies inside the model so multiple models can share one preprocessing pass.</p>
+        </div>
+        <div class="key-tile">
+          <span class="label">02 · Analytic Scaling</span>
+          <span class="key-value">[0.0, 1.0]</span>
+          <p class="helper"><code class="inline-sql">ML.MIN_MAX_SCALER</code> uses <code class="inline-sql">OVER()</code> across all training rows and freezes those bounds for future queries.</p>
+        </div>
+        <div class="key-tile">
+          <span class="label">03 · Compact Output</span>
+          <span class="key-value">(index, value)</span>
+          <p class="helper">One-hot and multi-hot encoders emit only switched-on indices rather than wide matrices of zero columns.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: TRANSFORM CLAUSE & ML.TRANSFORM -->
+    <section class="narrative-section reveal" id="sec-transform">
+      <div class="section-head">
+        <span class="label">01 · Persistent Preprocessing Pipeline</span>
+        <h2 class="headline section-title">The <strong>TRANSFORM</strong> clause stores preprocessing rules inside the model</h2>
+      </div>
+
+      <div class="split-5-7">
+        <div>
+          <p class="prose">
+            Normally, preprocessing in a separate data pipeline forces you to track training minimums, maximums, and category mappings manually so inference data is scaled the same way. BigQuery ML's <code class="inline-sql">TRANSFORM</code> clause eliminates that drift: transformations declared during <code class="inline-sql">CREATE MODEL</code> are saved inside the model artifact itself.
+          </p>
+          <p class="prose">
+            Setting the model type to <code class="inline-sql">TRANSFORM_ONLY</code> creates a model that performs only preprocessing with no training at all. That lets one team define canonical feature rules once in <code class="inline-sql">sales.price_model</code> and reuse them across multiple downstream models—or inspect the transformed columns directly with <code class="inline-sql">ML.TRANSFORM</code>.
+          </p>
+          <div class="callout" style="margin-top: var(--space-md);">
+            <span class="label">Why OVER() Is Required</span>
+            <p class="helper">
+              Scaler functions such as <code class="inline-sql">ML.MIN_MAX_SCALER</code> are analytic functions. Adding <code class="inline-sql">OVER()</code> instructs BigQuery to compute the minimum and maximum across the entire set of training rows rather than evaluating each row in isolation.
+            </p>
+          </div>
+        </div>
+
+        <div class="viz-panel sandbox-wrap">
+          <div class="tab-bar" role="tablist" aria-label="TRANSFORM lifecycle stages">
+            <button type="button" class="tab-btn is-active" id="stage-tab-create" role="tab" aria-selected="true" onclick="setPipelineStage('create')">1. CREATE MODEL</button>
+            <button type="button" class="tab-btn" id="stage-tab-inspect" role="tab" aria-selected="false" onclick="setPipelineStage('inspect')">2. ML.TRANSFORM</button>
+            <button type="button" class="tab-btn" id="stage-tab-predict" role="tab" aria-selected="false" onclick="setPipelineStage('predict')">3. ML.PREDICT / EVALUATE</button>
+          </div>
+
+          <pre class="sql-block" id="pipeline-sql" aria-live="polite"></pre>
+
+          <div class="pipeline-flow" id="pipeline-nodes">
+            <div class="pipeline-node is-active" id="node-source">
+              <span class="label">Input Table</span>
+              <strong class="mono">sales.house</strong>
+              <span class="helper">Raw <code class="inline-sql">square_feet</code> &amp; <code class="inline-sql">price</code></span>
+            </div>
+            <div class="pipeline-node" id="node-model">
+              <span class="label">Stored Artifact</span>
+              <strong class="mono">sales.price_model</strong>
+              <span class="helper">Saves <code class="inline-sql">min</code>, <code class="inline-sql">max</code> &amp; rule AST</span>
+            </div>
+            <div class="pipeline-node" id="node-output">
+              <span class="label">Output Columns</span>
+              <strong class="mono">square_feet_scaled</strong>
+              <span class="helper">Raw <code class="inline-sql">square_feet</code> dropped</span>
+            </div>
+          </div>
+
+          <p class="helper" id="pipeline-explanation"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: ML.MIN_MAX_SCALER & FROZEN BOUNDS -->
+    <section class="narrative-section reveal" id="sec-scaler">
+      <div class="section-head">
+        <span class="label">02 · Frozen Training Statistics</span>
+        <h2 class="headline section-title"><strong>ML.MIN_MAX_SCALER</strong> reuses stored bounds instead of recalculating</h2>
+      </div>
+
+      <p class="prose">
+        When you run <code class="inline-sql">ML.TRANSFORM(MODEL sales.price_model, TABLE ...)</code>, the raw <code class="inline-sql">square_feet</code> column disappears and <code class="inline-sql">square_feet_scaled</code> takes its place alongside pass-through <code class="inline-sql">price</code>. Crucially, BigQuery ML does <strong>not</strong> recompute the minimum or maximum of the table you pass in—it reaches back into <code class="inline-sql">price_model</code> and applies the exact training bounds the model learned on.
+      </p>
+
+      <div class="viz-panel sandbox-wrap">
+        <div class="split-5-7">
+          <div>
+            <span class="label">Step A · Training Table (sales.house)</span>
+            <p class="helper" style="margin: var(--space-xs) 0 var(--space-sm);">
+              Choose a training distribution to see how <code class="inline-sql">OVER()</code> locks in <code class="inline-sql">min_train</code> and <code class="inline-sql">max_train</code> inside <code class="inline-sql">price_model</code>.
+            </p>
+            <div class="control-group" style="margin-bottom: var(--space-md);">
+              <label class="label" for="scaler-preset">Training Dataset Preset</label>
+              <select class="carbon-select" id="scaler-preset" onchange="setScalerPreset(this.value)">
+                <option value="standard">Standard Houses (1,000 – 3,000 sq ft)</option>
+                <option value="compact">Compact Condos (500 – 1,500 sq ft)</option>
+                <option value="estates">Mixed Estates (800 – 4,800 sq ft)</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table class="carbon-table" aria-label="Training rows in sales.house">
+                <thead>
+                  <tr>
+                    <th>House</th>
+                    <th class="num">square_feet</th>
+                    <th class="num">price ($)</th>
+                    <th class="num">square_feet_scaled</th>
+                  </tr>
+                </thead>
+                <tbody id="scaler-train-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+            <div class="layer">
+              <span class="label">Step B · Test New Input via ML.TRANSFORM</span>
+              <p class="helper" style="margin: var(--space-xs) 0 var(--space-sm);">
+                Adjust an incoming house's <code class="inline-sql">square_feet</code> to see how the frozen training bounds scale it—even if it falls outside the original range.
+              </p>
+
+              <div class="control-row">
+                <div class="control-group" style="flex: 2 1 200px;">
+                  <label class="label" for="new-sqft-slider">Incoming square_feet Slider</label>
+                  <input type="range" class="carbon-range" id="new-sqft-slider" min="400" max="5000" step="50" value="2000" oninput="syncSqftFromSlider(this.value)">
+                </div>
+                <div class="control-group" style="flex: 1 1 120px;">
+                  <label class="label" for="new-sqft-number">Exact sq ft</label>
+                  <input type="number" class="carbon-input" id="new-sqft-number" min="0" max="10000" step="50" value="2000" oninput="syncSqftFromNumber(this.value)">
+                </div>
+              </div>
+            </div>
+
+            <div class="split-equal">
+              <div class="key-tile is-indicated">
+                <span class="label">ML.TRANSFORM Output</span>
+                <span class="key-value" id="scaler-output-val">0.500</span>
+                <span class="helper mono" id="scaler-formula-text"></span>
+              </div>
+              <div class="key-tile">
+                <span class="label">Stored Model Bounds</span>
+                <span class="key-value" id="scaler-bounds-val">1,000–3,000</span>
+                <span class="helper" id="scaler-bound-status"></span>
+              </div>
+            </div>
+
+            <div class="svg-box" style="min-height: 145px;">
+              <span class="label" style="margin-bottom: var(--space-xs);">Scale Position Relative to Frozen Training Bounds</span>
+              <svg id="scaler-svg" viewBox="0 0 600 112" role="img" aria-label="Min-max scale axis comparing training bounds and incoming value"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: ML.ONE_HOT_ENCODER -->
+    <section class="narrative-section reveal" id="sec-onehot">
+      <div class="section-head">
+        <span class="label">03 · Single-Category Encoding</span>
+        <h2 class="headline section-title"><strong>ML.ONE_HOT_ENCODER</strong> returns compact (index, value) pairs</h2>
+      </div>
+
+      <div class="split-5-7">
+        <div>
+          <p class="prose">
+            Consider <code class="inline-sql">table_1</code> with three rows, each containing a single food string: <code class="inline-sql">pizza</code>, <code class="inline-sql">sushi</code>, and <code class="inline-sql">burger</code>. Rather than expanding the table into one binary column per category, <code class="inline-sql">ML.ONE_HOT_ENCODER</code> returns each row with a compact <code class="inline-sql">(index, value)</code> struct recording only which category position is switched on.
+          </p>
+          <p class="prose">
+            In the source example, <code class="inline-sql">pizza</code> maps to index <code class="inline-sql">1</code>, <code class="inline-sql">sushi</code> to index <code class="inline-sql">2</code>, and <code class="inline-sql">burger</code> to index <code class="inline-sql">3</code>, each with <code class="inline-sql">value = 1</code>. Visually, that carries the exact same information as the familiar wide vectors (<code class="inline-sql">1 0 0</code>, <code class="inline-sql">0 1 0</code>, <code class="inline-sql">0 0 1</code>), while staying compact even when a feature contains thousands of distinct categories.
+          </p>
+
+          <div class="layer" style="margin-top: var(--space-md);">
+            <span class="label">Default Behavior by Model Family</span>
+            <p class="helper" style="margin: var(--space-xs) 0 var(--space-sm);">
+              BigQuery ML automatically one-hot encodes all non-numeric, non-array, non-timestamp features—except for tree-based models.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn-secondary is-selected" id="model-btn-linear" onclick="setEncoderModelType('linear')">Linear / Logistic Regression</button>
+              <button type="button" class="btn-secondary" id="model-btn-tree" onclick="setEncoderModelType('tree')">Tree-Based Model</button>
+            </div>
+            <div class="callout is-positive" id="model-behavior-note" style="margin-top: var(--space-sm);"></div>
+          </div>
+        </div>
+
+        <div class="viz-panel sandbox-wrap">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-sm); align-items: center;">
+            <div>
+              <span class="label">Interactive Comparison · table_1</span>
+              <h3 class="subhead" style="margin: 0;">Click any row to trace its sparse vs. wide mapping</h3>
+            </div>
+            <div class="tab-bar" role="tablist" aria-label="One-hot display mode">
+              <button type="button" class="tab-btn is-active" id="oh-tab-both" role="tab" aria-selected="true" onclick="setOneHotView('both')">Side-by-Side</button>
+              <button type="button" class="tab-btn" id="oh-tab-sparse" role="tab" aria-selected="false" onclick="setOneHotView('sparse')">Actual Sparse Output</button>
+              <button type="button" class="tab-btn" id="oh-tab-wide" role="tab" aria-selected="false" onclick="setOneHotView('wide')">Wide Equivalent</button>
+            </div>
+          </div>
+
+          <pre class="sql-block"><span class="sql-line"><span class="sql-kw">SELECT</span> row, <span class="sql-fn">ML.ONE_HOT_ENCODER</span>(food) <span class="sql-kw">OVER</span>() <span class="sql-kw">AS</span> food_encoded</span><span class="sql-line"><span class="sql-kw">FROM</span> table_1;</span></pre>
+
+          <div class="split-equal" id="onehot-grid">
+            <div id="onehot-sparse-panel">
+              <span class="label" style="margin-bottom: var(--space-xs);">Actual BigQuery Output (Compact)</span>
+              <div class="table-wrap">
+                <table class="carbon-table" aria-label="Actual ML.ONE_HOT_ENCODER output">
+                  <thead>
+                    <tr>
+                      <th class="num">row</th>
+                      <th>food</th>
+                      <th class="num">index</th>
+                      <th class="num">value</th>
+                    </tr>
+                  </thead>
+                  <tbody id="onehot-sparse-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="onehot-wide-panel">
+              <span class="label" style="margin-bottom: var(--space-xs);">Wide Equivalent (Visualized)</span>
+              <div class="table-wrap">
+                <table class="carbon-table" aria-label="Wide equivalent of one-hot encoding">
+                  <thead>
+                    <tr>
+                      <th class="num">row</th>
+                      <th class="num">1: pizza</th>
+                      <th class="num">2: sushi</th>
+                      <th class="num">3: burger</th>
+                    </tr>
+                  </thead>
+                  <tbody id="onehot-wide-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="callout" id="onehot-row-detail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: ML.MULTI_HOT_ENCODER -->
+    <section class="narrative-section reveal" id="sec-multihot">
+      <div class="section-head">
+        <span class="label">04 · Multi-Value Array Encoding</span>
+        <h2 class="headline section-title"><strong>ML.MULTI_HOT_ENCODER</strong> emits one entry per present array element</h2>
+      </div>
+
+      <p class="prose">
+        When a column holds an <code class="inline-sql">ARRAY</code> of categories rather than a single value, <code class="inline-sql">ML.MULTI_HOT_ENCODER</code> keeps the exact same <code class="inline-sql">(index, value)</code> structure—but a single input row can now emit multiple entries. Row 1 (<code class="inline-sql">['pizza', 'sushi', 'burger']</code>) emits three entries (<code class="inline-sql">1→1</code>, <code class="inline-sql">2→1</code>, <code class="inline-sql">3→1</code>), while Row 2 (<code class="inline-sql">['pizza', 'burger']</code>) emits only two (<code class="inline-sql">1→1</code> and <code class="inline-sql">3→1</code>). Absent categories like <code class="inline-sql">sushi</code> in Row 2 simply do not appear in the output.
+      </p>
+      <p class="prose">
+        Just as one-hot encoding handles scalar strings automatically, BigQuery ML multi-hot encodes all non-numeric array features by default.
+      </p>
+
+      <div class="viz-panel sandbox-wrap">
+        <div class="split-5-7">
+          <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+            <div>
+              <span class="label">Interactive Array Builder · Row 3 (Custom)</span>
+              <p class="helper" style="margin: var(--space-xs) 0 var(--space-sm);">
+                Rows 1 and 2 match the source dataset. Toggle elements in Row 3's array to watch entries appear and absent categories drop out.
+              </p>
+              <div class="choice-group" role="group" aria-label="Toggle foods in Row 3 array">
+                <button type="button" class="choice-btn is-checked" id="mh-toggle-pizza" onclick="toggleMultiHotItem('pizza')">
+                  <span class="mono">1</span> pizza
+                </button>
+                <button type="button" class="choice-btn" id="mh-toggle-sushi" onclick="toggleMultiHotItem('sushi')">
+                  <span class="mono">2</span> sushi
+                </button>
+                <button type="button" class="choice-btn" id="mh-toggle-burger" onclick="toggleMultiHotItem('burger')">
+                  <span class="mono">3</span> burger
+                </button>
+              </div>
+            </div>
+
+            <pre class="sql-block" id="multihot-sql"></pre>
+
+            <div class="layer">
+              <span class="label">Scale Efficiency Explorer</span>
+              <p class="helper" style="margin: var(--space-xs) 0 var(--space-sm);">
+                Simulate vocabulary size for Row 3's active selections: wide encoding allocates one column per category, while sparse <code class="inline-sql">(index, value)</code> stores only active indices.
+              </p>
+              <div class="control-group">
+                <label class="label" for="vocab-size-select">Total Distinct Categories in Column</label>
+                <select class="carbon-select" id="vocab-size-select" onchange="updateVocabEfficiency(this.value)">
+                  <option value="3">3 categories (pizza, sushi, burger)</option>
+                  <option value="100">100 categories</option>
+                  <option value="5000" selected>5,000 categories</option>
+                </select>
+              </div>
+              <div class="split-equal" style="margin-top: var(--space-md);">
+                <div class="key-tile is-indicated">
+                  <span class="label">Sparse Entries Emitted</span>
+                  <span class="key-value" id="eff-sparse-count">2</span>
+                  <span class="helper">Only active positions stored</span>
+                </div>
+                <div class="key-tile">
+                  <span class="label">Wide Binary Columns</span>
+                  <span class="key-value" id="eff-wide-count">5,000</span>
+                  <span class="helper" id="eff-zeros-note">4,998 zero cells per row</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+            <div>
+              <span class="label" style="margin-bottom: var(--space-xs);">Actual ML.MULTI_HOT_ENCODER Output (1 Entry Per Present Category)</span>
+              <div class="table-wrap">
+                <table class="carbon-table" aria-label="ML.MULTI_HOT_ENCODER sparse output">
+                  <thead>
+                    <tr>
+                      <th class="num">row</th>
+                      <th>source array</th>
+                      <th class="num">index</th>
+                      <th class="num">value</th>
+                      <th>mapped item</th>
+                    </tr>
+                  </thead>
+                  <tbody id="multihot-sparse-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <span class="label" style="margin-bottom: var(--space-xs);">Wide Binary Equivalent (1 = Present, 0 = Absent)</span>
+              <div class="table-wrap">
+                <table class="carbon-table" aria-label="Wide equivalent of multi-hot encoding">
+                  <thead>
+                    <tr>
+                      <th class="num">row</th>
+                      <th class="num">1: pizza</th>
+                      <th class="num">2: sushi</th>
+                      <th class="num">3: burger</th>
+                      <th class="num">bit pattern</th>
+                    </tr>
+                  </thead>
+                  <tbody id="multihot-wide-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: REFERENCE SUMMARY -->
+    <section class="narrative-section reveal" id="sec-reference">
+      <div class="section-head">
+        <span class="label">05 · Engineering Reference</span>
+        <h2 class="headline section-title">Summary of BigQuery ML <strong>preprocessing primitives</strong></h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table" aria-label="Summary of BigQuery ML preprocessing clauses and functions">
+          <thead>
+            <tr>
+              <th>Construct</th>
+              <th>Input Shape</th>
+              <th>Behavior &amp; State</th>
+              <th>Default / Automatic Rule</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono"><strong>TRANSFORM (...)</strong></td>
+              <td>SQL expressions inside <code class="inline-sql">CREATE MODEL</code></td>
+              <td>Computes and stores preprocessing statistics inside the model; auto-applies on <code class="inline-sql">ML.PREDICT</code> and <code class="inline-sql">ML.EVALUATE</code>.</td>
+              <td>Use <code class="inline-sql">model_type='TRANSFORM_ONLY'</code> to separate preprocessing from training for reuse.</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>ML.TRANSFORM</strong></td>
+              <td>Existing <code class="inline-sql">MODEL</code> + target <code class="inline-sql">TABLE</code></td>
+              <td>Applies stored <code class="inline-sql">TRANSFORM</code> rules directly, replacing raw inputs with transformed columns without recalculating bounds.</td>
+              <td>Requires a model already created with a <code class="inline-sql">TRANSFORM</code> clause.</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>ML.MIN_MAX_SCALER(...) OVER()</strong></td>
+              <td>Numeric column across full row set</td>
+              <td>Rescales values to <code class="inline-sql">[0, 1]</code> using training column min and max; <code class="inline-sql">OVER()</code> specifies analytic scope.</td>
+              <td>Opt-in inside <code class="inline-sql">TRANSFORM</code>; recorded min/max stay frozen at inference.</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>ML.ONE_HOT_ENCODER</strong></td>
+              <td>Single scalar category (e.g., <code class="inline-sql">STRING</code>)</td>
+              <td>Returns compact <code class="inline-sql">(index, value=1)</code> per row instead of wide zero-filled columns.</td>
+              <td>Automatic by default for non-numeric, non-array, non-timestamp features (except tree-based models).</td>
+            </tr>
+            <tr>
+              <td class="mono"><strong>ML.MULTI_HOT_ENCODER</strong></td>
+              <td>Array of categories (e.g., <code class="inline-sql">ARRAY&lt;STRING&gt;</code>)</td>
+              <td>Emits one <code class="inline-sql">(index, value=1)</code> entry per present category; omits absent categories.</td>
+              <td>Automatic by default for all non-numeric array features.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="artifact-footer">
+      <span>Source: 70. BigQuery ML Feature Preprocessing (04:41:46–04:49:23).</span>
+      <span class="mono">BigQuery ML · TRANSFORM · Encoders</span>
+    </footer>
+  </main>
+
+  <script>
+    // ---------- Data & Constants (backtick template literals) ----------
+    const PIPELINE_STAGES = {
+      create: {
+        sqlLines: [
+          { text: `<span class="sql-kw">CREATE MODEL</span> sales.price_model`, hi: false },
+          { text: `<span class="sql-kw">TRANSFORM</span> (`, hi: true },
+          { text: `  <span class="sql-fn">ML.MIN_MAX_SCALER</span>(square_feet) <span class="sql-kw">OVER</span>() <span class="sql-kw">AS</span> square_feet_scaled,`, hi: true },
+          { text: `  price`, hi: true },
+          { text: `)`, hi: true },
+          { text: `<span class="sql-kw">OPTIONS</span>(model_type=<span class="sql-fn">'TRANSFORM_ONLY'</span>)`, hi: true },
+          { text: `<span class="sql-kw">AS SELECT</span> square_feet, price <span class="sql-kw">FROM</span> sales.house;`, hi: false }
+        ],
+        activeNodes: ['node-source', 'node-model'],
+        explanation: `During CREATE MODEL, BigQuery scans sales.house, computes min(square_feet) and max(square_feet) via OVER(), and stores those bounds inside sales.price_model. Setting model_type='TRANSFORM_ONLY' skips model training so this preprocessing spec can be shared.`
+      },
+      inspect: {
+        sqlLines: [
+          { text: `<span class="sql-cm">-- Inspect or materialize stored transformations</span>`, hi: false },
+          { text: `<span class="sql-kw">SELECT</span> *`, hi: false },
+          { text: `<span class="sql-kw">FROM</span> <span class="sql-fn">ML.TRANSFORM</span>(`, hi: true },
+          { text: `  <span class="sql-kw">MODEL</span> sales.price_model,`, hi: true },
+          { text: `  <span class="sql-kw">TABLE</span> sales.house`, hi: true },
+          { text: `);`, hi: false }
+        ],
+        activeNodes: ['node-model', 'node-output'],
+        explanation: `ML.TRANSFORM reaches back into sales.price_model, retrieves the frozen min and max, and returns only the columns declared in TRANSFORM: square_feet_scaled and price. The raw square_feet column is gone—and nothing is recalculated.`
+      },
+      predict: {
+        sqlLines: [
+          { text: `<span class="sql-cm">-- Downstream prediction reuses stored stats automatically</span>`, hi: false },
+          { text: `<span class="sql-kw">SELECT</span> *`, hi: false },
+          { text: `<span class="sql-kw">FROM</span> <span class="sql-fn">ML.PREDICT</span>(`, hi: true },
+          { text: `  <span class="sql-kw">MODEL</span> sales.trained_price_regressor,`, hi: false },
+          { text: `  (<span class="sql-kw">SELECT</span> square_feet <span class="sql-kw">FROM</span> sales.new_listings)`, hi: true },
+          { text: `);`, hi: false }
+        ],
+        activeNodes: ['node-source', 'node-model', 'node-output'],
+        explanation: `When a trained model includes a TRANSFORM clause, ML.PREDICT and ML.EVALUATE automatically apply the exact same stored preprocessing statistics to incoming rows—zero client-side recomputation required.`
+      }
+    };
+
+    const SCALER_PRESETS = {
+      standard: {
+        label: `Standard Houses`,
+        rows: [
+          { id: `House A`, sqft: 1000, price: 240000 },
+          { id: `House B`, sqft: 1500, price: 320000 },
+          { id: `House C`, sqft: 2000, price: 410000 },
+          { id: `House D`, sqft: 3000, price: 590000 }
+        ]
+      },
+      compact: {
+        label: `Compact Condos`,
+        rows: [
+          { id: `Unit 1`, sqft: 500, price: 195000 },
+          { id: `Unit 2`, sqft: 750, price: 260000 },
+          { id: `Unit 3`, sqft: 1100, price: 350000 },
+          { id: `Unit 4`, sqft: 1500, price: 460000 }
+        ]
+      },
+      estates: {
+        label: `Mixed Estates`,
+        rows: [
+          { id: `Lot 1`, sqft: 800, price: 220000 },
+          { id: `Lot 2`, sqft: 1800, price: 390000 },
+          { id: `Lot 3`, sqft: 3200, price: 640000 },
+          { id: `Lot 4`, sqft: 4800, price: 920000 }
+        ]
+      }
+    };
+
+    const ONE_HOT_ROWS = [
+      { row: 1, food: `pizza`, index: 1, value: 1, wide: [1, 0, 0] },
+      { row: 2, food: `sushi`, index: 2, value: 1, wide: [0, 1, 0] },
+      { row: 3, food: `burger`, index: 3, value: 1, wide: [0, 0, 1] }
+    ];
+
+    const FOOD_VOCAB = [
+      { name: `pizza`, index: 1 },
+      { name: `sushi`, index: 2 },
+      { name: `burger`, index: 3 }
+    ];
+
+    // ---------- Application State ----------
+    let currentPresetKey = 'standard';
+    let currentIncomingSqft = 2000;
+    let selectedOneHotRow = 1;
+    let oneHotView = 'both';
+    let customMultiHotItems = ['pizza'];
+    let currentVocabSize = 5000;
+
+    // ---------- Section 1: Pipeline Stepper ----------
+    function setPipelineStage(stageKey) {
+      const stage = PIPELINE_STAGES[stageKey];
+      if (!stage) return;
+
+      const tabs = ['create', 'inspect', 'predict'];
+      for (let i = 0; i < tabs.length; i++) {
+        const key = tabs[i];
+        const btn = document.getElementById(`stage-tab-${key}`);
+        if (btn) {
+          const active = key === stageKey;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+      }
+
+      const sqlEl = document.getElementById('pipeline-sql');
+      if (sqlEl) {
+        sqlEl.innerHTML = stage.sqlLines
+          .map(function (line) {
+            const cls = line.hi ? 'sql-line is-highlighted' : 'sql-line';
+            return `<span class="${cls}">${line.text}</span>`;
+          })
+          .join('');
+      }
+
+      const allNodes = ['node-source', 'node-model', 'node-output'];
+      for (let i = 0; i < allNodes.length; i++) {
+        const nodeEl = document.getElementById(allNodes[i]);
+        if (nodeEl) {
+          nodeEl.classList.toggle('is-active', stage.activeNodes.indexOf(allNodes[i]) !== -1);
+        }
+      }
+
+      const expEl = document.getElementById('pipeline-explanation');
+      if (expEl) expEl.textContent = stage.explanation;
+    }
+
+    // ---------- Section 2: Min-Max Scaler Sandbox ----------
+    function getPresetBounds() {
+      const preset = SCALER_PRESETS[currentPresetKey] || SCALER_PRESETS.standard;
+      const sqfts = preset.rows.map(function (r) { return r.sqft; });
+      return {
+        rows: preset.rows,
+        min: Math.min.apply(null, sqfts),
+        max: Math.max.apply(null, sqfts)
+      };
+    }
+
+    function setScalerPreset(presetKey) {
+      if (!SCALER_PRESETS[presetKey]) return;
+      currentPresetKey = presetKey;
+      const bounds = getPresetBounds();
+      currentIncomingSqft = Math.round((bounds.min + bounds.max) / 2);
+
+      const slider = document.getElementById('new-sqft-slider');
+      const num = document.getElementById('new-sqft-number');
+      if (slider) slider.value = String(currentIncomingSqft);
+      if (num) num.value = String(currentIncomingSqft);
+
+      renderScalerView();
+    }
+
+    function syncSqftFromSlider(val) {
+      const parsed = Number(val);
+      if (Number.isNaN(parsed)) return;
+      currentIncomingSqft = parsed;
+      const num = document.getElementById('new-sqft-number');
+      if (num) num.value = String(parsed);
+      renderScalerOutputOnly();
+    }
+
+    function syncSqftFromNumber(val) {
+      const parsed = Number(val);
+      if (Number.isNaN(parsed)) return;
+      currentIncomingSqft = Math.max(0, Math.min(10000, parsed));
+      const slider = document.getElementById('new-sqft-slider');
+      if (slider) {
+        const clampedForSlider = Math.max(Number(slider.min), Math.min(Number(slider.max), currentIncomingSqft));
+        slider.value = String(clampedForSlider);
+      }
+      renderScalerOutputOnly();
+    }
+
+    function renderScalerView() {
+      const bounds = getPresetBounds();
+      const tbody = document.getElementById('scaler-train-tbody');
+      if (tbody) {
+        const span = bounds.max - bounds.min || 1;
+        tbody.innerHTML = bounds.rows
+          .map(function (r) {
+            const scaled = ((r.sqft - bounds.min) / span).toFixed(3);
+            return `<tr>
+              <td>${r.id}</td>
+              <td class="num">${r.sqft.toLocaleString()}</td>
+              <td class="num">${r.price.toLocaleString()}</td>
+              <td class="num"><strong>${scaled}</strong></td>
+            </tr>`;
+          })
+          .join('');
+      }
+      renderScalerOutputOnly();
+    }
+
+    function renderScalerOutputOnly() {
+      const bounds = getPresetBounds();
+      const span = bounds.max - bounds.min || 1;
+      const scaled = (currentIncomingSqft - bounds.min) / span;
+
+      const outEl = document.getElementById('scaler-output-val');
+      if (outEl) outEl.textContent = scaled.toFixed(3);
+
+      const formulaEl = document.getElementById('scaler-formula-text');
+      if (formulaEl) {
+        formulaEl.textContent = `(${currentIncomingSqft.toLocaleString()} - ${bounds.min.toLocaleString()}) / (${bounds.max.toLocaleString()} - ${bounds.min.toLocaleString()})`;
+      }
+
+      const boundsEl = document.getElementById('scaler-bounds-val');
+      if (boundsEl) {
+        boundsEl.textContent = `${bounds.min.toLocaleString()}–${bounds.max.toLocaleString()}`;
+      }
+
+      const statusEl = document.getElementById('scaler-bound-status');
+      if (statusEl) {
+        if (currentIncomingSqft < bounds.min) {
+          statusEl.textContent = `Below training min: frozen bounds produce a negative value rather than clamping or recalculating.`;
+        } else if (currentIncomingSqft > bounds.max) {
+          statusEl.textContent = `Above training max: frozen bounds produce > 1.0 so the scale remains consistent with training.`;
+        } else {
+          statusEl.textContent = `Within training bounds [0.000, 1.000] recorded inside sales.price_model.`;
+        }
+      }
+
+      renderScalerSvg(bounds.min, bounds.max, currentIncomingSqft, scaled);
+    }
+
+    function renderScalerSvg(minVal, maxVal, currentVal, scaledVal) {
+      const svg = document.getElementById('scaler-svg');
+      if (!svg) return;
+
+      const span = Math.max(100, maxVal - minVal);
+      const padDomain = Math.round(span * 0.35);
+      const domainMin = Math.min(minVal - padDomain, currentVal - Math.round(span * 0.15));
+      const domainMax = Math.max(maxVal + padDomain, currentVal + Math.round(span * 0.15));
+      const padLeft = 36;
+      const padRight = 36;
+      const width = 600;
+      const axisWidth = width - padLeft - padRight;
+
+      function xOf(v) {
+        return padLeft + ((v - domainMin) / (domainMax - domainMin)) * axisWidth;
+      }
+
+      const xMin = xOf(minVal);
+      const xMax = xOf(maxVal);
+      const xCur = xOf(currentVal);
+      const minLabelX = Math.max(padLeft + 52, Math.min(width - padRight - 52, xMin));
+      const maxLabelX = Math.max(padLeft + 52, Math.min(width - padRight - 52, xMax));
+      const maxLabelY = (xMax - xMin) < 160 ? 100 : 84;
+      const badgeX = Math.max(padLeft, Math.min(width - padRight - 136, xCur - 68));
+
+      svg.innerHTML = `
+        <line x1="${padLeft}" y1="54" x2="${width - padRight}" y2="54" stroke="var(--outline-variant)" stroke-width="2" />
+        <rect x="${xMin}" y="48" width="${Math.max(2, xMax - xMin)}" height="12" fill="var(--primary-container)" />
+        <line x1="${xMin}" y1="42" x2="${xMin}" y2="66" stroke="var(--on-surface)" stroke-width="2" />
+        <line x1="${xMax}" y1="42" x2="${xMax}" y2="66" stroke="var(--on-surface)" stroke-width="2" />
+
+        <text x="${minLabelX}" y="84" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">min ${minVal.toLocaleString()} (0.0)</text>
+        <text x="${maxLabelX}" y="${maxLabelY}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">max ${maxVal.toLocaleString()} (1.0)</text>
+
+        <line x1="${xCur}" y1="26" x2="${xCur}" y2="54" stroke="var(--data-1)" stroke-width="2" />
+        <circle cx="${xCur}" cy="54" r="6" fill="var(--data-1)" />
+        <rect x="${badgeX}" y="4" width="136" height="22" fill="var(--on-surface)" />
+        <text x="${badgeX + 68}" y="19" text-anchor="middle" fill="var(--background)" font-family="var(--font-label)" font-size="11">scaled: ${scaledVal.toFixed(3)}</text>
+      `;
+    }
+
+    // ---------- Section 3: ML.ONE_HOT_ENCODER ----------
+    function setEncoderModelType(modelType) {
+      const btnLinear = document.getElementById('model-btn-linear');
+      const btnTree = document.getElementById('model-btn-tree');
+      const note = document.getElementById('model-behavior-note');
+
+      if (btnLinear) btnLinear.classList.toggle('is-selected', modelType === 'linear');
+      if (btnTree) btnTree.classList.toggle('is-selected', modelType === 'tree');
+
+      if (note) {
+        if (modelType === 'linear') {
+          note.className = 'callout is-positive';
+          note.innerHTML = `<span class="label">Automatic Encoding Active</span><p class="helper">For linear or logistic regression models, BigQuery ML automatically one-hot encodes all non-numeric, non-array, non-timestamp features—you get this compact (index, value) behavior without asking for it.</p>`;
+        } else {
+          note.className = 'callout is-warning';
+          note.innerHTML = `<span class="label">Skipped by Default for Trees</span><p class="helper">Tree-based models are the exception: BigQuery ML does not automatically one-hot encode single categorical columns by default for tree models unless explicitly specified.</p>`;
+        }
+      }
+    }
+
+    function setOneHotView(mode) {
+      oneHotView = mode;
+      const tabs = ['both', 'sparse', 'wide'];
+      for (let i = 0; i < tabs.length; i++) {
+        const key = tabs[i];
+        const btn = document.getElementById(`oh-tab-${key}`);
+        if (btn) {
+          const active = key === mode;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+      }
+
+      const grid = document.getElementById('onehot-grid');
+      const sparsePanel = document.getElementById('onehot-sparse-panel');
+      const widePanel = document.getElementById('onehot-wide-panel');
+
+      if (sparsePanel) sparsePanel.style.display = mode === 'wide' ? 'none' : 'block';
+      if (widePanel) widePanel.style.display = mode === 'sparse' ? 'none' : 'block';
+      if (grid) {
+        grid.style.gridTemplateColumns = mode === 'both' ? 'repeat(2, minmax(0, 1fr))' : '1fr';
+      }
+    }
+
+    function selectOneHotRow(rowNum) {
+      selectedOneHotRow = rowNum;
+      renderOneHotTables();
+    }
+
+    function renderOneHotTables() {
+      const sparseTbody = document.getElementById('onehot-sparse-tbody');
+      const wideTbody = document.getElementById('onehot-wide-tbody');
+      const detailEl = document.getElementById('onehot-row-detail');
+
+      if (sparseTbody) {
+        sparseTbody.innerHTML = ONE_HOT_ROWS
+          .map(function (item) {
+            const cls = item.row === selectedOneHotRow ? 'is-clickable is-selected' : 'is-clickable';
+            return `<tr class="${cls}" onclick="selectOneHotRow(${item.row})">
+              <td class="num">${item.row}</td>
+              <td class="mono">${item.food}</td>
+              <td class="num"><strong>${item.index}</strong></td>
+              <td class="num">${item.value}</td>
+            </tr>`;
+          })
+          .join('');
+      }
+
+      if (wideTbody) {
+        wideTbody.innerHTML = ONE_HOT_ROWS
+          .map(function (item) {
+            const cls = item.row === selectedOneHotRow ? 'is-clickable is-selected' : 'is-clickable';
+            const cells = item.wide
+              .map(function (bit) {
+                return `<td class="num"><span class="bit-cell ${bit === 1 ? 'is-on' : ''}">${bit}</span></td>`;
+              })
+              .join('');
+            return `<tr class="${cls}" onclick="selectOneHotRow(${item.row})">
+              <td class="num">${item.row}</td>
+              ${cells}
+            </tr>`;
+          })
+          .join('');
+      }
+
+      const active = ONE_HOT_ROWS.find(function (r) { return r.row === selectedOneHotRow; }) || ONE_HOT_ROWS[0];
+      if (detailEl) {
+        detailEl.innerHTML = `<span class="label">Row ${active.row} Trace · '${active.food}'</span>
+          <p class="helper">Actual function output emits one compact record: <code class="inline-sql">(index: ${active.index}, value: ${active.value})</code>. Its wide binary equivalent is <code class="inline-sql">[${active.wide.join(', ')}]</code>.</p>`;
+      }
+    }
+
+    // ---------- Section 4: ML.MULTI_HOT_ENCODER ----------
+    function toggleMultiHotItem(foodName) {
+      const idx = customMultiHotItems.indexOf(foodName);
+      if (idx === -1) {
+        customMultiHotItems.push(foodName);
+      } else {
+        customMultiHotItems.splice(idx, 1);
+      }
+
+      // Maintain vocabulary order
+      customMultiHotItems = FOOD_VOCAB
+        .map(function (v) { return v.name; })
+        .filter(function (name) { return customMultiHotItems.indexOf(name) !== -1; });
+
+      for (let i = 0; i < FOOD_VOCAB.length; i++) {
+        const name = FOOD_VOCAB[i].name;
+        const btn = document.getElementById(`mh-toggle-${name}`);
+        if (btn) {
+          btn.classList.toggle('is-checked', customMultiHotItems.indexOf(name) !== -1);
+        }
+      }
+
+      renderMultiHotView();
+      updateVocabEfficiency(currentVocabSize);
+    }
+
+    function updateVocabEfficiency(val) {
+      const vocabSize = Number(val) || 5000;
+      currentVocabSize = vocabSize;
+      const activeCount = Math.max(0, customMultiHotItems.length);
+
+      const sparseCountEl = document.getElementById('eff-sparse-count');
+      const wideCountEl = document.getElementById('eff-wide-count');
+      const noteEl = document.getElementById('eff-zeros-note');
+
+      if (sparseCountEl) sparseCountEl.textContent = String(activeCount);
+      if (wideCountEl) wideCountEl.textContent = vocabSize.toLocaleString();
+      if (noteEl) {
+        const zeroCells = Math.max(0, vocabSize - activeCount);
+        noteEl.textContent = `${zeroCells.toLocaleString()} zero cells skipped for Row 3`;
+      }
+    }
+
+    function renderMultiHotView() {
+      const multiRows = [
+        { row: 1, items: [`pizza`, `sushi`, `burger`] },
+        { row: 2, items: [`pizza`, `burger`] },
+        { row: 3, items: customMultiHotItems.slice() }
+      ];
+
+      const sqlEl = document.getElementById('multihot-sql');
+      if (sqlEl) {
+        const row3Array = customMultiHotItems.length
+          ? `[${customMultiHotItems.map(function (x) { return `'${x}'`; }).join(', ')}]`
+          : `[]`;
+        sqlEl.innerHTML = [
+          `<span class="sql-line"><span class="sql-kw">SELECT</span> row, <span class="sql-fn">ML.MULTI_HOT_ENCODER</span>(food) <span class="sql-kw">OVER</span>() <span class="sql-kw">AS</span> food_encoded</span>`,
+          `<span class="sql-line"><span class="sql-kw">FROM</span> (</span>`,
+          `<span class="sql-line">  <span class="sql-kw">SELECT</span> 1 <span class="sql-kw">AS</span> row, [<span class="sql-fn">'pizza'</span>, <span class="sql-fn">'sushi'</span>, <span class="sql-fn">'burger'</span>] <span class="sql-kw">AS</span> food <span class="sql-kw">UNION ALL</span></span>`,
+          `<span class="sql-line">  <span class="sql-kw">SELECT</span> 2 <span class="sql-kw">AS</span> row, [<span class="sql-fn">'pizza'</span>, <span class="sql-fn">'burger'</span>] <span class="sql-kw">AS</span> food <span class="sql-kw">UNION ALL</span></span>`,
+          `<span class="sql-line is-highlighted">  <span class="sql-kw">SELECT</span> 3 <span class="sql-kw">AS</span> row, ${row3Array} <span class="sql-kw">AS</span> food</span>`,
+          `<span class="sql-line">);</span>`
+        ].join('');
+      }
+
+      const sparseTbody = document.getElementById('multihot-sparse-tbody');
+      if (sparseTbody) {
+        const sparseRowsHtml = [];
+        for (let i = 0; i < multiRows.length; i++) {
+          const r = multiRows[i];
+          const arrayText = `[${r.items.join(', ')}]`;
+          if (r.items.length === 0) {
+            sparseRowsHtml.push(`<tr>
+              <td class="num">${r.row}</td>
+              <td class="mono">[]</td>
+              <td class="num">—</td>
+              <td class="num">0 entries</td>
+              <td class="helper">Empty array emits no rows</td>
+            </tr>`);
+            continue;
+          }
+          for (let j = 0; j < r.items.length; j++) {
+            const foodName = r.items[j];
+            const vocabEntry = FOOD_VOCAB.find(function (v) { return v.name === foodName; });
+            const indexNum = vocabEntry ? vocabEntry.index : 0;
+            sparseRowsHtml.push(`<tr class="${r.row === 3 ? 'is-selected' : ''}">
+              <td class="num">${j === 0 ? r.row : ''}</td>
+              <td class="mono">${j === 0 ? arrayText : ''}</td>
+              <td class="num"><strong>${indexNum}</strong></td>
+              <td class="num">1</td>
+              <td class="mono">${foodName}</td>
+            </tr>`);
+          }
+        }
+        sparseTbody.innerHTML = sparseRowsHtml.join('');
+      }
+
+      const wideTbody = document.getElementById('multihot-wide-tbody');
+      if (wideTbody) {
+        wideTbody.innerHTML = multiRows
+          .map(function (r) {
+            const bits = FOOD_VOCAB.map(function (v) {
+              return r.items.indexOf(v.name) !== -1 ? 1 : 0;
+            });
+            const cells = bits
+              .map(function (bit) {
+                return `<td class="num"><span class="bit-cell ${bit === 1 ? 'is-on' : ''}">${bit}</span></td>`;
+              })
+              .join('');
+            return `<tr class="${r.row === 3 ? 'is-selected' : ''}">
+              <td class="num">${r.row}</td>
+              ${cells}
+              <td class="num">${bits.join(' ')}</td>
+            </tr>`;
+          })
+          .join('');
+      }
+    }
+
+    // ---------- Scroll Reveal Observer ----------
+    function initRevealObserver() {
+      const nodes = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        for (let i = 0; i < nodes.length; i++) nodes[i].classList.add('is-visible');
+        return;
+      }
+      const observer = new IntersectionObserver(function (entries) {
+        for (let i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) {
+            entries[i].target.classList.add('is-visible');
+            observer.unobserve(entries[i].target);
+          }
+        }
+      }, { threshold: 0.1 });
+
+      for (let i = 0; i < nodes.length; i++) {
+        observer.observe(nodes[i]);
+      }
+    }
+
+    // ---------- Initialize ----------
+    document.addEventListener('DOMContentLoaded', function () {
+      setPipelineStage('create');
+      renderScalerView();
+      setEncoderModelType('linear');
+      renderOneHotTables();
+      renderMultiHotView();
+      updateVocabEfficiency(currentVocabSize);
+      initRevealObserver();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>2026 Google Cloud PMLE Cram Session — Introduction &amp; Study Path</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Carbon style tokens */
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-width: 3px;
+
+      /* 2. Shared foundation tokens */
+      --positive: var(--tertiary);
+      --warning: #8a6300;
+      --focus: var(--primary);
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+
+      /* Narrative type scale (Carbon-tuned) */
+      --display-size: clamp(2.25rem, 1.4rem + 3.2vw, 3.5rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
+      --body-size: clamp(1rem, 0.98rem + 0.15vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; margin: 0; padding: 0; }
+    header { position: static !important; }
+
+    body {
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    /* Typography helpers */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .headline-display {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--display-size);
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+      max-width: 24ch;
+    }
+    .headline-display strong {
+      font-weight: 600;
+    }
+
+    .headline-section {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      font-size: var(--headline-size);
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline-section strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    /* Carbon flat gray layers */
+    .layer {
+      background-color: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer {
+      background-color: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    /* Hairline section separation */
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      margin-bottom: var(--space-lg);
+    }
+
+    /* Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 1.5rem;
+      padding: 0 var(--space-sm);
+      background-color: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .tag-neutral {
+      display: inline-flex;
+      align-items: center;
+      height: 1.5rem;
+      padding: 0 var(--space-sm);
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    /* Header & KPI strip */
+    .hero-block {
+      display: grid;
+      gap: var(--space-lg);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+    }
+
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+    }
+
+    .kpi-tile {
+      background-color: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    /* Buttons (Carbon square, 40px/48px, left-aligned label) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: 2.75rem;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-compact {
+      min-height: 2.5rem;
+      padding: var(--space-xs) var(--space-md);
+      gap: var(--space-sm);
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background-color: var(--surface-container);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      color: var(--primary);
+      border-color: transparent;
+    }
+    .btn-ghost:hover {
+      background-color: var(--surface-container);
+    }
+
+    .btn:disabled {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      border-color: transparent;
+      cursor: not-allowed;
+    }
+
+    /* Section 1: Asymmetric 7/5 layout + SVG schematic */
+    .split-asymmetric {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .prose-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .callout-strip {
+      background-color: var(--surface-container);
+      border-left: var(--state-bar-width) solid var(--primary);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .callout-strip.is-positive {
+      border-left-color: var(--positive);
+    }
+    .callout-strip.is-warning {
+      border-left-color: var(--warning);
+    }
+
+    /* Tab bar inside schematic card */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      padding: var(--space-sm) 0;
+      min-height: 2.75rem;
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .schematic-frame {
+      background-color: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+
+    .schematic-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Section 2: Beat-by-beat timeline & inspector */
+    .timeline-shell {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .timeline-bar-wrap {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .timeline-track {
+      display: grid;
+      grid-template-columns: 38fr 37fr 13fr;
+      gap: var(--space-xs);
+      width: 100%;
+    }
+
+    .beat-seg {
+      background-color: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid var(--outline-variant);
+      padding: var(--space-sm) var(--space-md);
+      min-height: 3.25rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .beat-seg:hover {
+      background-color: var(--surface-container-high);
+    }
+    .beat-seg.is-active {
+      background-color: var(--primary-container);
+      border-bottom: var(--indicator);
+    }
+    .beat-seg.is-active .beat-seg-time,
+    .beat-seg.is-active .beat-seg-title {
+      color: var(--on-primary-container);
+    }
+
+    .beat-seg-time {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .beat-seg-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .transcript-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-lg);
+    }
+
+    .transcript-quote {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      line-height: 1.6;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .inspector-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+    }
+
+    .beat-meta-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .beat-meta-list > * + * {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+    }
+
+    .all-beats-drawer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .all-beats-list {
+      display: grid;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    .all-beat-row {
+      background-color: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      grid-template-columns: minmax(90px, auto) minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: start;
+    }
+
+    /* Section 3: Interactive Entry Router */
+    .router-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .control-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .choice-item {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      background-color: var(--surface-container);
+      border: 0;
+      border-left: 2px solid transparent;
+      padding: var(--space-sm) var(--space-md);
+      min-height: 2.75rem;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .choice-item:hover {
+      background-color: var(--surface-container-high);
+    }
+    .choice-item.is-selected {
+      background-color: var(--primary-container);
+      border-left: var(--indicator);
+    }
+
+    .choice-title {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      display: block;
+    }
+    .choice-desc {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: block;
+      margin-top: var(--space-xs);
+    }
+    .choice-item.is-selected .choice-title,
+    .choice-item.is-selected .choice-desc {
+      color: var(--on-primary-container);
+    }
+
+    .carbon-select {
+      height: 2.5rem;
+      width: 100%;
+      background-color: var(--surface-container);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-size: 0.9375rem;
+      cursor: pointer;
+    }
+    .carbon-select:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .route-output {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      border-bottom: var(--indicator);
+    }
+
+    .route-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .checklist-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background-color: var(--background);
+      border-bottom: var(--rule);
+      cursor: pointer;
+      min-height: 2.75rem;
+    }
+    .check-row:hover {
+      background-color: var(--surface-container);
+    }
+    .check-box {
+      width: 1.125rem;
+      height: 1.125rem;
+      margin-top: 0.2rem;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .check-label-text {
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+    .check-row.is-done .check-label-text {
+      color: var(--on-surface-variant);
+      text-decoration: line-through;
+    }
+
+    /* Section 4: Scope comparison table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background-color: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody tr {
+      background-color: var(--background);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background-color: var(--surface-container);
+    }
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .carbon-table tbody td:first-child {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      width: 24%;
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+    }
+
+    /* Container query adaptation for cards */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 480px) {
+      .all-beat-row {
+        grid-template-columns: 1fr;
+        gap: var(--space-xs);
+      }
+    }
+
+    /* Scroll reveal utility */
+    .reveal-section {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .reveal-section.is-pending {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 900px) {
+      .split-asymmetric,
+      .inspector-grid,
+      .router-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .timeline-track {
+        grid-template-columns: 1fr;
+      }
+      .btn-row .btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Opening Header -->
+    <header class="hero-block">
+      <div class="hero-meta-row">
+        <span class="label">Exam Cram Briefing · Chapter 01 · 0:00–1:28</span>
+        <span class="tag">2026 Exam Update</span>
+      </div>
+
+      <h1 class="headline-display">
+        Passing the 2026 Google Cloud <strong>PMLE Exam</strong> Starts With ML Principles, Not Just Services
+      </h1>
+
+      <p class="prose">
+        The introduction to this cram session establishes a critical premise for the 2026 Google Cloud Professional Machine Learning Engineer (PMLE) exam: unlike other Google Cloud certifications, familiarity with cloud services alone will not get you across the finish line. Before diving into Google Cloud’s data and AI tools, you need a working grasp of core machine learning principles.
+      </p>
+
+      <div class="kpi-grid" aria-label="Key parameters from the introduction">
+        <div class="kpi-tile key-tile">
+          <span class="label">Certification Version</span>
+          <p class="key-value">2026</p>
+          <p class="helper-text">Updated PMLE cram-session baseline</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Intro Runtime</span>
+          <p class="key-value">01:28</p>
+          <p class="helper-text">3 framing beats from 0:00 to 1:28</p>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Entry Pathways</span>
+          <p class="key-value">2</p>
+          <p class="helper-text">Core ML rapid-fire or GCP landscape skip</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: The Crucial Exam Distinction -->
+    <section class="reveal-section" aria-labelledby="sec-distinction">
+      <div class="section-head">
+        <span class="label">01 / Exam Differentiator</span>
+        <h2 id="sec-distinction" class="headline-section">
+          Why the PMLE Exam Tests <strong>Two Distinct Competency Layers</strong>
+        </h2>
+      </div>
+
+      <div class="split-asymmetric">
+        <div class="prose-stack">
+          <p class="prose">
+            Between <strong>0:38 and 1:15</strong>, the instructor draws a sharp boundary between the Professional Machine Learning Engineer exam and other Google Cloud certifications. In most cloud tracks, knowing which managed service solves which operational problem carries most of the exam weight.
+          </p>
+          <p class="prose">
+            For the PMLE exam, you actually need a solid grasp of machine learning principles to pass — a body of knowledge that could fill an entire course on its own. That is why this cram session opens with a rapid-fire pass through core ML concepts before transitioning to Google Cloud’s data and AI landscape.
+          </p>
+
+          <div class="callout-strip">
+            <span class="label">Core Rule From 0:38–1:15</span>
+            <p class="prose">
+              If your ML fundamentals are solid, you can skip straight ahead to the <strong>GCP’s Data and AI Landscape</strong> chapter. If not, the rapid-fire ML review is mandatory staging.
+            </p>
+          </div>
+        </div>
+
+        <div class="layer">
+          <div class="tab-bar" role="tablist" aria-label="Architecture diagram views">
+            <button
+              type="button"
+              role="tab"
+              id="tab-exam-model"
+              class="tab-btn is-active"
+              aria-selected="true"
+              onclick="setSchematicView('competency')"
+            >
+              Exam Competency Split
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-sequence-model"
+              class="tab-btn"
+              aria-selected="false"
+              onclick="setSchematicView('sequence')"
+            >
+              Cram Entry Sequence
+            </button>
+          </div>
+
+          <div class="schematic-frame">
+            <svg
+              id="schematic-svg"
+              class="schematic-svg"
+              viewBox="0 0 460 280"
+              role="img"
+              aria-labelledby="schematic-caption"
+            >
+              <!-- Populated dynamically by renderSchematic() -->
+            </svg>
+          </div>
+          <p id="schematic-caption" class="helper-text" style="margin-top: var(--space-sm);">
+            Comparison based on timestamps 0:38–1:28: PMLE layers core ML principles beneath GCP service mastery.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Beat-by-Beat Timeline & Inspector -->
+    <section class="reveal-section" aria-labelledby="sec-timeline">
+      <div class="section-head">
+        <span class="label">02 / Source Walkthrough · 0:00–1:28</span>
+        <h2 id="sec-timeline" class="headline-section">
+          Three Beats Set the <strong>88-Second Orientation</strong>
+        </h2>
+      </div>
+
+      <div class="timeline-shell">
+        <div class="timeline-bar-wrap">
+          <div class="hero-meta-row" style="justify-content: space-between;">
+            <span class="label">Select a Timestamped Segment (Proportional to Duration)</span>
+            <span id="beat-progress-label" class="label">Beat 1 of 3 · Reviewed 0 / 3</span>
+          </div>
+
+          <div class="timeline-track" role="tablist" aria-label="Introduction timestamp beats">
+            <button
+              type="button"
+              role="tab"
+              id="beat-tab-0"
+              class="beat-seg is-active"
+              aria-selected="true"
+              onclick="selectBeat(0)"
+            >
+              <span class="beat-seg-time">00:00:00 · 38s</span>
+              <span class="beat-seg-title">Scope &amp; 2026 Update</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="beat-tab-1"
+              class="beat-seg"
+              aria-selected="false"
+              onclick="selectBeat(1)"
+            >
+              <span class="beat-seg-time">00:00:38 · 37s</span>
+              <span class="beat-seg-title">ML Principles Gate</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="beat-tab-2"
+              class="beat-seg"
+              aria-selected="false"
+              onclick="selectBeat(2)"
+            >
+              <span class="beat-seg-time">00:01:15 · 13s</span>
+              <span class="beat-seg-title">Skip-Ahead Branch</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="inspector-grid">
+          <div class="layer transcript-panel">
+            <div class="prose-stack">
+              <div class="hero-meta-row" style="justify-content: space-between;">
+                <span id="beat-time-tag" class="tag-neutral">00:00:00 – 00:00:38</span>
+                <span id="beat-reviewed-tag" class="tag" style="display: none;">Reviewed</span>
+              </div>
+              <h3 id="beat-heading" class="subhead">Scope, Purpose, and the 2026 Boundary</h3>
+              <blockquote id="beat-quote" class="transcript-quote"></blockquote>
+            </div>
+
+            <div class="inspector-controls">
+              <div class="btn-row">
+                <button
+                  type="button"
+                  id="btn-prev-beat"
+                  class="btn btn-secondary btn-compact"
+                  onclick="stepBeat(-1)"
+                >
+                  <i data-lucide="chevron-left" aria-hidden="true"></i>
+                  <span>Previous</span>
+                </button>
+                <button
+                  type="button"
+                  id="btn-next-beat"
+                  class="btn btn-secondary btn-compact"
+                  onclick="stepBeat(1)"
+                >
+                  <span>Next Beat</span>
+                  <i data-lucide="chevron-right" aria-hidden="true"></i>
+                </button>
+              </div>
+              <button
+                type="button"
+                id="btn-mark-beat"
+                class="btn btn-primary btn-compact"
+                onclick="toggleBeatReviewed()"
+              >
+                <i data-lucide="check" aria-hidden="true"></i>
+                <span id="btn-mark-beat-label">Mark Beat Reviewed</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="layer">
+            <div class="beat-meta-list">
+              <div>
+                <span class="label">Operational Takeaway</span>
+                <p id="beat-takeaway" class="prose" style="margin-top: var(--space-xs);"></p>
+              </div>
+              <div>
+                <span class="label">Target Learner Signal</span>
+                <p id="beat-signal" class="helper-text" style="margin-top: var(--space-xs);"></p>
+              </div>
+              <div class="layer">
+                <span class="label">Actionable Decision</span>
+                <p id="beat-action" class="prose" style="margin-top: var(--space-xs); font-size: 0.9375rem;"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="all-beats-drawer card-wrapper">
+          <div class="hero-meta-row" style="justify-content: space-between;">
+            <span class="label">Complete Transcript Reference</span>
+            <button
+              type="button"
+              id="btn-toggle-transcript"
+              class="btn btn-ghost btn-compact"
+              aria-expanded="false"
+              onclick="toggleAllBeats()"
+            >
+              <span id="toggle-transcript-label">Expand Full 3-Beat Transcript</span>
+              <i data-lucide="chevrons-down" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div id="all-beats-container" class="all-beats-list" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Interactive Study-Path Router -->
+    <section class="reveal-section" aria-labelledby="sec-router">
+      <div class="section-head">
+        <span class="label">03 / Interactive Entry Router</span>
+        <h2 id="sec-router" class="headline-section">
+          Route Your Starting Point: <strong>Core ML or GCP Landscape?</strong>
+        </h2>
+      </div>
+
+      <div class="router-grid">
+        <div class="control-stack">
+          <div class="field-group">
+            <span class="label" id="lbl-ml-level">1. Current Grasp of Core ML Principles</span>
+            <div class="choice-list" role="radiogroup" aria-labelledby="lbl-ml-level">
+              <button
+                type="button"
+                id="ml-opt-refresh"
+                class="choice-item is-selected"
+                role="radio"
+                aria-checked="true"
+                onclick="setMlLevel('refresh')"
+              >
+                <div>
+                  <span class="choice-title">Needs Rapid-Fire Refresh</span>
+                  <span class="choice-desc">Familiar with GCP services, or rusty on core ML fundamentals</span>
+                </div>
+              </button>
+              <button
+                type="button"
+                id="ml-opt-solid"
+                class="choice-item"
+                role="radio"
+                aria-checked="false"
+                onclick="setMlLevel('solid')"
+              >
+                <div>
+                  <span class="choice-title">Solid Grasp Already</span>
+                  <span class="choice-desc">You already know core ML principles well (per 01:15 rule)</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <span class="label" id="lbl-prep-goal">2. Preparation Context</span>
+            <div class="choice-list" role="radiogroup" aria-labelledby="lbl-prep-goal">
+              <button
+                type="button"
+                id="goal-opt-final"
+                class="choice-item is-selected"
+                role="radio"
+                aria-checked="true"
+                onclick="setPrepGoal('final')"
+              >
+                <div>
+                  <span class="choice-title">Final Review Before Test Day</span>
+                  <span class="choice-desc">High-speed check of the most important concepts</span>
+                </div>
+              </button>
+              <button
+                type="button"
+                id="goal-opt-fast"
+                class="choice-item"
+                role="radio"
+                aria-checked="false"
+                onclick="setPrepGoal('fast')"
+              >
+                <div>
+                  <span class="choice-title">Fast Pass Through Core Material</span>
+                  <span class="choice-desc">Quickly build orientation across the 2026 syllabus</span>
+                </div>
+              </button>
+              <button
+                type="button"
+                id="goal-opt-complete"
+                class="choice-item"
+                role="radio"
+                aria-checked="false"
+                onclick="setPrepGoal('complete')"
+              >
+                <div>
+                  <span class="choice-title">Complete Detail Coverage</span>
+                  <span class="choice-desc">Every single detail the exam might ask about</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="select-study-pace" class="label">3. Session Pacing Mode</label>
+            <select
+              id="select-study-pace"
+              class="carbon-select"
+              onchange="setStudyPace(this.value)"
+            >
+              <option value="cram">Rapid-Fire Cram Pace (Source Default)</option>
+              <option value="paired">Cram + Full Course Supplement</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="layer route-output" aria-live="polite">
+          <div class="route-header">
+            <div>
+              <span class="label">Recommended Entry Chapter</span>
+              <h3 id="route-title" class="subhead" style="margin-top: var(--space-xs);"></h3>
+            </div>
+            <span id="route-badge" class="tag"></span>
+          </div>
+
+          <p id="route-summary" class="prose"></p>
+
+          <div id="route-callout" class="callout-strip is-positive">
+            <span class="label" id="route-callout-label"></span>
+            <p id="route-callout-text" class="helper-text"></p>
+          </div>
+
+          <div>
+            <div class="hero-meta-row" style="justify-content: space-between; margin-bottom: var(--space-sm);">
+              <span class="label">Pre-Flight Orientation Checklist</span>
+              <span id="checklist-count" class="label">0 / 3 Done</span>
+            </div>
+            <div class="checklist-group" id="checklist-container">
+              <label class="check-row" id="check-row-0">
+                <input
+                  type="checkbox"
+                  id="check-0"
+                  class="check-box"
+                  onchange="toggleChecklistItem(0, this.checked)"
+                >
+                <span class="check-label-text">Confirm target exam is the updated 2026 PMLE version</span>
+              </label>
+              <label class="check-row" id="check-row-1">
+                <input
+                  type="checkbox"
+                  id="check-1"
+                  class="check-box"
+                  onchange="toggleChecklistItem(1, this.checked)"
+                >
+                <span class="check-label-text">Assess ML principles baseline separately from GCP service familiarity</span>
+              </label>
+              <label class="check-row" id="check-row-2">
+                <input
+                  type="checkbox"
+                  id="check-2"
+                  class="check-box"
+                  onchange="toggleChecklistItem(2, this.checked)"
+                >
+                <span class="check-label-text">Select entry chapter (Core ML Rapid-Fire or GCP Data &amp; AI Landscape)</span>
+              </label>
+            </div>
+
+            <div class="btn-row" style="margin-top: var(--space-md); justify-content: space-between;">
+              <span id="persistence-status" class="helper-text">Selections save automatically in this notebook.</span>
+              <button
+                type="button"
+                id="btn-reset-progress"
+                class="btn btn-ghost btn-compact"
+                onclick="resetProgress(this)"
+              >
+                <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                <span>Reset Progress</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Scope Boundaries Comparison -->
+    <section class="reveal-section" aria-labelledby="sec-scope">
+      <div class="section-head">
+        <span class="label">04 / Scope Boundaries</span>
+        <h2 id="sec-scope" class="headline-section">
+          Clear Expectations: <strong>Cram Session vs. Full Course Scope</strong>
+        </h2>
+      </div>
+
+      <p class="prose" style="margin-bottom: var(--space-lg);">
+        The opening 38 seconds set explicit expectations so candidates do not mistake a rapid review for an exhaustive curriculum. Here is how the two study tracks defined in the introduction compare.
+      </p>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">2026 Free Cram Session</th>
+              <th scope="col">Full PMLE Course (gcpstudyhub.com)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Primary Purpose</td>
+              <td>Move quickly through the most important concepts to walk in prepared</td>
+              <td>Provide the complete picture across every exam topic</td>
+            </tr>
+            <tr>
+              <td>Detail Coverage</td>
+              <td>Core material only; explicitly omits minor exam details</td>
+              <td>Covers edge-case details that take much longer to teach</td>
+            </tr>
+            <tr>
+              <td>ML Principles Handling</td>
+              <td>Rapid-fire refresher before GCP services (skippable if known)</td>
+              <td>Full standalone depth (principles could be an entire course)</td>
+            </tr>
+            <tr>
+              <td>Best Learner Fit</td>
+              <td>Final review before test day or a fast pass through core material</td>
+              <td>Candidates starting from scratch or seeking exhaustive coverage</td>
+            </tr>
+            <tr>
+              <td>Source Format</td>
+              <td>Free cram session (Intro: 0:00–1:28)</td>
+              <td>Full PMLE course referenced at gcpstudyhub.com</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Source Attribution Footer -->
+    <footer class="source-footer">
+      <p class="helper-text">
+        Source material: Excerpts from <em>01_introduction.md</em> — Google Cloud Professional Machine Learning Engineer (2026) Cram Session (0:00–1:28), referencing gcpstudyhub.com.
+      </p>
+      <span class="label">PMLE · 2026 · CH. 01</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const BEATS = [
+      {
+        index: 0,
+        range: `00:00:00 – 00:00:38`,
+        title: `Scope, Purpose, and the 2026 Boundary`,
+        quote: `This is a cram session for the Google Cloud Professional Machine Learning Engineer exam, updated for the 2026 version. We are going to move quickly through the most important things you need to know, and this will get you very far in your preparation. It won't cover every single detail the exam might ask about. That would take much longer. So if you want the complete picture, you can check out our full PMLE course at gcpstudyhub.com. But this free session will cover a lot of what you need to walk in prepared.`,
+        takeaway: `Updated specifically for the 2026 PMLE exam. Designed for speed and high-leverage coverage rather than exhaustive depth.`,
+        signal: `Best suited for candidates seeking broad readiness quickly; full-detail learners are pointed toward gcpstudyhub.com.`,
+        action: `Accept the cram-session trade-off: prioritize high-yield principles and core architecture over obscure edge cases.`
+      },
+      {
+        index: 1,
+        range: `00:00:38 – 00:01:15`,
+        title: `Why ML Principles Gate Exam Success`,
+        quote: `So whether you are doing a final review before test day or just want a fast pass through the core material, this will get you most of the way there. Now the PMLE exam is different from other Google Cloud certifications in that you actually need a solid grasp of machine learning principles to pass it, not just familiarity with GCP services. That could be an entire course on its own. So we are going to rapid fire through some of the core ML concepts first.`,
+        takeaway: `Unlike other GCP certifications, knowing GCP services alone is insufficient. Foundational ML principles directly determine whether you pass.`,
+        signal: `Applies equally to test-day reviewers and fast-pass learners.`,
+        action: `Verify your ML fundamentals before studying cloud tooling — start with the rapid-fire ML review if anything feels rusty.`
+      },
+      {
+        index: 2,
+        range: `00:01:15 – 00:01:28`,
+        title: `The Built-In Skip Gate to GCP Landscape`,
+        quote: `And if you already know this material well, feel free to skip ahead to the GCP's data and AI landscape chapter. Okay, so let's get started.`,
+        takeaway: `The session provides an explicit branching checkpoint so experienced ML practitioners do not spend time re-learning fundamentals.`,
+        signal: `Experienced ML engineers who already command core ML theory.`,
+        action: `Skip directly to the "GCP's data and AI landscape" chapter if your ML principles baseline is already strong.`
+      }
+    ];
+
+    const appState = {
+      schematicView: `competency`,
+      activeBeat: 0,
+      reviewedBeats: [false, false, false],
+      allBeatsOpen: false,
+      mlLevel: `refresh`,
+      prepGoal: `final`,
+      studyPace: `cram`,
+      checklist: [false, false, false]
+    };
+
+    function renderSchematic() {
+      const svg = document.getElementById(`schematic-svg`);
+      const caption = document.getElementById(`schematic-caption`);
+      if (!svg || !caption) return;
+
+      const tabComp = document.getElementById(`tab-exam-model`);
+      const tabSeq = document.getElementById(`tab-sequence-model`);
+      if (tabComp && tabSeq) {
+        const isComp = appState.schematicView === `competency`;
+        tabComp.classList.toggle(`is-active`, isComp);
+        tabComp.setAttribute(`aria-selected`, isComp ? `true` : `false`);
+        tabSeq.classList.toggle(`is-active`, !isComp);
+        tabSeq.setAttribute(`aria-selected`, !isComp ? `true` : `false`);
+      }
+
+      if (appState.schematicView === `competency`) {
+        svg.innerHTML = `
+          <text x="16" y="24" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11" letter-spacing="1">OTHER GCP CERTIFICATIONS (TYPICAL)</text>
+          <rect x="16" y="36" width="276" height="46" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+          <text x="30" y="64" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13" font-weight="600">GCP Service Familiarity</text>
+          <line x1="292" y1="59" x2="328" y2="59" stroke="var(--outline)" stroke-width="1.5" />
+          <polygon points="326,54 336,59 326,64" fill="var(--outline)" />
+          <rect x="338" y="36" width="106" height="46" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+          <text x="391" y="63" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11">CERT PASS</text>
+
+          <line x1="16" y1="110" x2="444" y2="110" stroke="var(--outline-variant)" stroke-width="1" />
+
+          <text x="16" y="138" fill="var(--primary)" font-family="var(--font-label)" font-size="11" font-weight="600" letter-spacing="1">2026 GOOGLE CLOUD PMLE EXAM</text>
+          <rect x="16" y="152" width="134" height="72" fill="var(--primary-container)" />
+          <rect x="16" y="222" width="134" height="2" fill="var(--primary)" />
+          <text x="28" y="178" fill="var(--on-primary-container)" font-family="var(--font-label)" font-size="10">REQUIRED LAYER 01</text>
+          <text x="28" y="200" fill="var(--on-primary-container)" font-family="var(--font-body)" font-size="13" font-weight="600">Core ML Principles</text>
+
+          <text x="162" y="192" text-anchor="middle" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="16">+</text>
+
+          <rect x="174" y="152" width="134" height="72" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+          <text x="186" y="178" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">REQUIRED LAYER 02</text>
+          <text x="186" y="200" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13" font-weight="600">GCP Data &amp; AI</text>
+
+          <line x1="308" y1="188" x2="330" y2="188" stroke="var(--primary)" stroke-width="1.5" />
+          <polygon points="328,183 338,188 328,193" fill="var(--primary)" />
+
+          <rect x="340" y="152" width="104" height="72" fill="var(--primary)" />
+          <text x="392" y="185" text-anchor="middle" fill="var(--on-primary)" font-family="var(--font-label)" font-size="11" font-weight="600">PMLE</text>
+          <text x="392" y="203" text-anchor="middle" fill="var(--on-primary)" font-family="var(--font-label)" font-size="11">READINESS</text>
+
+          <text x="16" y="260" fill="var(--on-surface-variant)" font-family="var(--font-body)" font-size="12">Services alone cannot carry PMLE without ML fundamentals.</text>
+        `;
+        caption.textContent = `Comparison based on timestamps 0:38–1:28: PMLE layers core ML principles beneath GCP service mastery.`;
+      } else {
+        svg.innerHTML = `
+          <text x="16" y="24" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="11" letter-spacing="1">CRAM SESSION BRANCHING ENTRY (0:00–1:28)</text>
+
+          <rect x="16" y="42" width="150" height="58" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1" />
+          <text x="28" y="64" fill="var(--on-surface-variant)" font-family="var(--font-label)" font-size="10">01 · ENTRY CHECK</text>
+          <text x="28" y="84" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13" font-weight="600">Know ML Concepts?</text>
+
+          <line x1="166" y1="71" x2="216" y2="71" stroke="var(--primary)" stroke-width="1.5" />
+          <line x1="216" y1="71" x2="216" y2="178" stroke="var(--outline)" stroke-width="1.5" />
+
+          <line x1="216" y1="71" x2="246" y2="71" stroke="var(--primary)" stroke-width="1.5" />
+          <polygon points="244,66 254,71 244,76" fill="var(--primary)" />
+          <text x="192" y="59" fill="var(--primary)" font-family="var(--font-label)" font-size="10" font-weight="600">NO</text>
+
+          <rect x="256" y="42" width="188" height="58" fill="var(--primary-container)" />
+          <rect x="256" y="98" width="188" height="2" fill="var(--primary)" />
+          <text x="268" y="64" fill="var(--on-primary-container)" font-family="var(--font-label)" font-size="10">DEFAULT START</text>
+          <text x="268" y="84" fill="var(--on-primary-container)" font-family="var(--font-body)" font-size="13" font-weight="600">Rapid-Fire Core ML</text>
+
+          <line x1="350" y1="100" x2="350" y2="140" stroke="var(--outline)" stroke-width="1.5" />
+          <polygon points="345,138 350,148 355,138" fill="var(--outline)" />
+
+          <line x1="216" y1="178" x2="246" y2="178" stroke="var(--tertiary)" stroke-width="1.5" />
+          <polygon points="244,173 254,178 244,183" fill="var(--tertiary)" />
+          <text x="184" y="168" fill="var(--tertiary)" font-family="var(--font-label)" font-size="10" font-weight="600">YES (1:15)</text>
+
+          <rect x="256" y="150" width="188" height="64" fill="var(--surface-container)" stroke="var(--tertiary)" stroke-width="1.5" />
+          <text x="268" y="172" fill="var(--tertiary)" font-family="var(--font-label)" font-size="10">SKIP-AHEAD CHAPTER</text>
+          <text x="268" y="194" fill="var(--on-surface)" font-family="var(--font-body)" font-size="13" font-weight="600">GCP Data &amp; AI Landscape</text>
+
+          <text x="16" y="256" fill="var(--on-surface-variant)" font-family="var(--font-body)" font-size="12">Both routes converge on Google Cloud’s Data and AI Landscape chapter.</text>
+        `;
+        caption.textContent = `Entry sequence from 1:15–1:28: learners fluent in ML fundamentals skip directly ahead.`;
+      }
+    }
+
+    function setSchematicView(view) {
+      appState.schematicView = view;
+      renderSchematic();
+      saveState();
+    }
+
+    function renderBeatInspector() {
+      const beat = BEATS[appState.activeBeat];
+      if (!beat) return;
+
+      for (let i = 0; i < BEATS.length; i++) {
+        const tab = document.getElementById(`beat-tab-${i}`);
+        if (tab) {
+          const isActive = i === appState.activeBeat;
+          tab.classList.toggle(`is-active`, isActive);
+          tab.setAttribute(`aria-selected`, isActive ? `true` : `false`);
+        }
+      }
+
+      const reviewedCount = appState.reviewedBeats.filter(Boolean).length;
+      const progressLabel = document.getElementById(`beat-progress-label`);
+      if (progressLabel) {
+        progressLabel.textContent = `Beat ${appState.activeBeat + 1} of ${BEATS.length} · Reviewed ${reviewedCount} / ${BEATS.length}`;
+      }
+
+      const timeTag = document.getElementById(`beat-time-tag`);
+      const reviewedTag = document.getElementById(`beat-reviewed-tag`);
+      const heading = document.getElementById(`beat-heading`);
+      const quote = document.getElementById(`beat-quote`);
+      const takeaway = document.getElementById(`beat-takeaway`);
+      const signal = document.getElementById(`beat-signal`);
+      const action = document.getElementById(`beat-action`);
+
+      if (timeTag) timeTag.textContent = beat.range;
+      if (reviewedTag) {
+        reviewedTag.style.display = appState.reviewedBeats[appState.activeBeat] ? `inline-flex` : `none`;
+      }
+      if (heading) heading.textContent = beat.title;
+      if (quote) quote.textContent = `“${beat.quote}”`;
+      if (takeaway) takeaway.textContent = beat.takeaway;
+      if (signal) signal.textContent = beat.signal;
+      if (action) action.textContent = beat.action;
+
+      const prevBtn = document.getElementById(`btn-prev-beat`);
+      const nextBtn = document.getElementById(`btn-next-beat`);
+      if (prevBtn) prevBtn.disabled = appState.activeBeat === 0;
+      if (nextBtn) nextBtn.disabled = appState.activeBeat === BEATS.length - 1;
+
+      const markLabel = document.getElementById(`btn-mark-beat-label`);
+      if (markLabel) {
+        markLabel.textContent = appState.reviewedBeats[appState.activeBeat]
+          ? `Reviewed (Undo)`
+          : `Mark Beat Reviewed`;
+      }
+    }
+
+    function selectBeat(index) {
+      if (index < 0 || index >= BEATS.length) return;
+      appState.activeBeat = index;
+      renderBeatInspector();
+      saveState();
+    }
+
+    function stepBeat(delta) {
+      const target = appState.activeBeat + delta;
+      if (target >= 0 && target < BEATS.length) {
+        selectBeat(target);
+      }
+    }
+
+    function toggleBeatReviewed() {
+      appState.reviewedBeats[appState.activeBeat] = !appState.reviewedBeats[appState.activeBeat];
+      renderBeatInspector();
+      saveState();
+    }
+
+    function renderAllBeatsDrawer() {
+      const container = document.getElementById(`all-beats-container`);
+      const toggleBtn = document.getElementById(`btn-toggle-transcript`);
+      const toggleLabel = document.getElementById(`toggle-transcript-label`);
+      if (!container || !toggleBtn || !toggleLabel) return;
+
+      container.hidden = !appState.allBeatsOpen;
+      toggleBtn.setAttribute(`aria-expanded`, appState.allBeatsOpen ? `true` : `false`);
+      toggleLabel.textContent = appState.allBeatsOpen
+        ? `Collapse Full 3-Beat Transcript`
+        : `Expand Full 3-Beat Transcript`;
+
+      if (container.childElementCount === 0) {
+        container.innerHTML = BEATS.map(function (b) {
+          return `
+            <div class="all-beat-row">
+              <span class="label">${b.range}</span>
+              <p class="prose" style="font-size: 0.9375rem;">${b.quote}</p>
+            </div>
+          `;
+        }).join(``);
+      }
+    }
+
+    function toggleAllBeats() {
+      appState.allBeatsOpen = !appState.allBeatsOpen;
+      renderAllBeatsDrawer();
+      saveState();
+    }
+
+    function renderRouter() {
+      const mlRefresh = document.getElementById(`ml-opt-refresh`);
+      const mlSolid = document.getElementById(`ml-opt-solid`);
+      if (mlRefresh && mlSolid) {
+        const isRefresh = appState.mlLevel === `refresh`;
+        mlRefresh.classList.toggle(`is-selected`, isRefresh);
+        mlRefresh.setAttribute(`aria-checked`, isRefresh ? `true` : `false`);
+        mlSolid.classList.toggle(`is-selected`, !isRefresh);
+        mlSolid.setAttribute(`aria-checked`, !isRefresh ? `true` : `false`);
+      }
+
+      const goalIds = [`final`, `fast`, `complete`];
+      goalIds.forEach(function (g) {
+        const el = document.getElementById(`goal-opt-${g}`);
+        if (el) {
+          const active = appState.prepGoal === g;
+          el.classList.toggle(`is-selected`, active);
+          el.setAttribute(`aria-checked`, active ? `true` : `false`);
+        }
+      });
+
+      const paceSelect = document.getElementById(`select-study-pace`);
+      if (paceSelect) {
+        paceSelect.value = appState.studyPace;
+      }
+
+      const titleEl = document.getElementById(`route-title`);
+      const badgeEl = document.getElementById(`route-badge`);
+      const summaryEl = document.getElementById(`route-summary`);
+      const calloutBox = document.getElementById(`route-callout`);
+      const calloutLabel = document.getElementById(`route-callout-label`);
+      const calloutText = document.getElementById(`route-callout-text`);
+
+      if (!titleEl || !badgeEl || !summaryEl || !calloutBox || !calloutLabel || !calloutText) return;
+
+      const skipMl = appState.mlLevel === `solid`;
+      const needsFullCourse = appState.prepGoal === `complete` || appState.studyPace === `paired`;
+
+      if (skipMl) {
+        titleEl.textContent = `Skip Ahead → GCP’s Data and AI Landscape`;
+        badgeEl.textContent = `Skip Rule (1:15)`;
+        summaryEl.textContent = `Because you already have a solid grasp of machine learning principles, follow the 01:15 skip instruction and jump straight to the GCP Data and AI Landscape chapter.`;
+      } else {
+        titleEl.textContent = `Start Here → Rapid-Fire Core ML Concepts`;
+        badgeEl.textContent = `Core ML First (0:38)`;
+        summaryEl.textContent = `Because the PMLE exam tests machine learning principles rather than GCP service familiarity alone, start with the rapid-fire ML principles review before entering the GCP Data and AI Landscape chapter.`;
+      }
+
+      calloutBox.classList.remove(`is-positive`, `is-warning`);
+      if (needsFullCourse) {
+        calloutBox.classList.add(`is-warning`);
+        calloutLabel.textContent = `Scope Advisory (0:13–0:38)`;
+        calloutText.textContent = `This free cram session moves quickly through core material and will not cover every detail the exam might ask about. Pair it with the full PMLE course at gcpstudyhub.com for complete coverage.`;
+      } else if (appState.prepGoal === `final`) {
+        calloutBox.classList.add(`is-positive`);
+        calloutLabel.textContent = `Test-Day Fit (0:38–0:50)`;
+        calloutText.textContent = `Aligned with a final pre-exam review: this rapid pass covers high-yield concepts to help you walk in prepared without bogging down in exhaustive detail.`;
+      } else {
+        calloutBox.classList.add(`is-positive`);
+        calloutLabel.textContent = `Fast-Pass Fit (0:38–0:50)`;
+        calloutText.textContent = `Aligned with a fast pass through core material: you will get most of the way there quickly, with gcpstudyhub.com available whenever you want deeper detail.`;
+      }
+
+      let doneCount = 0;
+      for (let i = 0; i < 3; i++) {
+        const box = document.getElementById(`check-${i}`);
+        const row = document.getElementById(`check-row-${i}`);
+        const checked = Boolean(appState.checklist[i]);
+        if (checked) doneCount++;
+        if (box) box.checked = checked;
+        if (row) row.classList.toggle(`is-done`, checked);
+      }
+
+      const countEl = document.getElementById(`checklist-count`);
+      if (countEl) countEl.textContent = `${doneCount} / 3 Done`;
+    }
+
+    function setMlLevel(level) {
+      appState.mlLevel = level;
+      renderRouter();
+      saveState();
+    }
+
+    function setPrepGoal(goal) {
+      appState.prepGoal = goal;
+      renderRouter();
+      saveState();
+    }
+
+    function setStudyPace(pace) {
+      appState.studyPace = pace;
+      renderRouter();
+      saveState();
+    }
+
+    function toggleChecklistItem(idx, checked) {
+      appState.checklist[idx] = Boolean(checked);
+      renderRouter();
+      saveState();
+    }
+
+    function resetProgress(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = `Click again to reset`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      const span = btn.querySelector(`span`);
+      if (span) span.textContent = `Reset Progress`;
+
+      appState.activeBeat = 0;
+      appState.reviewedBeats = [false, false, false];
+      appState.mlLevel = `refresh`;
+      appState.prepGoal = `final`;
+      appState.studyPace = `cram`;
+      appState.checklist = [false, false, false];
+
+      renderBeatInspector();
+      renderRouter();
+      saveState();
+    }
+
+    async function saveState() {
+      const statusEl = document.getElementById(`persistence-status`);
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState({
+            schematicView: appState.schematicView,
+            activeBeat: appState.activeBeat,
+            reviewedBeats: appState.reviewedBeats,
+            allBeatsOpen: appState.allBeatsOpen,
+            mlLevel: appState.mlLevel,
+            prepGoal: appState.prepGoal,
+            studyPace: appState.studyPace,
+            checklist: appState.checklist
+          });
+          if (statusEl) statusEl.textContent = `Progress saved to notebook.`;
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Session active (local preview mode).`;
+      }
+    }
+
+    async function restoreState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.schematicView === `competency` || saved.schematicView === `sequence`) {
+              appState.schematicView = saved.schematicView;
+            }
+            if (typeof saved.activeBeat === `number` && saved.activeBeat >= 0 && saved.activeBeat < BEATS.length) {
+              appState.activeBeat = saved.activeBeat;
+            }
+            if (Array.isArray(saved.reviewedBeats) && saved.reviewedBeats.length === 3) {
+              appState.reviewedBeats = saved.reviewedBeats.map(Boolean);
+            }
+            if (typeof saved.allBeatsOpen === `boolean`) {
+              appState.allBeatsOpen = saved.allBeatsOpen;
+            }
+            if (saved.mlLevel === `refresh` || saved.mlLevel === `solid`) {
+              appState.mlLevel = saved.mlLevel;
+            }
+            if (saved.prepGoal === `final` || saved.prepGoal === `fast` || saved.prepGoal === `complete`) {
+              appState.prepGoal = saved.prepGoal;
+            }
+            if (saved.studyPace === `cram` || saved.studyPace === `paired`) {
+              appState.studyPace = saved.studyPace;
+            }
+            if (Array.isArray(saved.checklist) && saved.checklist.length === 3) {
+              appState.checklist = saved.checklist.map(Boolean);
+            }
+          }
+        }
+      } catch (err) {
+        /* Fallback cleanly to defaults */
+      }
+    }
+
+    function initScrollReveals() {
+      const sections = document.querySelectorAll(`.reveal-section`);
+      if (!(`IntersectionObserver` in window) || window.matchMedia(`(prefers-reduced-motion: reduce)`).matches) {
+        return;
+      }
+      sections.forEach(function (sec) {
+        const rect = sec.getBoundingClientRect();
+        if (rect.top > window.innerHeight * 0.95) {
+          sec.classList.add(`is-pending`);
+        }
+      });
+
+      const observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove(`is-pending`);
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      sections.forEach(function (sec) {
+        if (sec.classList.contains(`is-pending`)) {
+          observer.observe(sec);
+        }
+      });
+    }
+
+    async function initApp() {
+      await restoreState();
+      renderSchematic();
+      renderBeatInspector();
+      renderAllBeatsDrawer();
+      renderRouter();
+      initScrollReveals();
+
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

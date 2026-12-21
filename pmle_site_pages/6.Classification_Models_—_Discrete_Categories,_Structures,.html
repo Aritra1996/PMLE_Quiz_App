@@ -1,0 +1,2270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="artifact-type" content="narrative">
+<meta name="design-style" content="bauhaus">
+<title>Classification Models — Discrete Categories, Structures, and Boundaries</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+
+  /* 1. Bauhaus style tokens */
+  --background: #f5f0e8;
+  --surface-container-low: #f2ede5;
+  --surface-container: #eee9e0;
+  --surface-container-high: #e8e3da;
+
+  --on-surface: #1a1a1a;
+  --on-surface-variant: #4a4a4a;
+
+  --outline: #1a1a1a;
+  --outline-variant: #d0cbc3;
+
+  --primary: #1a1a1a;
+  --on-primary: #ffffff;
+  --primary-container: #ffcc00;
+  --on-primary-container: #1a1a1a;
+  --secondary: #e63b2e;
+  --tertiary: #0055ff;
+  --on-tertiary: #ffffff;
+  --error: #cc0000;
+  --on-error: #ffffff;
+
+  --data-1: #e63b2e;
+  --data-2: #0055ff;
+  --data-3: #1a1a1a;
+  --data-4: #9a7300;
+  --data-context: #b5afa5;
+
+  /* Flat solid region fills for 2D feature-space plots */
+  --region-a: #f6dcd6;
+  --region-b: #d9e4fb;
+  --region-c: #f5eccb;
+
+  --font-headline: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-label: 'Space Grotesk', sans-serif;
+
+  --rounded: 0.125rem;
+  --rounded-lg: 0.25rem;
+  --rounded-full: 0.75rem;
+
+  --border-thick: 3px solid var(--outline);
+  --border-medium: 2px solid var(--outline);
+  --offset-shadow: 5px 5px 0 var(--outline);
+  --offset-shadow-sm: 3px 3px 0 var(--outline);
+  --rule-heavy: 6px solid var(--outline);
+
+  /* 3. Shared foundation tokens */
+  --positive: #136f3e;
+  --on-positive: #ffffff;
+  --warning: #9a7300;
+  --focus: var(--tertiary);
+
+  /* Narrative type scale tuned for Bauhaus display authority */
+  --display-size: clamp(2.65rem, 1.4rem + 4.4vw, 5rem);
+  --headline-size: clamp(1.85rem, 1.25rem + 2.2vw, 2.75rem);
+  --subhead-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  --body-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+  --label-size: 0.8125rem;
+
+  /* Spacing scale (4pt base) */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+}
+
+/* Base reset */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+  background-color: var(--background);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.6;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+}
+header { position: static !important; }
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-style: normal;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2xl);
+  padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+  max-width: 1180px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.page-grid * { min-width: 0; }
+
+/* Typography */
+.display-title {
+  font-family: var(--font-headline);
+  font-weight: 700;
+  font-size: var(--display-size);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--on-surface);
+  margin: 0;
+  max-width: 16ch;
+}
+.display-title mark {
+  background-color: var(--primary-container);
+  color: var(--on-primary-container);
+  padding: 0 var(--space-xs);
+  box-decoration-break: clone;
+}
+
+.section-heading {
+  font-family: var(--font-headline);
+  font-weight: 700;
+  font-size: var(--headline-size);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  color: var(--on-surface);
+  margin: var(--space-md) 0 var(--space-sm);
+  max-width: 24ch;
+}
+
+.subhead {
+  font-family: var(--font-headline);
+  font-weight: 700;
+  font-size: var(--subhead-size);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+
+.prose {
+  max-width: 64ch;
+  margin: 0;
+  color: var(--on-surface);
+}
+.prose + .prose {
+  margin-top: var(--space-md);
+}
+.deck {
+  font-size: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem);
+  line-height: 1.5;
+  color: var(--on-surface-variant);
+  max-width: 56ch;
+  margin: var(--space-md) 0 0;
+}
+.caption {
+  font-size: 0.9375rem;
+  color: var(--on-surface-variant);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.label-kicker {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: var(--space-xs) var(--space-sm);
+  line-height: 1.2;
+}
+.kicker-ink { background-color: var(--primary); color: var(--on-primary); }
+.kicker-yellow { background-color: var(--primary-container); color: var(--on-primary-container); border: var(--border-medium); }
+.kicker-blue { background-color: var(--tertiary); color: var(--on-tertiary); }
+
+/* Bauhaus structural blocks & cards */
+.block {
+  border: var(--border-thick);
+  border-radius: var(--rounded);
+  box-shadow: var(--offset-shadow);
+  background-color: var(--surface-container-low);
+  padding: var(--space-lg);
+}
+.block-paper { background-color: var(--background); }
+.block-yellow {
+  background-color: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.block-blue {
+  background-color: var(--tertiary);
+  color: var(--on-tertiary);
+}
+
+.divider {
+  border: 0;
+  border-top: var(--rule-heavy);
+  margin: 0;
+}
+
+.section-open {
+  --section-accent: var(--tertiary);
+  border-top: var(--space-sm) solid var(--section-accent);
+  padding-top: var(--space-lg);
+}
+.section-open.accent-blue { --section-accent: var(--tertiary); }
+.section-open.accent-red { --section-accent: var(--secondary); }
+.section-open.accent-yellow { --section-accent: var(--primary-container); }
+.section-open.accent-ink { --section-accent: var(--primary); }
+
+/* Asymmetric grid compositions */
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.split-2-1 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.split-1-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-lg);
+  border-top: var(--border-thick);
+  padding-top: var(--space-md);
+  margin-top: var(--space-lg);
+}
+.stat-cell {
+  border-left: var(--border-thick);
+  padding-left: var(--space-md);
+}
+.stat-value {
+  font-family: var(--font-headline);
+  font-weight: 700;
+  font-size: clamp(2rem, 1.4rem + 2vw, 2.85rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  margin: var(--space-xs) 0;
+}
+.stat-label {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--on-surface-variant);
+}
+
+/* Interactive Buttons & Controls */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: end;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: var(--border-thick);
+  border-radius: var(--rounded);
+  box-shadow: var(--offset-shadow-sm);
+  background-color: var(--background);
+  color: var(--on-surface);
+  cursor: pointer;
+  transition: transform var(--dur-micro) var(--ease-out),
+              box-shadow var(--dur-micro) var(--ease-out),
+              background-color var(--dur-micro) var(--ease-out),
+              color var(--dur-micro) var(--ease-out);
+}
+.btn:hover:not(:disabled) {
+  background-color: var(--primary);
+  color: var(--on-primary);
+  transform: translate(-2px, -2px);
+  box-shadow: var(--offset-shadow);
+}
+.btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--outline);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background-color: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.btn-active {
+  background-color: var(--primary-container);
+  color: var(--on-primary-container);
+  box-shadow: 0 0 0 var(--outline);
+  transform: translate(2px, 2px);
+}
+.btn-active:hover:not(:disabled) {
+  background-color: var(--primary-container);
+  color: var(--on-primary-container);
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--outline);
+}
+.btn-blue-active {
+  background-color: var(--tertiary);
+  color: var(--on-tertiary);
+  box-shadow: 0 0 0 var(--outline);
+  transform: translate(2px, 2px);
+}
+.btn-blue-active:hover:not(:disabled) {
+  background-color: var(--tertiary);
+  color: var(--on-tertiary);
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--outline);
+}
+
+/* Tags & Badges (square corners, never pills) */
+.tag {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: var(--space-xs) var(--space-sm);
+  border: var(--border-medium);
+  border-radius: var(--rounded);
+  line-height: 1.2;
+}
+.tag-yellow { background-color: var(--primary-container); color: var(--on-primary-container); }
+.tag-blue { background-color: var(--tertiary); color: var(--on-tertiary); }
+.tag-ink { background-color: var(--primary); color: var(--on-primary); }
+.tag-paper { background-color: var(--background); color: var(--on-surface); }
+.tag-positive { background-color: var(--positive); color: var(--on-positive); }
+
+/* Hero Contrast Panel */
+.contrast-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.output-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+.output-slot {
+  border: var(--border-medium);
+  border-radius: var(--rounded);
+  padding: var(--space-sm);
+  background-color: var(--background);
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: left;
+  min-height: 44px;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out),
+              transform var(--dur-micro) var(--ease-out);
+}
+.output-slot.is-on {
+  background-color: var(--primary-container);
+  color: var(--on-primary-container);
+  box-shadow: var(--offset-shadow-sm);
+  transform: translate(-1px, -1px);
+}
+.output-slot.is-blue {
+  background-color: var(--tertiary);
+  color: var(--on-tertiary);
+  box-shadow: var(--offset-shadow-sm);
+  transform: translate(-1px, -1px);
+}
+
+.continuous-meter {
+  border: var(--border-medium);
+  background-color: var(--background);
+  padding: var(--space-md);
+  margin-top: var(--space-md);
+}
+.meter-track {
+  position: relative;
+  height: 1.375rem;
+  background-color: var(--surface-container-high);
+  border: var(--border-medium);
+  margin: var(--space-sm) 0;
+}
+.meter-fill {
+  height: 100%;
+  background-color: var(--secondary);
+  transition: width var(--dur-short) var(--ease-out);
+}
+.meter-scale {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Section 1: Problem Structure Cards & Lab */
+.structure-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-lg);
+  margin-top: var(--space-lg);
+}
+.card-wrapper {
+  container-type: inline-size;
+}
+.structure-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.structure-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: var(--space-sm);
+  border-bottom: var(--border-thick);
+  padding-bottom: var(--space-sm);
+}
+.example-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-xs) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.example-list li {
+  border-left: var(--border-medium);
+  padding-left: var(--space-sm);
+  font-size: 0.9375rem;
+}
+
+.lab-panel {
+  margin-top: var(--space-xl);
+}
+.lab-example-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0;
+}
+.lab-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: var(--space-lg);
+  border-top: var(--border-thick);
+  padding-top: var(--space-lg);
+}
+.digit-matrix {
+  display: grid;
+  grid-template-columns: repeat(5, 1.375rem);
+  gap: 0.125rem;
+  background-color: var(--outline);
+  border: var(--border-medium);
+  padding: 0.125rem;
+  width: fit-content;
+  margin-top: var(--space-sm);
+}
+.digit-cell {
+  width: 1.375rem;
+  height: 1.375rem;
+  background-color: var(--background);
+}
+.digit-cell.on {
+  background-color: var(--primary);
+}
+
+/* Section 2: 2D Decision Boundary Simulator */
+.sim-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+  margin-top: var(--space-lg);
+  align-items: start;
+}
+.canvas-frame {
+  border: var(--border-thick);
+  background-color: var(--background);
+  box-shadow: var(--offset-shadow);
+  padding: var(--space-md);
+}
+.canvas-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  border-bottom: var(--border-thick);
+  padding-bottom: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  border: var(--border-medium);
+  background-color: var(--background);
+}
+#boundary-canvas {
+  display: block;
+  width: 100%;
+  height: 360px;
+  cursor: crosshair;
+}
+.canvas-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  margin-top: var(--space-sm);
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.swatch {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: var(--border-medium);
+}
+.swatch-red { background-color: var(--data-1); }
+.swatch-blue { background-color: var(--data-2); }
+.swatch-ink { background-color: var(--data-3); }
+
+.control-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-md);
+  align-items: end;
+  margin-top: var(--space-md);
+}
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.field-label {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--on-surface);
+}
+.bauhaus-select {
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-xl) var(--space-xs) var(--space-sm);
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--label-size);
+  background-color: var(--background);
+  color: var(--on-surface);
+  border: 0;
+  border-bottom: var(--border-thick);
+  border-radius: 0;
+  cursor: pointer;
+}
+.bauhaus-range {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--tertiary);
+  cursor: pointer;
+}
+
+.model-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+.model-readout-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  border-top: var(--border-thick);
+  border-bottom: var(--border-thick);
+  padding: var(--space-sm) 0;
+  margin: var(--space-md) 0;
+}
+.readout-item-label {
+  font-family: var(--font-label);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--on-surface-variant);
+}
+.readout-item-val {
+  font-family: var(--font-headline);
+  font-weight: 700;
+  font-size: 1rem;
+  margin-top: var(--space-xs);
+}
+
+/* Section 3: Comparison Matrix & Matcher */
+.matcher-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+  align-items: end;
+  margin-top: var(--space-lg);
+}
+.table-scroll {
+  overflow-x: auto;
+  margin-top: var(--space-lg);
+  border: var(--border-thick);
+  background-color: var(--background);
+  box-shadow: var(--offset-shadow);
+}
+.bauhaus-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 760px;
+}
+.bauhaus-table thead th {
+  background-color: var(--surface-container-high);
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: var(--space-md);
+  border-bottom: var(--border-thick);
+}
+.bauhaus-table tbody td {
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--outline-variant);
+  vertical-align: top;
+  font-size: 0.9375rem;
+}
+.bauhaus-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.bauhaus-table tbody tr.row-match {
+  background-color: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.bauhaus-table tbody tr.row-dimmed {
+  opacity: 0.62;
+}
+.table-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Section 4: Exam Scenario Check */
+.quiz-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+  margin-top: var(--space-lg);
+}
+.quiz-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.quiz-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-sm);
+  margin-top: var(--space-xs);
+}
+.quiz-option {
+  text-align: left;
+  justify-content: flex-start;
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.quiz-option.is-correct {
+  background-color: var(--positive);
+  color: var(--on-positive);
+}
+.quiz-option.is-wrong {
+  background-color: var(--error);
+  color: var(--on-error);
+}
+.quiz-feedback {
+  border-left: var(--border-thick);
+  padding: var(--space-xs) var(--space-sm);
+  background-color: var(--background);
+  font-size: 0.9375rem;
+}
+
+/* Footer / Source note */
+.source-footer {
+  border-top: var(--rule-heavy);
+  padding-top: var(--space-lg);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-md);
+  font-size: 0.9375rem;
+  color: var(--on-surface-variant);
+}
+
+/* Animation reveal */
+.reveal {
+  opacity: 0;
+  transform: translateX(-12px);
+  transition: opacity var(--dur-short) var(--ease-out),
+              transform var(--dur-short) var(--ease-out);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Container queries */
+@container (max-width: 320px) {
+  .structure-card-header {
+    flex-direction: column;
+  }
+}
+
+/* Responsive page breakpoints */
+@media (max-width: 960px) {
+  .hero-grid,
+  .split-2-1,
+  .split-1-2,
+  .sim-layout,
+  .lab-stage {
+    grid-template-columns: 1fr;
+  }
+  .structure-cards,
+  .matcher-controls {
+    grid-template-columns: 1fr;
+  }
+  .quiz-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-grid {
+    padding: var(--space-md);
+    gap: var(--space-xl);
+  }
+  .stat-strip {
+    grid-template-columns: 1fr;
+  }
+  .model-readout-grid {
+    grid-template-columns: 1fr;
+  }
+  .canvas-wrap,
+  #boundary-canvas {
+    min-height: 290px;
+    height: 290px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<main class="page-grid">
+
+  <!-- HERO & OPENING CONTRAST -->
+  <header class="hero-grid">
+    <div>
+      <span class="label-kicker kicker-ink">Section 06 · Supervised Learning</span>
+      <h1 class="display-title" style="margin-top: var(--space-md);">
+        Mapping Inputs to Discrete <mark>Classes</mark>
+      </h1>
+      <p class="deck">
+        While regression models output a continuous numeric value, classification models assign inputs into one or more discrete categories from a predefined set.
+      </p>
+
+      <div class="stat-strip" aria-label="Core scope of classification">
+        <div class="stat-cell">
+          <div class="stat-label">Output Form</div>
+          <div class="stat-value">Discrete</div>
+          <p class="caption">Predefined labels rather than unbounded numbers.</p>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Problem Types</div>
+          <div class="stat-value">3</div>
+          <p class="caption">Binary, multi-class, and multi-label structures.</p>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Core Models</div>
+          <div class="stat-value">7</div>
+          <p class="caption">From linear baselines to ensembles and neural nets.</p>
+        </div>
+      </div>
+    </div>
+
+    <aside class="block block-paper" aria-label="Interactive comparison of regression vs classification tasks">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+        <span class="label-kicker kicker-yellow">Task Inspector</span>
+        <span class="tag tag-ink" id="hero-mode-badge">Classification</span>
+      </div>
+      <h2 class="subhead">Regression vs. Classification</h2>
+      <p class="caption" style="margin-top: var(--space-xs);">
+        Select a task from the source material to inspect how its output space behaves.
+      </p>
+
+      <div class="btn-row" style="margin-top: var(--space-md);" id="hero-task-buttons">
+        <button type="button" class="btn btn-active" onclick="selectHeroTask('spam', this)">Spam Filter</button>
+        <button type="button" class="btn" onclick="selectHeroTask('sentiment', this)">Sentiment</button>
+        <button type="button" class="btn" onclick="selectHeroTask('genre', this)">Movie Genre</button>
+        <button type="button" class="btn" onclick="selectHeroTask('digits', this)">Digits 0–9</button>
+        <button type="button" class="btn" onclick="selectHeroTask('regression', this)">Regression Contrast</button>
+      </div>
+
+      <div style="border-top: var(--border-thick); margin-top: var(--space-md); padding-top: var(--space-md);">
+        <div class="readout-item-label">Input Features</div>
+        <p id="hero-input-text" style="margin: var(--space-xs) 0 var(--space-sm); font-weight: 600;">
+          Email content, subject phrasing, and sender information
+        </p>
+        <div class="readout-item-label" id="hero-output-heading">Predefined Output Categories</div>
+        <div id="hero-output-display"></div>
+        <p class="caption" id="hero-task-note" style="margin-top: var(--space-sm);"></p>
+      </div>
+    </aside>
+  </header>
+
+  <hr class="divider">
+
+  <!-- SECTION 1: THREE CLASSIFICATION STRUCTURES -->
+  <section class="section-open accent-blue reveal" aria-labelledby="sec1-title">
+    <span class="label-kicker kicker-blue">01 · Problem Structure</span>
+    <h2 class="section-heading" id="sec1-title">
+      Three ways a classification task structures its output labels
+    </h2>
+    <p class="prose">
+      Before choosing an algorithm, look at the shape of the answer. Does the problem force a choice between two mutually exclusive poles, pick a single winner from several options, or allow multiple labels to apply at the same time?
+    </p>
+
+    <div class="structure-cards">
+      <div class="card-wrapper">
+        <article class="block block-paper structure-card">
+          <div class="structure-card-header">
+            <h3 class="subhead">Binary</h3>
+            <span class="tag tag-ink">1 of 2</span>
+          </div>
+          <p class="prose" style="font-size: 0.96875rem;">
+            Predicts exactly one of two mutually exclusive outcomes. The outcome space has two discrete labels, and the model separates inputs between them.
+          </p>
+          <ul class="example-list">
+            <li><strong>Email:</strong> Spam or not spam</li>
+            <li><strong>Customer review:</strong> Positive or negative</li>
+            <li><strong>Finance loan:</strong> Approved or denied</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="card-wrapper">
+        <article class="block block-yellow structure-card">
+          <div class="structure-card-header">
+            <h3 class="subhead">Multi-Class</h3>
+            <span class="tag tag-ink">1 of 3+</span>
+          </div>
+          <p class="prose" style="font-size: 0.96875rem;">
+            Chooses exactly one label from three or more mutually exclusive classes. Even with many possibilities, only a single class is selected per input.
+          </p>
+          <ul class="example-list">
+            <li><strong>Digits:</strong> One digit from 0 through 9 (10 classes)</li>
+            <li><strong>Healthcare:</strong> Distinguishing among potential conditions</li>
+            <li><strong>Routing &amp; news:</strong> Support department or single news desk</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="card-wrapper">
+        <article class="block block-paper structure-card">
+          <div class="structure-card-header">
+            <h3 class="subhead">Multi-Label</h3>
+            <span class="tag tag-blue">1+ Labels</span>
+          </div>
+          <p class="prose" style="font-size: 0.96875rem;">
+            Allows a single input to belong to multiple overlapping categories simultaneously. Outputs are non-exclusive labels rather than a single pick.
+          </p>
+          <ul class="example-list">
+            <li><strong>Movie:</strong> Comedy, romance, and action together</li>
+            <li><strong>Product:</strong> Boot + heel + leather</li>
+            <li><strong>Biometrics &amp; photos:</strong> Fatigue + dizziness; mountains + clouds + sky</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+
+    <!-- Interactive Output Structure Lab -->
+    <div class="block lab-panel">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm);">
+        <div>
+          <span class="label-kicker kicker-ink">Interactive Output Lab</span>
+          <h3 class="subhead" style="margin-top: var(--space-xs);">Test how each structure constrains predictions</h3>
+        </div>
+        <span class="tag tag-yellow" id="lab-rule-tag">Rule: Pick exactly 1 of 2</span>
+      </div>
+
+      <div class="lab-example-bar" role="group" aria-label="Choose a real-world classification example">
+        <button type="button" class="btn btn-active" onclick="loadLabExample('loan', this)">Loan Application</button>
+        <button type="button" class="btn" onclick="loadLabExample('news', this)">News Article</button>
+        <button type="button" class="btn" onclick="loadLabExample('digits', this)">Handwritten Digit</button>
+        <button type="button" class="btn" onclick="loadLabExample('movie', this)">Movie Tags</button>
+        <button type="button" class="btn" onclick="loadLabExample('photo', this)">Photo Scene</button>
+        <button type="button" class="btn" onclick="loadLabExample('biometric', this)">Wearable Symptoms</button>
+      </div>
+
+      <div class="lab-stage">
+        <div>
+          <div class="readout-item-label">Input Specimen</div>
+          <h4 class="subhead" id="lab-title" style="margin-top: var(--space-xs);">Loan Application #408</h4>
+          <p class="prose" id="lab-desc" style="margin-top: var(--space-xs); font-size: 0.96875rem;"></p>
+          <div id="lab-visual-extra"></div>
+        </div>
+        <div>
+          <div class="readout-item-label" id="lab-instruction">Click an output category below — selecting one replaces the other:</div>
+          <div class="output-slot-grid" id="lab-slots"></div>
+          <p class="caption" id="lab-status" style="margin-top: var(--space-md); font-weight: 600;"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- SECTION 2: SEVEN MODELS & DECISION BOUNDARY SIMULATOR -->
+  <section class="section-open accent-red reveal" aria-labelledby="sec2-title">
+    <span class="label-kicker kicker-ink">02 · Model Mechanics</span>
+    <h2 class="section-heading" id="sec2-title">
+      Seven classification models, and how each carves up feature space
+    </h2>
+    <p class="prose">
+      Every classification algorithm translates input features into category boundaries differently. Some draw a single straight line or margin; others split features step by step, measure nearby neighbors, estimate conditional probabilities, or learn layered curves automatically.
+    </p>
+
+    <div class="sim-layout">
+      <!-- Left: Interactive 2D Feature Space Canvas -->
+      <div class="canvas-frame">
+        <div class="canvas-header">
+          <div>
+            <div class="readout-item-label">Interactive Feature Space</div>
+            <strong id="sim-canvas-title" style="font-family: var(--font-headline); font-size: 1.125rem;">
+              Logistic Regression on Linear Data
+            </strong>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn" onclick="resetCustomPoints()">Clear Probe Points</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="boundary-canvas" aria-label="2D classification decision boundary visualization"></canvas>
+        </div>
+
+        <div class="canvas-legend">
+          <span class="legend-item"><span class="swatch swatch-red"></span> Class A (Positive / Spam)</span>
+          <span class="legend-item"><span class="swatch swatch-blue"></span> Class B (Negative / Ham)</span>
+          <span class="legend-item"><span class="swatch swatch-ink"></span> Click Plot to Place Query Point</span>
+        </div>
+
+        <div class="control-row">
+          <div class="field-group">
+            <label class="field-label" for="dataset-select">Data Pattern</label>
+            <select id="dataset-select" class="bauhaus-select" onchange="changeDataset(this.value)">
+              <option value="linear">Roughly Linear Separation</option>
+              <option value="nonlinear">Irregular / Non-Linear Curves</option>
+              <option value="noisy">Large &amp; Noisy Overlap</option>
+            </select>
+          </div>
+          <div class="field-group" id="param-group">
+            <label class="field-label" for="param-slider" id="param-label">Model Complexity / Margin</label>
+            <input type="range" id="param-slider" class="bauhaus-range" min="1" max="5" step="1" value="3" oninput="changeModelParam(this.value)">
+          </div>
+          <div class="field-group">
+            <div class="field-label">Training Fit</div>
+            <div style="font-family: var(--font-headline); font-weight: 700; font-size: 1.35rem; font-variant-numeric: tabular-nums; min-height: 44px; display: flex; align-items: center;" id="sim-accuracy">94%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Model Picker & Grounded Model Card -->
+      <aside class="block block-paper" aria-label="Classification model selector and details">
+        <div class="readout-item-label">Choose a Model</div>
+        <div class="model-selector-grid" id="model-buttons">
+          <button type="button" class="btn btn-active" onclick="selectModel('logreg', this)">Logistic Regression</button>
+          <button type="button" class="btn" onclick="selectModel('tree', this)">Decision Trees</button>
+          <button type="button" class="btn" onclick="selectModel('rf', this)">Random Forests</button>
+          <button type="button" class="btn" onclick="selectModel('svm', this)">Support Vector Machines</button>
+          <button type="button" class="btn" onclick="selectModel('knn', this)">K-Nearest Neighbors</button>
+          <button type="button" class="btn" onclick="selectModel('nb', this)">Naive Bayes</button>
+          <button type="button" class="btn" onclick="selectModel('nn', this)">Neural Networks</button>
+        </div>
+
+        <div style="margin-top: var(--space-lg);">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+            <h3 class="subhead" id="model-name">Logistic Regression</h3>
+            <span class="tag tag-yellow" id="model-type-badge">Commonly Binary</span>
+          </div>
+          <p class="prose" id="model-summary" style="margin-top: var(--space-sm); font-size: 0.96875rem;"></p>
+
+          <div class="model-readout-grid">
+            <div>
+              <div class="readout-item-label">Best Data Shape</div>
+              <div class="readout-item-val" id="model-shape">Roughly linear</div>
+            </div>
+            <div>
+              <div class="readout-item-label">Interpretability</div>
+              <div class="readout-item-val" id="model-interp">High</div>
+            </div>
+            <div>
+              <div class="readout-item-label">Ideal Use Case</div>
+              <div class="readout-item-val" id="model-use">Fast binary baselines</div>
+            </div>
+            <div>
+              <div class="readout-item-label">Main Tradeoff</div>
+              <div class="readout-item-val" id="model-risk">Underfits curved boundaries</div>
+            </div>
+          </div>
+
+          <div class="readout-item-label">Boundary Behavior in View</div>
+          <p class="caption" id="model-viz-note" style="margin-top: var(--space-xs);"></p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- SECTION 3: TASK MATCHER & TRADEOFF MATRIX -->
+  <section class="section-open accent-yellow reveal" aria-labelledby="sec3-title">
+    <span class="label-kicker kicker-yellow">03 · Model Selection</span>
+    <h2 class="section-heading" id="sec3-title">
+      Choosing the right model depends on data shape, scale, and interpretability
+    </h2>
+    <p class="prose">
+      Powerful models are not automatically the right choice. Neural networks can handle complex multi-class and multi-label problems, yet they can be more than what is needed and may overfit. Filter the constraints below to highlight the best-matched models from the lecture.
+    </p>
+
+    <div class="block block-paper matcher-controls" aria-label="Filter models by task constraints">
+      <div class="field-group">
+        <label class="field-label" for="filter-structure">Classification Type</label>
+        <select id="filter-structure" class="bauhaus-select" onchange="applyMatrixFilter()">
+          <option value="any">Any structure</option>
+          <option value="binary">Binary (2 classes)</option>
+          <option value="multiclass">Multi-Class (3+ exclusive)</option>
+          <option value="multilabel">Multi-Label (overlapping)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="filter-data">Data &amp; Feature Profile</label>
+        <select id="filter-data" class="bauhaus-select" onchange="applyMatrixFilter()">
+          <option value="any">Any data profile</option>
+          <option value="linear">Roughly linear relationship</option>
+          <option value="nonlinear">Non-linear or irregular boundaries</option>
+          <option value="noisy">Large or noisy feature space</option>
+          <option value="highdim">High-dimensional structured data</option>
+          <option value="text">Text data / little training data</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="filter-priority">Primary Priority</label>
+        <select id="filter-priority" class="bauhaus-select" onchange="applyMatrixFilter()">
+          <option value="any">Balanced / no strict constraint</option>
+          <option value="interpretability">Easy to interpret or visualize</option>
+          <option value="lowtuning">Strong out-of-the-box generalization</option>
+          <option value="speed">Fast with little data</option>
+          <option value="autolearn">Automatic feature learning</option>
+        </select>
+      </div>
+    </div>
+
+    <p id="matcher-summary" style="margin-top: var(--space-md); font-weight: 600;"></p>
+
+    <div class="table-scroll">
+      <table class="bauhaus-table" aria-label="Comparison of seven classification models">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Supported Tasks</th>
+            <th>Pattern Shape</th>
+            <th>Interpretability</th>
+            <th>When It Shines</th>
+            <th>Tradeoff / Caveat</th>
+          </tr>
+        </thead>
+        <tbody id="model-matrix-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- SECTION 4: EXAM-STYLE SCENARIO CHECK -->
+  <section class="section-open accent-ink reveal" aria-labelledby="sec4-title">
+    <span class="label-kicker kicker-ink">04 · Practice Check</span>
+    <h2 class="section-heading" id="sec4-title">
+      Test your judgment on six classification scenarios
+    </h2>
+    <div class="split-2-1" style="align-items: center;">
+      <p class="prose">
+        Rather than memorizing implementation math, focus on recognizing which problem structure and model family match a given dataset and goal.
+      </p>
+      <div class="block block-yellow" style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-md);">
+        <div>
+          <div class="readout-item-label">Score</div>
+          <div class="stat-value" style="margin: 0;" id="quiz-score">0 / 6</div>
+        </div>
+        <button type="button" class="btn" id="quiz-reset-btn" onclick="resetQuiz(this)">Reset Check</button>
+      </div>
+    </div>
+
+    <div class="quiz-grid" id="quiz-container"></div>
+  </section>
+
+  <!-- SOURCE ATTRIBUTION -->
+  <footer class="source-footer">
+    <div>
+      <strong>Source Grounding:</strong> Built directly from <strong>06_classification_models.md</strong> — Section 6: Classification Models (22:09 – 30:46).
+    </div>
+    <div>
+      All examples, model properties, and selection criteria reflect the source transcript.
+    </div>
+  </footer>
+
+</main>
+
+<script>
+// ---------------------------------------------------------------------------
+// 1. DATA DEFINITIONS (Backtick template literals throughout for apostrophe safety)
+// ---------------------------------------------------------------------------
+
+var HERO_TASKS = {
+  spam: {
+    badge: `Binary Classification`,
+    input: `Email content, subject line patterns, and sender information`,
+    heading: `Predefined Output Categories (2 mutually exclusive)`,
+    mode: `binary`,
+    options: [`Spam`, `Not Spam`],
+    activeIdx: 0,
+    note: `Spam detection assigns each incoming email to one of two discrete categories rather than outputting a continuous score.`
+  },
+  sentiment: {
+    badge: `Binary Classification`,
+    input: `Customer review text expressing opinion or tone`,
+    heading: `Predefined Output Categories`,
+    mode: `binary`,
+    options: [`Positive`, `Negative`],
+    activeIdx: 0,
+    note: `Some sentiment models output a numerical value, while classification-based sentiment models categorize text strictly as positive or negative.`
+  },
+  genre: {
+    badge: `Multi-Label Classification`,
+    input: `Movie plot summary, cast metadata, and trailer cues`,
+    heading: `Overlapping Genre Labels (multiple allowed)`,
+    mode: `multilabel`,
+    options: [`Comedy`, `Romance`, `Action`, `Documentary`],
+    activeMulti: [0, 1, 2],
+    note: `Movies frequently span overlapping genres at the same time — such as comedy, romance, and action together.`
+  },
+  digits: {
+    badge: `Multi-Class Classification`,
+    input: `28x28 grayscale pixel grid of a handwritten numeral`,
+    heading: `10 Possible Classes (exactly 1 chosen)`,
+    mode: `multiclass`,
+    options: [`0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`],
+    activeIdx: 7,
+    note: `Handwritten digit recognition maps each image to exactly one of 10 mutually exclusive classes from zero through nine.`
+  },
+  regression: {
+    badge: `Regression (Contrast)`,
+    input: `Numerical predictors fed into a regression model`,
+    heading: `Continuous Numeric Output (Not Categories)`,
+    mode: `regression`,
+    value: 74.6,
+    note: `Unlike classification, regression outputs a continuous numeric value on an unbroken scale rather than selecting from discrete classes.`
+  }
+};
+
+var LAB_EXAMPLES = {
+  loan: {
+    structure: `binary`,
+    ruleTag: `Binary · Pick exactly 1 of 2`,
+    title: `Loan Application #408`,
+    desc: `Financial application features evaluated for creditworthiness. Because the bank must issue one clear decision, the two outcomes are mutually exclusive.`,
+    instruction: `Click either option — choosing one automatically clears the other:`,
+    options: [`Approved`, `Denied`],
+    selected: [0],
+    digitMatrix: false
+  },
+  news: {
+    structure: `multiclass`,
+    ruleTag: `Multi-Class · Pick exactly 1 of 4`,
+    title: `Incoming Wire Article`,
+    desc: `News categorization routes each article to a single editorial section. Even when stories touch multiple topics, this setup selects exactly one desk.`,
+    instruction: `Click any desk — only one of the four classes can be active:`,
+    options: [`Sports`, `Politics`, `Technology`, `Entertainment`],
+    selected: [2],
+    digitMatrix: false
+  },
+  digits: {
+    structure: `multiclass`,
+    ruleTag: `Multi-Class · Pick exactly 1 of 10`,
+    title: `Scanned Postal Digit`,
+    desc: `A classic 10-class recognition task: classify the handwritten input as one single numeral from 0 through 9.`,
+    instruction: `Select the digit class assigned to this pixel pattern:`,
+    options: [`0`, `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`],
+    selected: [3],
+    digitMatrix: true
+  },
+  movie: {
+    structure: `multilabel`,
+    ruleTag: `Multi-Label · Multiple active allowed`,
+    title: `Film Catalog Entry`,
+    desc: `A single movie does not fit in a single box. Multi-label classification allows overlapping categories to apply at once.`,
+    instruction: `Toggle any combination of labels independently:`,
+    options: [`Comedy`, `Romance`, `Action`, `Sci-Fi`],
+    selected: [0, 1, 2],
+    digitMatrix: false
+  },
+  photo: {
+    structure: `multilabel`,
+    ruleTag: `Multi-Label · Multiple active allowed`,
+    title: `Landscape Photo Annotation`,
+    desc: `A single photograph can contain several distinct visual elements in the same frame — mountains, clouds, and sky all at once.`,
+    instruction: `Toggle every tag present in the scene:`,
+    options: [`Mountains`, `Clouds`, `Sky`, `Ocean`],
+    selected: [0, 1, 2],
+    digitMatrix: false
+  },
+  biometric: {
+    structure: `multilabel`,
+    ruleTag: `Multi-Label · Multiple active allowed`,
+    title: `Wearable Biometric Stream`,
+    desc: `Sensor readings from a wearable device may indicate overlapping physiological symptoms simultaneously rather than a single isolated state.`,
+    instruction: `Toggle one or more concurrent symptoms:`,
+    options: [`Fatigue`, `Dizziness`, `Elevated Pulse`, `Normal`],
+    selected: [0, 1],
+    digitMatrix: false
+  }
+};
+
+var MODELS = {
+  logreg: {
+    name: `Logistic Regression`,
+    badge: `Commonly Binary`,
+    summary: `One of the simplest and most interpretable classification models. It trains efficiently and performs well whenever the relationship between input features and classes is roughly linear.`,
+    shape: `Roughly linear`,
+    interp: `High`,
+    use: `Binary tasks & baselines`,
+    risk: `Struggles with curved boundaries`,
+    paramLabel: `Decision Threshold Shift`,
+    vizNote: `Draws a single straight separating line. Notice how accuracy stays high on linear data but drops sharply on curved or irregular clusters.`,
+    tasks: [`binary`, `multiclass`],
+    dataTags: [`linear`],
+    priorities: [`interpretability`, `speed`],
+    tasksLabel: `Binary (primary), Multi-Class`,
+    patternLabel: `Linear hyperplane`,
+    shinesLabel: `Simple, fast to train, and highly interpretable when features relate linearly to classes.`,
+    caveatLabel: `Cannot capture complex non-linear boundaries on its own.`
+  },
+  tree: {
+    name: `Decision Trees`,
+    badge: `Binary & Multi-Class`,
+    summary: `A flexible model that handles non-linear relationships and works naturally with both numerical and categorical data. Because each split is a clear rule, trees are easy to visualize and interpret.`,
+    shape: `Axis-aligned splits`,
+    interp: `High (Visualizable)`,
+    use: `Mixed data + interpretability`,
+    risk: `Single trees can overfit noise`,
+    paramLabel: `Tree Split Depth (1–5)`,
+    vizNote: `Cuts feature space using horizontal and vertical threshold rules, creating crisp orthogonal rectangles.`,
+    tasks: [`binary`, `multiclass`],
+    dataTags: [`linear`, `nonlinear`],
+    priorities: [`interpretability`],
+    tasksLabel: `Binary, Multi-Class`,
+    patternLabel: `Non-linear orthogonal splits`,
+    shinesLabel: `Works with numerical and categorical data; easy to visualize when interpretability matters.`,
+    caveatLabel: `A single deep tree can become sensitive to noisy points.`
+  },
+  rf: {
+    name: `Random Forests`,
+    badge: `Ensemble · Robust`,
+    summary: `Combines many decision trees into an ensemble. Averaging across trees improves generalization, reduces overfitting, and delivers strong performance without heavy tuning — especially on large or noisy feature spaces.`,
+    shape: `Smoothed ensemble splits`,
+    interp: `Low–Medium`,
+    use: `Large or noisy feature spaces`,
+    risk: `Less transparent than 1 tree`,
+    paramLabel: `Ensemble Tree Count`,
+    vizNote: `Combines multiple varied threshold splits into a stepped, resilient boundary that ignores isolated outlier points.`,
+    tasks: [`binary`, `multiclass`, `multilabel`],
+    dataTags: [`linear`, `nonlinear`, `noisy`],
+    priorities: [`lowtuning`],
+    tasksLabel: `Binary, Multi-Class, Multi-Label`,
+    patternLabel: `Non-linear ensemble`,
+    shinesLabel: `Reduces overfitting, generalizes well without much tuning, excels with large or noisy features.`,
+    caveatLabel: `Harder to inspect rule-by-rule than a single decision tree.`
+  },
+  svm: {
+    name: `Support Vector Machines`,
+    badge: `Margin-Based`,
+    summary: `Well suited for high-dimensional data, handling both linear and non-linear patterns depending on the kernel used. Most effective when there is a clear margin of separation between classes.`,
+    shape: `Linear or Kernel Margin`,
+    interp: `Medium–Low`,
+    use: `High-dimensional structured tasks`,
+    risk: `Sensitive when classes overlap heavily`,
+    paramLabel: `Kernel Flexibility (1 = Linear, 5 = Curved)`,
+    vizNote: `Finds the boundary maximizing the margin (dashed parallel lines) between opposing support points. Raising flexibility activates a curved kernel.`,
+    tasks: [`binary`, `multiclass`],
+    dataTags: [`linear`, `nonlinear`, `highdim`],
+    priorities: [`lowtuning`],
+    tasksLabel: `Binary, Multi-Class`,
+    patternLabel: `Linear or non-linear (via kernel)`,
+    shinesLabel: `Strong on high-dimensional, structured data with a clear margin of separation.`,
+    caveatLabel: `Less intuitive to interpret; kernel choice shapes complexity.`
+  },
+  knn: {
+    name: `K-Nearest Neighbors`,
+    badge: `Non-Parametric`,
+    summary: `A simple non-parametric approach that makes no strong assumptions about the underlying data distribution. It adapts naturally to local patterns and irregular boundaries when the number of classes is known and limited.`,
+    shape: `Local & irregular`,
+    interp: `Medium (Local examples)`,
+    use: `Irregular local clusters`,
+    risk: `Small K reacts to local noise`,
+    paramLabel: `Neighbors K (1, 3, 5, 7, 9)`,
+    vizNote: `Every point is classified by majority vote of its K nearest neighbors. Click the plot to see dotted neighbor lines drawn directly to the closest points.`,
+    tasks: [`binary`, `multiclass`],
+    dataTags: [`nonlinear`],
+    priorities: [`interpretability`],
+    tasksLabel: `Binary, Multi-Class`,
+    patternLabel: `Non-parametric local boundaries`,
+    shinesLabel: `No distribution assumptions; adapts well to irregular boundaries and limited known classes.`,
+    caveatLabel: `Sensitive to noisy overlapping regions when K is very small.`
+  },
+  nb: {
+    name: `Naive Bayes`,
+    badge: `Probabilistic`,
+    summary: `Built on conditional probabilities, Naive Bayes works surprisingly well across many tasks — especially with text data. It is fast, requires relatively little training data, and powers classic spam filters and document classifiers.`,
+    shape: `Conditional probability contours`,
+    interp: `Medium–High`,
+    use: `Spam filtering & text classification`,
+    risk: `Assumes feature independence`,
+    paramLabel: `Prior Class Balance`,
+    vizNote: `Models smooth elliptical probability contours from each class mean and spread, staying fast and stable even with sparse data.`,
+    tasks: [`binary`, `multiclass`],
+    dataTags: [`linear`, `text`, `highdim`],
+    priorities: [`speed`, `interpretability`],
+    tasksLabel: `Binary, Multi-Class`,
+    patternLabel: `Probabilistic contours`,
+    shinesLabel: `Fast, needs relatively little data, and performs remarkably well on text and spam filtering.`,
+    caveatLabel: `Conditional independence assumption can miss tight feature interactions.`
+  },
+  nn: {
+    name: `Neural Networks`,
+    badge: `All Structures`,
+    summary: `Powerful models that automatically learn relevant features from raw data and handle all classification types, including complex multi-class and multi-label problems. However, they can be more than needed and risk overfitting.`,
+    shape: `Flexible learned curves`,
+    interp: `Low`,
+    use: `Complex multi-class / multi-label`,
+    risk: `Overfitting & overkill on simple data`,
+    paramLabel: `Network Capacity (1 = Smooth, 5 = Overfit)`,
+    vizNote: `Learns smooth curved boundaries automatically. Pushing capacity to level 5 shows how an overly complex network bends around individual noisy outliers.`,
+    tasks: [`binary`, `multiclass`, `multilabel`],
+    dataTags: [`linear`, `nonlinear`, `noisy`, `highdim`, `text`],
+    priorities: [`autolearn`],
+    tasksLabel: `Binary, Multi-Class, Multi-Label`,
+    patternLabel: `Complex learned non-linear`,
+    shinesLabel: `Automatically learns features; handles complex multi-class and multi-label tasks.`,
+    caveatLabel: `Can be overkill for simple problems and prone to overfitting.`
+  }
+};
+
+var MODEL_ORDER = [`logreg`, `tree`, `rf`, `svm`, `knn`, `nb`, `nn`];
+
+var QUIZ_QUESTIONS = [
+  {
+    id: `q1`,
+    prompt: `A newsroom routes every incoming article into exactly one desk: Sports, Politics, Technology, or Entertainment. Which classification structure is this?`,
+    options: [
+      `Binary classification`,
+      `Multi-class classification`,
+      `Multi-label classification`
+    ],
+    correct: 1,
+    explanation: `Because there are four possible categories and exactly one label is chosen per article, it is multi-class classification.`
+  },
+  {
+    id: `q2`,
+    prompt: `An online catalog tags shoes with attributes like "boot", "heel", and "leather" simultaneously. Which structure fits best?`,
+    options: [
+      `Binary classification`,
+      `Multi-class classification`,
+      `Multi-label classification`
+    ],
+    correct: 2,
+    explanation: `A single input belongs to multiple overlapping categories at the same time — the defining trait of multi-label classification.`
+  },
+  {
+    id: `q3`,
+    prompt: `You need a fast model for email spam filtering and document classification, and you have relatively little training data. Which model is a strong match?`,
+    options: [
+      `Naive Bayes`,
+      `Neural Networks`,
+      `K-Nearest Neighbors`
+    ],
+    correct: 0,
+    explanation: `Naive Bayes uses conditional probabilities, trains fast, requires relatively little data, and works especially well on text tasks like spam filtering.`
+  },
+  {
+    id: `q4`,
+    prompt: `Your dataset has a large, noisy feature space and you want strong generalization without extensive tuning or overfitting. Which model should you reach for?`,
+    options: [
+      `Logistic Regression`,
+      `Single Decision Tree`,
+      `Random Forests`
+    ],
+    correct: 2,
+    explanation: `Random forests combine many decision trees into an ensemble, reducing overfitting and performing well on large or noisy feature spaces with minimal tuning.`
+  },
+  {
+    id: `q5`,
+    prompt: `A stakeholder insists on visualizing exact decision rules across both numerical and categorical columns for a binary loan task. Which model fits best?`,
+    options: [
+      `Decision Trees`,
+      `Neural Networks`,
+      `Support Vector Machines`
+    ],
+    correct: 0,
+    explanation: `Decision trees handle both numerical and categorical features and are easy to visualize when interpretability matters.`
+  },
+  {
+    id: `q6`,
+    prompt: `Your binary problem has a roughly linear relationship between features and outcomes, and you want the simplest, most efficient baseline. Why might you skip Neural Networks?`,
+    options: [
+      `Neural networks cannot perform binary classification`,
+      `Neural networks can be more than what is needed and may overfit, whereas Logistic Regression excels on roughly linear binary tasks`,
+      `Logistic Regression handles overlapping multi-label image tags better`
+    ],
+    correct: 1,
+    explanation: `While neural networks are powerful, they can be overkill and overfit simple problems; logistic regression is efficient and ideal for roughly linear binary tasks.`
+  }
+];
+
+// ---------------------------------------------------------------------------
+// 2. HERO TASK INSPECTOR
+// ---------------------------------------------------------------------------
+
+function selectHeroTask(key, btnEl) {
+  var task = HERO_TASKS[key];
+  if (!task) return;
+
+  var container = document.getElementById(`hero-task-buttons`);
+  if (container) {
+    var btns = container.querySelectorAll(`button`);
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.remove(`btn-active`);
+    }
+  }
+  if (btnEl) btnEl.classList.add(`btn-active`);
+
+  var badge = document.getElementById(`hero-mode-badge`);
+  var inputText = document.getElementById(`hero-input-text`);
+  var outHeading = document.getElementById(`hero-output-heading`);
+  var outDisplay = document.getElementById(`hero-output-display`);
+  var noteEl = document.getElementById(`hero-task-note`);
+
+  if (badge) badge.textContent = task.badge;
+  if (inputText) inputText.textContent = task.input;
+  if (outHeading) outHeading.textContent = task.heading;
+  if (noteEl) noteEl.textContent = task.note;
+  if (!outDisplay) return;
+
+  if (task.mode === `regression`) {
+    outDisplay.innerHTML =
+      `<div class="continuous-meter">` +
+        `<div class="readout-item-label">Continuous Numeric Prediction</div>` +
+        `<div style="font-family: var(--font-headline); font-weight: 700; font-size: 2rem; font-variant-numeric: tabular-nums; margin-top: var(--space-xs);">` +
+          task.value.toFixed(1) + ` units` +
+        `</div>` +
+        `<div class="meter-track"><div class="meter-fill" style="width: ` + task.value + `%;"></div></div>` +
+        `<div class="meter-scale"><span>0.0</span><span>50.0</span><span>100.0</span></div>` +
+      `</div>`;
+    return;
+  }
+
+  var html = `<div class="output-slot-grid">`;
+  for (var j = 0; j < task.options.length; j++) {
+    var isActive = false;
+    var activeClass = `is-on`;
+    if (task.mode === `multilabel`) {
+      isActive = task.activeMulti.indexOf(j) !== -1;
+      activeClass = `is-blue`;
+    } else {
+      isActive = (j === task.activeIdx);
+    }
+    html += `<div class="output-slot ` + (isActive ? activeClass : ``) + `" style="cursor: default;">` +
+      task.options[j] +
+      (isActive ? ` ✓` : ``) +
+    `</div>`;
+  }
+  html += `</div>`;
+  outDisplay.innerHTML = html;
+}
+
+// ---------------------------------------------------------------------------
+// 3. SECTION 1: OUTPUT STRUCTURE LAB
+// ---------------------------------------------------------------------------
+
+var currentLabKey = `loan`;
+var currentLabSelection = [0];
+
+function loadLabExample(key, btnEl) {
+  var ex = LAB_EXAMPLES[key];
+  if (!ex) return;
+  currentLabKey = key;
+  currentLabSelection = ex.selected.slice();
+
+  var bar = document.querySelector(`.lab-example-bar`);
+  if (bar) {
+    var btns = bar.querySelectorAll(`button`);
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.remove(`btn-active`);
+    }
+  }
+  if (btnEl) btnEl.classList.add(`btn-active`);
+
+  var ruleTag = document.getElementById(`lab-rule-tag`);
+  var titleEl = document.getElementById(`lab-title`);
+  var descEl = document.getElementById(`lab-desc`);
+  var instrEl = document.getElementById(`lab-instruction`);
+  var extraEl = document.getElementById(`lab-visual-extra`);
+
+  if (ruleTag) ruleTag.textContent = ex.ruleTag;
+  if (titleEl) titleEl.textContent = ex.title;
+  if (descEl) descEl.textContent = ex.desc;
+  if (instrEl) instrEl.textContent = ex.instruction;
+
+  if (extraEl) {
+    if (ex.digitMatrix) {
+      var pattern = [
+        1,1,1,1,0,
+        0,0,0,1,0,
+        0,1,1,1,0,
+        0,0,0,1,0,
+        1,1,1,1,0
+      ];
+      var gridHtml = `<div class="digit-matrix" aria-hidden="true">`;
+      for (var p = 0; p < pattern.length; p++) {
+        gridHtml += `<div class="digit-cell ` + (pattern[p] ? `on` : ``) + `"></div>`;
+      }
+      gridHtml += `</div>`;
+      extraEl.innerHTML = gridHtml;
+    } else {
+      extraEl.innerHTML = ``;
+    }
+  }
+
+  renderLabSlots();
+}
+
+function toggleLabSlot(idx) {
+  var ex = LAB_EXAMPLES[currentLabKey];
+  if (!ex) return;
+
+  if (ex.structure === `binary` || ex.structure === `multiclass`) {
+    currentLabSelection = [idx];
+  } else {
+    var pos = currentLabSelection.indexOf(idx);
+    if (pos !== -1) {
+      if (currentLabSelection.length > 1) {
+        currentLabSelection.splice(pos, 1);
+      }
+    } else {
+      currentLabSelection.push(idx);
+    }
+  }
+  renderLabSlots();
+}
+
+function renderLabSlots() {
+  var ex = LAB_EXAMPLES[currentLabKey];
+  var slotsEl = document.getElementById(`lab-slots`);
+  var statusEl = document.getElementById(`lab-status`);
+  if (!ex || !slotsEl) return;
+
+  var html = ``;
+  var activeNames = [];
+  for (var i = 0; i < ex.options.length; i++) {
+    var isSelected = currentLabSelection.indexOf(i) !== -1;
+    var activeCls = (ex.structure === `multilabel`) ? `is-blue` : `is-on`;
+    if (isSelected) activeNames.push(ex.options[i]);
+    html += `<button type="button" class="output-slot ` + (isSelected ? activeCls : ``) + `" onclick="toggleLabSlot(` + i + `)" aria-pressed="` + (isSelected ? `true` : `false`) + `">` +
+      ex.options[i] +
+    `</button>`;
+  }
+  slotsEl.innerHTML = html;
+
+  if (statusEl) {
+    if (ex.structure === `multilabel`) {
+      statusEl.textContent = `Active labels (` + activeNames.length + `): ` + activeNames.join(` + `) + `. Overlapping tags stay active together.`;
+    } else {
+      statusEl.textContent = `Selected class (1 of ` + ex.options.length + `): ` + activeNames.join(``) + `. All other classes are mutually excluded.`;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 4. SECTION 2: INTERACTIVE 2D DECISION BOUNDARY SIMULATOR
+// ---------------------------------------------------------------------------
+
+var simState = {
+  model: `logreg`,
+  dataset: `linear`,
+  param: 3,
+  probePoints: []
+};
+
+// Deterministic seeded datasets in normalized [0, 1] x [0, 1] coordinates
+function generateDataset(type) {
+  var pts = [];
+  if (type === `linear`) {
+    var redLinear = [
+      [0.14, 0.78], [0.22, 0.85], [0.18, 0.62], [0.29, 0.71], [0.35, 0.88],
+      [0.11, 0.45], [0.26, 0.55], [0.38, 0.65], [0.44, 0.82], [0.31, 0.47],
+      [0.48, 0.68], [0.55, 0.86], [0.21, 0.34], [0.41, 0.54], [0.60, 0.78]
+    ];
+    var blueLinear = [
+      [0.52, 0.22], [0.64, 0.31], [0.71, 0.16], [0.80, 0.28], [0.86, 0.45],
+      [0.59, 0.41], [0.74, 0.39], [0.88, 0.22], [0.67, 0.12], [0.44, 0.18],
+      [0.77, 0.56], [0.90, 0.61], [0.63, 0.50], [0.82, 0.11], [0.49, 0.31]
+    ];
+    for (var i = 0; i < redLinear.length; i++) pts.push({ x: redLinear[i][0], y: redLinear[i][1], cls: 0 });
+    for (var j = 0; j < blueLinear.length; j++) pts.push({ x: blueLinear[j][0], y: blueLinear[j][1], cls: 1 });
+  } else if (type === `nonlinear`) {
+    // Inner crescent / cluster of Class A surrounded by outer arc of Class B
+    var redNL = [
+      [0.45, 0.52], [0.52, 0.58], [0.39, 0.48], [0.57, 0.49], [0.48, 0.41],
+      [0.34, 0.56], [0.61, 0.57], [0.43, 0.64], [0.55, 0.38], [0.50, 0.49],
+      [0.30, 0.43], [0.66, 0.46], [0.37, 0.36], [0.58, 0.66], [0.47, 0.70]
+    ];
+    var blueNL = [
+      [0.14, 0.22], [0.22, 0.16], [0.35, 0.14], [0.54, 0.15], [0.72, 0.18],
+      [0.84, 0.29], [0.88, 0.48], [0.85, 0.69], [0.74, 0.83], [0.56, 0.88],
+      [0.34, 0.87], [0.18, 0.76], [0.12, 0.56], [0.16, 0.38], [0.79, 0.86]
+    ];
+    for (var k = 0; k < redNL.length; k++) pts.push({ x: redNL[k][0], y: redNL[k][1], cls: 0 });
+    for (var m = 0; m < blueNL.length; m++) pts.push({ x: blueNL[m][0], y: blueNL[m][1], cls: 1 });
+  } else {
+    // Noisy / overlapping feature space
+    var redNoisy = [
+      [0.18, 0.75], [0.28, 0.82], [0.32, 0.60], [0.42, 0.72], [0.52, 0.66],
+      [0.24, 0.50], [0.38, 0.46], [0.56, 0.52], [0.64, 0.78], [0.46, 0.86],
+      [0.62, 0.36], [0.48, 0.34], [0.20, 0.32], [0.72, 0.62], [0.34, 0.68]
+    ];
+    var blueNoisy = [
+      [0.78, 0.26], [0.68, 0.18], [0.58, 0.28], [0.84, 0.44], [0.72, 0.48],
+      [0.44, 0.22], [0.34, 0.28], [0.54, 0.44], [0.39, 0.55], [0.66, 0.58],
+      [0.82, 0.70], [0.26, 0.41], [0.48, 0.58], [0.75, 0.14], [0.59, 0.15]
+    ];
+    for (var r = 0; r < redNoisy.length; r++) pts.push({ x: redNoisy[r][0], y: redNoisy[r][1], cls: 0 });
+    for (var b = 0; b < blueNoisy.length; b++) pts.push({ x: blueNoisy[b][0], y: blueNoisy[b][1], cls: 1 });
+  }
+  return pts;
+}
+
+// Predict class (0 = Red A, 1 = Blue B) at normalized (x, y)
+function predictAtPoint(x, y, pts, model, param) {
+  if (model === `logreg`) {
+    // Linear boundary tuned to dataset, shifted by param
+    var shift = (param - 3) * 0.05;
+    if (simState.dataset === `nonlinear`) {
+      return (x + (1 - y) * 0.4 > 0.78 + shift) ? 1 : 0;
+    }
+    return (y - x < 0.06 + shift) ? 1 : 0;
+  }
+
+  if (model === `tree`) {
+    // Axis-aligned orthogonal cuts based on param depth (1..5)
+    if (simState.dataset === `linear`) {
+      if (param <= 2) return (x > 0.50) ? 1 : 0;
+      if (x <= 0.46 && y >= 0.42) return 0;
+      if (x > 0.62 && y < 0.68) return 1;
+      return (y >= 0.62) ? 0 : 1;
+    } else if (simState.dataset === `nonlinear`) {
+      if (param <= 2) return (x > 0.27 && x < 0.71) ? 0 : 1;
+      var inBox = (x >= 0.26 && x <= 0.70 && y >= 0.32 && y <= 0.73);
+      return inBox ? 0 : 1;
+    } else {
+      if (param <= 2) return (y >= 0.48) ? 0 : 1;
+      if (param >= 4 && x > 0.56 && x < 0.68 && y > 0.31 && y < 0.42) return 0;
+      if (param >= 4 && x > 0.36 && x < 0.52 && y > 0.52 && y < 0.61) return 1;
+      return (y >= 0.47 || (x < 0.45 && y > 0.30)) ? 0 : 1;
+    }
+  }
+
+  if (model === `rf`) {
+    // Ensemble vote across multiple offset decision trees -> smoother resilient step boundary
+    var votesRed = 0;
+    var treeCount = param + 2;
+    for (var t = 0; t < treeCount; t++) {
+      var jx = ((t % 3) - 1) * 0.05;
+      var jy = (Math.floor(t / 3) - 0.5) * 0.05;
+      var pred = predictAtPoint(x + jx, y + jy, pts, `tree`, 3);
+      if (pred === 0) votesRed++;
+    }
+    return (votesRed >= treeCount / 2) ? 0 : 1;
+  }
+
+  if (model === `svm`) {
+    // param <= 2: linear max-margin; param >= 3: radial/RBF kernel
+    if (param <= 2) {
+      return (y - x < 0.04) ? 1 : 0;
+    }
+    if (simState.dataset === `linear`) {
+      var curve = (y - x) + 0.08 * Math.sin(x * Math.PI);
+      return (curve < 0.05) ? 1 : 0;
+    } else if (simState.dataset === `nonlinear`) {
+      var dx = x - 0.48;
+      var dy = y - 0.51;
+      var radius = 0.25 + (param - 3) * 0.015;
+      return (dx * dx + dy * dy <= radius * radius) ? 0 : 1;
+    } else {
+      var score = (y - 0.46) - 0.22 * (x - 0.5);
+      return (score < 0) ? 1 : 0;
+    }
+  }
+
+  if (model === `knn`) {
+    var kMap = [1, 3, 5, 7, 9];
+    var k = kMap[Math.max(0, Math.min(4, param - 1))];
+    var dists = [];
+    for (var i = 0; i < pts.length; i++) {
+      var ddx = x - pts[i].x;
+      var ddy = y - pts[i].y;
+      dists.push({ d: ddx * ddx + ddy * ddy, cls: pts[i].cls });
+    }
+    dists.sort(function(a, b) { return a.d - b.d; });
+    var count0 = 0;
+    for (var n = 0; n < k && n < dists.length; n++) {
+      if (dists[n].cls === 0) count0++;
+    }
+    return (count0 > k / 2) ? 0 : 1;
+  }
+
+  if (model === `nb`) {
+    // Gaussian Naive Bayes with feature-independent class likelihoods
+    var sumX0 = 0, sumY0 = 0, c0 = 0;
+    var sumX1 = 0, sumY1 = 0, c1 = 0;
+    for (var p = 0; p < pts.length; p++) {
+      if (pts[p].cls === 0) { sumX0 += pts[p].x; sumY0 += pts[p].y; c0++; }
+      else { sumX1 += pts[p].x; sumY1 += pts[p].y; c1++; }
+    }
+    var mx0 = sumX0 / c0, my0 = sumY0 / c0;
+    var mx1 = sumX1 / c1, my1 = sumY1 / c1;
+    var vx0 = 0.005, vy0 = 0.005, vx1 = 0.005, vy1 = 0.005;
+    for (var q = 0; q < pts.length; q++) {
+      if (pts[q].cls === 0) {
+        vx0 += (pts[q].x - mx0) * (pts[q].x - mx0);
+        vy0 += (pts[q].y - my0) * (pts[q].y - my0);
+      } else {
+        vx1 += (pts[q].x - mx1) * (pts[q].x - mx1);
+        vy1 += (pts[q].y - my1) * (pts[q].y - my1);
+      }
+    }
+    vx0 /= c0; vy0 /= c0; vx1 /= c1; vy1 /= c1;
+    var priorShift = (param - 3) * 0.35;
+    var ll0 = -0.5 * (Math.log(vx0 * vy0) + ((x - mx0) * (x - mx0)) / vx0 + ((y - my0) * (y - my0)) / vy0) + priorShift;
+    var ll1 = -0.5 * (Math.log(vx1 * vy1) + ((x - mx1) * (x - mx1)) / vx1 + ((y - my1) * (y - my1)) / vy1);
+    return (ll0 >= ll1) ? 0 : 1;
+  }
+
+  // Neural Network: smooth flexible curve; high param (5) demonstrates overfitting pockets
+  if (simState.dataset === `linear`) {
+    var nnLin = (y - x) + (param >= 4 ? 0.09 * Math.sin(x * 12) : 0.03 * Math.sin(x * 4));
+    return (nnLin < 0.05) ? 1 : 0;
+  } else if (simState.dataset === `nonlinear`) {
+    var ndx = (x - 0.48) * 1.05;
+    var ndy = (y - 0.50) * 1.1;
+    var wobble = (param >= 4) ? 0.045 * Math.cos(Math.atan2(ndy, ndx) * 4) : 0;
+    return (ndx * ndx + ndy * ndy <= (0.25 + wobble) * (0.25 + wobble)) ? 0 : 1;
+  } else {
+    if (param >= 4) {
+      // Overfitting local noisy outliers
+      var nearestDist = 999;
+      var nearestCls = 0;
+      for (var z = 0; z < pts.length; z++) {
+        var dist = (x - pts[z].x) * (x - pts[z].x) + (y - pts[z].y) * (y - pts[z].y);
+        if (dist < nearestDist) { nearestDist = dist; nearestCls = pts[z].cls; }
+      }
+      if (nearestDist < 0.015) return nearestCls;
+    }
+    return ((y - 0.48) - 0.18 * Math.sin((x - 0.5) * 4) < 0) ? 1 : 0;
+  }
+}
+
+function getCssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function drawBoundaryCanvas() {
+  var canvas = document.getElementById(`boundary-canvas`);
+  if (!canvas) return;
+  var rect = canvas.getBoundingClientRect();
+  var w = Math.max(260, Math.floor(rect.width));
+  var h = Math.max(260, Math.floor(rect.height));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  var ctx = canvas.getContext(`2d`);
+  if (!ctx) return;
+
+  var colRegionA = getCssVar(`--region-a`);
+  var colRegionB = getCssVar(`--region-b`);
+  var colData1 = getCssVar(`--data-1`);
+  var colData2 = getCssVar(`--data-2`);
+  var colInk = getCssVar(`--on-surface`);
+  var colGrid = getCssVar(`--outline-variant`);
+  var colYellow = getCssVar(`--primary-container`);
+  var colBg = getCssVar(`--background`);
+
+  var pts = generateDataset(simState.dataset);
+
+  // 1. Paint flat Bauhaus decision regions on coarse grid
+  var cellSize = 6;
+  ctx.clearRect(0, 0, w, h);
+  for (var px = 0; px < w; px += cellSize) {
+    for (var py = 0; py < h; py += cellSize) {
+      var nx = (px + cellSize * 0.5) / w;
+      var ny = 1 - (py + cellSize * 0.5) / h;
+      var cls = predictAtPoint(nx, ny, pts, simState.model, simState.param);
+      ctx.fillStyle = (cls === 0) ? colRegionA : colRegionB;
+      ctx.fillRect(px, py, cellSize, cellSize);
+    }
+  }
+
+  // 2. Crisp gridlines
+  ctx.strokeStyle = colGrid;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (var gx = 1; gx < 5; gx++) {
+    var xPos = Math.round((w / 5) * gx) + 0.5;
+    ctx.moveTo(xPos, 0);
+    ctx.lineTo(xPos, h);
+  }
+  for (var gy = 1; gy < 5; gy++) {
+    var yPos = Math.round((h / 5) * gy) + 0.5;
+    ctx.moveTo(0, yPos);
+    ctx.lineTo(w, yPos);
+  }
+  ctx.stroke();
+
+  // 3. Draw crisp boundary edge pixels between differing regions
+  ctx.fillStyle = colInk;
+  for (var bx = 0; bx < w - cellSize; bx += cellSize) {
+    for (var by = 0; by < h - cellSize; by += cellSize) {
+      var cHere = predictAtPoint((bx + 3) / w, 1 - (by + 3) / h, pts, simState.model, simState.param);
+      var cRight = predictAtPoint((bx + cellSize + 3) / w, 1 - (by + 3) / h, pts, simState.model, simState.param);
+      var cDown = predictAtPoint((bx + 3) / w, 1 - (by + cellSize + 3) / h, pts, simState.model, simState.param);
+      if (cHere !== cRight) ctx.fillRect(bx + cellSize - 1, by, 2, cellSize);
+      if (cHere !== cDown) ctx.fillRect(bx, by + cellSize - 1, cellSize, 2);
+    }
+  }
+
+  // 4. Special overlay for SVM linear margin lines
+  if (simState.model === `svm` && simState.param <= 2) {
+    ctx.save();
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = colInk;
+    ctx.lineWidth = 2;
+    var offsets = [-0.11, 0.11];
+    for (var o = 0; o < offsets.length; o++) {
+      var off = offsets[o];
+      ctx.beginPath();
+      ctx.moveTo(0, (1 - (0.04 + off)) * h);
+      ctx.lineTo(w, (1 - (1.04 + off)) * h);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 5. Special overlay for KNN probe lines
+  if (simState.model === `knn` && simState.probePoints.length > 0) {
+    var lastProbe = simState.probePoints[simState.probePoints.length - 1];
+    var kMap = [1, 3, 5, 7, 9];
+    var kVal = kMap[Math.max(0, Math.min(4, simState.param - 1))];
+    var sorted = [];
+    for (var s = 0; s < pts.length; s++) {
+      var dxp = lastProbe.x - pts[s].x;
+      var dyp = lastProbe.y - pts[s].y;
+      sorted.push({ d: dxp * dxp + dyp * dyp, pt: pts[s] });
+    }
+    sorted.sort(function(a, b) { return a.d - b.d; });
+    ctx.save();
+    ctx.strokeStyle = colInk;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 3]);
+    for (var nb = 0; nb < kVal && nb < sorted.length; nb++) {
+      ctx.beginPath();
+      ctx.moveTo(lastProbe.x * w, (1 - lastProbe.y) * h);
+      ctx.lineTo(sorted[nb].pt.x * w, (1 - sorted[nb].pt.y) * h);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 6. Plot dataset points as crisp Bauhaus geometric markers (square & circle with 2px ink outline)
+  var correctCount = 0;
+  for (var i = 0; i < pts.length; i++) {
+    var pt = pts[i];
+    var pxPos = pt.x * w;
+    var pyPos = (1 - pt.y) * h;
+    var predicted = predictAtPoint(pt.x, pt.y, pts, simState.model, simState.param);
+    if (predicted === pt.cls) correctCount++;
+
+    ctx.fillStyle = (pt.cls === 0) ? colData1 : colData2;
+    ctx.strokeStyle = colInk;
+    ctx.lineWidth = 2;
+
+    if (pt.cls === 0) {
+      ctx.beginPath();
+      ctx.rect(pxPos - 6, pyPos - 6, 12, 12);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(pxPos, pyPos, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // 7. Plot user probe points
+  for (var u = 0; u < simState.probePoints.length; u++) {
+    var pr = simState.probePoints[u];
+    var ux = pr.x * w;
+    var uy = (1 - pr.y) * h;
+    var prCls = predictAtPoint(pr.x, pr.y, pts, simState.model, simState.param);
+
+    ctx.fillStyle = colYellow;
+    ctx.strokeStyle = colInk;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(ux, uy - 9);
+    ctx.lineTo(ux + 9, uy);
+    ctx.lineTo(ux, uy + 9);
+    ctx.lineTo(ux - 9, uy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = (prCls === 0) ? colData1 : colData2;
+    ctx.beginPath();
+    ctx.arc(ux, uy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 8. Axis labels inside canvas corners
+  ctx.fillStyle = colBg;
+  ctx.strokeStyle = colInk;
+  ctx.lineWidth = 2;
+  ctx.fillRect(8, h - 28, 118, 20);
+  ctx.strokeRect(8, h - 28, 118, 20);
+  ctx.fillStyle = colInk;
+  ctx.font = `700 11px "Space Grotesk", sans-serif`;
+  ctx.fillText(`FEATURE X1 / X2`, 14, h - 14);
+
+  var acc = Math.round((correctCount / pts.length) * 100);
+  var accEl = document.getElementById(`sim-accuracy`);
+  if (accEl) accEl.textContent = acc + `%`;
+}
+
+function selectModel(modelKey, btnEl) {
+  var m = MODELS[modelKey];
+  if (!m) return;
+  simState.model = modelKey;
+
+  var box = document.getElementById(`model-buttons`);
+  if (box) {
+    var btns = box.querySelectorAll(`button`);
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove(`btn-active`);
+  }
+  if (btnEl) btnEl.classList.add(`btn-active`);
+
+  var nameEl = document.getElementById(`model-name`);
+  var badgeEl = document.getElementById(`model-type-badge`);
+  var summaryEl = document.getElementById(`model-summary`);
+  var shapeEl = document.getElementById(`model-shape`);
+  var interpEl = document.getElementById(`model-interp`);
+  var useEl = document.getElementById(`model-use`);
+  var riskEl = document.getElementById(`model-risk`);
+  var vizEl = document.getElementById(`model-viz-note`);
+  var paramLabelEl = document.getElementById(`param-label`);
+  var titleEl = document.getElementById(`sim-canvas-title`);
+
+  if (nameEl) nameEl.textContent = m.name;
+  if (badgeEl) badgeEl.textContent = m.badge;
+  if (summaryEl) summaryEl.textContent = m.summary;
+  if (shapeEl) shapeEl.textContent = m.shape;
+  if (interpEl) interpEl.textContent = m.interp;
+  if (useEl) useEl.textContent = m.use;
+  if (riskEl) riskEl.textContent = m.risk;
+  if (vizEl) vizEl.textContent = m.vizNote;
+  if (paramLabelEl) paramLabelEl.textContent = m.paramLabel;
+
+  var dsLabel = simState.dataset === `linear` ? `Linear Data` : (simState.dataset === `nonlinear` ? `Non-Linear Data` : `Noisy Overlap`);
+  if (titleEl) titleEl.textContent = m.name + ` on ` + dsLabel;
+
+  drawBoundaryCanvas();
+}
+
+function changeDataset(val) {
+  simState.dataset = val;
+  var m = MODELS[simState.model];
+  var dsLabel = val === `linear` ? `Linear Data` : (val === `nonlinear` ? `Non-Linear Data` : `Noisy Overlap`);
+  var titleEl = document.getElementById(`sim-canvas-title`);
+  if (titleEl && m) titleEl.textContent = m.name + ` on ` + dsLabel;
+  drawBoundaryCanvas();
+}
+
+function changeModelParam(val) {
+  simState.param = parseInt(val, 10) || 3;
+  drawBoundaryCanvas();
+}
+
+function resetCustomPoints() {
+  simState.probePoints = [];
+  drawBoundaryCanvas();
+}
+
+// ---------------------------------------------------------------------------
+// 5. SECTION 3: TRADEOFF MATRIX & CONSTRAINT MATCHER
+// ---------------------------------------------------------------------------
+
+function applyMatrixFilter() {
+  var strEl = document.getElementById(`filter-structure`);
+  var datEl = document.getElementById(`filter-data`);
+  var priEl = document.getElementById(`filter-priority`);
+  var tbody = document.getElementById(`model-matrix-body`);
+  var summary = document.getElementById(`matcher-summary`);
+  if (!strEl || !datEl || !priEl || !tbody) return;
+
+  var fStruct = strEl.value;
+  var fData = datEl.value;
+  var fPriority = priEl.value;
+
+  var anyFilter = (fStruct !== `any` || fData !== `any` || fPriority !== `any`);
+  var matches = [];
+  var html = ``;
+
+  for (var i = 0; i < MODEL_ORDER.length; i++) {
+    var key = MODEL_ORDER[i];
+    var m = MODELS[key];
+    var okStruct = (fStruct === `any`) || (m.tasks.indexOf(fStruct) !== -1);
+    var okData = (fData === `any`) || (m.dataTags.indexOf(fData) !== -1);
+    var okPri = (fPriority === `any`) || (m.priorities.indexOf(fPriority) !== -1);
+    var isMatch = okStruct && okData && okPri;
+
+    if (isMatch) matches.push(m.name);
+    var rowCls = anyFilter ? (isMatch ? `row-match` : `row-dimmed`) : ``;
+
+    html += `<tr class="` + rowCls + `">` +
+      `<td><strong>` + m.name + `</strong></td>` +
+      `<td>` + m.tasksLabel + `</td>` +
+      `<td>` + m.patternLabel + `</td>` +
+      `<td class="table-num">` + m.interp + `</td>` +
+      `<td>` + m.shinesLabel + `</td>` +
+      `<td>` + m.caveatLabel + `</td>` +
+    `</tr>`;
+  }
+
+  tbody.innerHTML = html;
+
+  if (summary) {
+    if (!anyFilter) {
+      summary.textContent = `Showing all 7 models. Choose one or more constraints above to highlight the strongest fits.`;
+    } else if (matches.length === 0) {
+      summary.textContent = `No single model meets every strict constraint simultaneously — try relaxing one priority (e.g., Neural Networks handle multi-label & automatic features, while simpler models offer interpretability).`;
+    } else {
+      summary.textContent = `Best-matched model` + (matches.length > 1 ? `s` : ``) + ` (` + matches.length + ` of 7): ` + matches.join(`, `) + `.`;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 6. SECTION 4: EXAM SCENARIO PRACTICE CHECK
+// ---------------------------------------------------------------------------
+
+var quizAnswers = {};
+
+function renderQuiz() {
+  var container = document.getElementById(`quiz-container`);
+  if (!container) return;
+
+  var html = ``;
+  var correctTotal = 0;
+
+  for (var i = 0; i < QUIZ_QUESTIONS.length; i++) {
+    var q = QUIZ_QUESTIONS[i];
+    var picked = quizAnswers[q.id];
+    var answered = (typeof picked === `number`);
+    if (answered && picked === q.correct) correctTotal++;
+
+    html += `<article class="block block-paper quiz-card">` +
+      `<div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">` +
+        `<span class="label-kicker kicker-ink">Scenario 0` + (i + 1) + `</span>` +
+        (answered ? `<span class="tag ` + (picked === q.correct ? `tag-positive` : `tag-ink`) + `">` + (picked === q.correct ? `Correct` : `Review`) + `</span>` : ``) +
+      `</div>` +
+      `<p style="margin: 0; font-weight: 600;">` + q.prompt + `</p>` +
+      `<div class="quiz-options">`;
+
+    for (var o = 0; o < q.options.length; o++) {
+      var optCls = `btn quiz-option`;
+      if (answered) {
+        if (o === q.correct) optCls += ` is-correct`;
+        else if (o === picked) optCls += ` is-wrong`;
+      }
+      html += `<button type="button" class="` + optCls + `" onclick="answerQuiz('` + q.id + `', ` + o + `)">` +
+        q.options[o] +
+      `</button>`;
+    }
+
+    html += `</div>`;
+    if (answered) {
+      html += `<div class="quiz-feedback">` + q.explanation + `</div>`;
+    }
+    html += `</article>`;
+  }
+
+  container.innerHTML = html;
+  var scoreEl = document.getElementById(`quiz-score`);
+  if (scoreEl) scoreEl.textContent = correctTotal + ` / ` + QUIZ_QUESTIONS.length;
+}
+
+function answerQuiz(qId, optionIdx) {
+  quizAnswers[qId] = optionIdx;
+  renderQuiz();
+}
+
+function resetQuiz(btnEl) {
+  if (!btnEl) return;
+  if (btnEl.dataset.armed !== `true`) {
+    btnEl.dataset.armed = `true`;
+    btnEl.textContent = `Confirm Reset`;
+    btnEl.classList.add(`btn-primary`);
+    return;
+  }
+  btnEl.dataset.armed = `false`;
+  btnEl.textContent = `Reset Check`;
+  btnEl.classList.remove(`btn-primary`);
+  quizAnswers = {};
+  renderQuiz();
+}
+
+// ---------------------------------------------------------------------------
+// 7. INITIALIZATION & SCROLL REVEAL
+// ---------------------------------------------------------------------------
+
+function initArtifact() {
+  selectHeroTask(`spam`, document.querySelector(`#hero-task-buttons button`));
+  loadLabExample(`loan`, document.querySelector(`.lab-example-bar button`));
+  selectModel(`logreg`, document.querySelector(`#model-buttons button`));
+  applyMatrixFilter();
+  renderQuiz();
+
+  var canvas = document.getElementById(`boundary-canvas`);
+  if (canvas) {
+    canvas.addEventListener(`click`, function(evt) {
+      var rect = canvas.getBoundingClientRect();
+      var nx = Math.max(0.03, Math.min(0.97, (evt.clientX - rect.left) / rect.width));
+      var ny = Math.max(0.03, Math.min(0.97, 1 - (evt.clientY - rect.top) / rect.height));
+      simState.probePoints.push({ x: nx, y: ny });
+      if (simState.probePoints.length > 8) simState.probePoints.shift();
+      drawBoundaryCanvas();
+    });
+  }
+
+  window.addEventListener(`resize`, function() {
+    drawBoundaryCanvas();
+  });
+
+  if (`IntersectionObserver` in window) {
+    var reveals = document.querySelectorAll(`.reveal`);
+    var obs = new IntersectionObserver(function(entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) {
+          entries[i].target.classList.add(`is-visible`);
+          obs.unobserve(entries[i].target);
+        }
+      }
+    }, { threshold: 0.1 });
+    for (var j = 0; j < reveals.length; j++) {
+      obs.observe(reveals[j]);
+    }
+  } else {
+    var allRev = document.querySelectorAll(`.reveal`);
+    for (var k = 0; k < allRev.length; k++) allRev[k].classList.add(`is-visible`);
+  }
+}
+
+document.addEventListener(`DOMContentLoaded`, initArtifact);
+</script>
+</body>
+</html>

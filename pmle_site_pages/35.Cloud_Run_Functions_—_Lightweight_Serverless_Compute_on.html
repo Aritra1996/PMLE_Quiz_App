@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Cloud Run Functions — Lightweight Serverless Compute on Google Cloud</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --primary-hover: #0353e9;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-width: 3px;
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.25rem, 1.4rem + 3vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      position: static !important;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .page-grid * {
+      min-width: 0;
+    }
+
+    /* Focus visibility */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Carbon Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+      display: block;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.18;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .display-title {
+      font-size: var(--display-size);
+      line-height: 1.12;
+      margin-top: var(--space-sm);
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+      margin-top: var(--space-xs);
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.3;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.375rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+
+    /* Header & Section Framing */
+    .masthead {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .masthead-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-md);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .lede {
+      font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+    }
+
+    /* Carbon Flat Gray Layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    .key-tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      padding: var(--space-lg) var(--space-md);
+    }
+
+    .key-tile.is-primary-kpi {
+      border-bottom: var(--indicator);
+    }
+
+    /* Section Architecture */
+    .narrative-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-layout-wide {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Carbon Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      border-radius: 0;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      border-color: transparent;
+      padding-right: var(--space-md);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Carbon Tabs / Segment Selector */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: 0;
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .tab-btn:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Spectrum Interactive Layer Diagram */
+    .spectrum-panel {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .stack-layers {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .stack-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      align-items: center;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border-left: var(--state-bar-width) solid var(--outline-variant);
+      transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out);
+    }
+
+    .stack-row.owner-user {
+      background: var(--primary-container);
+      border-left-color: var(--primary);
+    }
+
+    .stack-row.owner-gcp {
+      background: var(--surface-container-high);
+      border-left-color: var(--outline);
+    }
+
+    .stack-owner {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      text-align: right;
+      color: var(--on-surface);
+    }
+
+    .stack-row.owner-gcp .stack-owner {
+      color: var(--on-surface-variant);
+    }
+
+    .spec-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .spec-list > li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-md);
+      padding: var(--space-sm) 0;
+      border-top: var(--rule);
+    }
+
+    .spec-list > li:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .spec-val {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--on-surface);
+      text-align: right;
+    }
+
+    /* Event Trigger Simulator */
+    .trigger-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .trigger-card {
+      background: var(--surface-container);
+      border: 0;
+      border-left: 2px solid transparent;
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      min-height: 44px;
+      display: grid;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+
+    .trigger-card:hover {
+      background: var(--surface-container-high);
+    }
+
+    .trigger-card.is-active {
+      background: var(--surface-container);
+      border-left: var(--indicator);
+    }
+
+    .trigger-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--on-surface);
+    }
+
+    .pipeline-stage {
+      background: var(--surface-container);
+      padding: var(--space-lg) var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .pipeline-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .pipeline-svg {
+      width: 100%;
+      min-width: 560px;
+      height: auto;
+      display: block;
+    }
+
+    .svg-node-box {
+      fill: var(--background);
+      stroke: var(--outline);
+      stroke-width: 1;
+      transition: stroke var(--dur-short) var(--ease-out), fill var(--dur-short) var(--ease-out);
+    }
+
+    .svg-node-box.is-lit {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+
+    .svg-wire {
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      fill: none;
+    }
+
+    .svg-wire.is-lit {
+      stroke: var(--primary);
+      stroke-width: 2.5;
+    }
+
+    .svg-pulse {
+      fill: var(--primary);
+      opacity: 0;
+    }
+
+    .svg-pulse.is-animating {
+      opacity: 1;
+    }
+
+    .console-trace {
+      background: var(--background);
+      border-top: var(--rule);
+      padding: var(--space-md);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.6;
+      color: var(--on-surface);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .trace-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      border-top: var(--rule);
+      padding-top: var(--space-xs);
+    }
+
+    .trace-line:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .trace-ts {
+      color: var(--on-surface-variant);
+    }
+
+    .trace-status-ok {
+      color: var(--tertiary);
+      font-weight: 500;
+    }
+
+    .trace-status-info {
+      color: var(--primary);
+      font-weight: 500;
+    }
+
+    /* Scaling Visualizer */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .control-field {
+      display: grid;
+      gap: var(--space-xs);
+      min-width: 180px;
+      flex: 1 1 200px;
+    }
+
+    .carbon-select {
+      height: 40px;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+
+    .carbon-range-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      height: 40px;
+      background: var(--surface-container);
+      padding: 0 var(--space-md);
+      border-bottom: var(--field-rule);
+    }
+
+    .carbon-range {
+      flex: 1;
+      accent-color: var(--primary);
+      cursor: pointer;
+      min-height: 24px;
+    }
+
+    .chart-card {
+      background: var(--surface-container);
+      padding: var(--space-lg) var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+    }
+
+    .swatch-crf { background: var(--data-1); }
+    .swatch-cr { background: var(--data-2); }
+    .swatch-ae { background: var(--data-context); }
+    .swatch-cap {
+      border-top: 2px dashed var(--error);
+      height: 0;
+      width: 16px;
+    }
+
+    .chart-container {
+      width: 100%;
+      min-height: 260px;
+      background: var(--background);
+      padding: var(--space-md);
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Use Cases & Comparison Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .carbon-table tbody tr {
+      border-bottom: var(--rule);
+    }
+
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container-low);
+    }
+
+    .carbon-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+    }
+
+    .carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+
+    .mono-cell {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+
+    /* Knowledge Check */
+    .quiz-grid {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .quiz-card {
+      background: var(--surface-container);
+      padding: var(--space-lg) var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .quiz-option {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+
+    .quiz-option:hover {
+      background: var(--surface-container-high);
+    }
+
+    .quiz-option.is-selected-correct {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .quiz-option.is-selected-wrong {
+      background: var(--surface-container-high);
+      border-color: var(--error);
+    }
+
+    .notification-strip {
+      background: var(--background);
+      padding: var(--space-sm) var(--space-md);
+      border-left: var(--state-bar-width) solid var(--outline);
+      font-size: 0.9375rem;
+      display: none;
+    }
+
+    .notification-strip.is-visible {
+      display: block;
+    }
+
+    .notification-strip.is-positive {
+      border-left-color: var(--tertiary);
+    }
+
+    .notification-strip.is-error {
+      border-left-color: var(--error);
+    }
+
+    /* Footer */
+    .source-footer {
+      display: grid;
+      gap: var(--space-xs);
+      padding-top: var(--space-md);
+      color: var(--on-surface-variant);
+    }
+
+    /* Container query adaptation */
+    .card-wrapper {
+      container-type: inline-size;
+    }
+
+    @container (min-width: 560px) {
+      .usecase-inner {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--space-md);
+      }
+    }
+
+    @container (max-width: 559px) {
+      .usecase-inner {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-md);
+      }
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+
+      .split-layout,
+      .split-layout-wide {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .btn {
+        width: 100%;
+      }
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <div class="masthead-meta">
+        <span class="label">Google Cloud Compute · Lecture 35 Reference (02:25:24 – 02:26:43)</span>
+        <div class="tag-row">
+          <span class="tag">Serverless</span>
+          <span class="tag">Event-Driven</span>
+          <span class="tag">Scale to Zero</span>
+        </div>
+      </div>
+
+      <div>
+        <h1 class="headline display-title">Lightweight serverless compute: <strong>Cloud Run functions</strong></h1>
+      </div>
+
+      <p class="lede">
+        Across Google Cloud’s compute portfolio, Cloud Run functions occupies the highest tier of abstraction—running small pieces of event-driven code with zero server management and automatic scaling all the way down to zero.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="layer key-tile is-primary-kpi">
+          <span class="label">Compute Abstraction</span>
+          <div class="key-value">Highest tier</div>
+          <p class="helper-text">Most abstracted and lightweight compute service in GCP</p>
+        </div>
+        <div class="layer key-tile">
+          <span class="label">Idle Footprint</span>
+          <div class="key-value">Scales to 0</div>
+          <p class="helper-text">Matches Cloud Run behavior; unlike App Engine</p>
+        </div>
+        <div class="layer key-tile">
+          <span class="label">Cross-Cloud Parity</span>
+          <div class="key-value">AWS Lambda</div>
+          <p class="helper-text">Equivalent model for microservices &amp; workflow automation</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: ABSTRACTION SPECTRUM -->
+    <section class="narrative-section" aria-labelledby="sec1-heading">
+      <div class="section-head">
+        <span class="label">01 · Serverless Execution Environment</span>
+        <h2 id="sec1-heading" class="headline section-title">The most abstracted compute layer <strong>removes server management</strong></h2>
+      </div>
+
+      <div class="split-layout">
+        <div>
+          <p class="prose">
+            Cloud Run functions provides a purely serverless execution environment. Instead of provisioning virtual machines, patching operating systems, or configuring cluster capacity, developers supply only the function code and define which events invoke it.
+          </p>
+          <p class="prose">
+            Within GCP’s compute spectrum, this makes Cloud Run functions the lightest, most abstracted choice. Compare the responsibility boundary across GCP’s three serverless compute options below to see what Google Cloud abstracts away.
+          </p>
+        </div>
+
+        <div class="layer spectrum-panel">
+          <div class="tab-bar" role="tablist" aria-label="GCP Serverless Compute Comparison">
+            <button type="button" class="tab-btn is-active" id="tab-crf" role="tab" aria-selected="true" onclick="selectComputeTier('crf')">Cloud Run functions</button>
+            <button type="button" class="tab-btn" id="tab-cr" role="tab" aria-selected="false" onclick="selectComputeTier('cr')">Cloud Run</button>
+            <button type="button" class="tab-btn" id="tab-ae" role="tab" aria-selected="false" onclick="selectComputeTier('ae')">App Engine</button>
+          </div>
+
+          <div class="stack-layers" id="spectrum-stack">
+            <!-- Populated by JS -->
+          </div>
+
+          <ul class="spec-list" id="spectrum-specs">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: EVENT-DRIVEN TRIGGERS -->
+    <section class="narrative-section" aria-labelledby="sec2-heading">
+      <div class="section-head">
+        <span class="label">02 · Event-Driven Architecture</span>
+        <h2 id="sec2-heading" class="headline section-title">Code stays dormant until <strong>an event triggers execution</strong></h2>
+      </div>
+
+      <p class="prose">
+        Cloud Run functions is built specifically for event-driven code. Rather than keeping a persistent process listening continuously, the platform routes discrete signals—such as incoming HTTP requests, Cloud Pub/Sub messages, or data changes in Cloud Storage—directly into short-lived function invocations.
+      </p>
+
+      <div class="trigger-grid" role="group" aria-label="Select event trigger type">
+        <button type="button" class="trigger-card is-active" id="trig-http" onclick="selectTrigger('http')">
+          <span class="label">Trigger 01</span>
+          <span class="trigger-title">HTTP Request</span>
+          <span class="helper-text">Direct synchronous call to a webhook or microservice endpoint</span>
+        </button>
+        <button type="button" class="trigger-card" id="trig-pubsub" onclick="selectTrigger('pubsub')">
+          <span class="label">Trigger 02</span>
+          <span class="trigger-title">Pub/Sub Message</span>
+          <span class="helper-text">Asynchronous event published to a messaging topic</span>
+        </button>
+        <button type="button" class="trigger-card" id="trig-storage" onclick="selectTrigger('storage')">
+          <span class="label">Trigger 03</span>
+          <span class="trigger-title">Cloud Storage Change</span>
+          <span class="helper-text">Object created, updated, or modified in a bucket</span>
+        </button>
+      </div>
+
+      <div class="pipeline-stage">
+        <div class="controls-row">
+          <div style="flex: 1 1 280px;">
+            <span class="label">Selected Event Binding</span>
+            <div class="subhead" id="pipeline-binding-title" style="margin-top: var(--space-xs);">HTTP Request → Stateless Handler</div>
+            <p class="helper-text" id="pipeline-binding-desc" style="margin-top: var(--space-xs);">
+              An incoming HTTPS request invokes the function directly, runs the handler logic, and returns a response.
+            </p>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm);">
+            <button type="button" class="btn btn-primary" id="emit-event-btn" onclick="emitTriggerEvent()">Emit event</button>
+            <button type="button" class="btn btn-ghost" onclick="clearEventTrace()">Clear trace</button>
+          </div>
+        </div>
+
+        <div class="pipeline-svg-wrap">
+          <svg class="pipeline-svg" viewBox="0 0 820 150" role="img" aria-label="Event-driven execution pipeline schematic">
+            <!-- Wires -->
+            <line id="wire-1" class="svg-wire" x1="180" y1="75" x2="290" y2="75" />
+            <line id="wire-2" class="svg-wire" x1="470" y1="75" x2="580" y2="75" />
+
+            <!-- Node 1: Event Source -->
+            <rect id="node-source" class="svg-node-box" x="10" y="30" width="170" height="90" />
+            <text x="24" y="54" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1">01 · EVENT SOURCE</text>
+            <text id="svg-source-label" x="24" y="80" fill="var(--on-surface)" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600">HTTP Client</text>
+            <text id="svg-source-sub" x="24" y="100" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="11">POST /webhook</text>
+
+            <!-- Node 2: Event Trigger & Function -->
+            <rect id="node-fn" class="svg-node-box" x="290" y="22" width="180" height="106" />
+            <text x="304" y="46" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1">02 · SERVERLESS CODE</text>
+            <text x="304" y="72" fill="var(--on-surface)" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600">Cloud Run function</text>
+            <text id="svg-fn-state" x="304" y="96" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="11">Instances: 0 (idle)</text>
+            <text id="svg-fn-action" x="304" y="114" fill="var(--primary)" font-family="IBM Plex Mono, monospace" font-size="11">Awaiting trigger…</text>
+
+            <!-- Node 3: Downstream Outcome -->
+            <rect id="node-out" class="svg-node-box" x="580" y="30" width="230" height="90" />
+            <text x="594" y="54" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1">03 · WORKLOAD OUTCOME</text>
+            <text id="svg-out-label" x="594" y="80" fill="var(--on-surface)" font-family="IBM Plex Sans, sans-serif" font-size="14" font-weight="600">Microservice Reply</text>
+            <text id="svg-out-sub" x="594" y="100" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="11">200 OK · Scales back to 0</text>
+
+            <!-- Signal Pulse Dot -->
+            <circle id="svg-pulse-dot" class="svg-pulse" cx="180" cy="75" r="6" />
+          </svg>
+        </div>
+
+        <div class="console-trace" id="event-trace-log" aria-live="polite">
+          <div class="trace-line">
+            <span class="trace-ts">[READY]</span>
+            <span>Select a trigger above and click “Emit event” to observe a cold-to-idle execution cycle.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: SCALING TO ZERO & BOUNDED AUTOSCALING -->
+    <section class="narrative-section" aria-labelledby="sec3-heading">
+      <div class="section-head">
+        <span class="label">03 · Scaling Dynamics</span>
+        <h2 id="sec3-heading" class="headline section-title">Automatic scaling within limits—<strong>and all the way to zero</strong></h2>
+      </div>
+
+      <div class="split-layout-wide">
+        <div class="chart-card">
+          <div>
+            <h3 class="subhead">Active Instance Scaling Response</h3>
+            <span class="label" style="margin-top: var(--space-xs);">Simulated relative instance count across a 12-interval event window</span>
+          </div>
+
+          <div class="controls-row">
+            <div class="control-field">
+              <label for="scenario-select" class="label">Traffic Pattern Preset</label>
+              <select id="scenario-select" class="carbon-select" onchange="applyScalingPreset(this.value)">
+                <option value="burst">Idle → Burst Spike → Idle</option>
+                <option value="steady">Steady Event Stream</option>
+                <option value="zero">Zero Traffic (Idle Window)</option>
+              </select>
+            </div>
+
+            <div class="control-field">
+              <label for="peak-slider" class="label">Peak Event Load: <span id="peak-val-label">80%</span></label>
+              <div class="carbon-range-wrap">
+                <input type="range" id="peak-slider" class="carbon-range" min="10" max="100" step="10" value="80" oninput="syncPeakFromSlider(this.value)">
+              </div>
+            </div>
+
+            <div class="control-field">
+              <label for="limit-slider" class="label">Scaling Limit Ceiling: <span id="limit-val-label">70%</span></label>
+              <div class="carbon-range-wrap">
+                <input type="range" id="limit-slider" class="carbon-range" min="40" max="100" step="10" value="70" oninput="syncLimitFromSlider(this.value)">
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-legend" aria-label="Chart legend">
+            <span class="legend-item"><span class="legend-swatch swatch-crf"></span>Cloud Run functions (scales to 0, bounded)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-cr"></span>Cloud Run (scales to 0)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-ae"></span>App Engine (baseline &gt; 0)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-cap"></span>Scaling limit ceiling</span>
+          </div>
+
+          <div class="chart-container" id="scaling-chart-box">
+            <svg id="scaling-svg" class="chart-svg" viewBox="0 0 680 260" role="img" aria-label="Scaling comparison chart for Cloud Run functions, Cloud Run, and App Engine">
+              <!-- Rendered dynamically by JS -->
+            </svg>
+          </div>
+        </div>
+
+        <div style="display: grid; gap: var(--space-md);">
+          <p class="prose">
+            Cloud Run functions scales automatically as incoming events increase—spawning instances on demand without manual capacity planning.
+          </p>
+          <p class="prose">
+            Two boundaries define that behavior in Google Cloud:
+          </p>
+          <div class="layer">
+            <span class="label">Property A · Idle Behavior</span>
+            <div class="subhead" style="margin-top: var(--space-xs);">Scales to zero</div>
+            <p class="helper-text" style="margin-top: var(--space-xs);">
+              When no events arrive, active instances drop completely to zero—matching Cloud Run and differing from App Engine’s always-on baseline behavior.
+            </p>
+          </div>
+          <div class="layer">
+            <span class="label">Property B · Upper Bound</span>
+            <div class="subhead" style="margin-top: var(--space-xs);">Scales within limits</div>
+            <p class="helper-text" style="margin-top: var(--space-xs);">
+              Automatic scaling is not unbounded. Scaling happens within configured and platform limits, preventing runaway concurrency when sudden spikes hit.
+            </p>
+          </div>
+          <div class="layer" id="scaling-readout-box">
+            <span class="label">Current Simulation Readout</span>
+            <p class="helper-text" id="scaling-readout-text" style="margin-top: var(--space-xs); color: var(--on-surface);">
+              At 80% burst load with a 70% scaling limit, Cloud Run functions scales from 0 up to the 70% ceiling, then returns to 0 once traffic subsides.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: AWS LAMBDA PARITY & USE CASES -->
+    <section class="narrative-section" aria-labelledby="sec4-heading">
+      <div class="section-head">
+        <span class="label">04 · Practical Architecture &amp; Cross-Cloud Equivalent</span>
+        <h2 id="sec4-heading" class="headline section-title">GCP’s equivalent of <strong>AWS Lambda</strong> for small, focused workloads</h2>
+      </div>
+
+      <p class="prose">
+        If you already know AWS Lambda, you already understand the design goal of Cloud Run functions. Both services exist to run small, self-contained pieces of code in response to events—making them natural building blocks for <strong>microservices</strong> and <strong>automated workflows</strong>.
+      </p>
+
+      <div class="card-wrapper layer">
+        <div class="tab-bar" role="tablist" aria-label="Primary Architectural Patterns">
+          <button type="button" class="tab-btn is-active" id="uc-tab-micro" role="tab" aria-selected="true" onclick="selectUseCase('microservices')">Pattern 01 · Microservices</button>
+          <button type="button" class="tab-btn" id="uc-tab-auto" role="tab" aria-selected="false" onclick="selectUseCase('automation')">Pattern 02 · Automated Workflows</button>
+        </div>
+
+        <div class="usecase-inner" id="usecase-panel" style="padding-top: var(--space-md);">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div style="display: grid; gap: var(--space-sm);">
+        <h3 class="subhead">Side-by-Side Service Reference</h3>
+        <div class="table-wrap">
+          <table class="carbon-table">
+            <thead>
+              <tr>
+                <th scope="col">Service</th>
+                <th scope="col">Cloud</th>
+                <th scope="col">Primary Unit</th>
+                <th scope="col">Scale to Zero</th>
+                <th scope="col">Core Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="is-highlighted">
+                <td><strong>Cloud Run functions</strong></td>
+                <td class="mono-cell">GCP</td>
+                <td>Small event-driven function</td>
+                <td class="mono-cell">Yes</td>
+                <td>Most abstracted &amp; lightweight GCP compute; triggers via HTTP, Pub/Sub, Cloud Storage</td>
+              </tr>
+              <tr>
+                <td>Cloud Run</td>
+                <td class="mono-cell">GCP</td>
+                <td>Containerized service</td>
+                <td class="mono-cell">Yes</td>
+                <td>Serverless container execution with full runtime flexibility</td>
+              </tr>
+              <tr>
+                <td>App Engine</td>
+                <td class="mono-cell">GCP</td>
+                <td>Managed web application</td>
+                <td class="mono-cell">No</td>
+                <td>Managed platform for web apps without scaling down to zero</td>
+              </tr>
+              <tr>
+                <td>AWS Lambda</td>
+                <td class="mono-cell">AWS</td>
+                <td>Small event-driven function</td>
+                <td class="mono-cell">Yes</td>
+                <td>AWS equivalent of Cloud Run functions for microservices &amp; workflow automation</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: KNOWLEDGE CHECK -->
+    <section class="narrative-section" aria-labelledby="sec5-heading" style="border-bottom: 0; padding-bottom: 0;">
+      <div class="section-head">
+        <span class="label">05 · Concept Verification</span>
+        <h2 id="sec5-heading" class="headline section-title">Check your understanding of <strong>Cloud Run functions</strong></h2>
+      </div>
+
+      <div class="quiz-grid">
+        <div class="quiz-card">
+          <span class="label">Question 01 of 03</span>
+          <div class="subhead">Where does Cloud Run functions sit within Google Cloud’s spectrum of compute services?</div>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option" onclick="answerQuiz(1, 'a', this)">Most abstracted and lightweight compute service</button>
+            <button type="button" class="quiz-option" onclick="answerQuiz(1, 'b', this)">Lowest-level infrastructure service requiring server provisioning</button>
+            <button type="button" class="quiz-option" onclick="answerQuiz(1, 'c', this)">Dedicated monolith hosting that never scales automatically</button>
+          </div>
+          <div class="notification-strip" id="quiz-fb-1" role="status"></div>
+        </div>
+
+        <div class="quiz-card">
+          <span class="label">Question 02 of 03</span>
+          <div class="subhead">How does Cloud Run functions behave when there are zero incoming events?</div>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option" onclick="answerQuiz(2, 'a', this)">It scales to zero—just like Cloud Run, and unlike App Engine</button>
+            <button type="button" class="quiz-option" onclick="answerQuiz(2, 'b', this)">It keeps minimum instances warm like App Engine</button>
+            <button type="button" class="quiz-option" onclick="answerQuiz(2, 'c', this)">It scales infinitely without any platform limits</button>
+          </div>
+          <div class="notification-strip" id="quiz-fb-2" role="status"></div>
+        </div>
+
+        <div class="quiz-card">
+          <span class="label">Question 03 of 03</span>
+          <div class="subhead">Which service is the direct AWS conceptual equivalent, and what are both commonly used for?</div>
+          <div class="quiz-options">
+            <button type="button" class="quiz-option" onclick="answerQuiz(3, 'a', this)">AWS Lambda—building microservices and automating workflows</button>
+            <button type="button" class="quiz-option" onclick="answerQuiz(3, 'b', this)">Amazon EC2—manually configuring virtual machines</button>
+            <button type="button" class="quiz-option" onclick="answerQuiz(3, 'c', this)">Amazon S3—long-term archival object storage only</button>
+          </div>
+          <div class="notification-strip" id="quiz-fb-3" role="status"></div>
+        </div>
+      </div>
+
+      <footer class="source-footer">
+        <span class="label">Source Attribution</span>
+        <p class="helper-text">
+          Grounded exclusively in lecture excerpt “35. Cloud Run Functions” (35_cloud_run_functions.md), timestamps 02:25:24 – 02:26:43 (Video reference: youtube.com/watch?v=W1o_MSfUwmA&amp;t=8724s).
+        </p>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    /* ========================================================================
+       DATA DEFINITIONS (backtick template literals for safe string escaping)
+       ======================================================================== */
+    const computeTiers = {
+      crf: {
+        stack: [
+          { name: `Small Event-Driven Code`, owner: `You manage`, user: true },
+          { name: `Event Triggers (HTTP, Pub/Sub, GCS)`, owner: `You configure`, user: true },
+          { name: `Runtime &amp; Dependencies`, owner: `GCP abstracts`, user: false },
+          { name: `Automatic Scaling (Within Limits)`, owner: `GCP manages`, user: false },
+          { name: `Server Provisioning &amp; Infrastructure`, owner: `GCP manages`, user: false }
+        ],
+        specs: [
+          { label: `Abstraction Level`, value: `Highest (Most Lightweight)` },
+          { label: `Server Management`, value: `None (Serverless)` },
+          { label: `Scale to Zero`, value: `Yes` },
+          { label: `Execution Trigger`, value: `Event-driven` }
+        ]
+      },
+      cr: {
+        stack: [
+          { name: `Application &amp; Container Image`, owner: `You manage`, user: true },
+          { name: `Runtime &amp; OS Libraries Inside Container`, owner: `You package`, user: true },
+          { name: `Container Orchestration`, owner: `GCP abstracts`, user: false },
+          { name: `Automatic Scaling`, owner: `GCP manages`, user: false },
+          { name: `Server Provisioning &amp; Infrastructure`, owner: `GCP manages`, user: false }
+        ],
+        specs: [
+          { label: `Abstraction Level`, value: `High (Container Serverless)` },
+          { label: `Server Management`, value: `None (Serverless)` },
+          { label: `Scale to Zero`, value: `Yes` },
+          { label: `Execution Unit`, value: `Stateless container` }
+        ]
+      },
+      ae: {
+        stack: [
+          { name: `Application Code &amp; App Config`, owner: `You manage`, user: true },
+          { name: `Service Versions &amp; Traffic Splits`, owner: `You configure`, user: true },
+          { name: `Managed Runtime Environment`, owner: `GCP manages`, user: false },
+          { name: `Managed Web Scaling`, owner: `GCP manages`, user: false },
+          { name: `Server Provisioning &amp; Infrastructure`, owner: `GCP manages`, user: false }
+        ],
+        specs: [
+          { label: `Abstraction Level`, value: `Managed App Platform` },
+          { label: `Server Management`, value: `Managed by GCP` },
+          { label: `Scale to Zero`, value: `No (Unlike Cloud Run)` },
+          { label: `Execution Unit`, value: `Managed web application` }
+        ]
+      }
+    };
+
+    const triggerConfigs = {
+      http: {
+        title: `HTTP Request → Stateless Handler`,
+        desc: `An incoming HTTPS request invokes the function directly, runs the handler logic, and returns a response.`,
+        sourceLabel: `HTTP Client`,
+        sourceSub: `POST /webhook`,
+        actionLabel: `handleHttpRequest(req)`,
+        outLabel: `Microservice Reply`,
+        outSub: `200 OK · Scales back to 0`,
+        traceMsg: `HTTP POST received -> Cold start 0→1 -> Executed handler -> Returned 200 OK -> Scaled to 0`
+      },
+      pubsub: {
+        title: `Pub/Sub Message → Asynchronous Subscriber`,
+        desc: `A message published to a Cloud Pub/Sub topic triggers the function automatically to process background work.`,
+        sourceLabel: `Cloud Pub/Sub`,
+        sourceSub: `topic/orders-events`,
+        actionLabel: `processMessage(msg)`,
+        outLabel: `Workflow Step Done`,
+        outSub: `ACK message · Idle at 0`,
+        traceMsg: `Pub/Sub message published -> Spawned 1 instance -> Processed payload -> ACKed -> Scaled to 0`
+      },
+      storage: {
+        title: `Cloud Storage Change → Data Pipeline Function`,
+        desc: `A file creation or data modification inside a Cloud Storage bucket automatically fires the function.`,
+        sourceLabel: `Cloud Storage`,
+        sourceSub: `gs://uploads/item.csv`,
+        actionLabel: `onObjectChange(file)`,
+        outLabel: `Automated Processing`,
+        outSub: `Metadata updated · Idle at 0`,
+        traceMsg: `GCS object change detected -> Triggered function -> Processed data change -> Returned to 0`
+      }
+    };
+
+    const useCaseConfigs = {
+      microservices: {
+        leftTitle: `Microservices Architecture`,
+        leftBody: `Instead of deploying one monolithic backend, each discrete business capability runs as an independent, small piece of code triggered via HTTP requests or internal Pub/Sub events.`,
+        rightTitle: `Why Cloud Run functions Fits`,
+        bullets: [
+          `Zero servers to provision or maintain per microservice`,
+          `Scales automatically when endpoint traffic surges (within configured limits)`,
+          `Scales to zero when a microservice endpoint sits idle`
+        ]
+      },
+      automation: {
+        leftTitle: `Automated Workflows`,
+        leftBody: `Cloud infrastructure events—such as a file landing in Cloud Storage or a status message arriving in Pub/Sub—automatically execute downstream code without human intervention or polling cron VMs.`,
+        rightTitle: `Why Cloud Run functions Fits`,
+        bullets: [
+          `Native event triggers for Cloud Storage data changes and Pub/Sub messages`,
+          `Matches the AWS Lambda event-automation mental model on GCP`,
+          `Executes small glue-code tasks reliably and returns to zero idle cost`
+        ]
+      }
+    };
+
+    const quizAnswers = {
+      1: {
+        correct: `a`,
+        okText: `Correct. Within GCP’s compute spectrum, Cloud Run functions is the most abstracted and lightweight compute service—you write event-driven code without managing servers.`,
+        badText: `Not quite. Cloud Run functions sits at the opposite end: it is GCP’s most abstracted and lightweight serverless compute service.`
+      },
+      2: {
+        correct: `a`,
+        okText: `Correct. Cloud Run functions scales all the way to zero when idle—just like Cloud Run, and unlike App Engine—while scaling up automatically within limits under load.`,
+        badText: `Incorrect. Cloud Run functions scales to zero like Cloud Run (and unlike App Engine), and its automatic scaling operates within defined limits.`
+      },
+      3: {
+        correct: `a`,
+        okText: `Correct. Cloud Run functions is GCP’s equivalent of AWS Lambda. Both execute small pieces of code in response to events for microservices and workflow automation.`,
+        badText: `Incorrect. The lecture compares Cloud Run functions directly to AWS Lambda—both target small, event-driven code for microservices and workflow automation.`
+      }
+    };
+
+    let currentTrigger = `http`;
+    let isEmitting = false;
+    let traceCount = 0;
+
+    let scalingState = {
+      preset: `burst`,
+      peak: 80,
+      limit: 70
+    };
+
+    /* ========================================================================
+       SECTION 1: COMPUTE TIER EXPLORER
+       ======================================================================== */
+    function selectComputeTier(tierKey) {
+      const data = computeTiers[tierKey];
+      if (!data) return;
+
+      const tabMap = { crf: `tab-crf`, cr: `tab-cr`, ae: `tab-ae` };
+      Object.keys(tabMap).forEach(function (k) {
+        const btn = document.getElementById(tabMap[k]);
+        if (!btn) return;
+        const active = k === tierKey;
+        btn.classList.toggle(`is-active`, active);
+        btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+      });
+
+      const stackEl = document.getElementById(`spectrum-stack`);
+      if (stackEl) {
+        stackEl.innerHTML = data.stack.map(function (row) {
+          const cls = row.user ? `stack-row owner-user` : `stack-row owner-gcp`;
+          return `<div class="${cls}"><span>${row.name}</span><span class="stack-owner">${row.owner}</span></div>`;
+        }).join(``);
+      }
+
+      const specsEl = document.getElementById(`spectrum-specs`);
+      if (specsEl) {
+        specsEl.innerHTML = data.specs.map(function (s) {
+          return `<li><span class="label">${s.label}</span><span class="spec-val">${s.value}</span></li>`;
+        }).join(``);
+      }
+    }
+
+    /* ========================================================================
+       SECTION 2: EVENT-DRIVEN TRIGGER SIMULATOR
+       ======================================================================== */
+    function selectTrigger(trigKey) {
+      const cfg = triggerConfigs[trigKey];
+      if (!cfg) return;
+      currentTrigger = trigKey;
+
+      const btnMap = { http: `trig-http`, pubsub: `trig-pubsub`, storage: `trig-storage` };
+      Object.keys(btnMap).forEach(function (k) {
+        const btn = document.getElementById(btnMap[k]);
+        if (btn) btn.classList.toggle(`is-active`, k === trigKey);
+      });
+
+      const titleEl = document.getElementById(`pipeline-binding-title`);
+      const descEl = document.getElementById(`pipeline-binding-desc`);
+      const srcLabel = document.getElementById(`svg-source-label`);
+      const srcSub = document.getElementById(`svg-source-sub`);
+      const outLabel = document.getElementById(`svg-out-label`);
+      const outSub = document.getElementById(`svg-out-sub`);
+      const fnAction = document.getElementById(`svg-fn-action`);
+
+      if (titleEl) titleEl.textContent = cfg.title;
+      if (descEl) descEl.textContent = cfg.desc;
+      if (srcLabel) srcLabel.textContent = cfg.sourceLabel;
+      if (srcSub) srcSub.textContent = cfg.sourceSub;
+      if (outLabel) outLabel.textContent = cfg.outLabel;
+      if (outSub) outSub.textContent = cfg.outSub;
+      if (fnAction) fnAction.textContent = cfg.actionLabel;
+    }
+
+    function emitTriggerEvent() {
+      if (isEmitting) return;
+      isEmitting = true;
+
+      const cfg = triggerConfigs[currentTrigger];
+      const emitBtn = document.getElementById(`emit-event-btn`);
+      const nodeSource = document.getElementById(`node-source`);
+      const nodeFn = document.getElementById(`node-fn`);
+      const nodeOut = document.getElementById(`node-out`);
+      const wire1 = document.getElementById(`wire-1`);
+      const wire2 = document.getElementById(`wire-2`);
+      const pulseDot = document.getElementById(`svg-pulse-dot`);
+      const fnState = document.getElementById(`svg-fn-state`);
+      const fnAction = document.getElementById(`svg-fn-action`);
+
+      if (emitBtn) {
+        emitBtn.disabled = true;
+        emitBtn.textContent = `Executing…`;
+      }
+
+      if (nodeSource) nodeSource.classList.add(`is-lit`);
+      if (wire1) wire1.classList.add(`is-lit`);
+      if (pulseDot) {
+        pulseDot.setAttribute(`cx`, `235`);
+        pulseDot.classList.add(`is-animating`);
+      }
+
+      setTimeout(function () {
+        if (nodeFn) nodeFn.classList.add(`is-lit`);
+        if (fnState) fnState.textContent = `Instances: 1 (active)`;
+        if (fnAction && cfg) fnAction.textContent = `Running ${cfg.actionLabel}`;
+        if (pulseDot) pulseDot.setAttribute(`cx`, `380`);
+      }, 260);
+
+      setTimeout(function () {
+        if (wire2) wire2.classList.add(`is-lit`);
+        if (nodeOut) nodeOut.classList.add(`is-lit`);
+        if (pulseDot) pulseDot.setAttribute(`cx`, `525`);
+      }, 560);
+
+      setTimeout(function () {
+        if (nodeSource) nodeSource.classList.remove(`is-lit`);
+        if (nodeFn) nodeFn.classList.remove(`is-lit`);
+        if (nodeOut) nodeOut.classList.remove(`is-lit`);
+        if (wire1) wire1.classList.remove(`is-lit`);
+        if (wire2) wire2.classList.remove(`is-lit`);
+        if (pulseDot) pulseDot.classList.remove(`is-animating`);
+        if (fnState) fnState.textContent = `Instances: 0 (idle)`;
+        if (fnAction && cfg) fnAction.textContent = cfg.actionLabel;
+        if (emitBtn) {
+          emitBtn.disabled = false;
+          emitBtn.textContent = `Emit event`;
+        }
+        appendTraceLine(cfg);
+        isEmitting = false;
+      }, 950);
+    }
+
+    function appendTraceLine(cfg) {
+      const logEl = document.getElementById(`event-trace-log`);
+      if (!logEl || !cfg) return;
+      traceCount += 1;
+      const line = document.createElement(`div`);
+      line.className = `trace-line`;
+      const seq = String(traceCount).padStart(2, `0`);
+      line.innerHTML = `<span class="trace-ts">[EVT-${seq}]</span><span class="trace-status-info">${cfg.sourceLabel}</span><span>${cfg.traceMsg}</span><span class="trace-status-ok">COMPLETE</span>`;
+      if (traceCount === 1) {
+        logEl.innerHTML = ``;
+      }
+      logEl.prepend(line);
+      while (logEl.children.length > 4) {
+        logEl.removeChild(logEl.lastChild);
+      }
+    }
+
+    function clearEventTrace() {
+      const logEl = document.getElementById(`event-trace-log`);
+      if (!logEl) return;
+      traceCount = 0;
+      logEl.innerHTML = `<div class="trace-line"><span class="trace-ts">[READY]</span><span>Trace cleared. Select any trigger and click “Emit event” to run a new cycle.</span></div>`;
+    }
+
+    /* ========================================================================
+       SECTION 3: SCALING TO ZERO & BOUNDED AUTOSCALING VISUALIZER
+       ======================================================================== */
+    function applyScalingPreset(preset) {
+      scalingState.preset = preset;
+      const peakSlider = document.getElementById(`peak-slider`);
+      const peakLabel = document.getElementById(`peak-val-label`);
+
+      if (preset === `zero`) {
+        scalingState.peak = 0;
+        if (peakSlider) peakSlider.value = `10`;
+        if (peakLabel) peakLabel.textContent = `0% (Idle)`;
+      } else if (preset === `steady`) {
+        scalingState.peak = 50;
+        if (peakSlider) peakSlider.value = `50`;
+        if (peakLabel) peakLabel.textContent = `50%`;
+      } else {
+        scalingState.peak = 80;
+        if (peakSlider) peakSlider.value = `80`;
+        if (peakLabel) peakLabel.textContent = `80%`;
+      }
+      renderScalingChart();
+    }
+
+    function syncPeakFromSlider(val) {
+      const num = Number(val);
+      scalingState.peak = num;
+      if (scalingState.preset === `zero` && num > 0) {
+        scalingState.preset = `burst`;
+        const sel = document.getElementById(`scenario-select`);
+        if (sel) sel.value = `burst`;
+      }
+      const peakLabel = document.getElementById(`peak-val-label`);
+      if (peakLabel) peakLabel.textContent = `${num}%`;
+      renderScalingChart();
+    }
+
+    function syncLimitFromSlider(val) {
+      const num = Number(val);
+      scalingState.limit = num;
+      const limitLabel = document.getElementById(`limit-val-label`);
+      if (limitLabel) limitLabel.textContent = `${num}%`;
+      renderScalingChart();
+    }
+
+    function renderScalingChart() {
+      const svg = document.getElementById(`scaling-svg`);
+      const readoutEl = document.getElementById(`scaling-readout-text`);
+      if (!svg) return;
+
+      const intervals = [`t0`, `t1`, `t2`, `t3`, `t4`, `t5`, `t6`, `t7`, `t8`, `t9`, `t10`, `t11`];
+      let demand;
+      if (scalingState.preset === `zero`) {
+        demand = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      } else if (scalingState.preset === `steady`) {
+        const p = scalingState.peak;
+        demand = [0, p * 0.6, p * 0.85, p, p * 0.9, p, p * 0.95, p, p * 0.8, p * 0.4, 0, 0];
+      } else {
+        const p = scalingState.peak;
+        demand = [0, 0, p * 0.25, p * 0.75, p, p, p * 0.85, p * 0.35, 0, 0, 0, 0];
+      }
+
+      const cap = scalingState.limit;
+      const crfSeries = demand.map(function (d) { return Math.min(d, cap); });
+      const crSeries = demand.map(function (d) { return Math.max(0, Math.min(d * 0.92, cap + 10)); });
+      const aeSeries = demand.map(function (d) { return Math.max(15, Math.min(d * 0.9, 95)); });
+
+      const W = 680;
+      const H = 260;
+      const padL = 52;
+      const padR = 24;
+      const padT = 22;
+      const padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      function xPos(i) {
+        return padL + (i / (intervals.length - 1)) * plotW;
+      }
+
+      function yPos(v) {
+        return padT + plotH - (v / 100) * plotH;
+      }
+
+      function buildPolyline(series) {
+        return series.map(function (v, i) {
+          return `${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`;
+        }).join(` `);
+      }
+
+      let gridHtml = ``;
+      [0, 25, 50, 75, 100].forEach(function (tick) {
+        const y = yPos(tick).toFixed(1);
+        const stroke = tick === 0 ? `var(--outline)` : `var(--outline-variant)`;
+        gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${stroke}" stroke-width="1" />`;
+        gridHtml += `<text x="${padL - 8}" y="${Number(y) + 4}" text-anchor="end" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="11">${tick}%</text>`;
+      });
+
+      let xLabelsHtml = ``;
+      intervals.forEach(function (lbl, i) {
+        xLabelsHtml += `<text x="${xPos(i).toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="var(--on-surface-variant)" font-family="IBM Plex Mono, monospace" font-size="11">${lbl}</text>`;
+      });
+
+      const capY = yPos(cap).toFixed(1);
+      const capLine = `<line x1="${padL}" y1="${capY}" x2="${W - padR}" y2="${capY}" stroke="var(--error)" stroke-width="1.5" stroke-dasharray="5 4" />` +
+        `<text x="${W - padR}" y="${Number(capY) - 6}" text-anchor="end" fill="var(--error)" font-family="IBM Plex Mono, monospace" font-size="11">LIMIT (${cap}%)</text>`;
+
+      const aePoly = `<polyline points="${buildPolyline(aeSeries)}" fill="none" stroke="var(--data-context)" stroke-width="1.75" />`;
+      const crPoly = `<polyline points="${buildPolyline(crSeries)}" fill="none" stroke="var(--data-2)" stroke-width="1.75" />`;
+      const crfPoly = `<polyline points="${buildPolyline(crfSeries)}" fill="none" stroke="var(--data-1)" stroke-width="2.5" />`;
+
+      let dotsHtml = ``;
+      crfSeries.forEach(function (v, i) {
+        dotsHtml += `<circle cx="${xPos(i).toFixed(1)}" cy="${yPos(v).toFixed(1)}" r="3.5" fill="var(--data-1)" />`;
+      });
+
+      svg.innerHTML = gridHtml + xLabelsHtml + capLine + aePoly + crPoly + crfPoly + dotsHtml;
+
+      if (readoutEl) {
+        if (scalingState.preset === `zero`) {
+          readoutEl.textContent = `At zero incoming events, Cloud Run functions and Cloud Run both drop cleanly to 0 active instances, while App Engine retains a non-zero baseline.`;
+        } else if (scalingState.peak > scalingState.limit) {
+          readoutEl.textContent = `At ${scalingState.peak}% event demand, Cloud Run functions scales up automatically from 0 but caps cleanly at the ${scalingState.limit}% scaling limit—then scales back to 0 when idle.`;
+        } else {
+          readoutEl.textContent = `At ${scalingState.peak}% event demand (within the ${scalingState.limit}% limit), Cloud Run functions tracks demand automatically from 0 and returns to 0 once traffic stops.`;
+        }
+      }
+    }
+
+    /* ========================================================================
+       SECTION 4: USE CASE PATTERN SWITCHER
+       ======================================================================== */
+    function selectUseCase(key) {
+      const cfg = useCaseConfigs[key];
+      if (!cfg) return;
+
+      const microBtn = document.getElementById(`uc-tab-micro`);
+      const autoBtn = document.getElementById(`uc-tab-auto`);
+      if (microBtn) {
+        microBtn.classList.toggle(`is-active`, key === `microservices`);
+        microBtn.setAttribute(`aria-selected`, key === `microservices` ? `true` : `false`);
+      }
+      if (autoBtn) {
+        autoBtn.classList.toggle(`is-active`, key === `automation`);
+        autoBtn.setAttribute(`aria-selected`, key === `automation` ? `true` : `false`);
+      }
+
+      const panel = document.getElementById(`usecase-panel`);
+      if (!panel) return;
+      const bulletsHtml = cfg.bullets.map(function (b) {
+        return `<li style="padding: var(--space-xs) 0; border-top: var(--rule);">${b}</li>`;
+      }).join(``);
+
+      panel.innerHTML = `
+        <div class="layer" style="background: var(--background);">
+          <span class="label">Architecture Pattern</span>
+          <h3 class="subhead" style="margin-top: var(--space-xs);">${cfg.leftTitle}</h3>
+          <p class="prose" style="margin-top: var(--space-sm); font-size: 0.9375rem;">${cfg.leftBody}</p>
+        </div>
+        <div class="layer" style="background: var(--background);">
+          <span class="label">Key Advantages</span>
+          <h3 class="subhead" style="margin-top: var(--space-xs);">${cfg.rightTitle}</h3>
+          <ul style="list-style: none; padding: 0; margin: var(--space-sm) 0 0; font-size: 0.9375rem;">${bulletsHtml}</ul>
+        </div>
+      `;
+    }
+
+    /* ========================================================================
+       SECTION 5: KNOWLEDGE CHECK
+       ======================================================================== */
+    function answerQuiz(qNum, chosen, btnEl) {
+      const qData = quizAnswers[qNum];
+      if (!qData || !btnEl) return;
+
+      const card = btnEl.closest(`.quiz-card`);
+      if (card) {
+        const allBtns = card.querySelectorAll(`.quiz-option`);
+        allBtns.forEach(function (b) {
+          b.classList.remove(`is-selected-correct`, `is-selected-wrong`);
+        });
+      }
+
+      const isCorrect = chosen === qData.correct;
+      btnEl.classList.add(isCorrect ? `is-selected-correct` : `is-selected-wrong`);
+
+      const fb = document.getElementById(`quiz-fb-${qNum}`);
+      if (!fb) return;
+      fb.classList.remove(`is-positive`, `is-error`);
+      fb.classList.add(`is-visible`, isCorrect ? `is-positive` : `is-error`);
+      fb.textContent = isCorrect ? qData.okText : qData.badText;
+    }
+
+    /* ========================================================================
+       INITIALIZE ON LOAD
+       ======================================================================== */
+    document.addEventListener(`DOMContentLoaded`, function () {
+      selectComputeTier(`crf`);
+      selectTrigger(`http`);
+      renderScalingChart();
+      selectUseCase(`microservices`);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Cloud Vision, Video Intelligence, and Translation APIs</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+
+      /* Shared semantic tokens */
+      --positive: #198038;
+      --warning: #7a5200;
+      --focus: #0f62fe;
+
+      /* Scene neutral tokens */
+      --scene-paper: #fafafa;
+      --scene-fill-light: #e8e8e8;
+      --scene-fill-mid: #d4d4d4;
+      --scene-fill-dark: #b8b8b8;
+      --scene-stroke: #4c4c4c;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.125rem, 1.35rem + 3vw, 3.5rem);
+      --headline-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.125rem);
+      --subhead-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+      --body-size: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.18;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong { font-weight: 600; }
+
+    h1.headline { font-size: var(--display-size); }
+    h2.headline { font-size: var(--headline-size); }
+    h3.subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .lede {
+      font-size: var(--subhead-size);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: var(--space-md) 0 0;
+      font-weight: 400;
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose { margin-top: var(--space-md); }
+
+    .helper {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Carbon structural layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    .section-block {
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Hero asymmetric layout (8 + 4) */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-xl);
+      align-items: start;
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .hero-copy {
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+
+    .hero-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+      margin-top: var(--space-sm);
+    }
+
+    .key-tile-stack {
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .key-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .key-tile.is-primary {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+
+    /* Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tag-success {
+      background: var(--surface-container);
+      color: var(--tertiary);
+      border: 1px solid var(--tertiary);
+    }
+    .tag-warning {
+      background: var(--surface-container);
+      color: var(--warning);
+      border: 1px solid var(--warning);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-compact {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-md);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container-high);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Routing & Comparison Table */
+    .split-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-bottom: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+      text-align: left;
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-sm) var(--space-md);
+      border: 0;
+    }
+    table.carbon-table tbody tr {
+      border-top: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container-low);
+    }
+    table.carbon-table tbody tr.is-selectable {
+      cursor: pointer;
+    }
+    table.carbon-table tbody tr.is-selectable:hover {
+      background: var(--surface-container-high);
+    }
+    table.carbon-table tbody tr.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    table.carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      vertical-align: top;
+    }
+    .cell-mono {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+    .status-yes {
+      color: var(--tertiary);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+    }
+    .status-no {
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+
+    /* Interactive Visual Intelligence Inspector */
+    .mode-toolbar {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+      background: var(--background);
+    }
+
+    .frame-controls {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .frame-controls.is-hidden {
+      display: none;
+    }
+
+    .frame-steps {
+      display: inline-flex;
+      gap: var(--space-xs);
+    }
+    .frame-step-btn {
+      min-width: 44px;
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+    .frame-step-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .frame-step-btn.is-active {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .canvas-panel {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    .canvas-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .scene-frame {
+      background: var(--scene-paper);
+      border: var(--rule);
+      position: relative;
+      min-height: 360px;
+      overflow: hidden;
+    }
+
+    .scene-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 340px;
+    }
+
+    /* SVG architectural fills via CSS tokens (no raw hex in SVG) */
+    .svg-sky { fill: var(--scene-paper); }
+    .svg-ground { fill: var(--surface-container-low); stroke: var(--outline); stroke-width: 1; }
+    .svg-road { fill: var(--scene-fill-light); stroke: var(--outline); stroke-width: 1; }
+    .svg-building { fill: var(--scene-fill-mid); stroke: var(--scene-stroke); stroke-width: 1.25; }
+    .svg-building-alt { fill: var(--scene-fill-dark); stroke: var(--scene-stroke); stroke-width: 1.25; }
+    .svg-line { stroke: var(--scene-stroke); stroke-width: 1.25; fill: none; }
+    .svg-dashed { stroke: var(--outline); stroke-width: 1; stroke-dasharray: 6 6; fill: none; }
+    .svg-person { fill: var(--on-surface-variant); stroke: var(--on-surface); stroke-width: 1; }
+    .svg-sign-box { fill: var(--background); stroke: var(--on-surface); stroke-width: 1.5; }
+    .svg-sign-text { font-family: var(--font-label); font-size: 9px; fill: var(--on-surface); font-weight: 600; }
+    .svg-handwriting { font-family: var(--font-body); font-size: 9px; font-style: italic; fill: var(--on-surface); }
+
+    /* SVG semantic overlays */
+    .overlay-group {
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .overlay-group.is-hidden {
+      display: none;
+    }
+    .bbox-rect {
+      fill: transparent;
+      stroke-width: 2;
+      cursor: pointer;
+    }
+    .bbox-transport { stroke: var(--data-1); }
+    .bbox-person { stroke: var(--data-2); }
+    .bbox-landmark { stroke: var(--data-3); }
+    .bbox-ocr-print { stroke: var(--tertiary); fill: transparent; stroke-width: 2; cursor: pointer; }
+    .bbox-ocr-hand { stroke: var(--data-4); fill: transparent; stroke-width: 2; cursor: pointer; }
+
+    .bbox-tag-bg-1 { fill: var(--data-1); }
+    .bbox-tag-bg-2 { fill: var(--data-2); }
+    .bbox-tag-bg-3 { fill: var(--data-3); }
+    .bbox-tag-bg-ocr-p { fill: var(--tertiary); }
+    .bbox-tag-bg-ocr-h { fill: var(--data-4); }
+
+    .bbox-tag-text {
+      font-family: var(--font-label);
+      font-size: 9px;
+      font-weight: 600;
+      fill: var(--on-primary);
+    }
+
+    .bbox-selected {
+      stroke-width: 3;
+      stroke-dasharray: 4 2;
+    }
+
+    /* Vector Map Inset inside Location Detection overlay */
+    .map-inset-bg { fill: var(--background); stroke: var(--on-surface); stroke-width: 1.25; }
+    .map-land { fill: var(--scene-fill-light); stroke: var(--outline); stroke-width: 0.75; }
+    .map-river { stroke: var(--primary); stroke-width: 1.75; fill: none; opacity: 0.65; }
+    .map-grid { stroke: var(--outline-variant); stroke-width: 0.5; }
+    .map-pin { fill: var(--primary); stroke: var(--on-primary); stroke-width: 1.5; }
+    .map-label { font-family: var(--font-label); font-size: 8.5px; fill: var(--on-surface); font-weight: 500; }
+
+    /* Carbon notification strip */
+    .notification {
+      background: var(--surface-container);
+      padding: var(--space-sm) var(--space-md);
+      border-left: 3px solid var(--primary);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .notification.is-warning {
+      border-left-color: var(--warning);
+    }
+    .notification.is-success {
+      border-left-color: var(--tertiary);
+    }
+    .notification.is-error {
+      border-left-color: var(--error);
+    }
+    .notification.is-hidden {
+      display: none;
+    }
+
+    /* Label chips strip for Labeling overlay */
+    .label-chip-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      padding: var(--space-sm);
+      background: var(--background);
+      border: var(--rule);
+    }
+    .label-chip-strip.is-hidden {
+      display: none;
+    }
+
+    /* Capability Selector & Inspector Panel */
+    .inspector-side {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .cap-nav {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .cap-btn {
+      width: 100%;
+      min-height: 52px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: 0;
+      border-left: 2px solid transparent;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .cap-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .cap-btn.is-active {
+      border-left: var(--indicator);
+      background: var(--surface-container-high);
+    }
+    .cap-btn-title {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      display: block;
+    }
+    .cap-btn-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .payload-box {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .payload-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xs);
+    }
+    .payload-code {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      margin: 0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      color: var(--on-surface);
+    }
+
+    .inspect-items-list {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .inspect-item-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: var(--rule);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .inspect-item-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .inspect-item-btn.is-selected {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    /* Section 3: Labeling vs Localization comparison */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .compare-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+    .compare-card.is-highlighted {
+      border-bottom: var(--indicator);
+    }
+    .mini-diagram {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+
+    /* Section 4: Translation Pillars & Workbench */
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .pillar-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .pillar-tile.is-active-pillar {
+      border-bottom: var(--indicator);
+    }
+
+    .workbench {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .carbon-select {
+      height: 40px;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      background: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: var(--rounded);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .translation-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+    }
+
+    .trans-pane {
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+
+    .trans-pane-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xs);
+    }
+
+    .doc-mockup {
+      display: grid;
+      gap: var(--space-sm);
+      padding: var(--space-sm);
+      background: var(--surface-container-low);
+      border-left: 3px solid var(--primary);
+    }
+    .doc-mockup.is-plain {
+      border-left-color: var(--outline);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+    }
+    .doc-heading {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .doc-list {
+      margin: 0;
+      padding-left: var(--space-lg);
+      font-size: 0.875rem;
+    }
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      background: var(--background);
+    }
+    .doc-table th, .doc-table td {
+      border: var(--rule);
+      padding: var(--space-xs) var(--space-sm);
+      text-align: left;
+    }
+    .doc-table th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+    }
+
+    /* Section 5: Scenario Diagnostic */
+    .quiz-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+
+    .scenario-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .scenario-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-md);
+    }
+    .scenario-card.is-correct {
+      border-left: 3px solid var(--tertiary);
+    }
+    .scenario-card.is-incorrect {
+      border-left: 3px solid var(--error);
+    }
+
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .choice-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .choice-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .choice-btn.is-picked-correct {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--tertiary);
+      font-weight: 600;
+    }
+    .choice-btn.is-picked-wrong {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border-color: var(--error);
+    }
+
+    .scenario-feedback {
+      font-size: 0.875rem;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border-left: 3px solid var(--outline);
+    }
+    .scenario-feedback.is-hidden { display: none; }
+    .scenario-feedback.is-right { border-left-color: var(--tertiary); }
+    .scenario-feedback.is-wrong { border-left-color: var(--error); }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive breakpoints */
+    @media (max-width: 900px) {
+      .hero-grid,
+      .split-5-7,
+      .inspector-grid,
+      .translation-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        padding: var(--space-md) var(--space-sm) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .workbench { padding: var(--space-md); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO & THESIS -->
+    <header class="hero-grid">
+      <div class="hero-copy">
+        <span class="label">Lecture 41 · Pre-Trained Cloud AI Services</span>
+        <h1 class="headline">Cloud Vision, Video Intelligence, and <strong>Translation APIs</strong></h1>
+        <p class="lede">
+          Pre-trained APIs let applications understand images, analyze video frame by frame, and translate text or full documents across more than 100 languages—without training custom models.
+        </p>
+        <div class="hero-meta-strip">
+          <span class="tag">Images: Cloud Vision API</span>
+          <span class="tag">Video: Video Intelligence API</span>
+          <span class="tag">Text &amp; Files: Cloud Translation API</span>
+        </div>
+      </div>
+
+      <div class="key-tile-stack" aria-label="Core API metrics">
+        <div class="key-tile is-primary">
+          <span class="label">Visual Capabilities</span>
+          <span class="key-value">4</span>
+          <p class="helper">Location detection, labeling, object localization, and OCR text extraction.</p>
+        </div>
+        <div class="key-tile">
+          <span class="label">Language Coverage</span>
+          <span class="key-value">100+</span>
+          <p class="helper">Languages supported with automatic source detection and zero tuning.</p>
+        </div>
+        <div class="key-tile">
+          <span class="label">Vision-Only Feature</span>
+          <span class="key-value">1</span>
+          <p class="helper">Location detection (landmarks, coordinates, map ref) runs on Vision API only.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: MEDIA-TYPE ROUTING MATRIX -->
+    <section class="section-block reveal" aria-labelledby="sec-routing-title">
+      <div class="section-head">
+        <span class="label">01 · Input-Driven Selection</span>
+        <h2 id="sec-routing-title" class="headline">Pick the API that <strong>matches your media type</strong></h2>
+      </div>
+
+      <div class="split-5-7">
+        <div>
+          <p class="prose">
+            Cloud Vision and Video Intelligence APIs share similar visual understanding features, but they operate on different inputs: Vision processes static images, whereas Video Intelligence analyzes video frame by frame.
+          </p>
+          <p class="prose">
+            Cloud Translation API sits alongside them for written language—handling raw strings, unknown source scripts, and formatted PDFs or Word documents with no training or tuning required. Click any visual row in the table to jump straight to that capability in the interactive scene below.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="carbon-table" aria-label="Comparison of Cloud Vision, Video Intelligence, and Translation APIs">
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th>Vision (Image)</th>
+                <th>Video Intel (Frame)</th>
+                <th>Primary Output</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="is-selectable" data-jump-cap="location" onclick="jumpToCapability('location')">
+                <td><strong>Location detection</strong></td>
+                <td><span class="status-yes">Supported</span></td>
+                <td><span class="status-no">Vision API only</span></td>
+                <td class="cell-mono">Landmark, coordinates, map ref</td>
+              </tr>
+              <tr class="is-selectable" data-jump-cap="labeling" onclick="jumpToCapability('labeling')">
+                <td><strong>Image / video labeling</strong></td>
+                <td><span class="status-yes">Supported</span></td>
+                <td><span class="status-yes">Supported</span></td>
+                <td class="cell-mono">High-level concept tags</td>
+              </tr>
+              <tr class="is-selectable" data-jump-cap="localization" onclick="jumpToCapability('localization')">
+                <td><strong>Object localization</strong></td>
+                <td><span class="status-yes">Supported</span></td>
+                <td><span class="status-yes">Supported</span></td>
+                <td class="cell-mono">Bounding boxes, counts, tracking</td>
+              </tr>
+              <tr class="is-selectable" data-jump-cap="ocr" onclick="jumpToCapability('ocr')">
+                <td><strong>Text detection (OCR)</strong></td>
+                <td><span class="status-yes">Supported</span></td>
+                <td><span class="status-yes">Supported</span></td>
+                <td class="cell-mono">Printed &amp; handwritten text</td>
+              </tr>
+              <tr>
+                <td><strong>Language translation</strong></td>
+                <td colspan="2" class="cell-mono">Cloud Translation API (Text)</td>
+                <td class="cell-mono">100+ languages, no tuning</td>
+              </tr>
+              <tr>
+                <td><strong>Language detection</strong></td>
+                <td colspan="2" class="cell-mono">Cloud Translation API (Auto)</td>
+                <td class="cell-mono">Identified source language</td>
+              </tr>
+              <tr>
+                <td><strong>Document translation</strong></td>
+                <td colspan="2" class="cell-mono">Cloud Translation API (PDF/Word)</td>
+                <td class="cell-mono">Translated file, format kept</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: INTERACTIVE VISUAL INTELLIGENCE INSPECTOR -->
+    <section id="visual-inspector" class="section-block reveal" aria-labelledby="sec-inspector-title">
+      <div class="section-head">
+        <span class="label">02 · Interactive Visual Inspector</span>
+        <h2 id="sec-inspector-title" class="headline">How Vision and Video Intelligence <strong>read the same scene</strong></h2>
+        <p class="helper">
+          Switch between a static image and a 4-frame video sequence, then select any of the four visual capabilities to examine its overlays and structured API readout.
+        </p>
+      </div>
+
+      <div class="mode-toolbar" role="region" aria-label="API media mode and video frame controls">
+        <div class="tab-row" role="tablist" aria-label="Media input type">
+          <button type="button" id="mode-btn-vision" class="tab-btn is-active" role="tab" aria-selected="true" onclick="setMediaMode('vision')">
+            <i data-lucide="image" aria-hidden="true"></i>
+            <span>Image Input · Cloud Vision API</span>
+          </button>
+          <button type="button" id="mode-btn-video" class="tab-btn" role="tab" aria-selected="false" onclick="setMediaMode('video')">
+            <i data-lucide="film" aria-hidden="true"></i>
+            <span>Video Input · Video Intelligence API</span>
+          </button>
+        </div>
+
+        <div id="frame-controls" class="frame-controls is-hidden" aria-label="Video frame scrubber">
+          <span class="label">Frame Scrubber</span>
+          <div class="frame-steps">
+            <button type="button" class="frame-step-btn is-active" data-frame="1" onclick="setVideoFrame(1)">F1</button>
+            <button type="button" class="frame-step-btn" data-frame="2" onclick="setVideoFrame(2)">F2</button>
+            <button type="button" class="frame-step-btn" data-frame="3" onclick="setVideoFrame(3)">F3</button>
+            <button type="button" class="frame-step-btn" data-frame="4" onclick="setVideoFrame(4)">F4</button>
+          </div>
+          <span id="frame-timestamp" class="cell-mono">00:00.00</span>
+        </div>
+      </div>
+
+      <div id="vision-only-notice" class="notification is-warning is-hidden" role="status">
+        <i data-lucide="alert-triangle" aria-hidden="true"></i>
+        <div>
+          <strong>Vision API Only:</strong> Location detection (landmark name, geographic coordinates, and map reference) is only available through the Cloud Vision API. Video Intelligence analyzes video frame by frame for labeling, object localization, and OCR.
+        </div>
+      </div>
+
+      <div class="inspector-grid">
+        <!-- Left: Interactive SVG Scene -->
+        <div class="canvas-panel">
+          <div class="canvas-header">
+            <span id="canvas-mode-label" class="label">Active Input: Static Image · Vision API</span>
+            <span id="canvas-cap-tag" class="tag">Location Detection</span>
+          </div>
+
+          <div id="labeling-strip" class="label-chip-strip is-hidden" aria-label="Detected high-level concept labels">
+            <span class="label">Scene Labels:</span>
+            <span class="tag">Landmark</span>
+            <span class="tag">Cathedral</span>
+            <span class="tag">Street</span>
+            <span class="tag">People</span>
+            <span class="tag">Mode of transport</span>
+            <span class="tag tag-neutral">Urban architecture</span>
+          </div>
+
+          <div class="scene-frame">
+            <svg id="scene-svg" class="scene-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 380" role="img" aria-label="Illustrated plaza scene with Saint Basil's Cathedral, pedestrians, tram, car, printed street sign, and handwritten notice">
+              <!-- Sky & plaza ground -->
+              <rect x="0" y="0" width="680" height="380" class="svg-sky" />
+              <rect x="0" y="248" width="680" height="132" class="svg-ground" />
+              <rect x="0" y="286" width="680" height="72" class="svg-road" />
+              <line x1="0" y1="322" x2="680" y2="322" class="svg-dashed" />
+
+              <!-- Saint Basil's Cathedral architectural silhouette -->
+              <g id="scene-cathedral">
+                <!-- Base facade -->
+                <rect x="52" y="168" width="204" height="80" class="svg-building" />
+                <rect x="116" y="114" width="76" height="134" class="svg-building-alt" />
+                <!-- Central tented spire -->
+                <polygon points="124,114 154,36 184,114" class="svg-building-alt" />
+                <line x1="154" y1="22" x2="154" y2="36" class="svg-line" />
+                <!-- Left onion dome & tower -->
+                <rect x="66" y="126" width="38" height="42" class="svg-building" />
+                <path d="M64,126 C64,104 85,92 85,84 C85,92 106,104 106,126 Z" class="svg-building-alt" />
+                <line x1="85" y1="74" x2="85" y2="84" class="svg-line" />
+                <!-- Mid-left small dome -->
+                <rect x="102" y="140" width="24" height="28" class="svg-building" />
+                <path d="M100,140 C100,126 114,118 114,112 C114,118 128,126 128,140 Z" class="svg-building" />
+                <!-- Mid-right small dome -->
+                <rect x="182" y="140" width="24" height="28" class="svg-building" />
+                <path d="M180,140 C180,126 194,118 194,112 C194,118 208,126 208,140 Z" class="svg-building" />
+                <!-- Right onion dome & tower -->
+                <rect x="204" y="126" width="38" height="42" class="svg-building" />
+                <path d="M202,126 C202,104 223,92 223,84 C223,92 244,104 244,126 Z" class="svg-building-alt" />
+                <line x1="223" y1="74" x2="223" y2="84" class="svg-line" />
+                <!-- Arches -->
+                <path d="M140,248 L140,214 A14,14 0 0 1 168,214 L168,248" class="svg-line" />
+                <path d="M76,248 L76,222 A10,10 0 0 1 96,222 L96,248" class="svg-line" />
+                <path d="M212,248 L212,222 A10,10 0 0 1 232,222 L232,248" class="svg-line" />
+              </g>
+
+              <!-- Background cityscape block -->
+              <rect x="282" y="182" width="110" height="66" class="svg-building" />
+              <rect x="404" y="160" width="96" height="88" class="svg-building" />
+
+              <!-- Signage Kiosk (Right side, static for OCR clarity) -->
+              <g id="scene-signage">
+                <!-- Post & Printed Street Sign -->
+                <rect x="580" y="164" width="6" height="92" class="svg-building-alt" />
+                <rect x="520" y="122" width="128" height="46" class="svg-sign-box" />
+                <text x="530" y="141" class="svg-sign-text">RED SQUARE</text>
+                <text x="530" y="156" class="svg-sign-text">TRAM STOP 04</text>
+                <!-- Handwritten note clipped below -->
+                <rect x="526" y="176" width="116" height="42" class="svg-sign-box" />
+                <text x="534" y="194" class="svg-handwriting">Gate B - 14:30</text>
+                <text x="534" y="208" class="svg-handwriting">Deliver 4 boxes</text>
+              </g>
+
+              <!-- Moving Tram (Frame-dependent position) -->
+              <g id="scene-tram" transform="translate(310, 260)">
+                <rect x="0" y="0" width="136" height="46" class="svg-building-alt" />
+                <rect x="10" y="8" width="24" height="18" class="svg-sign-box" />
+                <rect x="40" y="8" width="24" height="18" class="svg-sign-box" />
+                <rect x="70" y="8" width="24" height="18" class="svg-sign-box" />
+                <rect x="100" y="8" width="24" height="18" class="svg-sign-box" />
+                <circle cx="28" cy="48" r="7" class="svg-building" />
+                <circle cx="108" cy="48" r="7" class="svg-building" />
+                <line x1="68" y1="-16" x2="68" y2="0" class="svg-line" />
+                <line x1="54" y1="-16" x2="82" y2="-16" class="svg-line" />
+              </g>
+
+              <!-- Moving Car (Frame-dependent position) -->
+              <g id="scene-car" transform="translate(76, 314)">
+                <rect x="0" y="14" width="76" height="22" class="svg-building" />
+                <polygon points="14,14 24,2 56,2 64,14" class="svg-building-alt" />
+                <circle cx="18" cy="36" r="6" class="svg-building-alt" />
+                <circle cx="58" cy="36" r="6" class="svg-building-alt" />
+              </g>
+
+              <!-- Moving Pedestrians (Frame-dependent positions) -->
+              <g id="scene-person-1" transform="translate(274, 224)">
+                <circle cx="9" cy="7" r="6" class="svg-person" />
+                <rect x="3" y="15" width="12" height="22" class="svg-person" />
+                <line x1="6" y1="37" x2="4" y2="50" class="svg-line" />
+                <line x1="12" y1="37" x2="14" y2="50" class="svg-line" />
+              </g>
+              <g id="scene-person-2" transform="translate(302, 228)">
+                <circle cx="9" cy="7" r="6" class="svg-person" />
+                <rect x="3" y="15" width="12" height="20" class="svg-person" />
+                <line x1="6" y1="35" x2="5" y2="48" class="svg-line" />
+                <line x1="12" y1="35" x2="13" y2="48" class="svg-line" />
+              </g>
+              <g id="scene-person-3" transform="translate(466, 224)">
+                <circle cx="9" cy="7" r="6" class="svg-person" />
+                <rect x="3" y="15" width="12" height="22" class="svg-person" />
+                <line x1="6" y1="37" x2="4" y2="50" class="svg-line" />
+                <line x1="12" y1="37" x2="14" y2="50" class="svg-line" />
+              </g>
+
+              <!-- OVERLAY 1: LOCATION DETECTION (Vision API Only) -->
+              <g id="overlay-location" class="overlay-group">
+                <rect x="46" y="20" width="216" height="232" class="bbox-rect bbox-landmark bbox-selected" onclick="selectDetectedItem('cathedral')" />
+                <rect x="46" y="20" width="164" height="16" class="bbox-tag-bg-3" />
+                <text x="51" y="31" class="bbox-tag-text">SAINT BASIL'S CATHEDRAL</text>
+
+                <!-- Vector Map Reference Inset (Pure Vector, No Tile Layers) -->
+                <g transform="translate(476, 18)">
+                  <rect x="0" y="0" width="186" height="92" class="map-inset-bg" />
+                  <line x1="0" y1="30" x2="186" y2="30" class="map-grid" />
+                  <line x1="0" y1="60" x2="186" y2="60" class="map-grid" />
+                  <line x1="62" y1="0" x2="62" y2="92" class="map-grid" />
+                  <line x1="124" y1="0" x2="124" y2="92" class="map-grid" />
+                  <polygon points="14,22 96,18 118,56 30,62" class="map-land" />
+                  <path d="M0,74 Q74,64 118,74 T186,68" class="map-river" />
+                  <circle cx="88" cy="40" r="6" class="map-pin" />
+                  <text x="8" y="13" class="map-label">MAP REF · 55.7525 N, 37.6231 E</text>
+                </g>
+              </g>
+
+              <!-- OVERLAY 2: LABELING (Concept Anchors) -->
+              <g id="overlay-labeling" class="overlay-group is-hidden">
+                <circle cx="154" cy="142" r="5" class="map-pin" />
+                <circle cx="378" cy="284" r="5" class="map-pin" />
+                <circle cx="290" cy="244" r="5" class="map-pin" />
+                <circle cx="114" cy="332" r="5" class="map-pin" />
+              </g>
+
+              <!-- OVERLAY 3: OBJECT LOCALIZATION (Bounding Boxes) -->
+              <g id="overlay-localization" class="overlay-group is-hidden">
+                <g id="bbox-tram-group" transform="translate(306, 240)" onclick="selectDetectedItem('tram')">
+                  <rect x="0" y="0" width="144" height="76" class="bbox-rect bbox-transport" id="bbox-tram-rect" />
+                  <rect x="0" y="-15" width="76" height="15" class="bbox-tag-bg-1" />
+                  <text x="4" y="-4" class="bbox-tag-text">TRAM_01 · 0.96</text>
+                </g>
+                <g id="bbox-car-group" transform="translate(72, 310)" onclick="selectDetectedItem('car')">
+                  <rect x="0" y="0" width="84" height="48" class="bbox-rect bbox-transport" id="bbox-car-rect" />
+                  <rect x="0" y="-15" width="68" height="15" class="bbox-tag-bg-1" />
+                  <text x="4" y="-4" class="bbox-tag-text">CAR_01 · 0.93</text>
+                </g>
+                <g id="bbox-p1-group" transform="translate(270, 220)" onclick="selectDetectedItem('person1')">
+                  <rect x="0" y="0" width="26" height="58" class="bbox-rect bbox-person" id="bbox-p1-rect" />
+                  <rect x="0" y="-14" width="54" height="14" class="bbox-tag-bg-2" />
+                  <text x="3" y="-4" class="bbox-tag-text">PERSON_1</text>
+                </g>
+                <g id="bbox-p2-group" transform="translate(298, 224)" onclick="selectDetectedItem('person2')">
+                  <rect x="0" y="0" width="26" height="54" class="bbox-rect bbox-person" id="bbox-p2-rect" />
+                  <rect x="0" y="-14" width="54" height="14" class="bbox-tag-bg-2" />
+                  <text x="3" y="-4" class="bbox-tag-text">PERSON_2</text>
+                </g>
+                <g id="bbox-p3-group" transform="translate(462, 220)" onclick="selectDetectedItem('person3')">
+                  <rect x="0" y="0" width="26" height="58" class="bbox-rect bbox-person" id="bbox-p3-rect" />
+                  <rect x="0" y="-14" width="54" height="14" class="bbox-tag-bg-2" />
+                  <text x="3" y="-4" class="bbox-tag-text">PERSON_3</text>
+                </g>
+              </g>
+
+              <!-- OVERLAY 4: TEXT DETECTION / OCR -->
+              <g id="overlay-ocr" class="overlay-group is-hidden">
+                <g onclick="selectDetectedItem('ocr-printed')">
+                  <rect x="516" y="118" width="136" height="54" class="bbox-ocr-print bbox-selected" id="bbox-ocr-print-rect" />
+                  <rect x="516" y="103" width="94" height="15" class="bbox-tag-bg-ocr-p" />
+                  <text x="520" y="114" class="bbox-tag-text">OCR · PRINTED</text>
+                </g>
+                <g onclick="selectDetectedItem('ocr-handwritten')">
+                  <rect x="522" y="174" width="124" height="48" class="bbox-ocr-hand" id="bbox-ocr-hand-rect" />
+                  <rect x="522" y="222" width="114" height="15" class="bbox-tag-bg-ocr-h" />
+                  <text x="526" y="233" class="bbox-tag-text">OCR · HANDWRITTEN</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <p id="scene-caption" class="helper">
+            Click highlighted regions on the scene or choose an item in the inspector panel to inspect its extracted attributes.
+          </p>
+        </div>
+
+        <!-- Right: Capability Selector & Live API Output -->
+        <div class="inspector-side">
+          <div class="cap-nav" role="navigation" aria-label="Visual capabilities">
+            <button type="button" id="cap-btn-location" class="cap-btn is-active" onclick="setCapability('location')">
+              <div>
+                <span class="cap-btn-title">01 · Location Detection</span>
+                <span class="cap-btn-sub">Famous landmarks, coordinates &amp; map reference</span>
+              </div>
+              <span class="tag">Vision Only</span>
+            </button>
+            <button type="button" id="cap-btn-labeling" class="cap-btn" onclick="setCapability('labeling')">
+              <div>
+                <span class="cap-btn-title">02 · Image / Video Labeling</span>
+                <span class="cap-btn-sub">High-level concepts for metadata &amp; categorization</span>
+              </div>
+              <span class="tag tag-neutral">Vision + Video</span>
+            </button>
+            <button type="button" id="cap-btn-localization" class="cap-btn" onclick="setCapability('localization')">
+              <div>
+                <span class="cap-btn-title">03 · Object Localization</span>
+                <span class="cap-btn-sub">Bounding boxes to count &amp; track instances</span>
+              </div>
+              <span class="tag tag-neutral">Vision + Video</span>
+            </button>
+            <button type="button" id="cap-btn-ocr" class="cap-btn" onclick="setCapability('ocr')">
+              <div>
+                <span class="cap-btn-title">04 · Text Detection (OCR)</span>
+                <span class="cap-btn-sub">Printed &amp; handwritten text extraction</span>
+              </div>
+              <span class="tag tag-neutral">Vision + Video</span>
+            </button>
+          </div>
+
+          <div class="payload-box">
+            <div class="payload-header">
+              <span class="label">Detected Instances / Output</span>
+              <span id="payload-api-badge" class="cell-mono">VISION API</span>
+            </div>
+            <p id="cap-explanation" class="helper"></p>
+            <div id="inspect-items-list" class="inspect-items-list"></div>
+            <pre id="payload-json" class="payload-code"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: LABELING VS OBJECT LOCALIZATION -->
+    <section class="section-block reveal" aria-labelledby="sec-contrast-title">
+      <div class="section-head">
+        <span class="label">03 · Granularity Contrast</span>
+        <h2 id="sec-contrast-title" class="headline">Labeling names <strong>what is present</strong>; localization maps <strong>where it is</strong></h2>
+      </div>
+
+      <div class="compare-grid">
+        <article class="compare-card">
+          <span class="label">Broad Categorization</span>
+          <h3 class="subhead">Image &amp; Video Labeling</h3>
+          <p class="prose">
+            Identifies general concepts or objects in the frame—such as people, streets, or modes of transport. Because it operates at a broad, high level, it is ideal for categorizing media libraries and attaching searchable metadata.
+          </p>
+          <div class="mini-diagram">
+            <span class="label">Example Output · Unlocated Concepts</span>
+            <div style="display:flex; flex-wrap:wrap; gap:var(--space-xs);">
+              <span class="tag tag-neutral">People</span>
+              <span class="tag tag-neutral">Street</span>
+              <span class="tag tag-neutral">Mode of transport</span>
+              <span class="tag tag-neutral">Architecture</span>
+            </div>
+            <p class="helper">Answers: "What topics or concepts describe this image or shot?"</p>
+          </div>
+        </article>
+
+        <article class="compare-card is-highlighted">
+          <span class="label">Spatial &amp; Instance Tracking</span>
+          <h3 class="subhead">Object Localization (Object Detection)</h3>
+          <p class="prose">
+            Goes deeper than labeling by drawing bounding boxes around each detected object. Knowing both the label and its exact coordinates enables counting instances in a photo or tracking specific objects across video frames.
+          </p>
+          <div class="mini-diagram">
+            <span class="label">Example Output · Counted Bounding Boxes</span>
+            <div class="cell-mono">
+              Person × 3 · boxes [270,220], [298,224], [462,220]<br>
+              Tram × 1 · box [306,240,144,76]<br>
+              Car × 1 · box [72,310,84,48]
+            </div>
+            <p class="helper">Answers: "Where is each specific object, and how many are there?"</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 4: CLOUD TRANSLATION API -->
+    <section class="section-block reveal" aria-labelledby="sec-translation-title">
+      <div class="section-head">
+        <span class="label">04 · Language Services</span>
+        <h2 id="sec-translation-title" class="headline">Cloud Translation API: <strong>100+ languages, auto-detection, and document retention</strong></h2>
+        <p class="helper">
+          Fast, scalable translation across websites, applications, and content workflows—send text or full files with no training or tuning required.
+        </p>
+      </div>
+
+      <div class="pillar-grid">
+        <div class="pillar-tile is-active-pillar">
+          <span class="label">Pillar 01 · Left</span>
+          <h3 class="subhead">Language Translation</h3>
+          <p class="helper">Supports over 100 languages. Send text and receive a translated version immediately with no custom training or tuning.</p>
+        </div>
+        <div class="pillar-tile">
+          <span class="label">Pillar 02 · Center</span>
+          <h3 class="subhead">Automatic Language Detection</h3>
+          <p class="helper">Automatically identifies the language of any input text—essential when the source language isn't known ahead of time.</p>
+        </div>
+        <div class="pillar-tile">
+          <span class="label">Pillar 03 · Right</span>
+          <h3 class="subhead">Document Format Retention</h3>
+          <p class="helper">Translates full PDFs or Word documents while preserving original structure, headings, tables, and formatting.</p>
+        </div>
+      </div>
+
+      <div class="workbench" aria-label="Interactive Cloud Translation API workbench">
+        <div class="controls-row">
+          <div class="field-group">
+            <label for="trans-source-select" class="field-label">Input Scenario</label>
+            <select id="trans-source-select" class="carbon-select" onchange="updateTranslationWorkbench()">
+              <option value="signage">Unknown-Language Signage (Auto-Detect)</option>
+              <option value="app">Application UI Message (Zero Training)</option>
+              <option value="document">Formatted Word / PDF Brief (Format Retention)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="trans-target-select" class="field-label">Target Language (100+ Supported)</label>
+            <select id="trans-target-select" class="carbon-select" onchange="updateTranslationWorkbench()">
+              <option value="en">English (en)</option>
+              <option value="es">Spanish (es)</option>
+              <option value="fr">French (fr)</option>
+              <option value="de">German (de)</option>
+            </select>
+          </div>
+
+          <div class="field-group" id="format-toggle-group">
+            <label for="trans-format-select" class="field-label">Document Mode</label>
+            <select id="trans-format-select" class="carbon-select" onchange="updateTranslationWorkbench()">
+              <option value="retained">Format Retention Enabled (PDF / Word)</option>
+              <option value="plain">Plain Text Extraction Only (Contrast)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="translation-split">
+          <div class="trans-pane">
+            <div class="trans-pane-head">
+              <span class="label">Source Input</span>
+              <span id="trans-detected-badge" class="tag">Auto-Detected: Russian (ru)</span>
+            </div>
+            <div id="trans-source-render"></div>
+          </div>
+
+          <div class="trans-pane">
+            <div class="trans-pane-head">
+              <span class="label">Translation API Output</span>
+              <span id="trans-target-badge" class="tag tag-success">Target: English (en) · No Tuning</span>
+            </div>
+            <div id="trans-target-render"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: APPLIED SCENARIO CHECK -->
+    <section class="section-block reveal" aria-labelledby="sec-quiz-title">
+      <div class="section-head">
+        <span class="label">05 · Applied API Selection</span>
+        <h2 id="sec-quiz-title" class="headline">Match each engineering scenario to the <strong>right API and capability</strong></h2>
+      </div>
+
+      <div class="quiz-header-bar">
+        <div>
+          <span class="label">Diagnostic Progress</span>
+          <span id="quiz-score-readout" class="key-value">0 / 4</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-compact" onclick="resetQuiz(this)">
+          <span>Reset Scenarios</span>
+          <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="scenario-list" class="scenario-list"></div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="source-footer">
+      <span>Source: Lecture 41, "Vision, Video Intelligence, and Translation APIs" (02:46:04 – 02:49:05)</span>
+      <span class="cell-mono">Cloud Vision · Video Intelligence · Cloud Translation</span>
+    </footer>
+
+  </main>
+
+  <script>
+    /* State */
+    const state = {
+      mediaMode: `vision`,
+      videoFrame: 1,
+      capability: `location`,
+      selectedItem: `cathedral`,
+      quizAnswers: {}
+    };
+
+    /* Frame-by-frame object coordinates for Video Intelligence demonstration */
+    const frameData = {
+      1: {
+        timestamp: `00:00.00`,
+        tram: { x: 306, y: 240, box: `[306, 240, 144, 76]` },
+        car: { x: 72, y: 310, box: `[72, 310, 84, 48]` },
+        person1: { x: 270, y: 220, box: `[270, 220, 26, 58]` },
+        person2: { x: 298, y: 224, box: `[298, 224, 26, 54]` },
+        person3: { x: 462, y: 220, box: `[462, 220, 26, 58]` }
+      },
+      2: {
+        timestamp: `00:01.25`,
+        tram: { x: 266, y: 240, box: `[266, 240, 144, 76]` },
+        car: { x: 146, y: 310, box: `[146, 310, 84, 48]` },
+        person1: { x: 286, y: 220, box: `[286, 220, 26, 58]` },
+        person2: { x: 316, y: 224, box: `[316, 224, 26, 54]` },
+        person3: { x: 438, y: 220, box: `[438, 220, 26, 58]` }
+      },
+      3: {
+        timestamp: `00:02.50`,
+        tram: { x: 224, y: 240, box: `[224, 240, 144, 76]` },
+        car: { x: 228, y: 310, box: `[228, 310, 84, 48]` },
+        person1: { x: 304, y: 220, box: `[304, 220, 26, 58]` },
+        person2: { x: 334, y: 224, box: `[334, 224, 26, 54]` },
+        person3: { x: 414, y: 220, box: `[414, 220, 26, 58]` }
+      },
+      4: {
+        timestamp: `00:03.75`,
+        tram: { x: 184, y: 240, box: `[184, 240, 144, 76]` },
+        car: { x: 312, y: 310, box: `[312, 310, 84, 48]` },
+        person1: { x: 322, y: 220, box: `[322, 220, 26, 58]` },
+        person2: { x: 352, y: 224, box: `[352, 224, 26, 54]` },
+        person3: { x: 390, y: 220, box: `[390, 220, 26, 58]` }
+      }
+    };
+
+    const capabilityDetails = {
+      location: {
+        title: `Location Detection`,
+        explanation: `Available only through the Cloud Vision API. Identifies famous landmarks in an image—such as Saint Basil's Cathedral—returning the landmark name, geographic coordinates, and a matching map reference.`,
+        items: [
+          { id: `cathedral`, label: `Saint Basil's Cathedral`, meta: `55.7525 N, 37.6231 E` }
+        ]
+      },
+      labeling: {
+        title: `Image / Video Labeling`,
+        explanation: `Broad, high-level concept detection across images or video shots. Identifies general subjects like people, streets, or modes of transport—commonly used to categorize content or add metadata.`,
+        items: [
+          { id: `label-landmark`, label: `Landmark / Architecture`, meta: `Confidence 0.98` },
+          { id: `label-street`, label: `Street / Urban Scene`, meta: `Confidence 0.95` },
+          { id: `label-people`, label: `People`, meta: `Confidence 0.94` },
+          { id: `label-transport`, label: `Mode of transport`, meta: `Confidence 0.92` }
+        ]
+      },
+      localization: {
+        title: `Object Localization`,
+        explanation: `More detailed than labeling: reports both what each object is and where it appears via bounding boxes. Ideal for counting specific instances or tracking objects frame by frame in video.`,
+        items: [
+          { id: `tram`, label: `TRAM_01 (Mode of transport)`, meta: `Trackable instance` },
+          { id: `car`, label: `CAR_01 (Vehicle)`, meta: `Trackable instance` },
+          { id: `person1`, label: `PERSON_1`, meta: `Instance 1 of 3` },
+          { id: `person2`, label: `PERSON_2`, meta: `Instance 2 of 3` },
+          { id: `person3`, label: `PERSON_3`, meta: `Instance 3 of 3` }
+        ]
+      },
+      ocr: {
+        title: `Text Detection (OCR)`,
+        explanation: `Recognizes both printed and handwritten text, outlining and extracting written language from signs or documents to support scanning, reading signage, and structuring visual data.`,
+        items: [
+          { id: `ocr-printed`, label: `Printed Sign: RED SQUARE / TRAM STOP 04`, meta: `Printed OCR` },
+          { id: `ocr-handwritten`, label: `Handwritten Note: Gate B - 14:30`, meta: `Handwritten OCR` }
+        ]
+      }
+    };
+
+    const translationSamples = {
+      signage: {
+        detectedLabel: `Auto-Detected: Russian (ru)`,
+        sourceIsDoc: false,
+        sourceText: `Красная площадь · Остановка трамвая 04 — Вход со стороны ворот B.`,
+        sourceNote: `Source language unknown beforehand; Cloud Translation API detects Russian automatically before translating.`,
+        translations: {
+          en: `Red Square · Tram Stop 04 — Entrance via Gate B.`,
+          es: `Plaza Roja · Parada de tranvía 04 — Entrada por la Puerta B.`,
+          fr: `Place Rouge · Arrêt de tramway 04 — Entrée par la Porte B.`,
+          de: `Roter Platz · Straßenbahnhaltestelle 04 — Eingang über Tor B.`
+        }
+      },
+      app: {
+        detectedLabel: `Auto-Detected: English (en)`,
+        sourceIsDoc: false,
+        sourceText: `Your parcel arrived at Gate B at 14:30. Four boxes are ready for inspection.`,
+        sourceNote: `Sent directly to the Translation API with no custom model training or tuning required.`,
+        translations: {
+          en: `Your parcel arrived at Gate B at 14:30. Four boxes are ready for inspection.`,
+          es: `Su paquete llegó a la Puerta B a las 14:30. Cuatro cajas están listas para inspección.`,
+          fr: `Votre colis est arrivé à la Porte B à 14h30. Quatre cartons sont prêts pour l'inspection.`,
+          de: `Ihr Paket ist um 14:30 Uhr an Tor B eingetroffen. Vier Kartons stehen zur Prüfung bereit.`
+        }
+      },
+      document: {
+        detectedLabel: `Auto-Detected: English (en) · DOCX / PDF`,
+        sourceIsDoc: true,
+        doc: {
+          en: {
+            heading: `Transit Inspection Brief · Q4`,
+            metaLeft: `Document Type`,
+            metaRight: `PDF / Word File`,
+            col1: `Asset`,
+            col2: `Count`,
+            col3: `Status`,
+            row1: [`Tram Unit 04`, `1`, `Tracked`],
+            row2: [`Pedestrian Flow`, `3`, `Logged`],
+            bullet1: `Preserve headings and table layout during translation.`,
+            bullet2: `Deliver localized report to regional operations teams.`
+          },
+          es: {
+            heading: `Informe de Inspección de Tránsito · T4`,
+            metaLeft: `Tipo de documento`,
+            metaRight: `Archivo PDF / Word`,
+            col1: `Activo`,
+            col2: `Cantidad`,
+            col3: `Estado`,
+            row1: [`Unidad de Tranvía 04`, `1`, `Rastreado`],
+            row2: [`Flujo Peatonal`, `3`, `Registrado`],
+            bullet1: `Conservar encabezados y diseño de tabla durante la traducción.`,
+            bullet2: `Entregar informe localizado a los equipos regionales.`
+          },
+          fr: {
+            heading: `Rapport d'Inspection de Transit · T4`,
+            metaLeft: `Type de document`,
+            metaRight: `Fichier PDF / Word`,
+            col1: `Actif`,
+            col2: `Nombre`,
+            col3: `Statut`,
+            row1: [`Rame de Tramway 04`, `1`, `Suivi`],
+            row2: [`Flux Piéton`, `3`, `Enregistré`],
+            bullet1: `Conserver les titres et la mise en page des tableaux lors de la traduction.`,
+            bullet2: `Remettre le rapport traduit aux équipes régionales.`
+          },
+          de: {
+            heading: `Transit-Inspektionsbericht · Q4`,
+            metaLeft: `Dokumenttyp`,
+            metaRight: `PDF- / Word-Datei`,
+            col1: `Objekt`,
+            col2: `Anzahl`,
+            col3: `Status`,
+            row1: [`Straßenbahn 04`, `1`, `Verfolgt`],
+            row2: [`Fußgängeraufkommen`, `3`, `Erfasst`],
+            bullet1: `Überschriften und Tabellenlayout bei der Übersetzung beibehalten.`,
+            bullet2: `Lokalisierten Bericht an regionale Betriebsteams übermitteln.`
+          }
+        }
+      }
+    };
+
+    const scenarios = [
+      {
+        id: `sc1`,
+        prompt: `A travel-photo application needs to identify famous landmarks in user uploads and return each landmark's name, geographic coordinates, and a matching map reference.`,
+        correct: `vision-location`,
+        options: [
+          { id: `vision-location`, label: `Cloud Vision API · Location Detection` },
+          { id: `video-location`, label: `Video Intelligence API · Location Detection` },
+          { id: `vision-labeling`, label: `Cloud Vision API · Image Labeling` }
+        ],
+        explanation: `Location detection returns landmark names, coordinates, and map references—and it is only available through the Cloud Vision API (not Video Intelligence).`
+      },
+      {
+        id: `sc2`,
+        prompt: `A city transit team wants to count how many pedestrians and trams appear in a street recording and track their positions from frame to frame.`,
+        correct: `video-localization`,
+        options: [
+          { id: `video-labeling`, label: `Video Intelligence API · Video Labeling` },
+          { id: `video-localization`, label: `Video Intelligence API · Object Localization` },
+          { id: `vision-ocr`, label: `Cloud Vision API · Text Detection` }
+        ],
+        explanation: `Because the input is video, Video Intelligence API analyzes it frame by frame. Object localization draws bounding boxes around each instance so you can count and track them.`
+      },
+      {
+        id: `sc3`,
+        prompt: `A logistics desk scans photographed delivery forms that mix printed header labels with handwritten driver instructions.`,
+        correct: `vision-ocr`,
+        options: [
+          { id: `vision-ocr`, label: `Cloud Vision API · Text Detection (OCR)` },
+          { id: `vision-labeling`, label: `Cloud Vision API · Image Labeling` },
+          { id: `translate-detect`, label: `Cloud Translation API · Language Detection` }
+        ],
+        explanation: `Vision API's OCR text detection recognizes both printed and handwritten text in images, outlining and extracting written language for structured data workflows.`
+      },
+      {
+        id: `sc4`,
+        prompt: `A compliance team receives multi-page PDF and Word policies in an unknown source language and must produce German versions without breaking tables or headings.`,
+        correct: `translate-doc`,
+        options: [
+          { id: `vision-ocr`, label: `Cloud Vision API · Text Detection (OCR)` },
+          { id: `translate-doc`, label: `Cloud Translation API · Auto-Detect + Document Format Retention` },
+          { id: `video-labeling`, label: `Video Intelligence API · Labeling` }
+        ],
+        explanation: `Cloud Translation API automatically detects unknown source languages and translates full PDF or Word files while preserving their original structure and formatting.`
+      }
+    ];
+
+    /* Hoisted event handlers */
+    function jumpToCapability(cap) {
+      setCapability(cap);
+      const target = document.getElementById(`visual-inspector`);
+      if (target) target.scrollIntoView({ behavior: `smooth`, block: `start` });
+      document.querySelectorAll(`tr[data-jump-cap]`).forEach(function (row) {
+        row.classList.toggle(`is-selected`, row.dataset.jumpCap === cap);
+      });
+    }
+
+    function setMediaMode(mode) {
+      state.mediaMode = mode;
+      const visionBtn = document.getElementById(`mode-btn-vision`);
+      const videoBtn = document.getElementById(`mode-btn-video`);
+      const frameControls = document.getElementById(`frame-controls`);
+
+      if (visionBtn) {
+        visionBtn.classList.toggle(`is-active`, mode === `vision`);
+        visionBtn.setAttribute(`aria-selected`, mode === `vision` ? `true` : `false`);
+      }
+      if (videoBtn) {
+        videoBtn.classList.toggle(`is-active`, mode === `video`);
+        videoBtn.setAttribute(`aria-selected`, mode === `video` ? `true` : `false`);
+      }
+      if (frameControls) {
+        frameControls.classList.toggle(`is-hidden`, mode !== `video`);
+      }
+
+      if (mode === `vision`) {
+        state.videoFrame = 1;
+        applyFramePositions(1);
+      } else {
+        applyFramePositions(state.videoFrame);
+      }
+      renderInspector();
+    }
+
+    function setVideoFrame(frameNum) {
+      state.videoFrame = frameNum;
+      document.querySelectorAll(`.frame-step-btn`).forEach(function (btn) {
+        btn.classList.toggle(`is-active`, Number(btn.dataset.frame) === frameNum);
+      });
+      applyFramePositions(frameNum);
+      renderInspector();
+    }
+
+    function setCapability(cap) {
+      state.capability = cap;
+      const details = capabilityDetails[cap];
+      if (details && details.items.length > 0) {
+        state.selectedItem = details.items[0].id;
+      }
+      renderInspector();
+    }
+
+    function selectDetectedItem(itemId) {
+      state.selectedItem = itemId;
+      renderInspector();
+    }
+
+    function applyFramePositions(frameNum) {
+      const f = frameData[frameNum] || frameData[1];
+      const tsEl = document.getElementById(`frame-timestamp`);
+      if (tsEl) tsEl.textContent = f.timestamp;
+
+      const tramEl = document.getElementById(`scene-tram`);
+      const carEl = document.getElementById(`scene-car`);
+      const p1El = document.getElementById(`scene-person-1`);
+      const p2El = document.getElementById(`scene-person-2`);
+      const p3El = document.getElementById(`scene-person-3`);
+
+      const bTram = document.getElementById(`bbox-tram-group`);
+      const bCar = document.getElementById(`bbox-car-group`);
+      const bP1 = document.getElementById(`bbox-p1-group`);
+      const bP2 = document.getElementById(`bbox-p2-group`);
+      const bP3 = document.getElementById(`bbox-p3-group`);
+
+      if (tramEl) tramEl.setAttribute(`transform`, `translate(${f.tram.x + 4}, ${f.tram.y + 20})`);
+      if (carEl) carEl.setAttribute(`transform`, `translate(${f.car.x + 4}, ${f.car.y + 4})`);
+      if (p1El) p1El.setAttribute(`transform`, `translate(${f.person1.x + 4}, ${f.person1.y + 4})`);
+      if (p2El) p2El.setAttribute(`transform`, `translate(${f.person2.x + 4}, ${f.person2.y + 4})`);
+      if (p3El) p3El.setAttribute(`transform`, `translate(${f.person3.x + 4}, ${f.person3.y + 4})`);
+
+      if (bTram) bTram.setAttribute(`transform`, `translate(${f.tram.x}, ${f.tram.y})`);
+      if (bCar) bCar.setAttribute(`transform`, `translate(${f.car.x}, ${f.car.y})`);
+      if (bP1) bP1.setAttribute(`transform`, `translate(${f.person1.x}, ${f.person1.y})`);
+      if (bP2) bP2.setAttribute(`transform`, `translate(${f.person2.x}, ${f.person2.y})`);
+      if (bP3) bP3.setAttribute(`transform`, `translate(${f.person3.x}, ${f.person3.y})`);
+    }
+
+    function renderInspector() {
+      const cap = state.capability;
+      const isVideo = state.mediaMode === `video`;
+      const isUnavailable = isVideo && cap === `location`;
+
+      /* Update capability buttons */
+      [`location`, `labeling`, `localization`, `ocr`].forEach(function (key) {
+        const btn = document.getElementById(`cap-btn-${key}`);
+        if (btn) btn.classList.toggle(`is-active`, key === cap);
+      });
+
+      /* Update canvas mode labels & tags */
+      const modeLabel = document.getElementById(`canvas-mode-label`);
+      const capTag = document.getElementById(`canvas-cap-tag`);
+      const payloadBadge = document.getElementById(`payload-api-badge`);
+      if (modeLabel) {
+        modeLabel.textContent = isVideo
+          ? `Active Input: Video Frame ${state.videoFrame} of 4 · Video Intelligence API`
+          : `Active Input: Static Image · Cloud Vision API`;
+      }
+      if (capTag && capabilityDetails[cap]) {
+        capTag.textContent = capabilityDetails[cap].title;
+      }
+      if (payloadBadge) {
+        payloadBadge.textContent = isVideo ? `VIDEO INTELLIGENCE API` : `CLOUD VISION API`;
+      }
+
+      /* Vision-only notice */
+      const notice = document.getElementById(`vision-only-notice`);
+      if (notice) notice.classList.toggle(`is-hidden`, !isUnavailable);
+
+      /* Labeling chip strip */
+      const labelStrip = document.getElementById(`labeling-strip`);
+      if (labelStrip) labelStrip.classList.toggle(`is-hidden`, cap !== `labeling`);
+
+      /* SVG overlays */
+      const ovLoc = document.getElementById(`overlay-location`);
+      const ovLab = document.getElementById(`overlay-labeling`);
+      const ovBox = document.getElementById(`overlay-localization`);
+      const ovOcr = document.getElementById(`overlay-ocr`);
+
+      if (ovLoc) ovLoc.classList.toggle(`is-hidden`, cap !== `location` || isVideo);
+      if (ovLab) ovLab.classList.toggle(`is-hidden`, cap !== `labeling`);
+      if (ovBox) ovBox.classList.toggle(`is-hidden`, cap !== `localization`);
+      if (ovOcr) ovOcr.classList.toggle(`is-hidden`, cap !== `ocr`);
+
+      /* Bounding box active selection highlight */
+      const boxIds = {
+        tram: `bbox-tram-rect`,
+        car: `bbox-car-rect`,
+        person1: `bbox-p1-rect`,
+        person2: `bbox-p2-rect`,
+        person3: `bbox-p3-rect`,
+        'ocr-printed': `bbox-ocr-print-rect`,
+        'ocr-handwritten': `bbox-ocr-hand-rect`
+      };
+      Object.keys(boxIds).forEach(function (itemKey) {
+        const rect = document.getElementById(boxIds[itemKey]);
+        if (rect) rect.classList.toggle(`bbox-selected`, state.selectedItem === itemKey);
+      });
+
+      /* Explanation text */
+      const expEl = document.getElementById(`cap-explanation`);
+      if (expEl && capabilityDetails[cap]) {
+        expEl.textContent = isUnavailable
+          ? `Location detection is not supported on Video Intelligence API. Switch to Image Input (Vision API) or choose Labeling, Object Localization, or Text Detection.`
+          : capabilityDetails[cap].explanation;
+      }
+
+      /* Item selector list */
+      const listEl = document.getElementById(`inspect-items-list`);
+      if (listEl && capabilityDetails[cap]) {
+        if (isUnavailable) {
+          listEl.innerHTML = ``;
+        } else {
+          listEl.innerHTML = capabilityDetails[cap].items.map(function (item) {
+            const selectedCls = state.selectedItem === item.id ? ` is-selected` : ``;
+            return `<button type="button" class="inspect-item-btn${selectedCls}" onclick="selectDetectedItem('${item.id}')"><span>${item.label}</span><span class="cell-mono">${item.meta}</span></button>`;
+          }).join(``);
+        }
+      }
+
+      /* Structured JSON-style output */
+      const jsonEl = document.getElementById(`payload-json`);
+      if (jsonEl) {
+        jsonEl.textContent = buildPayloadText(cap, isVideo, state.videoFrame, state.selectedItem);
+      }
+    }
+
+    function buildPayloadText(cap, isVideo, frameNum, itemId) {
+      const f = frameData[frameNum] || frameData[1];
+      if (isVideo && cap === `location`) {
+        return `{\n  "api": "videointelligence.googleapis.com",\n  "feature": "LANDMARK_DETECTION",\n  "status": "UNAVAILABLE",\n  "note": "Location detection is available only in Cloud Vision API."\n}`;
+      }
+      if (cap === `location`) {
+        return `{\n  "api": "vision.googleapis.com",\n  "feature": "LANDMARK_DETECTION",\n  "landmark": "Saint Basil's Cathedral",\n  "coordinates": { "lat": 55.7525, "lng": 37.6231 },\n  "mapReference": "Red Square, Moscow · Vector Pin"\n}`;
+      }
+      if (cap === `labeling`) {
+        const apiName = isVideo ? `videointelligence.googleapis.com` : `vision.googleapis.com`;
+        const scope = isVideo ? `frame_${frameNum} (${f.timestamp})` : `static_image`;
+        const labelMap = {
+          'label-landmark': { concept: `Landmark / Architecture`, score: `0.98` },
+          'label-street': { concept: `Street / Urban Scene`, score: `0.95` },
+          'label-people': { concept: `People`, score: `0.94` },
+          'label-transport': { concept: `Mode of transport`, score: `0.92` }
+        };
+        const chosen = labelMap[itemId] || labelMap[`label-landmark`];
+        return `{\n  "api": "${apiName}",\n  "feature": "LABEL_DETECTION",\n  "scope": "${scope}",\n  "concept": "${chosen.concept}",\n  "confidence": ${chosen.score},\n  "useCase": "Categorizing content & adding metadata"\n}`;
+      }
+      if (cap === `localization`) {
+        const apiName = isVideo ? `videointelligence.googleapis.com` : `vision.googleapis.com`;
+        const boxInfo = f[itemId] ? f[itemId].box : f.tram.box;
+        const nameMap = {
+          tram: `TRAM_01 (Mode of transport)`,
+          car: `CAR_01 (Vehicle)`,
+          person1: `PERSON_1`,
+          person2: `PERSON_2`,
+          person3: `PERSON_3`
+        };
+        const labelText = nameMap[itemId] || `TRAM_01 (Mode of transport)`;
+        return `{\n  "api": "${apiName}",\n  "feature": "OBJECT_LOCALIZATION",\n  "frame": ${isVideo ? `${frameNum} (${f.timestamp})` : `"single_image"`},\n  "selectedObject": "${labelText}",\n  "boundingBox": ${boxInfo},\n  "instanceCounts": { "Person": 3, "Transport": 2 }\n}`;
+      }
+      /* OCR */
+      const apiName = isVideo ? `videointelligence.googleapis.com` : `vision.googleapis.com`;
+      if (itemId === `ocr-handwritten`) {
+        return `{\n  "api": "${apiName}",\n  "feature": "TEXT_DETECTION (OCR)",\n  "textType": "HANDWRITTEN",\n  "extractedText": "Gate B - 14:30\\nDeliver 4 boxes",\n  "boundingBox": [522, 174, 124, 48]\n}`;
+      }
+      return `{\n  "api": "${apiName}",\n  "feature": "TEXT_DETECTION (OCR)",\n  "textType": "PRINTED",\n  "extractedText": "RED SQUARE\\nTRAM STOP 04",\n  "boundingBox": [516, 118, 136, 54]\n}`;
+    }
+
+    /* Translation Workbench */
+    function updateTranslationWorkbench() {
+      const sourceSel = document.getElementById(`trans-source-select`);
+      const targetSel = document.getElementById(`trans-target-select`);
+      const formatSel = document.getElementById(`trans-format-select`);
+      const formatGroup = document.getElementById(`format-toggle-group`);
+
+      const detectedBadge = document.getElementById(`trans-detected-badge`);
+      const targetBadge = document.getElementById(`trans-target-badge`);
+      const sourceRender = document.getElementById(`trans-source-render`);
+      const targetRender = document.getElementById(`trans-target-render`);
+
+      if (!sourceSel || !targetSel || !formatSel || !sourceRender || !targetRender) return;
+
+      const sampleKey = sourceSel.value;
+      const targetLang = targetSel.value;
+      const formatMode = formatSel.value;
+      const sample = translationSamples[sampleKey];
+
+      if (formatGroup) {
+        formatGroup.style.display = sample.sourceIsDoc ? `grid` : `none`;
+      }
+
+      if (detectedBadge) detectedBadge.textContent = sample.detectedLabel;
+
+      const targetNames = {
+        en: `English (en)`,
+        es: `Spanish (es)`,
+        fr: `French (fr)`,
+        de: `German (de)`
+      };
+      if (targetBadge) {
+        targetBadge.textContent = `Target: ${targetNames[targetLang]} · No Tuning`;
+      }
+
+      if (!sample.sourceIsDoc) {
+        sourceRender.innerHTML = `
+          <p class="prose">${sample.sourceText}</p>
+          <p class="helper">${sample.sourceNote}</p>
+        `;
+        const translatedText = sample.translations[targetLang] || sample.translations.en;
+        targetRender.innerHTML = `
+          <p class="prose"><strong>${translatedText}</strong></p>
+          <p class="helper">Translated directly via Cloud Translation API across 100+ supported languages without custom training.</p>
+        `;
+      } else {
+        const srcDoc = sample.doc.en;
+        const tgtDoc = sample.doc[targetLang] || sample.doc.en;
+        sourceRender.innerHTML = renderDocMarkup(srcDoc, true);
+
+        if (formatMode === `retained`) {
+          targetRender.innerHTML = renderDocMarkup(tgtDoc, true) + `<p class="helper">Original PDF/Word structure, headings, table columns, and bullet hierarchy preserved.</p>`;
+        } else {
+          targetRender.innerHTML = `
+            <div class="doc-mockup is-plain">
+              <div>${tgtDoc.heading} | ${tgtDoc.metaLeft}: ${tgtDoc.metaRight} | ${tgtDoc.col1} ${tgtDoc.col2} ${tgtDoc.col3} | ${tgtDoc.row1.join(` `)} | ${tgtDoc.row2.join(` `)} | ${tgtDoc.bullet1} ${tgtDoc.bullet2}</div>
+            </div>
+            <p class="helper">Without format retention, extracting plain text strips table cells, headings, and document hierarchy.</p>
+          `;
+        }
+      }
+    }
+
+    function renderDocMarkup(d, retained) {
+      return `
+        <div class="doc-mockup">
+          <h4 class="doc-heading">${d.heading}</h4>
+          <div class="cell-mono">${d.metaLeft}: ${d.metaRight}</div>
+          <table class="doc-table">
+            <thead>
+              <tr><th>${d.col1}</th><th>${d.col2}</th><th>${d.col3}</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>${d.row1[0]}</td><td>${d.row1[1]}</td><td>${d.row1[2]}</td></tr>
+              <tr><td>${d.row2[0]}</td><td>${d.row2[1]}</td><td>${d.row2[2]}</td></tr>
+            </tbody>
+          </table>
+          <ul class="doc-list">
+            <li>${d.bullet1}</li>
+            <li>${d.bullet2}</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    /* Applied Scenario Check */
+    function renderQuiz() {
+      const listEl = document.getElementById(`scenario-list`);
+      const scoreEl = document.getElementById(`quiz-score-readout`);
+      if (!listEl) return;
+
+      let correctCount = 0;
+      listEl.innerHTML = scenarios.map(function (sc, idx) {
+        const picked = state.quizAnswers[sc.id];
+        const isAnswered = Boolean(picked);
+        const isRight = picked === sc.correct;
+        if (isRight) correctCount += 1;
+
+        const cardStateCls = isAnswered ? (isRight ? ` is-correct` : ` is-incorrect`) : ``;
+        const buttonsHtml = sc.options.map(function (opt) {
+          let btnCls = `choice-btn`;
+          if (picked === opt.id) {
+            btnCls += opt.id === sc.correct ? ` is-picked-correct` : ` is-picked-wrong`;
+          }
+          return `<button type="button" class="${btnCls}" onclick="answerScenario('${sc.id}', '${opt.id}')"><span>${opt.label}</span></button>`;
+        }).join(``);
+
+        const fbCls = isAnswered ? (isRight ? `scenario-feedback is-right` : `scenario-feedback is-wrong`) : `scenario-feedback is-hidden`;
+        const fbPrefix = isRight ? `Correct — ` : `Re-check input/feature — `;
+
+        return `
+          <article class="scenario-card${cardStateCls}">
+            <div>
+              <span class="label">Scenario 0${idx + 1}</span>
+              <p class="prose" style="margin-top:var(--space-xs);">${sc.prompt}</p>
+            </div>
+            <div class="choice-grid">${buttonsHtml}</div>
+            <div class="${fbCls}" role="status">
+              <strong>${fbPrefix}</strong>${sc.explanation}
+            </div>
+          </article>
+        `;
+      }).join(``);
+
+      if (scoreEl) {
+        scoreEl.textContent = `${correctCount} / ${scenarios.length}`;
+      }
+    }
+
+    function answerScenario(scenarioId, optionId) {
+      state.quizAnswers[scenarioId] = optionId;
+      renderQuiz();
+    }
+
+    function resetQuiz(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = `Click again to confirm reset`;
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        const span = btn.querySelector(`span`);
+        if (span) span.textContent = `Reset Scenarios`;
+      }
+      state.quizAnswers = {};
+      renderQuiz();
+    }
+
+    /* Scroll reveal observer */
+    function initRevealObserver() {
+      const nodes = document.querySelectorAll(`.reveal`);
+      if (!(`IntersectionObserver` in window)) {
+        nodes.forEach(function (n) { n.classList.add(`is-visible`); });
+        return;
+      }
+      const observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add(`is-visible`);
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      nodes.forEach(function (n) { observer.observe(n); });
+    }
+
+    /* Initialize */
+    document.addEventListener(`DOMContentLoaded`, function () {
+      applyFramePositions(1);
+      renderInspector();
+      updateTranslationWorkbench();
+      renderQuiz();
+      initRevealObserver();
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>

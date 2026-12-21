@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Gemini Enterprise AI Platform — Architecture &amp; PMLA Exam Briefing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-hover: #0353e9;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --error-container: #fff1f1;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Semantic */
+      --positive: #198038;
+      --warning: #8a6300;
+      --warning-container: #fdf6dd;
+      --focus: #0f62fe;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Type scale (Narrative) */
+      --display-size: clamp(2.25rem, 1.4rem + 3.4vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-subtle: 2px solid var(--outline-variant);
+      --accent-bar-blue: 3px solid var(--primary);
+      --accent-bar-green: 3px solid var(--tertiary);
+      --accent-bar-red: 3px solid var(--error);
+      --accent-bar-warning: 3px solid var(--warning);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-xl);
+      padding: var(--space-lg) var(--space-lg) var(--space-2xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .display-headline strong { font-weight: 600; }
+
+    .section-headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .section-headline strong { font-weight: 600; }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose { margin-top: var(--space-md); }
+
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    /* Carbon flat gray layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    /* Top briefing header */
+    .briefing-header {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--rule);
+    }
+    .header-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm) var(--space-md);
+    }
+
+    /* Tags */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 1.5rem;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tag-positive {
+      background: var(--tertiary-container);
+      color: var(--on-surface);
+    }
+
+    /* Jump navigation */
+    .jump-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+    }
+    .jump-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+      transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+    .jump-link:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Key figure tiles */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+      padding: var(--space-lg);
+      background: var(--surface-container);
+      border-bottom: var(--indicator-subtle);
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    /* Narrative section structure */
+    .narrative-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      padding-top: var(--space-md);
+      border-top: var(--rule);
+    }
+    .section-head {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+
+    /* Asymmetric layouts */
+    .split-asymmetric {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .split-nav-detail {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-md);
+      align-items: stretch;
+    }
+
+    /* Carbon Tabs */
+    .carbon-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+    .carbon-tab {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      text-align: left;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .carbon-tab:hover {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .carbon-tab.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Carbon Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    .btn {
+      appearance: none;
+      border-radius: 0;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn-compact {
+      min-height: 40px;
+      padding: var(--space-xs) var(--space-lg) var(--space-xs) var(--space-md);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid transparent;
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+
+    /* Notification strips */
+    .notice-strip {
+      background: var(--surface-container);
+      border-left: var(--accent-bar-blue);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .notice-strip.is-success {
+      border-left: var(--accent-bar-green);
+      background: var(--tertiary-container);
+    }
+    .notice-strip.is-error {
+      border-left: var(--accent-bar-red);
+      background: var(--error-container);
+    }
+    .notice-strip.is-warning {
+      border-left: var(--accent-bar-warning);
+      background: var(--warning-container);
+    }
+
+    /* Side nav (for Access Surfaces) */
+    .side-nav {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-container);
+    }
+    .side-nav-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-left: 2px solid transparent;
+      border-bottom: var(--rule);
+      min-height: 52px;
+      padding: var(--space-md);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .side-nav-btn:last-child { border-bottom: 0; }
+    .side-nav-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .side-nav-btn.is-active {
+      background: var(--background);
+      border-left: var(--indicator);
+    }
+    .side-nav-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border-top: var(--rule);
+      border-bottom: var(--rule);
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead tr {
+      background: var(--surface-container-high);
+    }
+    .carbon-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-top: var(--rule);
+      vertical-align: top;
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Card grid for Models vs Agents */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .card-wrapper { container-type: inline-size; }
+    .pillar-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      height: 100%;
+      border-bottom: var(--indicator-subtle);
+    }
+    .pillar-card.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-sm);
+    }
+    @container (max-width: 380px) {
+      .stage-grid { grid-template-columns: 1fr; }
+    }
+    .stage-chip {
+      background: var(--surface-container-high);
+      padding: var(--space-sm) var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Inputs & Slider controls */
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .carbon-input-num {
+      height: 40px;
+      width: 6rem;
+      background: var(--background);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-md);
+      font-family: var(--font-label);
+      font-size: 1rem;
+      color: var(--on-surface);
+      border-radius: 0;
+    }
+    .carbon-range {
+      width: 100%;
+      min-width: 180px;
+      height: 40px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Allocation bar */
+    .allocation-bar {
+      display: flex;
+      width: 100%;
+      height: 2rem;
+      background: var(--surface-container-high);
+      gap: 2px;
+    }
+    .alloc-models {
+      background: var(--data-1);
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .alloc-agents {
+      background: var(--data-2);
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+    .swatch {
+      width: 0.75rem;
+      height: 0.75rem;
+      display: inline-block;
+    }
+    .swatch-models { background: var(--data-1); }
+    .swatch-agents { background: var(--data-2); }
+
+    /* SVG Schematics */
+    .diagram-frame {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      overflow-x: auto;
+    }
+    .diagram-frame svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 460px;
+    }
+    .svg-label {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .svg-title {
+      font-family: var(--font-headline);
+      font-size: 14px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .svg-sub {
+      font-family: var(--font-body);
+      font-size: 12px;
+      fill: var(--on-surface-variant);
+    }
+
+    /* Concept Check Quiz */
+    .quiz-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .quiz-card {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+    .quiz-option {
+      appearance: none;
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      min-height: 48px;
+      padding: var(--space-sm) var(--space-md);
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .quiz-option:hover {
+      background: var(--surface-container-high);
+    }
+    .quiz-option.is-selected-correct {
+      background: var(--tertiary-container);
+      box-shadow: inset 3px 0 0 0 var(--tertiary);
+    }
+    .quiz-option.is-selected-wrong {
+      background: var(--error-container);
+      box-shadow: inset 3px 0 0 0 var(--error);
+    }
+    .quiz-opt-key {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--on-surface-variant);
+      padding-top: 2px;
+      flex-shrink: 0;
+    }
+
+    /* List divider utility */
+    .divided-list > * + * {
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    /* Footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Scroll reveal */
+    .reveal-item {
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+
+    @media (max-width: 780px) {
+      .split-asymmetric,
+      .split-nav-detail {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .kpi-tile, .pillar-card, .quiz-card {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- HEADER -->
+    <header class="briefing-header">
+      <div class="header-meta-row">
+        <p class="label">GCP Architecture &amp; PMLA Certification Briefing · Module 47</p>
+        <span class="tag">Core Exam Service</span>
+      </div>
+      <h1 class="display-headline">Vertex AI evolved into <strong>Gemini Enterprise AI Platform</strong></h1>
+      <p class="prose">
+        GCP's end-to-end environment for machine learning operations and enterprise AI agents. Rather than stitching disconnected tools together, engineers train, host, and serve models—and now run reasoning agents—inside one integrated service.
+      </p>
+      <nav class="jump-nav" aria-label="Section index">
+        <a class="jump-link" href="#sec-evolution">01 Evolution &amp; Naming</a>
+        <a class="jump-link" href="#sec-environment">02 Unified Pipeline</a>
+        <a class="jump-link" href="#sec-access">03 Access Surfaces</a>
+        <a class="jump-link" href="#sec-sections">04 Models vs. Agents</a>
+        <a class="jump-link" href="#sec-check">05 PMLA Check</a>
+      </nav>
+    </header>
+
+    <!-- KEY ORIENTATION TILES -->
+    <section aria-label="Platform summary metrics">
+      <div class="kpi-grid">
+        <article class="kpi-tile key-tile">
+          <p class="label">PMLA Certification Status</p>
+          <p class="key-value">#1 Service</p>
+          <p class="helper-text">By far the most important GCP service tested on the Professional ML Engineer exam.</p>
+        </article>
+        <article class="kpi-tile">
+          <p class="label">Platform Lineage</p>
+          <p class="key-value">Vertex AI &rarr; AI Platform</p>
+          <p class="helper-text">All prior Vertex AI model tooling remains intact; agent capabilities were layered on top.</p>
+        </article>
+        <article class="kpi-tile">
+          <p class="label">Platform Structure</p>
+          <p class="key-value">2 Sections</p>
+          <p class="helper-text">Models (classical ML lifecycle, primary exam weight) and Agents (tool-using reasoning agents).</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 1: EVOLUTION & NAMING -->
+    <section id="sec-evolution" class="narrative-section reveal-item">
+      <div class="section-head">
+        <p class="label">01 · Identity &amp; Lineage</p>
+        <h2 class="section-headline">Nothing from Vertex AI was removed—<strong>two names point to the exact same service</strong></h2>
+      </div>
+
+      <div class="split-asymmetric">
+        <div>
+          <p class="prose">
+            If you already know <strong>Vertex AI</strong>, your mental model still applies. The entire Vertex AI service transitioned into the <strong>Gemini Enterprise AI platform</strong>—nothing was taken away, and all existing model tooling lives on under the updated identity with enterprise AI agent capabilities layered on top.
+          </p>
+          <p class="prose">
+            In documentation and on the certification exam, the full name is frequently shortened to simply <strong>AI platform</strong>. Recognizing that both labels refer to the identical GCP service prevents confusion when reading exam scenarios.
+          </p>
+        </div>
+
+        <div class="notice-strip" role="note" aria-label="Exam terminology equivalence">
+          <p class="label">Exam Terminology Equivalence</p>
+          <p class="helper-text">
+            <strong>Gemini Enterprise AI platform</strong> = <strong>AI platform</strong>. Both names refer to the exact same service in GCP documentation and PMLA exam questions.
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive Name & Lineage Inspector -->
+      <div class="layer">
+        <div class="carbon-tabs" role="tablist" aria-label="Platform naming timeline">
+          <button type="button" class="carbon-tab is-active" id="tab-name-full" role="tab" aria-selected="true" onclick="selectNamingView('full')">Gemini Enterprise AI Platform</button>
+          <button type="button" class="carbon-tab" id="tab-name-short" role="tab" aria-selected="false" onclick="selectNamingView('short')">AI Platform (Short Name)</button>
+          <button type="button" class="carbon-tab" id="tab-name-vertex" role="tab" aria-selected="false" onclick="selectNamingView('vertex')">Vertex AI (Former Name)</button>
+        </div>
+
+        <div id="naming-detail-panel" style="padding-top: var(--space-md); display: flex; flex-direction: column; gap: var(--space-sm);">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm);">
+            <span class="tag" id="naming-badge">Current Full Name</span>
+            <p class="subhead" id="naming-title">Gemini Enterprise AI Platform</p>
+          </div>
+          <p class="prose" id="naming-desc">
+            The complete GCP end-to-end platform combining classical MLOps (Models) with newly added enterprise AI agent tooling (Agents).
+          </p>
+        </div>
+
+        <div class="diagram-frame" style="margin-top: var(--space-md); padding: var(--space-md) 0 0;">
+          <svg viewBox="0 0 760 175" role="img" aria-label="Diagram showing Vertex AI evolving into Gemini Enterprise AI Platform with all model tooling preserved and agent capabilities added">
+            <!-- Left Box: Vertex AI -->
+            <rect id="svg-box-vertex" x="10" y="18" width="230" height="136" fill="var(--background)" stroke="var(--outline-variant)" stroke-width="1.5"/>
+            <text x="26" y="42" class="svg-label">FORMER IDENTITY</text>
+            <text x="26" y="64" class="svg-title">Vertex AI</text>
+            <text x="26" y="88" class="svg-sub">Classical ML workflow:</text>
+            <text x="26" y="106" class="svg-sub">Train, tune, deploy, monitor</text>
+            <rect x="26" y="122" width="142" height="20" fill="var(--surface-container-high)"/>
+            <text x="34" y="136" class="svg-label">100% PRESERVED</text>
+
+            <!-- Arrow -->
+            <line x1="252" y1="86" x2="318" y2="86" stroke="var(--primary)" stroke-width="2"/>
+            <polygon points="318,80 330,86 318,92" fill="var(--primary)"/>
+            <text x="256" y="72" class="svg-label">EVOLVED</text>
+
+            <!-- Right Box: Gemini Enterprise AI Platform / AI Platform -->
+            <rect id="svg-box-platform" x="340" y="10" width="410" height="154" fill="var(--background)" stroke="var(--primary)" stroke-width="2"/>
+            <text x="358" y="34" class="svg-label">SAME SERVICE · TWO NAMES</text>
+            <text x="358" y="56" class="svg-title" id="svg-platform-title">Gemini Enterprise AI Platform (AI Platform)</text>
+
+            <!-- Inner layer 1: Models -->
+            <rect x="358" y="70" width="180" height="78" fill="var(--surface-container)" stroke="var(--outline-variant)" stroke-width="1"/>
+            <text x="370" y="90" class="svg-label">SECTION 1 · OLDER CORE</text>
+            <text x="370" y="110" class="svg-title">Models</text>
+            <text x="370" y="130" class="svg-sub">Existing Vertex AI tooling</text>
+
+            <!-- Inner layer 2: Agents -->
+            <rect x="552" y="70" width="180" height="78" fill="var(--surface-container)" stroke="var(--data-2)" stroke-width="1.5"/>
+            <text x="564" y="90" class="svg-label">SECTION 2 · NEWER LAYER</text>
+            <text x="564" y="110" class="svg-title">Agents</text>
+            <text x="564" y="130" class="svg-sub">Reasoning &amp; tool use</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: SINGLE INTEGRATED ENVIRONMENT -->
+    <section id="sec-environment" class="narrative-section reveal-item">
+      <div class="section-head">
+        <p class="label">02 · Core Value Proposition</p>
+        <h2 class="section-headline">Train, host, and serve in <strong>one integrated environment</strong> instead of stitching tools</h2>
+      </div>
+
+      <p class="prose">
+        The fundamental idea behind AI platform is straightforward: instead of assembling separate point tools for training jobs, model hosting, and prediction serving, GCP provides a single integrated environment covering the full lifecycle.
+      </p>
+
+      <div class="layer" style="display: flex; flex-direction: column; gap: var(--space-md);">
+        <div class="btn-row" role="group" aria-label="Compare workflow architecture">
+          <button type="button" class="btn btn-compact btn-primary" id="btn-mode-integrated" onclick="setPipelineMode('integrated')">Integrated AI Platform</button>
+          <button type="button" class="btn btn-compact btn-secondary" id="btn-mode-stitched" onclick="setPipelineMode('stitched')">Stitched Point Tools</button>
+        </div>
+
+        <p class="prose" id="pipeline-summary">
+          <strong>Unified Boundary:</strong> Model training, hyperparameter tuning, deployment, hosting, serving, and monitoring share one consistent GCP service boundary—eliminating custom glue code between separate tools.
+        </p>
+
+        <div class="diagram-frame" style="padding: 0;">
+          <svg viewBox="0 0 760 130" role="img" aria-label="Pipeline diagram comparing integrated AI platform against stitched point tools">
+            <rect id="pipe-outer-box" x="8" y="8" width="744" height="114" fill="var(--background)" stroke="var(--primary)" stroke-width="2"/>
+            <text id="pipe-outer-label" x="24" y="30" class="svg-label">SINGLE INTEGRATED ENVIRONMENT · GEMINI ENTERPRISE AI PLATFORM</text>
+
+            <!-- Step 1: Train -->
+            <rect x="24" y="46" width="144" height="58" fill="var(--surface-container)"/>
+            <text x="36" y="68" class="svg-label">01</text>
+            <text x="36" y="88" class="svg-title">Train</text>
+
+            <!-- Connector 1 -->
+            <line id="pipe-conn-1" x1="168" y1="75" x2="210" y2="75" stroke="var(--primary)" stroke-width="2"/>
+
+            <!-- Step 2: Tune -->
+            <rect x="210" y="46" width="144" height="58" fill="var(--surface-container)"/>
+            <text x="222" y="68" class="svg-label">02</text>
+            <text x="222" y="88" class="svg-title">Tune</text>
+
+            <!-- Connector 2 -->
+            <line id="pipe-conn-2" x1="354" y1="75" x2="396" y2="75" stroke="var(--primary)" stroke-width="2"/>
+
+            <!-- Step 3: Host & Serve -->
+            <rect x="396" y="46" width="160" height="58" fill="var(--surface-container)"/>
+            <text x="408" y="68" class="svg-label">03</text>
+            <text x="408" y="88" class="svg-title">Host &amp; Serve</text>
+
+            <!-- Connector 3 -->
+            <line id="pipe-conn-3" x1="556" y1="75" x2="598" y2="75" stroke="var(--primary)" stroke-width="2"/>
+
+            <!-- Step 4: Monitor -->
+            <rect x="598" y="46" width="138" height="58" fill="var(--surface-container)"/>
+            <text x="610" y="68" class="svg-label">04</text>
+            <text x="610" y="88" class="svg-title">Monitor</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: ACCESS SURFACES -->
+    <section id="sec-access" class="narrative-section reveal-item">
+      <div class="section-head">
+        <p class="label">03 · Platform Interfaces</p>
+        <h2 class="section-headline">Four access paths: <strong>visual Console inspection</strong> or <strong>programmatic automation</strong></h2>
+      </div>
+
+      <p class="prose">
+        You can operate AI platform manually through the GCP Console or automate workflows without console interaction using three programmatic interfaces: the AI platform SDK, the AI platform API, and the gcloud CLI.
+      </p>
+
+      <div class="split-nav-detail">
+        <div class="side-nav" role="tablist" aria-label="AI platform access surfaces">
+          <button type="button" class="side-nav-btn is-active" id="access-btn-console" role="tab" aria-selected="true" onclick="selectAccessSurface('console')">
+            <span class="label">Manual UI</span>
+            <span class="side-nav-title">GCP Console</span>
+          </button>
+          <button type="button" class="side-nav-btn" id="access-btn-sdk" role="tab" aria-selected="false" onclick="selectAccessSurface('sdk')">
+            <span class="label">Programmatic</span>
+            <span class="side-nav-title">AI Platform SDK</span>
+          </button>
+          <button type="button" class="side-nav-btn" id="access-btn-api" role="tab" aria-selected="false" onclick="selectAccessSurface('api')">
+            <span class="label">Programmatic</span>
+            <span class="side-nav-title">AI Platform API</span>
+          </button>
+          <button type="button" class="side-nav-btn" id="access-btn-cli" role="tab" aria-selected="false" onclick="selectAccessSurface('cli')">
+            <span class="label">Programmatic</span>
+            <span class="side-nav-title">gcloud CLI</span>
+          </button>
+        </div>
+
+        <article class="layer" id="access-detail-card" style="display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-md);">
+          <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm);">
+              <span class="tag" id="access-mode-tag">Manual Interaction</span>
+              <span class="label" id="access-index">Surface 01 of 04</span>
+            </div>
+            <h3 class="subhead" id="access-title">GCP Console</h3>
+            <p class="prose" id="access-desc">
+              Browser-based graphical interface for inspecting models, managing endpoints, and interacting with platform sections manually without writing automation scripts.
+            </p>
+          </div>
+          <div class="layer" style="display: flex; flex-direction: column; gap: var(--space-xs);">
+            <p class="label">Operational Role</p>
+            <p class="helper-text" id="access-role">
+              Best for exploratory setup, visual verification, and ad-hoc inspection when workflow automation is not yet required.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 4: TWO PRIMARY SECTIONS (MODELS VS AGENTS) & EXAM WEIGHT -->
+    <section id="sec-sections" class="narrative-section reveal-item">
+      <div class="section-head">
+        <p class="label">04 · Platform Architecture &amp; PMLA Weighting</p>
+        <h2 class="section-headline"><strong>Models</strong> power classical ML and dominate the exam; <strong>Agents</strong> layer reasoning on top</h2>
+      </div>
+
+      <p class="prose">
+        Inside AI platform, capabilities are organized into two primary sections. Understanding both—and knowing their unequal weighting on the current ML certification exam—is essential for focusing your study time effectively.
+      </p>
+
+      <div class="card-grid">
+        <!-- Models Card -->
+        <div class="card-wrapper">
+          <article class="pillar-card key-tile">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+              <span class="label">Section 01 · Older Foundation</span>
+              <span class="tag">High Exam Weight</span>
+            </div>
+            <h3 class="subhead">Models (Classical ML Workflow)</h3>
+            <p class="helper-text">
+              The established core inherited from Vertex AI. Carries much more weight on the ML exam than Agents right now.
+            </p>
+            <div class="stage-grid">
+              <div class="stage-chip">
+                <span class="label">Stage 01</span>
+                <strong>Training</strong>
+              </div>
+              <div class="stage-chip">
+                <span class="label">Stage 02</span>
+                <strong>Tuning</strong>
+              </div>
+              <div class="stage-chip">
+                <span class="label">Stage 03</span>
+                <strong>Deploying</strong>
+              </div>
+              <div class="stage-chip">
+                <span class="label">Stage 04</span>
+                <strong>Monitoring</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Agents Card -->
+        <div class="card-wrapper">
+          <article class="pillar-card">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+              <span class="label">Section 02 · Newer Addition</span>
+              <span class="tag tag-neutral">Lower Current Exam Weight</span>
+            </div>
+            <h3 class="subhead">Agents (Enterprise AI Agents)</h3>
+            <p class="helper-text">
+              The newer platform capability focused on building and running AI agents that can reason and use tools. Worth knowing it exists, though currently tested much less than Models.
+            </p>
+            <div class="stage-grid">
+              <div class="stage-chip">
+                <span class="label">Capability 01</span>
+                <strong>Reasoning</strong>
+              </div>
+              <div class="stage-chip">
+                <span class="label">Capability 02</span>
+                <strong>Tool Use</strong>
+              </div>
+              <div class="stage-chip">
+                <span class="label">Lifecycle 01</span>
+                <strong>Build Agents</strong>
+              </div>
+              <div class="stage-chip">
+                <span class="label">Lifecycle 02</span>
+                <strong>Run Agents</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Comparison Table -->
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Models Section</th>
+              <th>Agents Section</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Maturity</strong></td>
+              <td>Older, foundational part of the platform (former Vertex AI core)</td>
+              <td>Newer addition layered on top of existing model tooling</td>
+            </tr>
+            <tr>
+              <td><strong>Primary Focus</strong></td>
+              <td>Training, tuning, deploying, and monitoring ML models</td>
+              <td>Building and running AI agents that reason and use tools</td>
+            </tr>
+            <tr class="is-highlighted">
+              <td><strong>PMLA Exam Weight</strong></td>
+              <td>Much more weight on the ML exam</td>
+              <td>Much less weight on the ML exam as of right now</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Interactive Study Focus Simulator -->
+      <div class="layer" style="display: flex; flex-direction: column; gap: var(--space-md);">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm);">
+          <div>
+            <p class="label">Interactive Study Planner · Illustrative Allocation Aid</p>
+            <h3 class="subhead" style="margin-top: var(--space-xs);">Calibrate your PMLA prep split between Models and Agents</h3>
+          </div>
+          <span class="helper-text">Based on qualitative exam guidance (not an official blueprint percentage)</span>
+        </div>
+
+        <div class="btn-row" role="group" aria-label="Study allocation presets">
+          <button type="button" class="btn btn-compact btn-primary" id="preset-exam" onclick="applyStudyPreset(85, 'exam')">Exam-Aligned (85 / 15)</button>
+          <button type="button" class="btn btn-compact btn-secondary" id="preset-balanced" onclick="applyStudyPreset(65, 'balanced')">Practical Plus Agents (65 / 35)</button>
+          <button type="button" class="btn btn-compact btn-secondary" id="preset-equal" onclick="applyStudyPreset(50, 'equal')">Equal Exploration (50 / 50)</button>
+        </div>
+
+        <div class="control-row">
+          <div class="field-group" style="flex: 1 1 260px;">
+            <label class="field-label" for="slider-models-share">Models Study Share (%)</label>
+            <input type="range" id="slider-models-share" class="carbon-range" min="10" max="95" step="5" value="85" oninput="syncStudyFromSlider(this.value)">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="input-models-share">Models %</label>
+            <input type="number" id="input-models-share" class="carbon-input-num" min="10" max="95" step="5" value="85" oninput="syncStudyFromNumber(this.value)">
+          </div>
+          <div class="field-group">
+            <span class="field-label">Agents %</span>
+            <p class="key-value" id="agents-share-readout" style="font-size: 1.375rem; line-height: 40px;">15%</p>
+          </div>
+        </div>
+
+        <div class="legend-row">
+          <span class="legend-item"><span class="swatch swatch-models" aria-hidden="true"></span> Models (Train, Tune, Deploy, Monitor): <strong id="legend-models-val">85%</strong></span>
+          <span class="legend-item"><span class="swatch swatch-agents" aria-hidden="true"></span> Agents (Reason &amp; Use Tools): <strong id="legend-agents-val">15%</strong></span>
+        </div>
+
+        <div class="allocation-bar" aria-label="Models versus Agents study allocation bar">
+          <div class="alloc-models" id="bar-models" style="width: 85%;"></div>
+          <div class="alloc-agents" id="bar-agents" style="width: 15%;"></div>
+        </div>
+
+        <div class="notice-strip" id="study-guidance-box">
+          <p class="label">Allocation Assessment</p>
+          <p class="helper-text" id="study-guidance-text">
+            Aligned with exam priority: dedicating most of your study time to the Models workflow (training, tuning, deploying, monitoring) matches its heavier weight on the PMLA exam, while reserving 15% to understand Agents.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: INTERACTIVE PMLA CONCEPT CHECK -->
+    <section id="sec-check" class="narrative-section reveal-item">
+      <div class="section-head">
+        <p class="label">05 · PMLA Certification Check</p>
+        <h2 class="section-headline">Test your grasp of <strong>naming, tooling, automation, and exam weight</strong></h2>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-md);">
+        <p class="prose">Select an answer for each scenario below to verify your understanding against the module material.</p>
+        <div style="display: flex; align-items: center; gap: var(--space-md);">
+          <p class="label" id="quiz-score-readout">Score: 0 / 4 answered</p>
+          <button type="button" class="btn btn-compact btn-secondary" id="btn-reset-quiz" onclick="handleResetQuiz(this)">Reset check</button>
+        </div>
+      </div>
+
+      <div class="quiz-list" id="quiz-container"></div>
+    </section>
+
+    <!-- FOOTER / SOURCE -->
+    <footer class="source-footer">
+      <p class="label">Source Attribution</p>
+      <p class="helper-text">
+        Built from lecture transcript "47. Gemini Enterprise Agent Platform Overview" (3:03:42 – 3:06:12), GCP PMLA certification review notes.
+      </p>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const NAMING_VIEWS = {
+      full: {
+        badge: `Current Full Name`,
+        title: `Gemini Enterprise AI Platform`,
+        desc: `The complete GCP end-to-end platform combining classical MLOps (Models) with newly added enterprise AI agent tooling (Agents).`,
+        svgTitle: `Gemini Enterprise AI Platform (AI Platform)`
+      },
+      short: {
+        badge: `Common Short Name`,
+        title: `AI Platform`,
+        desc: `The shortened name used frequently in documentation, tutorials, and on the PMLA exam. It points to the exact same service as Gemini Enterprise AI platform.`,
+        svgTitle: `AI Platform (= Gemini Enterprise AI Platform)`
+      },
+      vertex: {
+        badge: `Former Service Name`,
+        title: `Vertex AI`,
+        desc: `The predecessor name for this service. Nothing from Vertex AI was removed—all existing model tooling remains intact inside AI platform with agent capabilities added on top.`,
+        svgTitle: `Gemini Enterprise AI Platform (formerly Vertex AI)`
+      }
+    };
+
+    const ACCESS_SURFACES = {
+      console: {
+        index: `Surface 01 of 04`,
+        mode: `Manual UI`,
+        title: `GCP Console`,
+        desc: `The web interface for navigating Models and Agents visually. Useful when exploring resources or configuring items manually in the browser.`,
+        role: `Manual interaction—contrasts with programmatic interfaces used when automating repeatable ML workflows.`
+      },
+      sdk: {
+        index: `Surface 02 of 04`,
+        mode: `Programmatic Automation`,
+        title: `AI Platform SDK`,
+        desc: `Programmatic software development kit for scripting model training, tuning, deployment, and agent execution directly inside code.`,
+        role: `Enables automated ML and agent workflows without needing manual clicks in the GCP Console.`
+      },
+      api: {
+        index: `Surface 03 of 04`,
+        mode: `Programmatic Automation`,
+        title: `AI Platform API`,
+        desc: `Direct programmatic service interface allowing external applications and backend systems to invoke platform operations automatically.`,
+        role: `Supports automated system-to-system integration across training, serving, and agent pipelines.`
+      },
+      cli: {
+        index: `Surface 04 of 04`,
+        mode: `Programmatic Automation`,
+        title: `gcloud CLI`,
+        desc: `Command-line interface for issuing terminal commands and shell scripts to manage AI platform resources and workflows.`,
+        role: `Automates operational tasks and deployments from scripts or CI/CD runners without opening the Console.`
+      }
+    };
+
+    const QUIZ_QUESTIONS = [
+      {
+        id: `q1`,
+        prompt: `An exam question refers to "AI platform" while a study note discusses "Gemini Enterprise AI platform." How do these two services relate?`,
+        options: [
+          { key: `A`, text: `AI platform is a legacy console-only tool separate from Gemini Enterprise AI platform.` },
+          { key: `B`, text: `They are two names for the exact same GCP service.` },
+          { key: `C`, text: `AI platform handles Models, while Gemini Enterprise AI platform handles only Agents.` }
+        ],
+        correctKey: `B`,
+        explanation: `Both "AI platform" and "Gemini Enterprise AI platform" refer to the exact same GCP service.`
+      },
+      {
+        id: `q2`,
+        prompt: `When Vertex AI evolved into Gemini Enterprise AI platform, what happened to existing Vertex AI model tooling?`,
+        options: [
+          { key: `A`, text: `Nothing was taken away; existing model tooling remained intact with agent capabilities layered on top.` },
+          { key: `B`, text: `Classical training and tuning tools were deprecated in favor of agent-only workflows.` },
+          { key: `C`, text: `Users must now stitch separate third-party hosting and serving tools onto the platform.` }
+        ],
+        correctKey: `A`,
+        explanation: `The entire Vertex AI service became AI platform—nothing was removed, and agent capabilities were added on top.`
+      },
+      {
+        id: `q3`,
+        prompt: `Which set of interfaces lets a team automate AI platform workflows without manual GCP Console interaction?`,
+        options: [
+          { key: `A`, text: `GCP Console browser tabs only.` },
+          { key: `B`, text: `AI platform SDK, AI platform API, and gcloud CLI.` },
+          { key: `C`, text: `Manual export and import between stitched point tools.` }
+        ],
+        correctKey: `B`,
+        explanation: `Programmatic access via the AI platform SDK, AI platform API, and gcloud CLI automates workflows without manual console interaction.`
+      },
+      {
+        id: `q4`,
+        prompt: `How do the Models and Agents sections compare on the current PMLA certification exam?`,
+        options: [
+          { key: `A`, text: `Agents carry much more weight on the ML exam than Models.` },
+          { key: `B`, text: `Models and Agents carry identical weight on the exam.` },
+          { key: `C`, text: `Models carry much more weight on the ML exam right now than Agents do.` }
+        ],
+        correctKey: `C`,
+        explanation: `Models (training, tuning, deploying, monitoring) represent the older core and carry much more exam weight than Agents right now.`
+      }
+    ];
+
+    const appState = {
+      namingView: `full`,
+      pipelineMode: `integrated`,
+      accessSurface: `console`,
+      modelsShare: 85,
+      quizAnswers: {}
+    };
+
+    function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+        window.notebookAppApi.setAppState({
+          namingView: appState.namingView,
+          pipelineMode: appState.pipelineMode,
+          accessSurface: appState.accessSurface,
+          modelsShare: appState.modelsShare,
+          quizAnswers: appState.quizAnswers
+        }).catch(function () {});
+      }
+    }
+
+    function selectNamingView(key) {
+      const data = NAMING_VIEWS[key];
+      if (!data) return;
+      appState.namingView = key;
+
+      const tabMap = {
+        full: `tab-name-full`,
+        short: `tab-name-short`,
+        vertex: `tab-name-vertex`
+      };
+      Object.keys(tabMap).forEach(function (k) {
+        const el = document.getElementById(tabMap[k]);
+        if (!el) return;
+        const active = k === key;
+        el.classList.toggle(`is-active`, active);
+        el.setAttribute(`aria-selected`, active ? `true` : `false`);
+      });
+
+      const badge = document.getElementById(`naming-badge`);
+      const title = document.getElementById(`naming-title`);
+      const desc = document.getElementById(`naming-desc`);
+      const svgTitle = document.getElementById(`svg-platform-title`);
+      const boxVertex = document.getElementById(`svg-box-vertex`);
+      const boxPlatform = document.getElementById(`svg-box-platform`);
+
+      if (badge) badge.textContent = data.badge;
+      if (title) title.textContent = data.title;
+      if (desc) desc.textContent = data.desc;
+      if (svgTitle) svgTitle.textContent = data.svgTitle;
+
+      if (boxVertex && boxPlatform) {
+        if (key === `vertex`) {
+          boxVertex.setAttribute(`stroke`, `var(--primary)`);
+          boxVertex.setAttribute(`stroke-width`, `2`);
+          boxPlatform.setAttribute(`stroke`, `var(--outline-variant)`);
+          boxPlatform.setAttribute(`stroke-width`, `1.5`);
+        } else {
+          boxVertex.setAttribute(`stroke`, `var(--outline-variant)`);
+          boxVertex.setAttribute(`stroke-width`, `1.5`);
+          boxPlatform.setAttribute(`stroke`, `var(--primary)`);
+          boxPlatform.setAttribute(`stroke-width`, `2`);
+        }
+      }
+
+      persistState();
+    }
+
+    function setPipelineMode(mode) {
+      appState.pipelineMode = mode;
+      const btnInt = document.getElementById(`btn-mode-integrated`);
+      const btnStitch = document.getElementById(`btn-mode-stitched`);
+      const summary = document.getElementById(`pipeline-summary`);
+      const outerBox = document.getElementById(`pipe-outer-box`);
+      const outerLabel = document.getElementById(`pipe-outer-label`);
+      const conns = [
+        document.getElementById(`pipe-conn-1`),
+        document.getElementById(`pipe-conn-2`),
+        document.getElementById(`pipe-conn-3`)
+      ];
+
+      if (btnInt && btnStitch) {
+        btnInt.className = mode === `integrated` ? `btn btn-compact btn-primary` : `btn btn-compact btn-secondary`;
+        btnStitch.className = mode === `stitched` ? `btn btn-compact btn-primary` : `btn btn-compact btn-secondary`;
+      }
+
+      if (mode === `integrated`) {
+        if (summary) {
+          summary.innerHTML = `<strong>Unified Boundary:</strong> Model training, hyperparameter tuning, deployment, hosting, serving, and monitoring share one consistent GCP service boundary—eliminating custom glue code between separate tools.`;
+        }
+        if (outerBox) {
+          outerBox.setAttribute(`stroke`, `var(--primary)`);
+          outerBox.setAttribute(`stroke-dasharray`, ``);
+        }
+        if (outerLabel) {
+          outerLabel.textContent = `SINGLE INTEGRATED ENVIRONMENT · GEMINI ENTERPRISE AI PLATFORM`;
+        }
+        conns.forEach(function (c) {
+          if (c) {
+            c.setAttribute(`stroke`, `var(--primary)`);
+            c.setAttribute(`stroke-dasharray`, ``);
+          }
+        });
+      } else {
+        if (summary) {
+          summary.innerHTML = `<strong>Fragmented Stack (Avoided):</strong> Without an integrated platform, teams must stitch separate training, hosting, and serving tools together manually—adding operational friction before any model reaches production.`;
+        }
+        if (outerBox) {
+          outerBox.setAttribute(`stroke`, `var(--outline)`);
+          outerBox.setAttribute(`stroke-dasharray`, `6 4`);
+        }
+        if (outerLabel) {
+          outerLabel.textContent = `DISCONNECTED POINT TOOLS · MANUAL GLUE CODE REQUIRED`;
+        }
+        conns.forEach(function (c) {
+          if (c) {
+            c.setAttribute(`stroke`, `var(--error)`);
+            c.setAttribute(`stroke-dasharray`, `4 4`);
+          }
+        });
+      }
+
+      persistState();
+    }
+
+    function selectAccessSurface(key) {
+      const data = ACCESS_SURFACES[key];
+      if (!data) return;
+      appState.accessSurface = key;
+
+      const btnMap = {
+        console: `access-btn-console`,
+        sdk: `access-btn-sdk`,
+        api: `access-btn-api`,
+        cli: `access-btn-cli`
+      };
+      Object.keys(btnMap).forEach(function (k) {
+        const el = document.getElementById(btnMap[k]);
+        if (!el) return;
+        const active = k === key;
+        el.classList.toggle(`is-active`, active);
+        el.setAttribute(`aria-selected`, active ? `true` : `false`);
+      });
+
+      const modeTag = document.getElementById(`access-mode-tag`);
+      const indexEl = document.getElementById(`access-index`);
+      const titleEl = document.getElementById(`access-title`);
+      const descEl = document.getElementById(`access-desc`);
+      const roleEl = document.getElementById(`access-role`);
+
+      if (modeTag) {
+        modeTag.textContent = data.mode;
+        modeTag.className = key === `console` ? `tag tag-neutral` : `tag`;
+      }
+      if (indexEl) indexEl.textContent = data.index;
+      if (titleEl) titleEl.textContent = data.title;
+      if (descEl) descEl.textContent = data.desc;
+      if (roleEl) roleEl.textContent = data.role;
+
+      persistState();
+    }
+
+    function updateStudyAllocationUI(rawVal) {
+      let val = parseInt(rawVal, 10);
+      if (isNaN(val)) val = 85;
+      if (val < 10) val = 10;
+      if (val > 95) val = 95;
+      appState.modelsShare = val;
+      const agentsVal = 100 - val;
+
+      const agentsReadout = document.getElementById(`agents-share-readout`);
+      const legendModels = document.getElementById(`legend-models-val`);
+      const legendAgents = document.getElementById(`legend-agents-val`);
+      const barModels = document.getElementById(`bar-models`);
+      const barAgents = document.getElementById(`bar-agents`);
+      const guidanceBox = document.getElementById(`study-guidance-box`);
+      const guidanceText = document.getElementById(`study-guidance-text`);
+
+      if (agentsReadout) agentsReadout.textContent = agentsVal + `%`;
+      if (legendModels) legendModels.textContent = val + `%`;
+      if (legendAgents) legendAgents.textContent = agentsVal + `%`;
+      if (barModels) barModels.style.width = val + `%`;
+      if (barAgents) barAgents.style.width = agentsVal + `%`;
+
+      if (guidanceBox && guidanceText) {
+        if (val >= 75) {
+          guidanceBox.className = `notice-strip is-success`;
+          guidanceText.textContent = `Aligned with exam priority: dedicating ` + val + `% of your time to Models (training, tuning, deploying, monitoring) reflects its heavier weight on the PMLA exam, while keeping ` + agentsVal + `% for Agents awareness.`;
+        } else if (val >= 55) {
+          guidanceBox.className = `notice-strip`;
+          guidanceText.textContent = `Moderate split (` + val + `% Models / ` + agentsVal + `% Agents): covers core MLOps while investing extra hands-on time in newer agent capabilities.`;
+        } else {
+          guidanceBox.className = `notice-strip is-warning`;
+          guidanceText.textContent = `Agent-heavy split (` + val + `% Models / ` + agentsVal + `% Agents): useful if exploring new agent features for work, but remember that Agents currently carry much less weight on the ML exam than Models.`;
+        }
+      }
+
+      const presetButtons = {
+        exam: document.getElementById(`preset-exam`),
+        balanced: document.getElementById(`preset-balanced`),
+        equal: document.getElementById(`preset-equal`)
+      };
+      Object.keys(presetButtons).forEach(function (k) {
+        const b = presetButtons[k];
+        if (!b) return;
+        const isMatch = (k === `exam` && val === 85) || (k === `balanced` && val === 65) || (k === `equal` && val === 50);
+        b.className = isMatch ? `btn btn-compact btn-primary` : `btn btn-compact btn-secondary`;
+      });
+    }
+
+    function syncStudyFromSlider(val) {
+      const numEl = document.getElementById(`input-models-share`);
+      if (numEl) numEl.value = val;
+      updateStudyAllocationUI(val);
+      persistState();
+    }
+
+    function syncStudyFromNumber(val) {
+      const sliderEl = document.getElementById(`slider-models-share`);
+      let clamped = parseInt(val, 10);
+      if (!isNaN(clamped)) {
+        if (clamped < 10) clamped = 10;
+        if (clamped > 95) clamped = 95;
+        if (sliderEl) sliderEl.value = clamped;
+      }
+      updateStudyAllocationUI(val);
+      persistState();
+    }
+
+    function applyStudyPreset(val) {
+      const sliderEl = document.getElementById(`slider-models-share`);
+      const numEl = document.getElementById(`input-models-share`);
+      if (sliderEl) sliderEl.value = val;
+      if (numEl) numEl.value = val;
+      updateStudyAllocationUI(val);
+      persistState();
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById(`quiz-container`);
+      if (!container) return;
+
+      let html = ``;
+      let answeredCount = 0;
+      let correctCount = 0;
+
+      QUIZ_QUESTIONS.forEach(function (q, idx) {
+        const chosen = appState.quizAnswers[q.id] || null;
+        if (chosen) {
+          answeredCount += 1;
+          if (chosen === q.correctKey) correctCount += 1;
+        }
+
+        html += `<article class="quiz-card">`;
+        html += `<p class="label">Question 0` + (idx + 1) + ` of 0` + QUIZ_QUESTIONS.length + `</p>`;
+        html += `<p class="subhead" style="font-size: 1.0625rem;">` + q.prompt + `</p>`;
+        html += `<div class="quiz-options">`;
+
+        q.options.forEach(function (opt) {
+          let cls = `quiz-option`;
+          if (chosen === opt.key) {
+            cls += chosen === q.correctKey ? ` is-selected-correct` : ` is-selected-wrong`;
+          }
+          html += `<button type="button" class="` + cls + `" onclick="answerQuizQuestion('` + q.id + `', '` + opt.key + `')">`;
+          html += `<span class="quiz-opt-key">` + opt.key + `</span>`;
+          html += `<span>` + opt.text + `</span>`;
+          html += `</button>`;
+        });
+
+        html += `</div>`;
+
+        if (chosen) {
+          const isRight = chosen === q.correctKey;
+          html += `<div class="notice-strip ` + (isRight ? `is-success` : `is-error`) + `">`;
+          html += `<p class="label">` + (isRight ? `Correct` : `Not quite — review key takeaway`) + `</p>`;
+          html += `<p class="helper-text">` + q.explanation + `</p>`;
+          html += `</div>`;
+        }
+
+        html += `</article>`;
+      });
+
+      container.innerHTML = html;
+
+      const readout = document.getElementById(`quiz-score-readout`);
+      if (readout) {
+        readout.textContent = `Score: ` + correctCount + ` / ` + QUIZ_QUESTIONS.length + ` correct (` + answeredCount + ` answered)`;
+      }
+    }
+
+    function answerQuizQuestion(qId, optKey) {
+      appState.quizAnswers[qId] = optKey;
+      renderQuiz();
+      persistState();
+    }
+
+    function handleResetQuiz(btn) {
+      if (!btn) return;
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm reset`;
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `Reset check`;
+      appState.quizAnswers = {};
+      renderQuiz();
+      persistState();
+    }
+
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === 'object') {
+            if (saved.namingView && NAMING_VIEWS[saved.namingView]) {
+              appState.namingView = saved.namingView;
+            }
+            if (saved.pipelineMode === `integrated` || saved.pipelineMode === `stitched`) {
+              appState.pipelineMode = saved.pipelineMode;
+            }
+            if (saved.accessSurface && ACCESS_SURFACES[saved.accessSurface]) {
+              appState.accessSurface = saved.accessSurface;
+            }
+            if (typeof saved.modelsShare === `number`) {
+              appState.modelsShare = saved.modelsShare;
+            }
+            if (saved.quizAnswers && typeof saved.quizAnswers === 'object') {
+              appState.quizAnswers = saved.quizAnswers;
+            }
+          }
+        }
+      } catch (err) {
+        /* Proceed with defaults if state bridge unavailable */
+      }
+
+      selectNamingView(appState.namingView);
+      setPipelineMode(appState.pipelineMode);
+      selectAccessSurface(appState.accessSurface);
+      applyStudyPreset(appState.modelsShare);
+      renderQuiz();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function () {
+      initApp();
+    });
+  </script>
+</body>
+</html>

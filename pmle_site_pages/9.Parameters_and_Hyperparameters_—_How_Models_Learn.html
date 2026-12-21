@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="figure">
+  <title>Parameters and Hyperparameters — How Models Learn</title>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Roboto+Mono:wght@100..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Figure) */
+      --background: #ffffff;
+      --surface-container-low: #f7f7f7;
+      --surface-container: #f2f2f2;
+      --surface-container-high: #ececec;
+
+      /* Ink */
+      --on-surface: #121212;
+      --on-surface-variant: #5f5f5f;
+
+      /* Rules */
+      --outline: #8a8a8a;
+      --outline-variant: #e3e3e3;
+
+      /* Accents */
+      --primary: #121212;
+      --on-primary: #ffffff;
+      --primary-container: #e8e8e8;
+      --on-primary-container: #121212;
+      --secondary: #1f5fa8;
+      --tertiary: #b43c0b;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #e8590c;
+      --data-2: #2f6db5;
+      --data-3: #1b8a6b;
+      --data-4: #8e5bb5;
+      --data-context: #c4c4c4;
+
+      /* Fonts */
+      --font-headline: 'Schibsted Grotesk', sans-serif;
+      --font-body: 'Newsreader', serif;
+      --font-label: 'Roboto Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --ink-rule: 1px solid var(--on-surface);
+      --hairline: 1px solid var(--outline-variant);
+      --outline-border: 1px solid var(--outline);
+      --grid-dash: 2 3;
+      --story-stroke: 3px;
+      --compare-stroke: 2px;
+      --context-stroke: 1.4px;
+      --bar-height: 6px;
+      --highlight-1: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-1) 15%, var(--background)) 60%);
+      --highlight-2: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-2) 15%, var(--background)) 60%);
+      --highlight-3: linear-gradient(transparent 60%, color-mix(in srgb, var(--data-3) 16%, var(--background)) 60%);
+      --tint-blue-soft: color-mix(in srgb, var(--data-2) 8%, var(--background));
+      --tint-green-soft: color-mix(in srgb, var(--data-3) 8%, var(--background));
+      --tint-orange-soft: color-mix(in srgb, var(--data-1) 8%, var(--background));
+      --tint-error-soft: color-mix(in srgb, var(--error) 8%, var(--background));
+
+      /* Shared semantic & focus tokens */
+      --positive: #146c53;
+      --warning: #9a5b00;
+      --focus: var(--primary);
+
+      /* Narrative type scale */
+      --display-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.45rem);
+      --subhead-size: clamp(1.2rem, 1.05rem + 0.5vw, 1.45rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.22vw, 1.16rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 5.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography & prose column */
+    .prose-col {
+      max-width: 65ch;
+    }
+    .kicker {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--tertiary);
+      margin: 0 0 var(--space-sm);
+    }
+    .kicker-neutral {
+      color: var(--on-surface-variant);
+    }
+    h1 {
+      font-family: var(--font-headline);
+      font-weight: 800;
+      font-size: var(--display-size);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface);
+    }
+    .deck {
+      font-family: var(--font-body);
+      font-style: italic;
+      font-weight: 400;
+      font-size: calc(var(--body-size) * 1.12);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      margin: 0 0 var(--space-md);
+      max-width: 60ch;
+    }
+    .byline {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      padding-bottom: var(--space-lg);
+      border-bottom: var(--ink-rule);
+      margin: 0;
+    }
+    h2 {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin: 0 0 var(--space-md);
+      color: var(--on-surface);
+    }
+    h3 {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      margin: 0 0 var(--space-sm);
+      color: var(--on-surface);
+    }
+    p {
+      margin: 0 0 var(--space-md);
+    }
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Color-keyed text highlights matching plotted series */
+    .hl-1 {
+      background: var(--highlight-1);
+      color: var(--tertiary);
+      font-weight: 500;
+      padding: 0 2px;
+    }
+    .hl-2 {
+      background: var(--highlight-2);
+      color: var(--secondary);
+      font-weight: 500;
+      padding: 0 2px;
+    }
+    .hl-3 {
+      background: var(--highlight-3);
+      color: var(--positive);
+      font-weight: 500;
+      padding: 0 2px;
+    }
+
+    .section-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--hairline);
+    }
+    .section-block.first-section {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    /* Ink-ruled stat blocks (Figure Treatment #4) */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-lg);
+      margin-top: var(--space-sm);
+    }
+    .stat {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-sm);
+      border-radius: var(--rounded-lg);
+    }
+    .stat-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      margin-bottom: var(--space-xs);
+    }
+    .stat-value {
+      font-family: var(--font-label);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.75rem);
+      line-height: 1.15;
+      color: var(--on-surface);
+      margin-bottom: var(--space-xs);
+    }
+    .stat-delta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      line-height: 1.45;
+    }
+    .stat-delta.blue { color: var(--secondary); }
+    .stat-delta.green { color: var(--positive); }
+    .stat-delta.orange { color: var(--tertiary); }
+    .stat-bar {
+      height: var(--bar-height);
+      background: var(--surface-container-high);
+      margin-top: var(--space-sm);
+    }
+    .stat-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--data-1);
+      transition: width var(--dur-long) var(--ease-out);
+    }
+    .stat-bar.blue > span { background: var(--data-2); }
+    .stat-bar.green > span { background: var(--data-3); }
+
+    /* Figure wrapper & Newsroom chart furniture */
+    .figure-frame {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+      padding: var(--space-md) 0;
+      border-top: var(--ink-rule);
+      border-bottom: var(--hairline);
+    }
+    .figure-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .chart-sub, .source {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .source {
+      margin-top: var(--space-xs);
+    }
+
+    /* Section 1: Interactive Architecture Schematic */
+    .arch-wrapper {
+      container-type: inline-size;
+    }
+    .arch-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    @container (max-width: 740px) {
+      .arch-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .diagram-canvas {
+      width: 100%;
+      overflow: hidden;
+    }
+    .diagram-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 360px;
+    }
+    .node-group {
+      cursor: pointer;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .node-rect {
+      transition: fill var(--dur-short) var(--ease-out), stroke var(--dur-short) var(--ease-out), stroke-width var(--dur-short) var(--ease-out);
+    }
+    .node-group:hover .node-rect {
+      fill: var(--surface-container-low);
+    }
+    .node-group.is-active .node-rect.is-hyper {
+      fill: var(--tint-blue-soft);
+      stroke: var(--secondary);
+      stroke-width: 2;
+    }
+    .node-group.is-active .node-rect.is-param {
+      fill: var(--tint-green-soft);
+      stroke: var(--positive);
+      stroke-width: 2;
+    }
+    .arch-flow-line {
+      stroke: var(--data-context);
+      stroke-width: 1.5;
+      fill: none;
+      transition: stroke var(--dur-short) var(--ease-out), stroke-width var(--dur-short) var(--ease-out), opacity var(--dur-short) var(--ease-out);
+    }
+    .arch-flow-line.is-lit-blue {
+      stroke: var(--data-2);
+      stroke-width: 2.5;
+    }
+    .arch-flow-line.is-lit-green {
+      stroke: var(--data-3);
+      stroke-width: 2.5;
+    }
+
+    .arch-detail-panel {
+      background: var(--surface-container-low);
+      border-top: var(--ink-rule);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .tag-chip {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      width: fit-content;
+    }
+    .tag-chip.blue {
+      background: var(--tint-blue-soft);
+      color: var(--secondary);
+    }
+    .tag-chip.green {
+      background: var(--tint-green-soft);
+      color: var(--positive);
+    }
+    .tag-chip.orange {
+      background: var(--tint-orange-soft);
+      color: var(--tertiary);
+    }
+    .tag-chip.error {
+      background: var(--tint-error-soft);
+      color: var(--error);
+    }
+    .detail-meta-list {
+      display: grid;
+      gap: var(--space-sm);
+      border-top: var(--hairline);
+      padding-top: var(--space-sm);
+      margin-top: var(--space-xs);
+    }
+    .detail-meta-row {
+      display: grid;
+      gap: 2px;
+    }
+    .detail-meta-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+    }
+    .detail-meta-val {
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      line-height: 1.45;
+      color: var(--on-surface);
+    }
+
+    /* Quick selector pills above or below diagram for keyboard/touch accessibility */
+    .node-pill-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .pill-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      border-radius: var(--rounded);
+      border: var(--outline-border);
+      background: var(--background);
+      color: var(--on-surface);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .pill-btn:hover {
+      background: var(--surface-container-low);
+    }
+    .pill-btn[aria-pressed="true"].hyper {
+      background: var(--secondary);
+      color: var(--on-primary);
+      border-color: var(--secondary);
+    }
+    .pill-btn[aria-pressed="true"].param {
+      background: var(--positive);
+      color: var(--on-primary);
+      border-color: var(--positive);
+    }
+
+    /* Section 2: Interactive Training Sandbox */
+    .sandbox-wrapper {
+      container-type: inline-size;
+    }
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+    @container (max-width: 800px) {
+      .sandbox-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .controls-panel {
+      background: var(--surface-container-low);
+      border-top: 2px solid var(--secondary);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .control-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    label.control-label {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--on-surface);
+    }
+    .control-readout {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--secondary);
+    }
+    .control-hint {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      line-height: 1.4;
+    }
+    .slider-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 76px;
+      gap: var(--space-sm);
+      align-items: end;
+    }
+    input[type="range"] {
+      width: 100%;
+      min-height: 44px;
+      accent-color: var(--secondary);
+      cursor: pointer;
+      margin: 0;
+    }
+    input[type="number"] {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+    }
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+    .seg-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .seg-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--secondary);
+      color: var(--on-primary);
+      border-color: var(--secondary);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .preset-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      background: var(--background);
+      color: var(--on-surface-variant);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .preset-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .preset-btn[aria-pressed="true"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--outline);
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--hairline);
+    }
+    .btn-primary, .btn-secondary {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 0.95rem;
+      border-radius: var(--rounded);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border: 1px solid var(--primary);
+      flex: 1 1 auto;
+    }
+    .btn-primary:hover {
+      opacity: 0.88;
+    }
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--outline-border);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container-low);
+    }
+
+    .outputs-area {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .charts-pair {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .chart-box {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .plot-container {
+      width: 100%;
+      min-height: 270px;
+    }
+    .plot-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-height: 270px;
+    }
+    .gridline {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      stroke-dasharray: var(--grid-dash);
+    }
+    .baseline {
+      stroke: var(--on-surface);
+      stroke-width: 1;
+    }
+    .axis-tick {
+      font-family: var(--font-label);
+      font-size: 11px;
+      fill: var(--on-surface-variant);
+    }
+    .series-context {
+      stroke: var(--data-context);
+      stroke-width: var(--context-stroke);
+      fill: none;
+    }
+    .series-story {
+      stroke: var(--data-1);
+      stroke-width: var(--story-stroke);
+      fill: none;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .series-story-end {
+      fill: var(--data-1);
+    }
+    .label-story {
+      fill: var(--tertiary);
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .label-context {
+      fill: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: 11px;
+    }
+
+    .training-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0;
+      border-bottom: var(--hairline);
+    }
+    .status-narrative {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+    }
+
+    /* Section 3: Parameter Micro-Inspectors */
+    .param-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-xl);
+      padding-top: var(--space-sm);
+    }
+    .param-card {
+      border-top: 2px solid var(--positive);
+      padding-top: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .micro-svg {
+      width: 100%;
+      height: auto;
+      min-height: 150px;
+      border-bottom: var(--hairline);
+    }
+
+    /* Section 4: Comparison Table & Intuition Check */
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: var(--space-sm);
+    }
+    .comparison-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-align: left;
+      color: var(--on-surface-variant);
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+      border-bottom: var(--ink-rule);
+    }
+    .comparison-table td {
+      padding: var(--space-sm) var(--space-md) var(--space-sm) 0;
+      border-bottom: var(--hairline);
+      vertical-align: top;
+      font-size: 0.98rem;
+    }
+    .comparison-table td.mono-cell {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .quiz-grid {
+      display: grid;
+      gap: var(--space-md);
+      max-width: 72ch;
+    }
+    .quiz-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      padding: var(--space-sm) 0;
+      border-bottom: var(--hairline);
+    }
+    .quiz-item-name {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--on-surface);
+    }
+    .quiz-item-clue {
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      color: var(--on-surface-variant);
+      margin-top: 2px;
+    }
+    .quiz-actions {
+      display: flex;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .quiz-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      background: var(--background);
+      color: var(--on-surface);
+      border: var(--outline-border);
+      border-radius: var(--rounded);
+      cursor: pointer;
+    }
+    .quiz-btn:hover {
+      background: var(--surface-container-low);
+    }
+    .quiz-btn.selected-correct {
+      background: var(--positive);
+      color: var(--on-primary);
+      border-color: var(--positive);
+    }
+    .quiz-btn.selected-wrong {
+      background: var(--error);
+      color: var(--on-error);
+      border-color: var(--error);
+    }
+    .quiz-feedback {
+      grid-column: 1 / -1;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      padding-top: var(--space-xs);
+    }
+    .quiz-feedback.ok { color: var(--positive); }
+    .quiz-feedback.err { color: var(--error); }
+
+    .quiz-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding-top: var(--space-sm);
+    }
+
+    footer {
+      border-top: var(--ink-rule);
+      padding-top: var(--space-lg);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      line-height: 1.55;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .quiz-row {
+        grid-template-columns: 1fr;
+      }
+      .comparison-table th:nth-child(3),
+      .comparison-table td:nth-child(3) {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- OPENING HEADER & THESIS -->
+    <header class="section-block first-section">
+      <div class="prose-col">
+        <p class="kicker">Model Training Mechanics · Segment 09</p>
+        <h1>Parameters and Hyperparameters</h1>
+        <p class="deck">Model training is a guided search for internal values that minimize loss. The essential divide is who sets each value—and when.</p>
+        <p class="byline">Source: Lecture 09 — Parameters and Hyperparameters (42:41–45:00)</p>
+      </div>
+
+      <div class="prose-col">
+        <p>When a machine learning model trains, it searches through possible values to find the combination that best fits the training data and minimizes loss. Two distinct sets of numbers make that search happen: <span class="hl-2">hyperparameters</span>, which are choices we configure <em>before</em> training begins, and <span class="hl-3">parameters</span>, which are the internal values the model discovers <em>during</em> training.</p>
+      </div>
+
+      <div class="stat-row" aria-label="Core distinction summary">
+        <div class="stat">
+          <div class="stat-label">Before Training Begins</div>
+          <div class="stat-value">Hyperparameters</div>
+          <div class="stat-delta blue">Chosen by the practitioner · Govern how the model learns</div>
+          <div class="stat-bar blue"><span style="width: 100%"></span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Training Objective</div>
+          <div class="stat-value">Minimize Loss</div>
+          <div class="stat-delta orange">Iterative search · Adjusts values against training examples</div>
+          <div class="stat-bar"><span style="width: 68%"></span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Discovered During Training</div>
+          <div class="stat-value">Parameters</div>
+          <div class="stat-delta green">Learned by the model · Weights, biases, and embeddings</div>
+          <div class="stat-bar green"><span style="width: 100%"></span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: THE TWO-TIER ARCHITECTURE -->
+    <section class="section-block reveal" aria-labelledby="sec1-heading">
+      <div class="prose-col">
+        <p class="kicker kicker-neutral">01 · The Architecture of Learning</p>
+        <h2 id="sec1-heading">Hyperparameters sit above training; parameters emerge inside it</h2>
+        <p>Think of the learning process as two connected layers. At the top sit <span class="hl-2">hyperparameters</span>—settings such as learning rate, batch size, epochs, and activation function that define the rules of the search. Beneath them sit the <span class="hl-3">parameters</span>—weights, biases, and embeddings—that shift step by step as the model reduces <span class="hl-1">training loss</span>.</p>
+      </div>
+
+      <div class="figure-frame arch-wrapper">
+        <div class="figure-header">
+          <div>
+            <h3 class="chart-title">How pre-training choices govern learned values</h3>
+            <p class="chart-sub">Select any setting or parameter to trace its causal role in the training loop</p>
+          </div>
+        </div>
+
+        <div class="node-pill-strip" role="group" aria-label="Select concept in diagram">
+          <button type="button" class="pill-btn hyper" data-node="lr" aria-pressed="true" onclick="selectArchNode('lr')">Learning Rate</button>
+          <button type="button" class="pill-btn hyper" data-node="batch" aria-pressed="false" onclick="selectArchNode('batch')">Batch Size</button>
+          <button type="button" class="pill-btn hyper" data-node="epochs" aria-pressed="false" onclick="selectArchNode('epochs')">Epochs</button>
+          <button type="button" class="pill-btn hyper" data-node="activation" aria-pressed="false" onclick="selectArchNode('activation')">Activation Function</button>
+          <button type="button" class="pill-btn param" data-node="weights" aria-pressed="false" onclick="selectArchNode('weights')">Weights</button>
+          <button type="button" class="pill-btn param" data-node="biases" aria-pressed="false" onclick="selectArchNode('biases')">Biases</button>
+          <button type="button" class="pill-btn param" data-node="embeddings" aria-pressed="false" onclick="selectArchNode('embeddings')">Embeddings</button>
+        </div>
+
+        <div class="arch-grid">
+          <div class="diagram-canvas">
+            <svg class="diagram-svg" viewBox="0 0 640 390" role="img" aria-label="Diagram connecting hyperparameters at the top in blue to parameters at the bottom in green through the training loop">
+              <defs>
+                <marker id="arrow-context" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-context)"></path>
+                </marker>
+                <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-2)"></path>
+                </marker>
+                <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--data-3)"></path>
+                </marker>
+              </defs>
+
+              <!-- Tier headers -->
+              <text x="12" y="20" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--secondary)" letter-spacing="0.06em">HYPERPARAMETERS (SET BEFORE TRAINING)</text>
+              <line x1="12" y1="28" x2="628" y2="28" stroke="var(--secondary)" stroke-width="1"></line>
+
+              <!-- Causal connectors from top to loop -->
+              <path id="flow-lr" class="arch-flow-line is-lit-blue" d="M 84 96 L 84 146 L 230 146 L 230 164" marker-end="url(#arrow-blue)"></path>
+              <path id="flow-batch" class="arch-flow-line" d="M 240 96 L 240 164" marker-end="url(#arrow-context)"></path>
+              <path id="flow-epochs" class="arch-flow-line" d="M 396 96 L 396 164" marker-end="url(#arrow-context)"></path>
+              <path id="flow-activation" class="arch-flow-line" d="M 552 96 L 552 146 L 410 146 L 410 164" marker-end="url(#arrow-context)"></path>
+
+              <!-- Hyperparameter nodes (Blue) -->
+              <g class="node-group is-active" data-svg-node="lr" onclick="selectArchNode('lr')" tabindex="0" role="button" aria-label="Learning Rate hyperparameter">
+                <rect class="node-rect is-hyper" x="12" y="42" width="144" height="54" rx="4" fill="var(--background)" stroke="var(--secondary)" stroke-width="1.5"></rect>
+                <text x="84" y="65" text-anchor="middle" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Learning Rate</text>
+                <text x="84" y="83" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--secondary)">Update speed</text>
+              </g>
+
+              <g class="node-group" data-svg-node="batch" onclick="selectArchNode('batch')" tabindex="0" role="button" aria-label="Batch Size hyperparameter">
+                <rect class="node-rect is-hyper" x="168" y="42" width="144" height="54" rx="4" fill="var(--background)" stroke="var(--secondary)" stroke-width="1.5"></rect>
+                <text x="240" y="65" text-anchor="middle" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Batch Size</text>
+                <text x="240" y="83" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--secondary)">Examples / update</text>
+              </g>
+
+              <g class="node-group" data-svg-node="epochs" onclick="selectArchNode('epochs')" tabindex="0" role="button" aria-label="Epochs hyperparameter">
+                <rect class="node-rect is-hyper" x="324" y="42" width="144" height="54" rx="4" fill="var(--background)" stroke="var(--secondary)" stroke-width="1.5"></rect>
+                <text x="396" y="65" text-anchor="middle" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Epochs</text>
+                <text x="396" y="83" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--secondary)">Complete passes</text>
+              </g>
+
+              <g class="node-group" data-svg-node="activation" onclick="selectArchNode('activation')" tabindex="0" role="button" aria-label="Activation Function hyperparameter">
+                <rect class="node-rect is-hyper" x="480" y="42" width="148" height="54" rx="4" fill="var(--background)" stroke="var(--secondary)" stroke-width="1.5"></rect>
+                <text x="554" y="65" text-anchor="middle" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Activation Fn</text>
+                <text x="554" y="83" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--secondary)">Neuron transform</text>
+              </g>
+
+              <!-- Middle Training Loop -->
+              <rect x="140" y="168" width="360" height="58" rx="4" fill="var(--surface-container-low)" stroke="var(--on-surface)" stroke-width="1.5"></rect>
+              <text x="320" y="192" text-anchor="middle" font-family="var(--font-headline)" font-size="14" font-weight="700" fill="var(--on-surface)">Training Process: Minimize Loss</text>
+              <text x="320" y="211" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--tertiary)">Search values → Measure error → Adjust parameters</text>
+
+              <!-- Connectors from loop down to parameters -->
+              <path id="flow-weights" class="arch-flow-line is-lit-green" d="M 230 226 L 230 254 L 114 254 L 114 282" marker-end="url(#arrow-green)"></path>
+              <path id="flow-biases" class="arch-flow-line is-lit-green" d="M 320 226 L 320 282" marker-end="url(#arrow-green)"></path>
+              <path id="flow-embeddings" class="arch-flow-line is-lit-green" d="M 410 226 L 410 254 L 526 254 L 526 282" marker-end="url(#arrow-green)"></path>
+
+              <!-- Bottom Tier header -->
+              <text x="12" y="274" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--positive)" letter-spacing="0.06em">PARAMETERS (LEARNED DURING TRAINING)</text>
+
+              <!-- Parameter nodes (Green) -->
+              <g class="node-group" data-svg-node="weights" onclick="selectArchNode('weights')" tabindex="0" role="button" aria-label="Weights parameter">
+                <rect class="node-rect is-param" x="12" y="288" width="194" height="60" rx="4" fill="var(--background)" stroke="var(--positive)" stroke-width="1.5"></rect>
+                <text x="109" y="313" text-anchor="middle" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Weights</text>
+                <text x="109" y="332" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--positive)">Connection strengths</text>
+              </g>
+
+              <g class="node-group" data-svg-node="biases" onclick="selectArchNode('biases')" tabindex="0" role="button" aria-label="Biases parameter">
+                <rect class="node-rect is-param" x="223" y="288" width="194" height="60" rx="4" fill="var(--background)" stroke="var(--positive)" stroke-width="1.5"></rect>
+                <text x="320" y="313" text-anchor="middle" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Biases</text>
+                <text x="320" y="332" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--positive)">Shift decision boundaries</text>
+              </g>
+
+              <g class="node-group" data-svg-node="embeddings" onclick="selectArchNode('embeddings')" tabindex="0" role="button" aria-label="Embeddings parameter">
+                <rect class="node-rect is-param" x="434" y="288" width="194" height="60" rx="4" fill="var(--background)" stroke="var(--positive)" stroke-width="1.5"></rect>
+                <text x="531" y="313" text-anchor="middle" font-family="var(--font-headline)" font-size="13" font-weight="600" fill="var(--on-surface)">Embeddings</text>
+                <text x="531" y="332" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--positive)">Learned vector spaces</text>
+              </g>
+
+              <text x="320" y="376" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface-variant)">+ other internal values adjusted during training</text>
+            </svg>
+          </div>
+
+          <aside class="arch-detail-panel" aria-live="polite" id="arch-detail-panel">
+            <span class="tag-chip blue" id="arch-tag">Hyperparameter · Before Training</span>
+            <h3 id="arch-title">Learning Rate</h3>
+            <p id="arch-desc">Controls how quickly the model updates its parameters during training after measuring loss.</p>
+            <div class="detail-meta-list">
+              <div class="detail-meta-row">
+                <span class="detail-meta-label">Who sets it &amp; when</span>
+                <span class="detail-meta-val" id="arch-when">Configured before training starts. Fixed (or scheduled) by the practitioner.</span>
+              </div>
+              <div class="detail-meta-row">
+                <span class="detail-meta-label">Effect on parameter search</span>
+                <span class="detail-meta-val" id="arch-effect">Too small makes weights and biases creep slowly; too large causes updates to overshoot the minimum loss.</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <p class="source">Source: Conceptual relationship mapped from Lecture 09 (43:17–44:29). Blue indicates hyperparameters; green indicates parameters.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 2: INTERACTIVE TRAINING SANDBOX -->
+    <section class="section-block reveal" aria-labelledby="sec2-heading">
+      <div class="prose-col">
+        <p class="kicker">02 · Live Training Experiment</p>
+        <h2 id="sec2-heading">Set the hyperparameters first—then watch the model discover its parameters</h2>
+        <p>To feel the difference in practice, configure the four <span class="hl-2">hyperparameters</span> below before starting a run. When you train, the model passes through 64 labeled data points, measures prediction error, and adjusts its internal <span class="hl-3">weights and bias</span> to drive <span class="hl-1">loss</span> down. Previous runs stay on the chart in gray so you can compare outcomes directly.</p>
+      </div>
+
+      <div class="figure-frame sandbox-wrapper">
+        <div class="figure-header">
+          <div>
+            <h3 class="chart-title">Gradient descent on a 2D neuron (64 training examples)</h3>
+            <p class="chart-sub">Loss per epoch (left plot) and learned decision boundary (right plot) across training passes</p>
+          </div>
+          <span class="tag-chip orange" id="run-badge">Run #1 · Ready</span>
+        </div>
+
+        <div class="sandbox-grid">
+          <!-- LEFT: HYPERPARAMETER CONTROLS (BLUE) -->
+          <div class="controls-panel" aria-label="Hyperparameter controls">
+            <div>
+              <div class="tag-chip blue">1. Hyperparameters (Before Training)</div>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label" style="font-family: var(--font-headline); font-weight: 600; font-size: 0.95rem;">Scenario Presets</span>
+              <div class="preset-row" role="group" aria-label="Hyperparameter presets">
+                <button type="button" class="preset-btn" data-preset="balanced" aria-pressed="true" onclick="applyPreset('balanced')">Balanced</button>
+                <button type="button" class="preset-btn" data-preset="overshoot" aria-pressed="false" onclick="applyPreset('overshoot')">High LR Overshoot</button>
+                <button type="button" class="preset-btn" data-preset="underfit" aria-pressed="false" onclick="applyPreset('underfit')">Too Few Epochs</button>
+                <button type="button" class="preset-btn" data-preset="noisy" aria-pressed="false" onclick="applyPreset('noisy')">Small Batch (4)</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="slider-lr">Learning Rate</label>
+                <span class="control-readout" id="readout-lr">0.18</span>
+              </div>
+              <div class="slider-pair">
+                <input type="range" id="slider-lr" min="0.02" max="1.20" step="0.02" value="0.18" oninput="syncLrFromSlider(this.value)">
+                <input type="number" id="input-lr" min="0.02" max="1.20" step="0.02" value="0.18" aria-label="Learning Rate numeric input" oninput="syncLrFromNumber(this.value)">
+              </div>
+              <span class="control-hint">Step size for each parameter update during training.</span>
+            </div>
+
+            <div class="control-group">
+              <div class="control-header">
+                <span class="control-label" style="font-family: var(--font-headline); font-weight: 600; font-size: 0.95rem;">Batch Size</span>
+                <span class="control-readout" id="readout-batch">16 examples (4 updates/epoch)</span>
+              </div>
+              <div class="seg-group" role="group" aria-label="Batch Size">
+                <button type="button" class="seg-btn" data-batch="4" aria-pressed="false" onclick="setBatchSize(4)">4</button>
+                <button type="button" class="seg-btn" data-batch="16" aria-pressed="true" onclick="setBatchSize(16)">16</button>
+                <button type="button" class="seg-btn" data-batch="64" aria-pressed="false" onclick="setBatchSize(64)">64</button>
+              </div>
+              <span class="control-hint">Examples processed before making a parameter update.</span>
+            </div>
+
+            <div class="control-group">
+              <div class="control-header">
+                <label class="control-label" for="slider-epochs">Number of Epochs</label>
+                <span class="control-readout" id="readout-epochs">20 passes</span>
+              </div>
+              <div class="slider-pair">
+                <input type="range" id="slider-epochs" min="5" max="40" step="1" value="20" oninput="syncEpochsFromSlider(this.value)">
+                <input type="number" id="input-epochs" min="5" max="40" step="1" value="20" aria-label="Number of Epochs numeric input" oninput="syncEpochsFromNumber(this.value)">
+              </div>
+              <span class="control-hint">Complete passes through all 64 training examples.</span>
+            </div>
+
+            <div class="control-group">
+              <div class="control-header">
+                <span class="control-label" style="font-family: var(--font-headline); font-weight: 600; font-size: 0.95rem;">Activation Function</span>
+                <span class="control-readout" id="readout-act">Sigmoid</span>
+              </div>
+              <div class="seg-group" role="group" aria-label="Activation Function">
+                <button type="button" class="seg-btn" data-act="sigmoid" aria-pressed="true" onclick="setActivation('sigmoid')">Sigmoid</button>
+                <button type="button" class="seg-btn" data-act="relu" aria-pressed="false" onclick="setActivation('relu')">ReLU</button>
+                <button type="button" class="seg-btn" data-act="linear" aria-pressed="false" onclick="setActivation('linear')">Linear</button>
+              </div>
+              <span class="control-hint">Determines how the neuron transforms weighted inputs.</span>
+            </div>
+
+            <div class="action-row">
+              <button type="button" class="btn-primary" id="btn-train" onclick="startTrainingRun()">Run Training</button>
+              <button type="button" class="btn-secondary" id="btn-step" onclick="stepSingleEpoch()">+1 Epoch</button>
+              <button type="button" class="btn-secondary" id="btn-reset" onclick="resetCurrentRun()">Reset</button>
+            </div>
+          </div>
+
+          <!-- RIGHT: LOSS & PARAMETER DISCOVERY -->
+          <div class="outputs-area">
+            <div class="training-status-bar">
+              <span class="tag-chip green">2. Parameters &amp; Loss (Discovered During Training)</span>
+              <span class="status-narrative" id="training-status-text">Epoch 0 of 20 · Initial random parameters</span>
+            </div>
+
+            <div class="charts-pair">
+              <!-- Loss Chart -->
+              <div class="chart-box">
+                <div class="chart-title">Training loss across epochs</div>
+                <p class="chart-sub">Mean squared error (0.00–0.60) · Current run in orange, prior runs in gray</p>
+                <div class="plot-container">
+                  <svg id="loss-svg" class="plot-svg" viewBox="0 0 420 270" role="img" aria-label="Training loss chart across epochs"></svg>
+                </div>
+              </div>
+
+              <!-- Decision Boundary Plot -->
+              <div class="chart-box">
+                <div class="chart-title">Learned decision boundary</div>
+                <p class="chart-sub">Line shifts &amp; rotates as weights (w₁, w₂) and bias (b) update</p>
+                <div class="plot-container">
+                  <svg id="boundary-svg" class="plot-svg" viewBox="0 0 360 270" role="img" aria-label="2D scatter plot with learned model decision boundary"></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Discovered Parameters Strip (Green) -->
+            <div class="stat-row" aria-label="Discovered parameter values">
+              <div class="stat">
+                <div class="stat-label">Weight w₁ (x₁ connection)</div>
+                <div class="stat-value" id="param-w1">-0.35</div>
+                <div class="stat-delta green" id="param-w1-delta">Learned during training</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Weight w₂ (x₂ connection)</div>
+                <div class="stat-value" id="param-w2">0.45</div>
+                <div class="stat-delta green" id="param-w2-delta">Learned during training</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Bias b (boundary shift)</div>
+                <div class="stat-value" id="param-b">-0.20</div>
+                <div class="stat-delta green" id="param-b-delta">Shifts threshold</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Current Training Loss</div>
+                <div class="stat-value" id="param-loss">0.312</div>
+                <div class="stat-delta orange" id="param-loss-delta">Start run to minimize</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="source">Simulation note: Real-time gradient descent on a synthetic 64-example dataset (initial w₁ = −0.35, w₂ = 0.45, b = −0.20). Hyperparameters cannot be learned by gradient descent; they govern how w₁, w₂, and b converge.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 3: INSIDE LEARNED PARAMETERS -->
+    <section class="section-block reveal" aria-labelledby="sec3-heading">
+      <div class="prose-col">
+        <p class="kicker kicker-neutral">03 · What the Model Actually Learns</p>
+        <h2 id="sec3-heading">Three kinds of parameters carry everything training discovers</h2>
+        <p>While we choose hyperparameters upfront, the model itself adjusts millions—or billions—of internal <span class="hl-3">parameters</span> during training. Each parameter type plays a distinct geometric role in turning raw inputs into accurate predictions.</p>
+      </div>
+
+      <div class="param-cards-grid">
+        <article class="param-card">
+          <h3>Weights</h3>
+          <p>Determine the strength of connections between neurons. Larger positive or negative weights amplify an input signal; near-zero weights mute it.</p>
+          <svg class="micro-svg" viewBox="0 0 280 150" role="img" aria-label="Diagram of neuron inputs weighted by connection thickness">
+            <line x1="48" y1="36" x2="176" y2="75" stroke="var(--data-3)" stroke-width="5" stroke-linecap="round"></line>
+            <line x1="48" y1="75" x2="176" y2="75" stroke="var(--data-context)" stroke-width="1.5" stroke-linecap="round"></line>
+            <line x1="48" y1="114" x2="176" y2="75" stroke="var(--data-1)" stroke-width="3.2" stroke-linecap="round"></line>
+            <circle cx="48" cy="36" r="14" fill="var(--background)" stroke="var(--on-surface)" stroke-width="1.5"></circle>
+            <circle cx="48" cy="75" r="14" fill="var(--background)" stroke="var(--on-surface)" stroke-width="1.5"></circle>
+            <circle cx="48" cy="114" r="14" fill="var(--background)" stroke="var(--on-surface)" stroke-width="1.5"></circle>
+            <circle cx="184" cy="75" r="20" fill="var(--tint-green-soft)" stroke="var(--positive)" stroke-width="2"></circle>
+            <text x="48" y="40" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">x₁</text>
+            <text x="48" y="79" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">x₂</text>
+            <text x="48" y="118" text-anchor="middle" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">x₃</text>
+            <text x="114" y="42" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--positive)">w₁ = +1.8</text>
+            <text x="114" y="70" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">w₂ = +0.1</text>
+            <text x="114" y="114" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--tertiary)">w₃ = -1.1</text>
+            <text x="184" y="79" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--positive)">Σ</text>
+            <line x1="204" y1="75" x2="252" y2="75" stroke="var(--on-surface)" stroke-width="1.5"></line>
+            <text x="256" y="79" font-family="var(--font-label)" font-size="11" fill="var(--on-surface)">y</text>
+          </svg>
+          <p class="chart-sub">Discovered connection strengths updated every batch.</p>
+        </article>
+
+        <article class="param-card">
+          <h3>Biases</h3>
+          <p>Allow neurons to shift decision boundaries away from the origin, giving the model flexibility to trigger even when all weighted inputs equal zero.</p>
+          <svg class="micro-svg" viewBox="0 0 280 150" role="img" aria-label="Graph showing a decision boundary shifting laterally when bias changes">
+            <line x1="24" y1="126" x2="256" y2="126" stroke="var(--on-surface)" stroke-width="1"></line>
+            <line x1="140" y1="16" x2="140" y2="132" stroke="var(--outline-variant)" stroke-width="1" stroke-dasharray="2 3"></line>
+            <line x1="88" y1="118" x2="178" y2="24" stroke="var(--data-context)" stroke-width="1.6" stroke-dasharray="4 3"></line>
+            <line x1="138" y1="118" x2="228" y2="24" stroke="var(--data-3)" stroke-width="3"></line>
+            <line x1="135" y1="72" x2="179" y2="72" stroke="var(--positive)" stroke-width="1.5"></line>
+            <polygon points="182,72 175,68 175,76" fill="var(--positive)"></polygon>
+            <text x="82" y="28" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">b = 0</text>
+            <text x="208" y="28" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--positive)">b shifted</text>
+            <text x="158" y="64" text-anchor="middle" font-family="var(--font-label)" font-size="10" fill="var(--positive)">+Δb</text>
+          </svg>
+          <p class="chart-sub">Translates the boundary without altering its slope.</p>
+        </article>
+
+        <article class="param-card">
+          <h3>Embeddings</h3>
+          <p>Represent discrete data—such as words, items, or categories—as coordinates in a learned vector space where related concepts settle near one another.</p>
+          <svg class="micro-svg" viewBox="0 0 280 150" role="img" aria-label="2D vector space showing related items clustering together after training">
+            <line x1="28" y1="126" x2="256" y2="126" stroke="var(--on-surface)" stroke-width="1"></line>
+            <line x1="28" y1="20" x2="28" y2="126" stroke="var(--outline-variant)" stroke-width="1"></line>
+            <!-- Cluster A -->
+            <circle cx="82" cy="48" r="4.5" fill="var(--data-3)"></circle>
+            <circle cx="104" cy="60" r="4.5" fill="var(--data-3)"></circle>
+            <circle cx="72" cy="68" r="4.5" fill="var(--data-3)"></circle>
+            <text x="88" y="38" font-family="var(--font-label)" font-size="10" font-weight="500" fill="var(--positive)">epoch</text>
+            <text x="112" y="63" font-family="var(--font-label)" font-size="10" fill="var(--positive)">batch</text>
+            <text x="44" y="84" font-family="var(--font-label)" font-size="10" fill="var(--positive)">rate</text>
+            <!-- Cluster B -->
+            <circle cx="196" cy="92" r="4.5" fill="var(--data-2)"></circle>
+            <circle cx="218" cy="102" r="4.5" fill="var(--data-2)"></circle>
+            <text x="180" y="84" font-family="var(--font-label)" font-size="10" font-weight="500" fill="var(--secondary)">weight</text>
+            <text x="208" y="116" font-family="var(--font-label)" font-size="10" fill="var(--secondary)">bias</text>
+            <text x="250" y="140" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">Vector dimensions</text>
+          </svg>
+          <p class="chart-sub">Learned geometry updated through training loss.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 4: SIDE-BY-SIDE REFERENCE & INTUITION CHECK -->
+    <section class="section-block reveal" aria-labelledby="sec4-heading">
+      <div class="prose-col">
+        <p class="kicker kicker-neutral">04 · Reference &amp; Check</p>
+        <h2 id="sec4-heading">Distinguish configuration choices from learned values at a glance</h2>
+        <p>Before running any experiment, verify which knob belongs to the practitioner and which value belongs to the model's optimization loop.</p>
+      </div>
+
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Concept</th>
+            <th>Category</th>
+            <th>Timing</th>
+            <th>Role in Model Training</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Learning Rate</strong></td>
+            <td class="mono-cell" style="color: var(--secondary);">Hyperparameter</td>
+            <td class="mono-cell">Before training</td>
+            <td>Controls how quickly the model updates its parameters during training.</td>
+          </tr>
+          <tr>
+            <td><strong>Batch Size</strong></td>
+            <td class="mono-cell" style="color: var(--secondary);">Hyperparameter</td>
+            <td class="mono-cell">Before training</td>
+            <td>Determines how many examples the model processes before making an update.</td>
+          </tr>
+          <tr>
+            <td><strong>Number of Epochs</strong></td>
+            <td class="mono-cell" style="color: var(--secondary);">Hyperparameter</td>
+            <td class="mono-cell">Before training</td>
+            <td>Specifies how many complete passes through the training data the model makes.</td>
+          </tr>
+          <tr>
+            <td><strong>Activation Function</strong></td>
+            <td class="mono-cell" style="color: var(--secondary);">Hyperparameter</td>
+            <td class="mono-cell">Before training</td>
+            <td>Determines how neurons process and transform incoming information.</td>
+          </tr>
+          <tr>
+            <td><strong>Weights</strong></td>
+            <td class="mono-cell" style="color: var(--positive);">Parameter</td>
+            <td class="mono-cell">During training</td>
+            <td>Determine the strength of connections between neurons.</td>
+          </tr>
+          <tr>
+            <td><strong>Biases</strong></td>
+            <td class="mono-cell" style="color: var(--positive);">Parameter</td>
+            <td class="mono-cell">During training</td>
+            <td>Allow shifting decision boundaries to fit the data.</td>
+          </tr>
+          <tr>
+            <td><strong>Embeddings</strong></td>
+            <td class="mono-cell" style="color: var(--positive);">Parameter</td>
+            <td class="mono-cell">During training</td>
+            <td>Represent data in learned vector spaces adjusted during training.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="figure-frame" aria-labelledby="quiz-heading">
+        <div class="figure-header">
+          <div>
+            <h3 class="chart-title" id="quiz-heading">Quick Check: Configured Before Training or Learned During Training?</h3>
+            <p class="chart-sub">Classify each term from the lecture to test the core distinction</p>
+          </div>
+          <span class="tag-chip" id="quiz-score">0 / 7 answered</span>
+        </div>
+
+        <div class="quiz-grid" id="quiz-list"></div>
+
+        <div class="quiz-footer">
+          <span class="chart-sub" id="quiz-summary">Select an option for each item above.</span>
+          <button type="button" class="btn-secondary" id="quiz-reset-btn" onclick="resetQuiz(this)">Reset Check</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p><strong>Sources &amp; Grounding:</strong> Definitions, examples, and the core distinction between pre-training hyperparameters and learned parameters are drawn directly from <em>Lecture 09 — Parameters and Hyperparameters (42:41–45:00)</em>. The interactive sandbox in Section 02 simulates gradient descent on a synthetic 64-point dataset to illustrate how learning rate, batch size, epochs, and activation functions govern weight and bias updates.</p>
+    </footer>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. ARCHITECTURE DIAGRAM DATA & INTERACTION
+       ========================================================================= */
+    const ARCH_DATA = {
+      lr: {
+        kind: `hyper`,
+        tag: `Hyperparameter · Before Training`,
+        title: `Learning Rate`,
+        desc: `Controls how quickly the model updates its parameters during training after measuring loss on a batch.`,
+        when: `Chosen before training begins. Cannot be discovered by the model's standard gradient step alone.`,
+        effect: `Guides the step size applied to weights, biases, and embeddings. Too small slows convergence; too large causes parameters to overshoot.`,
+        flowIds: [`flow-lr`]
+      },
+      batch: {
+        kind: `hyper`,
+        tag: `Hyperparameter · Before Training`,
+        title: `Batch Size`,
+        desc: `Determines how many training examples the model processes before making a parameter update.`,
+        when: `Set before training begins, shaping how noisy or smooth each optimization step will be.`,
+        effect: `Smaller batches trigger more frequent, noisier updates to parameters per epoch; larger batches average gradients across more examples.`,
+        flowIds: [`flow-batch`]
+      },
+      epochs: {
+        kind: `hyper`,
+        tag: `Hyperparameter · Before Training`,
+        title: `Number of Epochs`,
+        desc: `Specifies how many complete passes through the entire training dataset the model will make.`,
+        when: `Configured before training starts to set the duration of the search.`,
+        effect: `Too few epochs leaves parameters under-tuned with high loss; enough epochs lets parameters settle near a low-loss solution.`,
+        flowIds: [`flow-epochs`]
+      },
+      activation: {
+        kind: `hyper`,
+        tag: `Hyperparameter · Before Training`,
+        title: `Activation Function`,
+        desc: `Determines how neurons process and transform weighted information before passing signals forward.`,
+        when: `Selected as part of model setup before training begins.`,
+        effect: `Shapes the mathematical curve of the decision boundary and alters how gradients flow back into weights and biases.`,
+        flowIds: [`flow-activation`]
+      },
+      weights: {
+        kind: `param`,
+        tag: `Parameter · Learned During Training`,
+        title: `Weights`,
+        desc: `Internal values learned during training that determine the strength of connections between neurons.`,
+        when: `Initialized before training, then repeatedly adjusted by the training loop to minimize loss.`,
+        effect: `Rotate and steepen the model's decision boundaries based on which input features reduce prediction error.`,
+        flowIds: [`flow-weights`]
+      },
+      biases: {
+        kind: `param`,
+        tag: `Parameter · Learned During Training`,
+        title: `Biases`,
+        desc: `Internal offset values learned during training that allow neurons to shift decision boundaries.`,
+        when: `Adjusted automatically alongside weights during every batch update.`,
+        effect: `Shifts the threshold away from zero so the decision boundary fits data centered anywhere in space.`,
+        flowIds: [`flow-biases`]
+      },
+      embeddings: {
+        kind: `param`,
+        tag: `Parameter · Learned During Training`,
+        title: `Embeddings`,
+        desc: `Learned numerical vectors that represent discrete data—such as tokens or categories—inside a continuous vector space.`,
+        when: `Discovered gradually during training as loss pushes related items closer together.`,
+        effect: `Captures semantic or structural similarity in geometry rather than hand-coded rules.`,
+        flowIds: [`flow-embeddings`]
+      }
+    };
+
+    function selectArchNode(nodeKey) {
+      const info = ARCH_DATA[nodeKey];
+      if (!info) return;
+
+      const pills = document.querySelectorAll(`.pill-btn[data-node]`);
+      pills.forEach(function (btn) {
+        btn.setAttribute(`aria-pressed`, btn.dataset.node === nodeKey ? `true` : `false`);
+      });
+
+      const svgNodes = document.querySelectorAll(`[data-svg-node]`);
+      svgNodes.forEach(function (grp) {
+        if (grp.dataset.svgNode === nodeKey) {
+          grp.classList.add(`is-active`);
+        } else {
+          grp.classList.remove(`is-active`);
+        }
+      });
+
+      const allFlows = [`flow-lr`, `flow-batch`, `flow-epochs`, `flow-activation`, `flow-weights`, `flow-biases`, `flow-embeddings`];
+      allFlows.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove(`is-lit-blue`, `is-lit-green`);
+        el.setAttribute(`marker-end`, `url(#arrow-context)`);
+
+        if (info.kind === `hyper`) {
+          if (info.flowIds.indexOf(id) !== -1) {
+            el.classList.add(`is-lit-blue`);
+            el.setAttribute(`marker-end`, `url(#arrow-blue)`);
+          } else if (id === `flow-weights` || id === `flow-biases` || id === `flow-embeddings`) {
+            el.classList.add(`is-lit-green`);
+            el.setAttribute(`marker-end`, `url(#arrow-green)`);
+          }
+        } else {
+          if (info.flowIds.indexOf(id) !== -1) {
+            el.classList.add(`is-lit-green`);
+            el.setAttribute(`marker-end`, `url(#arrow-green)`);
+          }
+        }
+      });
+
+      const tagEl = document.getElementById(`arch-tag`);
+      const titleEl = document.getElementById(`arch-title`);
+      const descEl = document.getElementById(`arch-desc`);
+      const whenEl = document.getElementById(`arch-when`);
+      const effectEl = document.getElementById(`arch-effect`);
+
+      if (tagEl) {
+        tagEl.textContent = info.tag;
+        tagEl.className = info.kind === `hyper` ? `tag-chip blue` : `tag-chip green`;
+      }
+      if (titleEl) titleEl.textContent = info.title;
+      if (descEl) descEl.textContent = info.desc;
+      if (whenEl) whenEl.textContent = info.when;
+      if (effectEl) effectEl.textContent = info.effect;
+    }
+
+    /* Keyboard support for SVG diagram nodes */
+    document.querySelectorAll(`[data-svg-node]`).forEach(function (node) {
+      node.addEventListener(`keydown`, function (e) {
+        if (e.key === `Enter` || e.key === ` `) {
+          e.preventDefault();
+          selectArchNode(node.dataset.svgNode);
+        }
+      });
+    });
+
+    /* =========================================================================
+       2. INTERACTIVE TRAINING SANDBOX (REAL GRADIENT DESCENT)
+       ========================================================================= */
+    /* Deterministic 64-point 2D classification dataset */
+    function buildDataset() {
+      const pts = [];
+      let seed = 42;
+      function rand() {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      }
+      for (let i = 0; i < 64; i++) {
+        const x1 = -1.35 + rand() * 2.7;
+        const x2 = -1.35 + rand() * 2.7;
+        const score = 1.15 * x1 - 0.85 * x2 + 0.35;
+        const noise = (rand() - 0.5) * 0.35;
+        const y = score + noise > 0 ? 1 : 0;
+        pts.push({ x1: x1, x2: x2, y: y });
+      }
+      return pts;
+    }
+
+    const DATASET = buildDataset();
+
+    const SIM = {
+      lr: 0.18,
+      batchSize: 16,
+      epochs: 20,
+      activation: `sigmoid`,
+      w1: -0.35,
+      w2: 0.45,
+      b: -0.20,
+      currentEpoch: 0,
+      lossHistory: [],
+      priorRuns: [],
+      runNumber: 1,
+      animTimer: null,
+      isRunning: false
+    };
+
+    function activateNeuron(z, fnName) {
+      if (fnName === `sigmoid`) {
+        const clamped = Math.max(-18, Math.min(18, z));
+        const a = 1 / (1 + Math.exp(-clamped));
+        return { a: a, deriv: a * (1 - a) };
+      }
+      if (fnName === `relu`) {
+        const a = z > 0 ? z : 0;
+        return { a: a, deriv: z > 0 ? 1 : 0 };
+      }
+      return { a: z, deriv: 1 };
+    }
+
+    function computeDatasetLoss(w1, w2, b, fnName) {
+      let sum = 0;
+      for (let i = 0; i < DATASET.length; i++) {
+        const pt = DATASET[i];
+        const z = w1 * pt.x1 + w2 * pt.x2 + b;
+        const out = activateNeuron(z, fnName);
+        const diff = out.a - pt.y;
+        sum += 0.5 * diff * diff;
+      }
+      return sum / DATASET.length;
+    }
+
+    function runOneEpochStep() {
+      const n = DATASET.length;
+      const bs = SIM.batchSize;
+      const ep = SIM.currentEpoch;
+
+      /* Deterministic permutation per epoch so mini-batches vary realistically */
+      const indices = [];
+      for (let i = 0; i < n; i++) indices.push(i);
+      let s = 1009 + ep * 7919;
+      for (let i = n - 1; i > 0; i--) {
+        s = (s * 1664525 + 1013904223) % 4294967296;
+        const j = s % (i + 1);
+        const tmp = indices[i];
+        indices[i] = indices[j];
+        indices[j] = tmp;
+      }
+
+      for (let start = 0; start < n; start += bs) {
+        const end = Math.min(start + bs, n);
+        const count = end - start;
+        let gw1 = 0;
+        let gw2 = 0;
+        let gb = 0;
+
+        for (let k = start; k < end; k++) {
+          const pt = DATASET[indices[k]];
+          const z = SIM.w1 * pt.x1 + SIM.w2 * pt.x2 + SIM.b;
+          const out = activateNeuron(z, SIM.activation);
+          const err = (out.a - pt.y) * out.deriv;
+          gw1 += err * pt.x1;
+          gw2 += err * pt.x2;
+          gb += err;
+        }
+
+        SIM.w1 = Math.max(-8, Math.min(8, SIM.w1 - SIM.lr * (gw1 / count)));
+        SIM.w2 = Math.max(-8, Math.min(8, SIM.w2 - SIM.lr * (gw2 / count)));
+        SIM.b = Math.max(-8, Math.min(8, SIM.b - SIM.lr * (gb / count)));
+      }
+
+      SIM.currentEpoch += 1;
+      const loss = computeDatasetLoss(SIM.w1, SIM.w2, SIM.b, SIM.activation);
+      SIM.lossHistory.push(loss);
+    }
+
+    function initLossHistory() {
+      SIM.w1 = -0.35;
+      SIM.w2 = 0.45;
+      SIM.b = -0.20;
+      SIM.currentEpoch = 0;
+      SIM.lossHistory = [computeDatasetLoss(SIM.w1, SIM.w2, SIM.b, SIM.activation)];
+    }
+
+    function clearPresetHighlight() {
+      document.querySelectorAll(`.preset-btn`).forEach(function (b) {
+        b.setAttribute(`aria-pressed`, `false`);
+      });
+    }
+
+    function syncLrFromSlider(val) {
+      const num = Math.max(0.02, Math.min(1.20, parseFloat(val) || 0.18));
+      SIM.lr = num;
+      const numEl = document.getElementById(`input-lr`);
+      const roEl = document.getElementById(`readout-lr`);
+      if (numEl) numEl.value = num.toFixed(2);
+      if (roEl) roEl.textContent = num.toFixed(2);
+      clearPresetHighlight();
+    }
+
+    function syncLrFromNumber(val) {
+      const raw = parseFloat(val);
+      if (isNaN(raw)) return;
+      const num = Math.max(0.02, Math.min(1.20, raw));
+      SIM.lr = num;
+      const slEl = document.getElementById(`slider-lr`);
+      const roEl = document.getElementById(`readout-lr`);
+      if (slEl) slEl.value = num.toFixed(2);
+      if (roEl) roEl.textContent = num.toFixed(2);
+      clearPresetHighlight();
+    }
+
+    function syncEpochsFromSlider(val) {
+      const num = Math.max(5, Math.min(40, parseInt(val, 10) || 20));
+      SIM.epochs = num;
+      const numEl = document.getElementById(`input-epochs`);
+      const roEl = document.getElementById(`readout-epochs`);
+      if (numEl) numEl.value = String(num);
+      if (roEl) roEl.textContent = `${num} passes`;
+      clearPresetHighlight();
+      updateTrainingUI();
+    }
+
+    function syncEpochsFromNumber(val) {
+      const raw = parseInt(val, 10);
+      if (isNaN(raw)) return;
+      const num = Math.max(5, Math.min(40, raw));
+      SIM.epochs = num;
+      const slEl = document.getElementById(`slider-epochs`);
+      const roEl = document.getElementById(`readout-epochs`);
+      if (slEl) slEl.value = String(num);
+      if (roEl) roEl.textContent = `${num} passes`;
+      clearPresetHighlight();
+      updateTrainingUI();
+    }
+
+    function setBatchSize(size) {
+      SIM.batchSize = size;
+      document.querySelectorAll(`.seg-btn[data-batch]`).forEach(function (b) {
+        b.setAttribute(`aria-pressed`, parseInt(b.dataset.batch, 10) === size ? `true` : `false`);
+      });
+      const updatesPerEpoch = Math.ceil(DATASET.length / size);
+      const ro = document.getElementById(`readout-batch`);
+      if (ro) ro.textContent = `${size} examples (${updatesPerEpoch} update${updatesPerEpoch > 1 ? `s` : ``}/epoch)`;
+      clearPresetHighlight();
+    }
+
+    function setActivation(fnName) {
+      SIM.activation = fnName;
+      document.querySelectorAll(`.seg-btn[data-act]`).forEach(function (b) {
+        b.setAttribute(`aria-pressed`, b.dataset.act === fnName ? `true` : `false`);
+      });
+      const labels = { sigmoid: `Sigmoid`, relu: `ReLU`, linear: `Linear` };
+      const ro = document.getElementById(`readout-act`);
+      if (ro) ro.textContent = labels[fnName] || fnName;
+      clearPresetHighlight();
+      if (SIM.currentEpoch === 0) {
+        initLossHistory();
+        updateTrainingUI();
+      }
+    }
+
+    function applyPreset(name) {
+      stopAnimation();
+      archiveCurrentIfCompleted();
+
+      const presets = {
+        balanced: { lr: 0.18, batch: 16, epochs: 20, act: `sigmoid` },
+        overshoot: { lr: 1.08, batch: 4, epochs: 20, act: `linear` },
+        underfit: { lr: 0.04, batch: 64, epochs: 6, act: `sigmoid` },
+        noisy: { lr: 0.22, batch: 4, epochs: 20, act: `relu` }
+      };
+      const p = presets[name];
+      if (!p) return;
+
+      SIM.lr = p.lr;
+      SIM.batchSize = p.batch;
+      SIM.epochs = p.epochs;
+      SIM.activation = p.act;
+
+      const slLr = document.getElementById(`slider-lr`);
+      const inLr = document.getElementById(`input-lr`);
+      const roLr = document.getElementById(`readout-lr`);
+      if (slLr) slLr.value = p.lr.toFixed(2);
+      if (inLr) inLr.value = p.lr.toFixed(2);
+      if (roLr) roLr.textContent = p.lr.toFixed(2);
+
+      const slEp = document.getElementById(`slider-epochs`);
+      const inEp = document.getElementById(`input-epochs`);
+      const roEp = document.getElementById(`readout-epochs`);
+      if (slEp) slEp.value = String(p.epochs);
+      if (inEp) inEp.value = String(p.epochs);
+      if (roEp) roEp.textContent = `${p.epochs} passes`;
+
+      setBatchSize(p.batch);
+      setActivation(p.act);
+
+      document.querySelectorAll(`.preset-btn`).forEach(function (b) {
+        b.setAttribute(`aria-pressed`, b.dataset.preset === name ? `true` : `false`);
+      });
+
+      initLossHistory();
+      updateTrainingUI();
+    }
+
+    function archiveCurrentIfCompleted() {
+      if (SIM.currentEpoch > 0 && SIM.lossHistory.length > 1) {
+        SIM.priorRuns.push({
+          label: `Run #${SIM.runNumber} (lr=${SIM.lr.toFixed(2)}, bs=${SIM.batchSize})`,
+          values: SIM.lossHistory.slice()
+        });
+        if (SIM.priorRuns.length > 3) {
+          SIM.priorRuns.shift();
+        }
+        SIM.runNumber += 1;
+      }
+    }
+
+    function stopAnimation() {
+      if (SIM.animTimer !== null) {
+        clearInterval(SIM.animTimer);
+        SIM.animTimer = null;
+      }
+      SIM.isRunning = false;
+      const btn = document.getElementById(`btn-train`);
+      if (btn) btn.disabled = false;
+    }
+
+    function startTrainingRun() {
+      stopAnimation();
+      if (SIM.currentEpoch >= SIM.epochs) {
+        archiveCurrentIfCompleted();
+        initLossHistory();
+      }
+      SIM.isRunning = true;
+      const btn = document.getElementById(`btn-train`);
+      if (btn) btn.disabled = true;
+
+      SIM.animTimer = setInterval(function () {
+        if (SIM.currentEpoch >= SIM.epochs) {
+          stopAnimation();
+          updateTrainingUI();
+          return;
+        }
+        runOneEpochStep();
+        updateTrainingUI();
+      }, 95);
+    }
+
+    function stepSingleEpoch() {
+      stopAnimation();
+      if (SIM.currentEpoch >= SIM.epochs) {
+        archiveCurrentIfCompleted();
+        initLossHistory();
+      }
+      runOneEpochStep();
+      updateTrainingUI();
+    }
+
+    function resetCurrentRun() {
+      stopAnimation();
+      archiveCurrentIfCompleted();
+      initLossHistory();
+      updateTrainingUI();
+    }
+
+    function renderLossChart() {
+      const svg = document.getElementById(`loss-svg`);
+      if (!svg) return;
+
+      const W = 420;
+      const H = 270;
+      const padL = 44;
+      const padR = 64;
+      const padT = 22;
+      const padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const maxEpoch = Math.max(SIM.epochs, SIM.currentEpoch, 5);
+      const yMax = 0.60;
+
+      function sx(ep) {
+        return padL + (ep / maxEpoch) * plotW;
+      }
+      function sy(lossVal) {
+        const clamped = Math.max(0, Math.min(yMax, lossVal));
+        return padT + plotH - (clamped / yMax) * plotH;
+      }
+
+      let html = ``;
+      /* Horizontal gridlines */
+      const yTicks = [0, 0.15, 0.30, 0.45, 0.60];
+      yTicks.forEach(function (tv) {
+        const yy = sy(tv).toFixed(1);
+        const cls = tv === 0 ? `baseline` : `gridline`;
+        html += `<line x1="${padL}" y1="${yy}" x2="${W - padR}" y2="${yy}" class="${cls}"></line>`;
+        html += `<text x="${padL - 8}" y="${(parseFloat(yy) + 4).toFixed(1)}" text-anchor="end" class="axis-tick">${tv.toFixed(2)}</text>`;
+      });
+
+      /* X axis ticks */
+      const xStep = maxEpoch <= 10 ? 2 : maxEpoch <= 24 ? 5 : 10;
+      for (let ep = 0; ep <= maxEpoch; ep += xStep) {
+        const xx = sx(ep).toFixed(1);
+        html += `<text x="${xx}" y="${H - 12}" text-anchor="middle" class="axis-tick">${ep}</text>`;
+      }
+      html += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 0}" text-anchor="middle" class="axis-tick">Epoch</text>`;
+
+      /* Prior runs in gray context */
+      SIM.priorRuns.forEach(function (run, idx) {
+        let d = ``;
+        const maxLen = Math.min(run.values.length, maxEpoch + 1);
+        for (let i = 0; i < maxLen; i++) {
+          const cmd = i === 0 ? `M` : `L`;
+          d += `${cmd} ${sx(i).toFixed(1)} ${sy(run.values[i]).toFixed(1)} `;
+        }
+        html += `<path d="${d}" class="series-context"></path>`;
+        if (idx === SIM.priorRuns.length - 1 && maxLen > 0) {
+          const lastVal = run.values[maxLen - 1];
+          html += `<text x="${(sx(maxLen - 1) + 6).toFixed(1)}" y="${(sy(lastVal) + 3).toFixed(1)}" class="label-context">prior</text>`;
+        }
+      });
+
+      /* Current story run in orange */
+      if (SIM.lossHistory.length > 0) {
+        let d = ``;
+        for (let i = 0; i < SIM.lossHistory.length; i++) {
+          const cmd = i === 0 ? `M` : `L`;
+          d += `${cmd} ${sx(i).toFixed(1)} ${sy(SIM.lossHistory[i]).toFixed(1)} `;
+        }
+        html += `<path d="${d}" class="series-story"></path>`;
+        const lastIdx = SIM.lossHistory.length - 1;
+        const lastLoss = SIM.lossHistory[lastIdx];
+        const cx = sx(lastIdx).toFixed(1);
+        const cy = sy(lastLoss).toFixed(1);
+        html += `<circle cx="${cx}" cy="${cy}" r="4.5" class="series-story-end"></circle>`;
+        const labelTxt = lastLoss > yMax ? `>${yMax.toFixed(2)}` : lastLoss.toFixed(3);
+        html += `<text x="${(parseFloat(cx) + 7).toFixed(1)}" y="${(parseFloat(cy) + 4).toFixed(1)}" class="label-story">${labelTxt}</text>`;
+      }
+
+      svg.innerHTML = html;
+    }
+
+    function renderBoundaryPlot() {
+      const svg = document.getElementById(`boundary-svg`);
+      if (!svg) return;
+
+      const W = 360;
+      const H = 270;
+      const padL = 38;
+      const padR = 18;
+      const padT = 18;
+      const padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      function sx(x1) {
+        return padL + ((x1 + 1.5) / 3.0) * plotW;
+      }
+      function sy(x2) {
+        return padT + plotH - ((x2 + 1.5) / 3.0) * plotH;
+      }
+
+      let html = ``;
+      /* Zero axes gridlines */
+      html += `<line x1="${padL}" y1="${sy(0).toFixed(1)}" x2="${W - padR}" y2="${sy(0).toFixed(1)}" class="gridline"></line>`;
+      html += `<line x1="${sx(0).toFixed(1)}" y1="${padT}" x2="${sx(0).toFixed(1)}" y2="${H - padB}" class="gridline"></line>`;
+      html += `<line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" class="baseline"></line>`;
+
+      /* Axis labels */
+      html += `<text x="${padL - 6}" y="${sy(1).toFixed(1)}" text-anchor="end" class="axis-tick">+1</text>`;
+      html += `<text x="${padL - 6}" y="${sy(-1).toFixed(1)}" text-anchor="end" class="axis-tick">-1</text>`;
+      html += `<text x="${sx(-1).toFixed(1)}" y="${H - 14}" text-anchor="middle" class="axis-tick">-1</text>`;
+      html += `<text x="${sx(0).toFixed(1)}" y="${H - 14}" text-anchor="middle" class="axis-tick">0</text>`;
+      html += `<text x="${sx(1).toFixed(1)}" y="${H - 14}" text-anchor="middle" class="axis-tick">+1</text>`;
+      html += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 1}" text-anchor="middle" class="axis-tick">Feature x₁ vs x₂</text>`;
+
+      /* Data points */
+      DATASET.forEach(function (pt) {
+        const px = sx(pt.x1).toFixed(1);
+        const py = sy(pt.x2).toFixed(1);
+        if (pt.y === 1) {
+          html += `<circle cx="${px}" cy="${py}" r="3.6" fill="var(--data-2)" fill-opacity="0.82"></circle>`;
+        } else {
+          html += `<circle cx="${px}" cy="${py}" r="3.4" fill="var(--background)" stroke="var(--on-surface-variant)" stroke-width="1.3"></circle>`;
+        }
+      });
+
+      /* Learned decision boundary: w1*x1 + w2*x2 + b = threshold (0 for sigmoid/relu, 0.5 for linear) */
+      const thresh = SIM.activation === `linear` ? 0.5 : 0.0;
+      const effB = SIM.b - thresh;
+
+      let p1 = null;
+      let p2 = null;
+      if (Math.abs(SIM.w2) > 0.05) {
+        const xLeft = -1.5;
+        const xRight = 1.5;
+        const yLeft = -(SIM.w1 * xLeft + effB) / SIM.w2;
+        const yRight = -(SIM.w1 * xRight + effB) / SIM.w2;
+        p1 = { x: xLeft, y: Math.max(-1.5, Math.min(1.5, yLeft)) };
+        p2 = { x: xRight, y: Math.max(-1.5, Math.min(1.5, yRight)) };
+      } else if (Math.abs(SIM.w1) > 0.05) {
+        const xVal = Math.max(-1.5, Math.min(1.5, -effB / SIM.w1));
+        p1 = { x: xVal, y: -1.5 };
+        p2 = { x: xVal, y: 1.5 };
+      }
+
+      if (p1 && p2) {
+        html += `<line x1="${sx(p1.x).toFixed(1)}" y1="${sy(p1.y).toFixed(1)}" x2="${sx(p2.x).toFixed(1)}" y2="${sy(p2.y).toFixed(1)}" stroke="var(--positive)" stroke-width="2.5"></line>`;
+        html += `<text x="${W - padR}" y="${padT + 12}" text-anchor="end" font-family="var(--font-label)" font-size="11" font-weight="500" fill="var(--positive)">Decision boundary</text>`;
+      }
+
+      svg.innerHTML = html;
+    }
+
+    function updateTrainingUI() {
+      const currentLoss = SIM.lossHistory[SIM.lossHistory.length - 1] || 0;
+      const initialLoss = SIM.lossHistory[0] || currentLoss;
+
+      const w1El = document.getElementById(`param-w1`);
+      const w2El = document.getElementById(`param-w2`);
+      const bEl = document.getElementById(`param-b`);
+      const lossEl = document.getElementById(`param-loss`);
+      const lossDeltaEl = document.getElementById(`param-loss-delta`);
+      const statusEl = document.getElementById(`training-status-text`);
+      const badgeEl = document.getElementById(`run-badge`);
+
+      if (w1El) w1El.textContent = SIM.w1.toFixed(2);
+      if (w2El) w2El.textContent = SIM.w2.toFixed(2);
+      if (bEl) bEl.textContent = SIM.b.toFixed(2);
+      if (lossEl) lossEl.textContent = currentLoss > 9.99 ? `>9.99` : currentLoss.toFixed(3);
+
+      const delta = currentLoss - initialLoss;
+      if (lossDeltaEl) {
+        if (SIM.currentEpoch === 0) {
+          lossDeltaEl.textContent = `Start run to minimize`;
+          lossDeltaEl.className = `stat-delta orange`;
+        } else if (delta > 0.05) {
+          lossDeltaEl.textContent = `Overshooting (+${delta.toFixed(3)}) — lower learning rate`;
+          lossDeltaEl.className = `stat-delta`;
+          lossDeltaEl.style.color = `var(--error)`;
+        } else {
+          lossDeltaEl.textContent = `${delta.toFixed(3)} from start`;
+          lossDeltaEl.className = `stat-delta green`;
+          lossDeltaEl.style.color = ``;
+        }
+      }
+
+      if (statusEl) {
+        if (SIM.currentEpoch === 0) {
+          statusEl.textContent = `Epoch 0 of ${SIM.epochs} · Initial parameters`;
+        } else if (SIM.currentEpoch < SIM.epochs) {
+          statusEl.textContent = `Epoch ${SIM.currentEpoch} of ${SIM.epochs} · Updating parameters`;
+        } else {
+          statusEl.textContent = `Completed ${SIM.epochs} epochs · Parameters settled`;
+        }
+      }
+
+      if (badgeEl) {
+        if (delta > 0.05 && SIM.currentEpoch > 0) {
+          badgeEl.textContent = `Run #${SIM.runNumber} · Diverging`;
+          badgeEl.className = `tag-chip error`;
+        } else if (SIM.currentEpoch === SIM.epochs) {
+          badgeEl.textContent = `Run #${SIM.runNumber} · Complete`;
+          badgeEl.className = `tag-chip green`;
+        } else if (SIM.isRunning) {
+          badgeEl.textContent = `Run #${SIM.runNumber} · Training…`;
+          badgeEl.className = `tag-chip orange`;
+        } else {
+          badgeEl.textContent = `Run #${SIM.runNumber} · Ready`;
+          badgeEl.className = `tag-chip orange`;
+        }
+      }
+
+      renderLossChart();
+      renderBoundaryPlot();
+    }
+
+    /* =========================================================================
+       3. INTUITION CHECK (SECTION 4)
+       ========================================================================= */
+    const QUIZ_ITEMS = [
+      {
+        id: `q-lr`,
+        name: `Learning Rate`,
+        clue: `Controls how quickly parameters update during training.`,
+        answer: `hyper`,
+        why: `Correct—learning rate is set before training begins to govern update step size.`
+      },
+      {
+        id: `q-weights`,
+        name: `Weights`,
+        clue: `Determine the strength of connections between neurons.`,
+        answer: `param`,
+        why: `Correct—weights are internal parameter values discovered by the model during training.`
+      },
+      {
+        id: `q-batch`,
+        name: `Batch Size`,
+        clue: `Determines how many examples the model processes before making an update.`,
+        answer: `hyper`,
+        why: `Correct—batch size is a pre-training configuration choice.`
+      },
+      {
+        id: `q-biases`,
+        name: `Biases`,
+        clue: `Allow the model to shift decision boundaries.`,
+        answer: `param`,
+        why: `Correct—biases are learned internally during training alongside weights.`
+      },
+      {
+        id: `q-epochs`,
+        name: `Number of Epochs`,
+        clue: `How many complete passes through the training data the model makes.`,
+        answer: `hyper`,
+        why: `Correct—you specify the number of epochs before training begins.`
+      },
+      {
+        id: `q-embeddings`,
+        name: `Embeddings`,
+        clue: `Represent data inside learned vector spaces.`,
+        answer: `param`,
+        why: `Correct—embeddings are parameter vectors adjusted during training to minimize loss.`
+      },
+      {
+        id: `q-act`,
+        name: `Activation Function`,
+        clue: `Determines how neurons process and transform information.`,
+        answer: `hyper`,
+        why: `Correct—the activation function is selected before training begins.`
+      }
+    ];
+
+    const quizAnswers = {};
+
+    function renderQuiz() {
+      const container = document.getElementById(`quiz-list`);
+      if (!container) return;
+
+      let html = ``;
+      QUIZ_ITEMS.forEach(function (item) {
+        const chosen = quizAnswers[item.id] || null;
+        const isHyperCorrect = chosen === `hyper` && item.answer === `hyper`;
+        const isHyperWrong = chosen === `hyper` && item.answer !== `hyper`;
+        const isParamCorrect = chosen === `param` && item.answer === `param`;
+        const isParamWrong = chosen === `param` && item.answer !== `param`;
+
+        const hyperClass = isHyperCorrect ? `quiz-btn selected-correct` : isHyperWrong ? `quiz-btn selected-wrong` : `quiz-btn`;
+        const paramClass = isParamCorrect ? `quiz-btn selected-correct` : isParamWrong ? `quiz-btn selected-wrong` : `quiz-btn`;
+
+        html += `<div class="quiz-row">`;
+        html += `  <div>`;
+        html += `    <div class="quiz-item-name">${item.name}</div>`;
+        html += `    <div class="quiz-item-clue">${item.clue}</div>`;
+        html += `  </div>`;
+        html += `  <div class="quiz-actions" role="group" aria-label="Classify ${item.name}">`;
+        html += `    <button type="button" class="${hyperClass}" onclick="answerQuiz('${item.id}', 'hyper')">Hyperparameter</button>`;
+        html += `    <button type="button" class="${paramClass}" onclick="answerQuiz('${item.id}', 'param')">Parameter</button>`;
+        html += `  </div>`;
+
+        if (chosen) {
+          const isRight = chosen === item.answer;
+          const fbClass = isRight ? `quiz-feedback ok` : `quiz-feedback err`;
+          const fbMsg = isRight
+            ? item.why
+            : `Not quite—ask whether this is chosen before training begins (hyperparameter) or discovered by minimizing loss (parameter).`;
+          html += `  <div class="${fbClass}">${fbMsg}</div>`;
+        }
+        html += `</div>`;
+      });
+
+      container.innerHTML = html;
+      updateQuizSummary();
+    }
+
+    function answerQuiz(itemId, choice) {
+      quizAnswers[itemId] = choice;
+      renderQuiz();
+    }
+
+    function updateQuizSummary() {
+      let answered = 0;
+      let correct = 0;
+      QUIZ_ITEMS.forEach(function (item) {
+        if (quizAnswers[item.id]) {
+          answered += 1;
+          if (quizAnswers[item.id] === item.answer) correct += 1;
+        }
+      });
+
+      const scoreEl = document.getElementById(`quiz-score`);
+      const sumEl = document.getElementById(`quiz-summary`);
+      if (scoreEl) scoreEl.textContent = `${answered} / ${QUIZ_ITEMS.length} answered`;
+      if (sumEl) {
+        if (answered === 0) {
+          sumEl.textContent = `Select an option for each item above.`;
+        } else if (answered < QUIZ_ITEMS.length) {
+          sumEl.textContent = `${correct} of ${answered} correct so far.`;
+        } else {
+          sumEl.textContent = `Complete: ${correct} of ${QUIZ_ITEMS.length} classified correctly.`;
+        }
+      }
+    }
+
+    function resetQuiz(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Click again to reset`;
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Reset Check`;
+      }
+      QUIZ_ITEMS.forEach(function (item) {
+        delete quizAnswers[item.id];
+      });
+      renderQuiz();
+    }
+
+    /* =========================================================================
+       4. SCROLL REVEAL & BOOTSTRAP
+       ========================================================================= */
+    function initRevealObserver() {
+      const els = document.querySelectorAll(`.reveal`);
+      if (!(`IntersectionObserver` in window)) {
+        els.forEach(function (el) { el.classList.add(`is-visible`); });
+        return;
+      }
+      const io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add(`is-visible`);
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      els.forEach(function (el) { io.observe(el); });
+    }
+
+    initLossHistory();
+    updateTrainingUI();
+    selectArchNode(`lr`);
+    renderQuiz();
+    initRevealObserver();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="bauhaus">
+  <title>CNNs, ResNets &amp; RNNs — Spatial Grids vs. Sequential Memory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Inter:wght@100..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Bauhaus style tokens */
+      --background: #f5f0e8;
+      --surface-container-low: #f2ede5;
+      --surface-container: #eee9e0;
+      --surface-container-high: #e8e3da;
+
+      --on-surface: #1a1a1a;
+      --on-surface-variant: #4a4a4a;
+
+      --outline: #1a1a1a;
+      --outline-variant: #d0cbc3;
+
+      --primary: #1a1a1a;
+      --on-primary: #ffffff;
+      --primary-container: #ffcc00;
+      --on-primary-container: #1a1a1a;
+      --secondary: #e63b2e;
+      --tertiary: #0055ff;
+      --error: #cc0000;
+      --on-error: #ffffff;
+
+      --data-1: #e63b2e;
+      --data-2: #0055ff;
+      --data-3: #1a1a1a;
+      --data-4: #9a7300;
+      --data-context: #b5afa5;
+
+      --font-headline: 'Space Grotesk', sans-serif;
+      --font-body: 'Inter', sans-serif;
+      --font-label: 'Space Grotesk', sans-serif;
+
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      --border-thick: 3px solid var(--outline);
+      --border-medium: 2px solid var(--outline);
+      --offset-shadow: 5px 5px 0 var(--outline);
+      --offset-shadow-sm: 3px 3px 0 var(--outline);
+      --rule-heavy: 6px solid var(--outline);
+
+      /* 2. Shared semantic, focus, type scale, spacing & motion tokens */
+      --positive: #166534;
+      --on-positive: #ffffff;
+      --warning: #7a5900;
+      --focus: var(--tertiary);
+
+      /* Grayscale matrix ramp tokens */
+      --px-0: #1a1a1a;
+      --px-1: #45423d;
+      --px-2: #78736b;
+      --px-3: #a8a298;
+      --px-4: #d4cec4;
+      --px-5: #f5f0e8;
+
+      /* Narrative type scale (pushed for Bauhaus display voice) */
+      --display-size:  clamp(2.85rem, 1.6rem + 4.8vw, 5.5rem);
+      --headline-size: clamp(1.875rem, 1.25rem + 2.2vw, 2.75rem);
+      --subhead-size:  clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+      --body-size:     clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --label-size:    clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;  --space-sm: 0.5rem;
+      --space-md: 1rem;     --space-lg: 1.5rem;
+      --space-xl: 2.5rem;   --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;  --dur-short: 220ms;  --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    h1, h2, h3, h4 {
+      font-family: var(--font-headline);
+      color: var(--on-surface);
+      margin: 0;
+    }
+    p {
+      margin: 0;
+      max-width: 65ch;
+    }
+    p + p {
+      margin-top: var(--space-md);
+    }
+
+    .label-voice {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .tabular-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bauhaus Header & Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding-top: var(--space-md);
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--border-thick);
+      padding-bottom: var(--space-md);
+    }
+
+    .hero-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .nav-pill:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      transform: translate(-1px, -1px);
+    }
+
+    .hero-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--display-size);
+      line-height: 0.98;
+      letter-spacing: -0.03em;
+      color: var(--on-surface);
+      max-width: 16ch;
+    }
+
+    .hero-title mark {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding-inline: var(--space-sm);
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    .hero-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .hero-lede {
+      font-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.35rem);
+      line-height: 1.5;
+      color: var(--on-surface);
+      max-width: 58ch;
+    }
+
+    .hero-subnote {
+      margin-top: var(--space-md);
+      color: var(--on-surface-variant);
+      max-width: 58ch;
+    }
+
+    /* Bauhaus Block Container */
+    .block {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+    }
+
+    .block-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .block-blue {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    .exam-alert-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      line-height: 1.15;
+      margin-top: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+
+    .kicker {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: var(--primary);
+      color: var(--on-primary);
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    .kicker-yellow {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border: var(--border-medium);
+    }
+
+    .kicker-blue {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+
+    /* Overview 3-card asymmetric strip */
+    .overview-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+
+    .overview-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+    }
+
+    .overview-card-accent-bar {
+      height: 8px;
+      width: 100%;
+      margin-bottom: var(--space-sm);
+    }
+    .bar-blue { background: var(--tertiary); }
+    .bar-red { background: var(--secondary); }
+    .bar-yellow { background: var(--primary-container); border: 2px solid var(--outline); }
+
+    .overview-card h2 {
+      font-size: var(--subhead-size);
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .overview-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+      border-top: 2px solid var(--outline-variant);
+      padding-top: var(--space-sm);
+    }
+
+    /* Section Openings */
+    .section-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+    }
+
+    .section-open {
+      --accent: var(--tertiary);
+      border-top: var(--space-sm) solid var(--accent);
+      padding-top: var(--space-lg);
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: end;
+    }
+
+    .section-open--blue { --accent: var(--tertiary); }
+    .section-open--red { --accent: var(--secondary); }
+    .section-open--yellow { --accent: var(--primary-container); }
+    .section-open--black { --accent: var(--primary); }
+
+    .section-heading {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: var(--headline-size);
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      margin-top: var(--space-md);
+    }
+
+    .section-deck {
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      line-height: 1.55;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      background: var(--background);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .btn:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--on-primary);
+      transform: translate(-1px, -1px);
+    }
+    .btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: none;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .btn-blue {
+      background: var(--tertiary);
+      color: var(--on-primary);
+    }
+    .btn-blue:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn.is-active:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* CNN Pipeline Interactive Workspace */
+    .pipeline-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .stage-btn {
+      flex: 1 1 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      min-height: 54px;
+      padding: var(--space-sm) var(--space-md);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow-sm);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .stage-btn:hover {
+      background: var(--surface-container-high);
+      transform: translate(-1px, -1px);
+    }
+    .stage-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .stage-btn-num {
+      font-size: var(--label-size);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+    .stage-btn.is-active .stage-btn-num {
+      color: var(--on-primary-container);
+    }
+    .stage-btn-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .workspace-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .canvas-panel {
+      container-type: inline-size;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+      min-height: 430px;
+    }
+
+    .canvas-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--border-medium);
+      padding-bottom: var(--space-sm);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      border: var(--border-medium);
+      padding: var(--space-md);
+    }
+
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      flex: 1 1 160px;
+    }
+
+    .control-field label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+    }
+
+    select.bauhaus-select {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-xl) var(--space-xs) var(--space-sm);
+      border: 0;
+      border-bottom: var(--border-thick);
+      border-radius: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    input[type="range"].bauhaus-range {
+      width: 100%;
+      min-height: 44px;
+      accent-color: var(--tertiary);
+      cursor: pointer;
+    }
+
+    /* Pixel Matrix & Feature Maps */
+    .matrices-stage {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-lg);
+      align-items: center;
+    }
+
+    .matrix-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    .pixel-grid {
+      display: grid;
+      gap: 2px;
+      background: var(--outline);
+      border: var(--border-thick);
+      width: 100%;
+      max-width: 280px;
+      aspect-ratio: 1 / 1;
+    }
+    .grid-8x8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .grid-6x6 { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 240px; }
+    .grid-3x3 { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 180px; }
+
+    .px-cell {
+      border: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      position: relative;
+      transition: transform var(--dur-micro) var(--ease-out);
+    }
+    .px-cell:focus-visible {
+      z-index: 2;
+      outline: 3px solid var(--focus);
+      outline-offset: -2px;
+    }
+
+    .px-dark-0 { background: var(--px-0); color: var(--on-primary); }
+    .px-dark-1 { background: var(--px-1); color: var(--on-primary); }
+    .px-dark-2 { background: var(--px-2); color: var(--on-primary); }
+    .px-light-3 { background: var(--px-3); color: var(--on-surface); }
+    .px-light-4 { background: var(--px-4); color: var(--on-surface); }
+    .px-light-5 { background: var(--px-5); color: var(--on-surface); }
+
+    .px-kernel-hit {
+      box-shadow: inset 0 0 0 3px var(--primary-container);
+      z-index: 1;
+    }
+    .px-kernel-center {
+      box-shadow: inset 0 0 0 3px var(--tertiary);
+      z-index: 2;
+    }
+    .px-pool-win {
+      box-shadow: inset 0 0 0 3px var(--tertiary);
+      z-index: 1;
+    }
+    .px-pool-winner {
+      background: var(--primary-container) !important;
+      color: var(--on-primary-container) !important;
+      box-shadow: inset 0 0 0 3px var(--outline);
+      z-index: 2;
+    }
+
+    .kernel-badge-grid {
+      display: inline-grid;
+      grid-template-columns: repeat(3, 36px);
+      gap: 2px;
+      background: var(--outline);
+      border: var(--border-medium);
+    }
+    .kernel-cell {
+      height: 36px;
+      background: var(--background);
+      color: var(--on-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: 0.8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .feature-stack-note {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      border-left: 6px solid var(--tertiary);
+      padding: var(--space-sm) var(--space-md);
+    }
+
+    /* Flatten 1D vector & Dense SVG */
+    .flatten-vector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      padding: var(--space-sm);
+      background: var(--outline);
+      border: var(--border-thick);
+    }
+    .flatten-slot {
+      flex: 1 1 40px;
+      min-height: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .flatten-slot.is-hot {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    .svg-stage {
+      width: 100%;
+      min-height: 250px;
+      background: var(--background);
+      border: var(--border-medium);
+      padding: var(--space-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .svg-stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Binary output bars */
+    .prob-row {
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr) 64px;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .prob-track {
+      height: 28px;
+      background: var(--surface-container-high);
+      border: var(--border-medium);
+      overflow: hidden;
+    }
+    .prob-fill {
+      height: 100%;
+      background: var(--tertiary);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .prob-fill--muted {
+      background: var(--data-context);
+    }
+
+    /* Detail Info Panel */
+    .stage-info-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .dim-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-sm);
+      border-top: var(--border-thick);
+      border-bottom: var(--border-medium);
+      padding-block: var(--space-md);
+    }
+    .dim-item-val {
+      font-family: var(--font-headline);
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      margin-top: var(--space-xs);
+    }
+
+    /* ResNet Section */
+    .resnet-sim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .gradient-chart-wrap {
+      min-height: 300px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+
+    .resnet-stages-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(115px, 100%), 1fr));
+      gap: var(--space-sm);
+    }
+
+    .resnet-stage-btn {
+      min-height: 76px;
+      padding: var(--space-sm);
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow-sm);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .resnet-stage-btn:hover {
+      background: var(--surface-container-high);
+      transform: translate(-1px, -1px);
+    }
+    .resnet-stage-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* RNN Section */
+    .rnn-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+      gap: var(--space-xl);
+      align-items: start;
+    }
+
+    .rnn-unroll-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-sm);
+    }
+
+    .rnn-step-card {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      background: var(--background);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      cursor: pointer;
+      text-align: left;
+      min-height: 120px;
+      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+    }
+    .rnn-step-card.is-seen {
+      background: var(--surface-container);
+    }
+    .rnn-step-card.is-current {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      box-shadow: var(--offset-shadow-sm);
+      transform: translate(-2px, -2px);
+    }
+
+    .memory-track {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      min-height: 40px;
+      padding: var(--space-sm);
+      background: var(--surface-container);
+      border: var(--border-medium);
+      align-items: center;
+    }
+
+    .memory-chip {
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--border-medium);
+      background: var(--tertiary);
+      color: var(--on-primary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+    }
+    .memory-chip--output {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Comparison Table */
+    .table-scroll {
+      overflow-x: auto;
+      border: var(--border-thick);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+    }
+
+    table.bauhaus-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+      text-align: left;
+    }
+    table.bauhaus-table th {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      padding: var(--space-md);
+      border-bottom: var(--border-thick);
+    }
+    table.bauhaus-table td {
+      padding: var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+      vertical-align: top;
+      font-size: 0.96rem;
+    }
+    table.bauhaus-table tr:last-child td {
+      border-bottom: 0;
+    }
+    .td-arch {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1.05rem;
+      white-space: nowrap;
+    }
+
+    /* Exam Drill */
+    .drill-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--border-thick);
+      padding-bottom: var(--space-md);
+    }
+
+    .drill-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+
+    .quiz-card {
+      border: var(--border-thick);
+      border-radius: var(--rounded);
+      box-shadow: var(--offset-shadow);
+      background: var(--surface-container-low);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+
+    .quiz-opt-btn {
+      flex: 1 1 88px;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: var(--border-medium);
+      border-radius: var(--rounded);
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+    }
+    .quiz-opt-btn:hover:not(:disabled) {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .quiz-opt-btn.is-correct {
+      background: var(--positive);
+      color: var(--on-positive);
+      border-color: var(--outline);
+    }
+    .quiz-opt-btn.is-wrong {
+      background: var(--error);
+      color: var(--on-error);
+      border-color: var(--outline);
+    }
+
+    .quiz-feedback {
+      border-left: 4px solid var(--outline);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+    .quiz-feedback.is-correct {
+      border-left-color: var(--positive);
+    }
+    .quiz-feedback.is-wrong {
+      border-left-color: var(--error);
+    }
+    .feedback-status {
+      font-family: var(--font-label);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      display: block;
+      margin-bottom: var(--space-xs);
+    }
+    .feedback-status--ok { color: var(--positive); }
+    .feedback-status--err { color: var(--error); }
+
+    /* Footer */
+    .divider-heavy {
+      border: 0;
+      border-top: var(--rule-heavy);
+      margin: var(--space-lg) 0 0 0;
+    }
+
+    .site-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding-bottom: var(--space-xl);
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* Scroll Reveal */
+    .reveal-block {
+      opacity: 0;
+      transform: translateX(-12px);
+      transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .reveal-block.is-visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Container & Mobile Responsiveness */
+    @container (max-width: 460px) {
+      .matrices-stage { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 900px) {
+      .hero-split,
+      .section-open,
+      .workspace-split,
+      .resnet-sim-grid,
+      .rnn-workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .rnn-unroll-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .block {
+        padding: var(--space-md);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration:  0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior:     auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HERO HEADER -->
+    <header class="hero">
+      <div class="hero-top">
+        <span class="kicker">Module 07 · Neural Architectures</span>
+        <nav class="hero-nav" aria-label="Section navigation">
+          <a class="nav-pill" href="#section-cnn">01 CNN Pipeline</a>
+          <a class="nav-pill" href="#section-resnet">02 ResNet-50</a>
+          <a class="nav-pill" href="#section-rnn">03 RNN Recurrence</a>
+          <a class="nav-pill" href="#section-exam">04 Exam Drill</a>
+        </nav>
+      </div>
+
+      <h1 class="hero-title">CNNs, ResNets &amp; <mark>RNNs</mark></h1>
+
+      <div class="hero-split">
+        <div>
+          <p class="hero-lede">
+            Deep learning architectures are built for the shape of their data. Convolutional Neural Networks read two-dimensional spatial grids like photographs, ResNets use skip connections to train far deeper image models, and Recurrent Neural Networks pass hidden memory step by step through sequences.
+          </p>
+          <p class="hero-subnote">
+            Walk through every stage of a binary koala image classifier, test how skip connections preserve vanishing training gradients, and step through an unrolled word-prediction loop.
+          </p>
+        </div>
+
+        <aside class="block block-yellow" aria-label="Critical exam warning">
+          <span class="kicker">Exam Warning</span>
+          <h2 class="exam-alert-title">Never Pick CNNs for Sequential or Time-Series Data</h2>
+          <p>
+            If an exam question describes time-series forecasting or natural language sequences and lists CNNs among the choices, eliminate CNNs immediately—select <strong>RNNs</strong> or transformers instead.
+          </p>
+        </aside>
+      </div>
+
+      <section class="overview-grid" aria-label="Architecture summary">
+        <article class="overview-card">
+          <div>
+            <div class="overview-card-accent-bar bar-blue"></div>
+            <h2>Convolutional Neural Networks</h2>
+            <p>Slide small kernels across grid-like spatial data to detect local edges and textures, compress maps via pooling, and classify images.</p>
+          </div>
+          <div class="overview-meta">Data shape: 2D Spatial Grids</div>
+        </article>
+
+        <article class="overview-card">
+          <div>
+            <div class="overview-card-accent-bar bar-red"></div>
+            <h2>ResNet-50 Backbone</h2>
+            <p>Stacks five stages of residual blocks with skip connections so training signals flow through very deep networks without vanishing gradients.</p>
+          </div>
+          <div class="overview-meta">Data shape: Large-Scale Images</div>
+        </article>
+
+        <article class="overview-card">
+          <div>
+            <div class="overview-card-accent-bar bar-yellow"></div>
+            <h2>Recurrent Neural Networks</h2>
+            <p>Processes inputs element by element, carrying a looping hidden state that retains memory of earlier words or time steps.</p>
+          </div>
+          <div class="overview-meta">Data shape: Ordered Sequences</div>
+        </article>
+      </section>
+    </header>
+
+    <!-- SECTION 01: CNN PIPELINE -->
+    <section id="section-cnn" class="section-block reveal-block" aria-labelledby="cnn-heading">
+      <div class="section-open section-open--blue">
+        <div>
+          <span class="kicker kicker-blue">01 · Spatial Grid Processing</span>
+          <h2 id="cnn-heading" class="section-heading">How a CNN turns raw pixels into a binary koala prediction</h2>
+        </div>
+        <p class="section-deck">
+          CNNs are built specifically for grid-like spatial inputs. Step through all six layers—from numerical pixels and sliding kernels down to max pooling, flattening, dense integration, and binary classification.
+        </p>
+      </div>
+
+      <!-- 6-Stage Pipeline Selector -->
+      <div class="pipeline-tabs" role="tablist" aria-label="CNN Architecture Stages">
+        <button type="button" class="stage-btn is-active" role="tab" aria-selected="true" id="cnn-tab-0" onclick="selectCnnStage(0)">
+          <span class="stage-btn-num">Stage 01</span>
+          <span class="stage-btn-name">Input Layer</span>
+        </button>
+        <button type="button" class="stage-btn" role="tab" aria-selected="false" id="cnn-tab-1" onclick="selectCnnStage(1)">
+          <span class="stage-btn-num">Stage 02</span>
+          <span class="stage-btn-name">Convolutional</span>
+        </button>
+        <button type="button" class="stage-btn" role="tab" aria-selected="false" id="cnn-tab-2" onclick="selectCnnStage(2)">
+          <span class="stage-btn-num">Stage 03</span>
+          <span class="stage-btn-name">Pooling</span>
+        </button>
+        <button type="button" class="stage-btn" role="tab" aria-selected="false" id="cnn-tab-3" onclick="selectCnnStage(3)">
+          <span class="stage-btn-num">Stage 04</span>
+          <span class="stage-btn-name">Flatten</span>
+        </button>
+        <button type="button" class="stage-btn" role="tab" aria-selected="false" id="cnn-tab-4" onclick="selectCnnStage(4)">
+          <span class="stage-btn-num">Stage 05</span>
+          <span class="stage-btn-name">Dense (FC)</span>
+        </button>
+        <button type="button" class="stage-btn" role="tab" aria-selected="false" id="cnn-tab-5" onclick="selectCnnStage(5)">
+          <span class="stage-btn-num">Stage 06</span>
+          <span class="stage-btn-name">Output Layer</span>
+        </button>
+      </div>
+
+      <!-- CNN Interactive Stage & Explanation -->
+      <div class="workspace-split">
+        <div class="block canvas-panel">
+          <div class="canvas-header">
+            <span class="label-voice" id="cnn-canvas-label">Interactive Stage View · 01 Input Layer</span>
+            <span class="kicker kicker-yellow" id="cnn-canvas-badge">8×8 Grayscale Grid</span>
+          </div>
+
+          <div id="cnn-controls-slot"></div>
+          <div id="cnn-visual-slot"></div>
+        </div>
+
+        <aside class="block stage-info-panel" aria-live="polite">
+          <div>
+            <span class="kicker" id="cnn-info-kicker">Layer 01 of 06</span>
+            <h3 id="cnn-info-title" style="font-size: var(--subhead-size); margin-top: var(--space-sm);">Input Layer: Raw Numerical Pixels</h3>
+          </div>
+
+          <p id="cnn-info-body">
+            On the far left sits the raw grayscale image—here, an 8×8 grid of a koala. Every pixel enters the model as a plain number representing brightness (0 for black ears and nose, up to 255 for light background).
+          </p>
+
+          <div class="dim-strip">
+            <div>
+              <span class="label-voice" style="color: var(--on-surface-variant);">Shape In</span>
+              <div class="dim-item-val tabular-num" id="cnn-shape-in">8 × 8 × 1</div>
+            </div>
+            <div>
+              <span class="label-voice" style="color: var(--on-surface-variant);">Shape Out</span>
+              <div class="dim-item-val tabular-num" id="cnn-shape-out">8 × 8 × 1</div>
+            </div>
+          </div>
+
+          <p id="cnn-info-why" style="color: var(--on-surface-variant); font-size: 0.95rem;">
+            Key point: Spatial proximity matters—adjacent pixels form ears, eyes, and nose contours.
+          </p>
+
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: auto;">
+            <button type="button" class="btn" id="cnn-prev-btn" onclick="stepCnnStage(-1)" disabled>Previous</button>
+            <button type="button" class="btn btn-primary" id="cnn-next-btn" onclick="stepCnnStage(1)">Next Layer →</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECTION 02: RESNET-50 & SKIP CONNECTIONS -->
+    <section id="section-resnet" class="section-block reveal-block" aria-labelledby="resnet-heading">
+      <div class="section-open section-open--red">
+        <div>
+          <span class="kicker">02 · Deep Residual Architecture</span>
+          <h2 id="resnet-heading" class="section-heading">Skip connections let ResNets grow far deeper without vanishing gradients</h2>
+        </div>
+        <p class="section-deck">
+          Adding more layers to standard CNNs causes training signals to fade before reaching early layers. ResNet solves this by routing an identity skip connection around stacked layers—powering backbones like ResNet-50.
+        </p>
+      </div>
+
+      <!-- Simulator: Plain CNN vs Skip Connection -->
+      <div class="resnet-sim-grid">
+        <div class="block" style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <span class="kicker">Interactive Gradient Simulator</span>
+          <h3 style="font-size: var(--subhead-size);">Test Training Signal Decay Across Depth</h3>
+          <p id="resnet-sim-summary">
+            Toggle between a plain stacked CNN and a ResNet with skip connections, then increase the layer depth toward 50 layers to see why early models stalled.
+          </p>
+
+          <div class="controls-row">
+            <div class="control-field">
+              <label for="resnet-mode-select">Architecture Mode</label>
+              <select id="resnet-mode-select" class="bauhaus-select" onchange="updateResnetSim()">
+                <option value="compare">Compare Both (Plain vs. ResNet)</option>
+                <option value="plain">Plain Deep CNN (No Skip)</option>
+                <option value="resnet">ResNet (With Skip Connections)</option>
+              </select>
+            </div>
+            <div class="control-field">
+              <label for="resnet-depth-slider">Network Depth: <span id="resnet-depth-readout" class="tabular-num">50</span> Layers</label>
+              <input id="resnet-depth-slider" class="bauhaus-range" type="range" min="6" max="50" step="2" value="50" oninput="updateResnetSim()">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); border-top: var(--border-thick); padding-top: var(--space-md);">
+            <div>
+              <span class="label-voice" style="color: var(--on-surface-variant);">Plain CNN Signal at Layer 1</span>
+              <div id="plain-signal-val" class="tabular-num" style="font-family: var(--font-headline); font-size: 2rem; font-weight: 700; color: var(--error);">2%</div>
+            </div>
+            <div>
+              <span class="label-voice" style="color: var(--on-surface-variant);">ResNet Signal at Layer 1</span>
+              <div id="resnet-signal-val" class="tabular-num" style="font-family: var(--font-headline); font-size: 2rem; font-weight: 700; color: var(--tertiary);">78%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="block gradient-chart-wrap">
+          <div class="canvas-header">
+            <span class="label-voice">Backpropagated Training Signal (% Retained)</span>
+            <span class="label-voice" style="color: var(--on-surface-variant);">Output → Input</span>
+          </div>
+          <div id="resnet-svg-slot" class="svg-stage" style="min-height: 270px;"></div>
+        </div>
+      </div>
+
+      <!-- ResNet-50 Architecture Breakdown -->
+      <div class="block" style="display: flex; flex-direction: column; gap: var(--space-lg);">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-md);">
+          <div>
+            <span class="kicker kicker-yellow">ResNet-50 Backbone Map</span>
+            <h3 style="font-size: var(--subhead-size); margin-top: var(--space-sm);">Click any stage of ResNet-50 to inspect its role</h3>
+          </div>
+          <span class="label-voice" style="color: var(--on-surface-variant);">Standard Stem → 5 Residual Stages → Avg Pool → FC</span>
+        </div>
+
+        <div class="resnet-stages-row" role="tablist" aria-label="ResNet-50 Stages">
+          <button type="button" class="resnet-stage-btn is-active" onclick="selectResnetStage(0)" id="rstage-0">
+            <span class="label-voice">01</span>
+            <strong>Standard Stem</strong>
+          </button>
+          <button type="button" class="resnet-stage-btn" onclick="selectResnetStage(1)" id="rstage-1">
+            <span class="label-voice">02</span>
+            <strong>Stage 1 Blocks</strong>
+          </button>
+          <button type="button" class="resnet-stage-btn" onclick="selectResnetStage(2)" id="rstage-2">
+            <span class="label-voice">03</span>
+            <strong>Stage 2 Blocks</strong>
+          </button>
+          <button type="button" class="resnet-stage-btn" onclick="selectResnetStage(3)" id="rstage-3">
+            <span class="label-voice">04</span>
+            <strong>Stage 3 Blocks</strong>
+          </button>
+          <button type="button" class="resnet-stage-btn" onclick="selectResnetStage(4)" id="rstage-4">
+            <span class="label-voice">05</span>
+            <strong>Stage 4 Blocks</strong>
+          </button>
+          <button type="button" class="resnet-stage-btn" onclick="selectResnetStage(5)" id="rstage-5">
+            <span class="label-voice">06</span>
+            <strong>Stage 5 Blocks</strong>
+          </button>
+          <button type="button" class="resnet-stage-btn" onclick="selectResnetStage(6)" id="rstage-6">
+            <span class="label-voice">07</span>
+            <strong>Avg Pool &amp; FC</strong>
+          </button>
+        </div>
+
+        <div id="resnet-stage-detail" style="background: var(--surface-container); border-left: 6px solid var(--secondary); padding: var(--space-md);">
+          <strong style="font-family: var(--font-headline); font-size: 1.1rem;" id="rstage-detail-title">Standard Entry Layers</strong>
+          <p id="rstage-detail-desc" style="margin-top: var(--space-xs);">
+            ResNet-50 begins with a few standard convolutional and pooling layers to capture initial low-level visual edges before entering the five residual stages.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: RNNs & RECURRENCE -->
+    <section id="section-rnn" class="section-block reveal-block" aria-labelledby="rnn-heading">
+      <div class="section-open section-open--yellow">
+        <div>
+          <span class="kicker kicker-yellow">03 · Sequential &amp; Time-Dependent Data</span>
+          <h2 id="rnn-heading" class="section-heading">RNNs carry memory step by step using a looping hidden state</h2>
+        </div>
+        <p class="section-deck">
+          For language modeling or time-series forecasting, order changes meaning. Recurrent Neural Networks process inputs sequentially and update a hidden state at every step via recurrence.
+        </p>
+      </div>
+
+      <div class="rnn-workspace">
+        <!-- Left: Controls + Folded Loop Diagram -->
+        <div class="block" style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <div class="controls-row">
+            <div class="control-field">
+              <label for="rnn-domain-select">Sequence Task</label>
+              <select id="rnn-domain-select" class="bauhaus-select" onchange="changeRnnDomain()">
+                <option value="language">Language Modeling (Output: “jumped”)</option>
+                <option value="timeseries">Time-Series Forecasting</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="canvas-header">
+            <span class="label-voice">Folded RNN Cell &amp; Recurrence Loop</span>
+            <span class="kicker" id="rnn-step-badge">Step 1 of 4</span>
+          </div>
+
+          <div id="rnn-folded-svg" class="svg-stage" style="min-height: 220px;"></div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm);">
+            <button type="button" class="btn" id="rnn-prev-btn" onclick="stepRnn(-1)">← Back</button>
+            <button type="button" class="btn btn-primary" id="rnn-next-btn" onclick="stepRnn(1)">Next Step →</button>
+            <button type="button" class="btn" onclick="resetRnn()">Reset</button>
+          </div>
+        </div>
+
+        <!-- Right: Unrolled Sequence & Hidden State Memory -->
+        <div class="block" style="display: flex; flex-direction: column; gap: var(--space-lg);">
+          <div>
+            <span class="kicker kicker-blue">Unrolled Time Steps</span>
+            <h3 style="font-size: var(--subhead-size); margin-top: var(--space-sm);" id="rnn-unroll-title">
+              Word-by-Word Hidden State Accumulation
+            </h3>
+            <p id="rnn-unroll-desc" style="margin-top: var(--space-xs); color: var(--on-surface-variant);">
+              Illustrative word sequence ending in the lecture’s final prediction: <strong>“jumped”</strong>. Click any step card below to inspect how recurrence updates the hidden state.
+            </p>
+          </div>
+
+          <div class="rnn-unroll-strip" id="rnn-unroll-strip"></div>
+
+          <div>
+            <span class="label-voice" style="display: block; margin-bottom: var(--space-xs);">Retained Context in Hidden State (hₜ)</span>
+            <div class="memory-track" id="rnn-memory-track"></div>
+          </div>
+
+          <div id="rnn-step-note" style="background: var(--surface-container); border-left: 6px solid var(--outline); padding: var(--space-md);">
+            Step 1: The first word enters the network and initializes the hidden state memory.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 04: COMPARISON TABLE & EXAM DRILL -->
+    <section id="section-exam" class="section-block reveal-block" aria-labelledby="exam-heading">
+      <div class="section-open section-open--black">
+        <div>
+          <span class="kicker">04 · Synthesis &amp; Exam Check</span>
+          <h2 id="exam-heading" class="section-heading">Match each architecture to its data structure</h2>
+        </div>
+        <p class="section-deck">
+          Review the structural trade-offs side by side, then test yourself on four exam-style scenarios designed around the exact rule from the lecture.
+        </p>
+      </div>
+
+      <!-- Comparison Table -->
+      <div class="table-scroll">
+        <table class="bauhaus-table">
+          <thead>
+            <tr>
+              <th>Architecture</th>
+              <th>Input Structure</th>
+              <th>Signature Mechanism</th>
+              <th>Ideal Tasks</th>
+              <th>Do Not Use When</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="td-arch">Standard CNN</td>
+              <td>Grid-like / spatial (2D images)</td>
+              <td>Sliding kernels, max pooling, flatten, dense layers</td>
+              <td>Edge &amp; texture detection, binary image classification (e.g., koala vs. not koala)</td>
+              <td>Data is sequential or time-series</td>
+            </tr>
+            <tr>
+              <td class="td-arch">ResNet-50</td>
+              <td>Complex, large-scale image grids</td>
+              <td>5 stages of residual blocks with skip connections + avg pooling</td>
+              <td>Deep, large-scale visual classification where shallow CNNs underfit</td>
+              <td>Sequential language modeling or time-series forecasting</td>
+            </tr>
+            <tr>
+              <td class="td-arch">RNN</td>
+              <td>Sequential / ordered over time</td>
+              <td>Recurrence loop passing updated hidden state from step to step</td>
+              <td>Time-series forecasting, next-word language modeling</td>
+              <td>Pure spatial grid problems where local 2D filters excel</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Interactive Exam Trap Drill -->
+      <div class="block" style="display: flex; flex-direction: column; gap: var(--space-lg);">
+        <div class="drill-header">
+          <div>
+            <span class="kicker kicker-yellow">Interactive Exam Drill</span>
+            <h3 style="font-size: var(--subhead-size); margin-top: var(--space-xs);">Choose the Right Model for Each Scenario</h3>
+          </div>
+          <div style="display: flex; align-items: center; gap: var(--space-md);">
+            <span class="label-voice tabular-num" id="drill-score-label">Score: 0 / 4</span>
+            <button type="button" class="btn" onclick="resetDrill()">Reset Drill</button>
+          </div>
+        </div>
+
+        <div class="drill-grid" id="drill-grid"></div>
+      </div>
+    </section>
+
+    <hr class="divider-heavy">
+    <footer class="site-footer">
+      <span>Source: Lecture 07 — CNNs and RNNs (Time Range 30:46–35:48)</span>
+      <span>Interactive Spatial &amp; Sequential Architecture Primer</span>
+    </footer>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+       DATA DEFINITIONS (Strictly grounded in Lecture 07: CNNs and RNNs)
+       ========================================================================= */
+
+    // 8x8 stylized grayscale koala matrix (0 = dark pixel, 255 = bright background)
+    const KOALA_PIXELS = [
+      [255, 255, 255, 255, 255, 255, 255, 255],
+      [ 40,  40, 200, 190, 190, 200,  40,  40],
+      [ 40, 110, 210, 220, 220, 210, 110,  40],
+      [ 60, 190,  25, 220, 220,  25, 190,  60],
+      [255, 200, 215,  30,  30, 215, 200, 255],
+      [255, 210, 220,  30,  30, 220, 210, 255],
+      [255, 255, 195, 210, 210, 195, 255, 255],
+      [255, 255, 255, 255, 255, 255, 255, 255]
+    ];
+
+    const KERNELS = {
+      edge: {
+        name: `Edge Kernel`,
+        weights: [
+          [ 0, -1,  0],
+          [-1,  4, -1],
+          [ 0, -1,  0]
+        ]
+      },
+      texture: {
+        name: `Texture / Contour Kernel`,
+        weights: [
+          [-1,  0,  1],
+          [-2,  0,  2],
+          [-1,  0,  1]
+        ]
+      }
+    };
+
+    const CNN_STAGES = [
+      {
+        badge: `8×8 Grayscale Grid`,
+        kicker: `Layer 01 of 06`,
+        title: `Input Layer: Raw Numerical Pixels`,
+        body: `On the far left is the raw image—a grayscale picture of a koala. Each pixel in the 2D grid is passed into the model as a numerical brightness value (0 = black ear/eye/nose, 255 = bright background).`,
+        shapeIn: `8 × 8 × 1`,
+        shapeOut: `8 × 8 × 1`,
+        why: `Because pixels sit in a regular grid, neighboring values carry spatial meaning like ear outlines and facial proportions.`
+      },
+      {
+        badge: `3×3 Sliding Kernel → 6×6 Map`,
+        kicker: `Layer 02 of 06`,
+        title: `Convolutional Layer: Local Pattern Filters`,
+        body: `Small filters (kernels) slide over the image to detect local patterns such as edges or textures in specific regions. Each filter produces its own feature map—stacked together as multiple feature maps.`,
+        shapeIn: `8 × 8 × 1`,
+        shapeOut: `6 × 6 × k`,
+        why: `Slide the 3×3 yellow window across the koala pixels below (or switch kernels) to compute every activation cell in the feature map.`
+      },
+      {
+        badge: `2×2 Max Pooling → 3×3 Map`,
+        kicker: `Layer 03 of 06`,
+        title: `Pooling Layer: Spatial Compression`,
+        body: `Pooling reduces the spatial dimensions of the feature maps, usually via max pooling. Inside each 2×2 window, max pooling selects only the single most activated value—cutting computation while keeping key signals.`,
+        shapeIn: `6 × 6 × k`,
+        shapeOut: `3 × 3 × k`,
+        why: `Click any 2×2 window on the 6×6 map to see the highest activation survive into the compressed 3×3 output.`
+      },
+      {
+        badge: `3×3 2D → 9×1 1D Vector`,
+        kicker: `Layer 04 of 06`,
+        title: `Flatten Layer: Reshaping for Dense Layers`,
+        body: `The multi-dimensional feature maps are reshaped into a single one-dimensional vector. This transformation is necessary because the upcoming dense layer expects a 1D input rather than a 2D spatial grid.`,
+        shapeIn: `3 × 3 × 1`,
+        shapeOut: `9 × 1`,
+        why: `Every cell from the pooled grid is lined up sequentially without changing its numerical value.`
+      },
+      {
+        badge: `9 Inputs → Dense Integration`,
+        kicker: `Layer 05 of 06`,
+        title: `Fully Connected (Dense) Layer`,
+        body: `Each neuron in the dense layer receives input from every element of the flattened vector. This layer integrates all extracted edge and texture features and learns how to combine them toward a prediction.`,
+        shapeIn: `9 × 1`,
+        shapeOut: `4 Neurons`,
+        why: `Click any dense neuron in the schematic to inspect how it connects to every single element of the flattened vector.`
+      },
+      {
+        badge: `Binary Classification`,
+        kicker: `Layer 06 of 06`,
+        title: `Output Layer: Koala vs. Not Koala`,
+        body: `Finally, the output layer turns the integrated features into the model's result. Here it performs binary classification: determining whether the input image contains a koala or not.`,
+        shapeIn: `4 Neurons`,
+        shapeOut: `2 Classes`,
+        why: `Toggle between the Koala input and a Blank/Noise input to watch the binary classification probability flip.`
+      }
+    ];
+
+    const RESNET_STAGES = [
+      {
+        title: `Standard Entry Layers (Stem)`,
+        desc: `ResNet-50 begins with a few standard convolutional and pooling layers to extract initial coarse visual edges before entering the deep residual blocks.`
+      },
+      {
+        title: `Residual Stage 1`,
+        desc: `The first stage of residual blocks with skip connections, preserving low-level spatial features while allowing training gradients to bypass intermediate convolutions.`
+      },
+      {
+        title: `Residual Stage 2`,
+        desc: `Doubles feature depth and downsamples spatial dimensions while skip connections keep the error signal flowing cleanly backward.`
+      },
+      {
+        title: `Residual Stage 3`,
+        desc: `Mid-network residual blocks combine local textures into higher-order object parts without suffering from vanishing gradients.`
+      },
+      {
+        title: `Residual Stage 4`,
+        desc: `Deep residual blocks encode complex object-level patterns across large-scale image categories.`
+      },
+      {
+        title: `Residual Stage 5`,
+        desc: `The fifth and final residual stage produces high-level semantic representations prior to pooling.`
+      },
+      {
+        title: `Average Pooling & Fully Connected Layer`,
+        desc: `ResNet-50 ends with average pooling to summarize spatial maps and a fully connected layer that outputs the final image classification.`
+      }
+    ];
+
+    const RNN_DOMAINS = {
+      language: {
+        title: `Word-by-Word Hidden State Accumulation`,
+        desc: `Illustrative sequence leading to the lecture’s example output word “jumped”. Earlier words update the hidden state so order informs the prediction.`,
+        steps: [
+          {
+            label: `t = 1`,
+            input: `“The”`,
+            memory: [`“The”`],
+            output: `h₁ updated`,
+            note: `Step 1: Input word “The” enters the RNN cell. The hidden state initializes with the start of the phrase.`
+          },
+          {
+            label: `t = 2`,
+            input: `“koala”`,
+            memory: [`“The”`, `“koala”`],
+            output: `h₂ updated`,
+            note: `Step 2: Recurrence carries h₁ back into the cell alongside “koala”, linking subject context.`
+          },
+          {
+            label: `t = 3`,
+            input: `“quickly”`,
+            memory: [`“The”`, `“koala”`, `“quickly”`],
+            output: `h₃ updated`,
+            note: `Step 3: Recurrence carries h₂ (“The koala”) forward and folds in the adverb “quickly”, priming an action verb.`
+          },
+          {
+            label: `Output`,
+            input: `Final h₃`,
+            memory: [`“The”`, `“koala”`, `“quickly”`, `→ “jumped”`],
+            output: `“jumped”`,
+            note: `Final Output: The accumulated hidden state informs the next-word prediction—in this lecture example, the word “jumped”.`
+          }
+        ]
+      },
+      timeseries: {
+        title: `Sequential Time-Series State Updates`,
+        desc: `In time-series forecasting, each measurement arrives in strict chronological order; earlier readings provide context for the next value.`,
+        steps: [
+          {
+            label: `t = 1`,
+            input: `42.0°`,
+            memory: [`t₁: 42.0°`],
+            output: `h₁ updated`,
+            note: `Step 1: Initial reading 42.0° enters the network, establishing the baseline hidden state.`
+          },
+          {
+            label: `t = 2`,
+            input: `45.5°`,
+            memory: [`t₁: 42.0°`, `t₂: 45.5°`],
+            output: `h₂ updated`,
+            note: `Step 2: Recurrence brings prior state h₁ forward; comparing 45.5° against 42.0° encodes an upward trend.`
+          },
+          {
+            label: `t = 3`,
+            input: `49.0°`,
+            memory: [`t₁: 42.0°`, `t₂: 45.5°`, `t₃: 49.0°`],
+            output: `h₃ updated`,
+            note: `Step 3: Recurrence carries the rising trajectory (+3.5° per step) into hidden state h₃.`
+          },
+          {
+            label: `Forecast`,
+            input: `Final h₃`,
+            memory: [`Trend: +3.5°/step`, `→ 52.5°`],
+            output: `52.5°`,
+            note: `Final Output: Using the sequential memory in h₃, the RNN forecasts the next value in the series.`
+          }
+        ]
+      }
+    };
+
+    const DRILL_QUESTIONS = [
+      {
+        id: `q1`,
+        kicker: `Scenario 01 · Exam Classic`,
+        prompt: `You are given hourly sensor time-series data to forecast tomorrow's peak demand. Which architecture should you NOT pick—and which fits best?`,
+        options: [`CNN`, `RNN`, `ResNet-50`],
+        correct: `RNN`,
+        explain: `Time-series data is sequential and time-dependent. Never pick CNNs (or ResNet) here—use an RNN (or transformer) so earlier steps inform what comes next.`
+      },
+      {
+        id: `q2`,
+        kicker: `Scenario 02 · Spatial Grid`,
+        prompt: `You need a binary classifier to detect whether grayscale wildlife camera images contain a koala.`,
+        options: [`CNN`, `RNN`, `Neither`],
+        correct: `CNN`,
+        explain: `Images have a 2D grid-like spatial structure. A standard CNN applies sliding kernels to detect edges/textures, pools them, flattens, and outputs a binary label.`
+      },
+      {
+        id: `q3`,
+        kicker: `Scenario 03 · Deep Image Backbone`,
+        prompt: `Training a very deep image classification model stalls because gradients fade before reaching early layers. Which architecture solves this?`,
+        options: [`Standard Shallow CNN`, `ResNet-50`, `Basic RNN`],
+        correct: `ResNet-50`,
+        explain: `ResNet uses skip connections so training signals flow easily through five stages of residual blocks without running into vanishing gradients.`
+      },
+      {
+        id: `q4`,
+        kicker: `Scenario 04 · Language Sequence`,
+        prompt: `A language model reads a sentence word by word and retains memory of earlier words via a looping hidden state to predict “jumped”. Which model is this?`,
+        options: [`CNN`, `ResNet-50`, `RNN`],
+        correct: `RNN`,
+        explain: `Recurrent Neural Networks process word sequences step by step using recurrence, updating a hidden state that preserves earlier context.`
+      }
+    ];
+
+    /* =========================================================================
+       STATE
+       ========================================================================= */
+
+    let currentCnnStage = 0;
+    let selectedKernelKey = `edge`;
+    let kernelPosIndex = 7; // 0..35 inside 6x6 feature map
+    let selectedPoolIdx = 0; // 0..8 inside 3x3 pooled map
+    let selectedDenseNeuron = 0; // 0..3
+    let outputInputMode = `koala`; // 'koala' | 'blank'
+    let cnnScanTimer = null;
+
+    let currentResnetStage = 0;
+
+    let currentRnnDomain = `language`;
+    let currentRnnStep = 0; // 0..3
+
+    const drillAnswers = {};
+
+    /* =========================================================================
+       COMPUTATION HELPERS FOR CNN MATRIX
+       ========================================================================= */
+
+    function pixelClassForVal(val) {
+      if (val <= 45) return `px-dark-0`;
+      if (val <= 95) return `px-dark-1`;
+      if (val <= 155) return `px-dark-2`;
+      if (val <= 200) return `px-light-3`;
+      if (val <= 225) return `px-light-4`;
+      return `px-light-5`;
+    }
+
+    function computeFeatureMap(kernelKey) {
+      const k = KERNELS[kernelKey].weights;
+      const map = [];
+      for (let r = 0; r < 6; r++) {
+        const row = [];
+        for (let c = 0; c < 6; c++) {
+          let sum = 0;
+          for (let kr = 0; kr < 3; kr++) {
+            for (let kc = 0; kc < 3; kc++) {
+              sum += KOALA_PIXELS[r + kr][c + kc] * k[kr][kc];
+            }
+          }
+          // Scale & ReLU clip into 0..255 for clean visual inspection
+          const activated = Math.max(0, Math.min(255, Math.round(Math.abs(sum) / 4)));
+          row.push(activated);
+        }
+        map.push(row);
+      }
+      return map;
+    }
+
+    function computePooledMap(featureMap) {
+      const pooled = [];
+      const winners = [];
+      for (let pr = 0; pr < 3; pr++) {
+        const row = [];
+        const winRow = [];
+        for (let pc = 0; pc < 3; pc++) {
+          let maxVal = -1;
+          let winCoord = [pr * 2, pc * 2];
+          for (let dr = 0; dr < 2; dr++) {
+            for (let dc = 0; dc < 2; dc++) {
+              const rr = pr * 2 + dr;
+              const cc = pc * 2 + dc;
+              if (featureMap[rr][cc] > maxVal) {
+                maxVal = featureMap[rr][cc];
+                winCoord = [rr, cc];
+              }
+            }
+          }
+          row.push(maxVal);
+          winRow.push(winCoord);
+        }
+        pooled.push(row);
+        winners.push(winRow);
+      }
+      return { pooled, winners };
+    }
+
+    /* =========================================================================
+       SECTION 01: CNN PIPELINE RENDERING & INTERACTIONS
+       ========================================================================= */
+
+    function stopKernelScan() {
+      if (cnnScanTimer !== null) {
+        clearInterval(cnnScanTimer);
+        cnnScanTimer = null;
+      }
+      const btn = document.getElementById(`cnn-scan-btn`);
+      if (btn) btn.textContent = `Auto-Scan Kernel`;
+    }
+
+    function toggleKernelScan() {
+      if (cnnScanTimer !== null) {
+        stopKernelScan();
+        return;
+      }
+      const btn = document.getElementById(`cnn-scan-btn`);
+      if (btn) btn.textContent = `Pause Scan`;
+      cnnScanTimer = setInterval(function () {
+        kernelPosIndex = (kernelPosIndex + 1) % 36;
+        const slider = document.getElementById(`cnn-kernel-slider`);
+        if (slider) slider.value = String(kernelPosIndex);
+        renderCnnVisual();
+      }, 280);
+    }
+
+    function selectCnnStage(idx) {
+      stopKernelScan();
+      currentCnnStage = Math.max(0, Math.min(5, idx));
+      for (let i = 0; i < 6; i++) {
+        const tab = document.getElementById(`cnn-tab-${i}`);
+        if (tab) {
+          const active = i === currentCnnStage;
+          tab.classList.toggle(`is-active`, active);
+          tab.setAttribute(`aria-selected`, active ? `true` : `false`);
+        }
+      }
+      updateCnnInfoPanel();
+      renderCnnControls();
+      renderCnnVisual();
+    }
+
+    function stepCnnStage(delta) {
+      selectCnnStage(currentCnnStage + delta);
+    }
+
+    function updateCnnInfoPanel() {
+      const st = CNN_STAGES[currentCnnStage];
+      const lbl = document.getElementById(`cnn-canvas-label`);
+      const badge = document.getElementById(`cnn-canvas-badge`);
+      const kicker = document.getElementById(`cnn-info-kicker`);
+      const title = document.getElementById(`cnn-info-title`);
+      const body = document.getElementById(`cnn-info-body`);
+      const sIn = document.getElementById(`cnn-shape-in`);
+      const sOut = document.getElementById(`cnn-shape-out`);
+      const why = document.getElementById(`cnn-info-why`);
+      const prevBtn = document.getElementById(`cnn-prev-btn`);
+      const nextBtn = document.getElementById(`cnn-next-btn`);
+
+      if (lbl) lbl.textContent = `Interactive Stage View · 0${currentCnnStage + 1} ${st.title.split(`:`)[0]}`;
+      if (badge) badge.textContent = st.badge;
+      if (kicker) kicker.textContent = st.kicker;
+      if (title) title.textContent = st.title;
+      if (body) body.textContent = st.body;
+      if (sIn) sIn.textContent = st.shapeIn;
+      if (sOut) sOut.textContent = st.shapeOut;
+      if (why) why.textContent = st.why;
+      if (prevBtn) prevBtn.disabled = currentCnnStage === 0;
+      if (nextBtn) nextBtn.disabled = currentCnnStage === 5;
+    }
+
+    function changeKernelType(val) {
+      selectedKernelKey = val === `texture` ? `texture` : `edge`;
+      renderCnnVisual();
+    }
+
+    function scrubKernelSlider(val) {
+      stopKernelScan();
+      kernelPosIndex = Number(val) || 0;
+      renderCnnVisual();
+    }
+
+    function pickFeatureCell(idx) {
+      stopKernelScan();
+      kernelPosIndex = idx;
+      const slider = document.getElementById(`cnn-kernel-slider`);
+      if (slider) slider.value = String(idx);
+      renderCnnVisual();
+    }
+
+    function pickPoolCell(idx) {
+      selectedPoolIdx = idx;
+      renderCnnVisual();
+    }
+
+    function pickDenseNeuron(idx) {
+      selectedDenseNeuron = idx;
+      renderCnnVisual();
+    }
+
+    function setOutputInputMode(mode) {
+      outputInputMode = mode === `blank` ? `blank` : `koala`;
+      renderCnnControls();
+      renderCnnVisual();
+    }
+
+    function renderCnnControls() {
+      const slot = document.getElementById(`cnn-controls-slot`);
+      if (!slot) return;
+
+      if (currentCnnStage === 1) {
+        slot.innerHTML = `
+          <div class="controls-row">
+            <div class="control-field">
+              <label for="cnn-kernel-select">Filter Kernel</label>
+              <select id="cnn-kernel-select" class="bauhaus-select" onchange="changeKernelType(this.value)">
+                <option value="edge" ${selectedKernelKey === `edge` ? `selected` : ``}>Edge Detector (3×3)</option>
+                <option value="texture" ${selectedKernelKey === `texture` ? `selected` : ``}>Texture / Contour (3×3)</option>
+              </select>
+            </div>
+            <div class="control-field">
+              <label for="cnn-kernel-slider">Kernel Position: <span id="cnn-kpos-label" class="tabular-num">(${Math.floor(kernelPosIndex / 6)}, ${kernelPosIndex % 6})</span></label>
+              <input id="cnn-kernel-slider" class="bauhaus-range" type="range" min="0" max="35" step="1" value="${kernelPosIndex}" oninput="scrubKernelSlider(this.value)">
+            </div>
+            <button type="button" class="btn btn-primary" id="cnn-scan-btn" onclick="toggleKernelScan()">Auto-Scan Kernel</button>
+          </div>
+        `;
+      } else if (currentCnnStage === 5) {
+        slot.innerHTML = `
+          <div class="controls-row">
+            <div class="control-field">
+              <span class="label-voice">Test Image Input</span>
+              <div style="display: flex; flex-wrap: wrap; gap: var(--space-sm);">
+                <button type="button" class="btn ${outputInputMode === `koala` ? `is-active` : ``}" onclick="setOutputInputMode('koala')">Grayscale Koala Input</button>
+                <button type="button" class="btn ${outputInputMode === `blank` ? `is-active` : ``}" onclick="setOutputInputMode('blank')">Blank / Non-Koala Input</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        slot.innerHTML = ``;
+      }
+    }
+
+    function renderCnnVisual() {
+      const slot = document.getElementById(`cnn-visual-slot`);
+      if (!slot) return;
+
+      const fmap = computeFeatureMap(selectedKernelKey);
+      const { pooled, winners } = computePooledMap(fmap);
+
+      if (currentCnnStage === 0) {
+        // Stage 01: Raw 8x8 Koala Matrix
+        let cells = ``;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const v = KOALA_PIXELS[r][c];
+            cells += `<button type="button" class="px-cell ${pixelClassForVal(v)}" title="Pixel (${r},${c}): ${v}" onclick="inspectRawPixel(${r},${c})">${v}</button>`;
+          }
+        }
+        slot.innerHTML = `
+          <div class="matrices-stage">
+            <div class="matrix-wrap">
+              <span class="label-voice">Raw Grayscale Koala (8×8 Pixels)</span>
+              <div class="pixel-grid grid-8x8">${cells}</div>
+            </div>
+            <div class="matrix-wrap">
+              <span class="label-voice">Selected Pixel Readout</span>
+              <div id="raw-pixel-readout" class="block" style="box-shadow: none; background: var(--surface-container);">
+                <strong>Click any pixel cell</strong> to verify its numerical grayscale input (0 = dark koala ear/eye/nose, 255 = white background).
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (currentCnnStage === 1) {
+        // Stage 02: Sliding 3x3 Kernel -> 6x6 Feature Map
+        const fr = Math.floor(kernelPosIndex / 6);
+        const fc = kernelPosIndex % 6;
+        const posLabel = document.getElementById(`cnn-kpos-label`);
+        if (posLabel) posLabel.textContent = `(${fr}, ${fc})`;
+
+        let inCells = ``;
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const v = KOALA_PIXELS[r][c];
+            const inWindow = r >= fr && r < fr + 3 && c >= fc && c < fc + 3;
+            inCells += `<div class="px-cell ${pixelClassForVal(v)} ${inWindow ? `px-kernel-hit` : ``}" aria-hidden="true">${v}</div>`;
+          }
+        }
+
+        let mapCells = ``;
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 6; c++) {
+            const v = fmap[r][c];
+            const inv = 255 - v; // high activation shown darker/bolder
+            const isCenter = r === fr && c === fc;
+            mapCells += `<button type="button" class="px-cell ${pixelClassForVal(inv)} ${isCenter ? `px-kernel-center` : ``}" onclick="pickFeatureCell(${r * 6 + c})" title="Feature (${r},${c}): ${v}">${v}</button>`;
+          }
+        }
+
+        const kw = KERNELS[selectedKernelKey].weights;
+        let kCells = ``;
+        for (let kr = 0; kr < 3; kr++) {
+          for (let kc = 0; kc < 3; kc++) {
+            kCells += `<div class="kernel-cell">${kw[kr][kc]}</div>`;
+          }
+        }
+
+        slot.innerHTML = `
+          <div class="matrices-stage">
+            <div class="matrix-wrap">
+              <span class="label-voice">Input + 3×3 Window</span>
+              <div class="pixel-grid grid-8x8">${inCells}</div>
+            </div>
+            <div class="matrix-wrap">
+              <span class="label-voice">6×6 Feature Map (Output: ${fmap[fr][fc]})</span>
+              <div class="pixel-grid grid-6x6">${mapCells}</div>
+              <div style="display: flex; align-items: center; gap: var(--space-md); margin-top: var(--space-xs);">
+                <div class="kernel-badge-grid" aria-label="3x3 Kernel Weights">${kCells}</div>
+                <span style="font-size: 0.88rem; color: var(--on-surface-variant);">Active ${KERNELS[selectedKernelKey].name} weights</span>
+              </div>
+            </div>
+          </div>
+          <div class="feature-stack-note">
+            <svg width="42" height="36" viewBox="0 0 42 36" aria-hidden="true">
+              <rect x="2" y="10" width="22" height="22" fill="var(--tertiary)" stroke="var(--outline)" stroke-width="2"/>
+              <rect x="9" y="6" width="22" height="22" fill="var(--tertiary)" stroke="var(--outline)" stroke-width="2"/>
+              <rect x="16" y="2" width="22" height="22" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="2"/>
+            </svg>
+            <span style="font-size: 0.92rem;"><strong>Feature Map Stack:</strong> Each learned filter outputs its own 2D map—creating the stacked blue feature maps shown in standard CNN diagrams.</span>
+          </div>
+        `;
+      } else if (currentCnnStage === 2) {
+        // Stage 03: 2x2 Max Pooling (6x6 -> 3x3)
+        const prSel = Math.floor(selectedPoolIdx / 3);
+        const pcSel = selectedPoolIdx % 3;
+        const winCoord = winners[prSel][pcSel];
+
+        let mapCells = ``;
+        for (let r = 0; r < 6; r++) {
+          for (let c = 0; c < 6; c++) {
+            const v = fmap[r][c];
+            const inv = 255 - v;
+            const inWin = Math.floor(r / 2) === prSel && Math.floor(c / 2) === pcSel;
+            const isWin = r === winCoord[0] && c === winCoord[1];
+            const poolIdx = Math.floor(r / 2) * 3 + Math.floor(c / 2);
+            mapCells += `<button type="button" class="px-cell ${pixelClassForVal(inv)} ${inWin ? `px-pool-win` : ``} ${isWin ? `px-pool-winner` : ``}" onclick="pickPoolCell(${poolIdx})">${v}</button>`;
+          }
+        }
+
+        let poolCells = ``;
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const v = pooled[r][c];
+            const inv = 255 - v;
+            const isSel = r === prSel && c === pcSel;
+            poolCells += `<button type="button" class="px-cell ${pixelClassForVal(inv)} ${isSel ? `px-pool-winner` : ``}" onclick="pickPoolCell(${r * 3 + c})">${v}</button>`;
+          }
+        }
+
+        slot.innerHTML = `
+          <div class="matrices-stage">
+            <div class="matrix-wrap">
+              <span class="label-voice">6×6 Feature Map (Click any 2×2 Window)</span>
+              <div class="pixel-grid grid-6x6">${mapCells}</div>
+            </div>
+            <div class="matrix-wrap">
+              <span class="label-voice">3×3 Max-Pooled Map (75% Fewer Cells)</span>
+              <div class="pixel-grid grid-3x3">${poolCells}</div>
+              <p style="font-size: 0.9rem; color: var(--on-surface-variant); margin-top: var(--space-xs);">
+                Selected window keeps max activation <strong class="tabular-num">${pooled[prSel][pcSel]}</strong> and discards the 3 smaller neighbors.
+              </p>
+            </div>
+          </div>
+        `;
+      } else if (currentCnnStage === 3) {
+        // Stage 04: Flatten 3x3 -> 9x1
+        let gridCells = ``;
+        let flatSlots = ``;
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const v = pooled[r][c];
+            const idx = r * 3 + c;
+            const isHot = v >= 45;
+            gridCells += `<div class="px-cell ${isHot ? `px-pool-winner` : `px-light-4`}">${v}</div>`;
+            flatSlots += `
+              <div class="flatten-slot ${isHot ? `is-hot` : ``}">
+                <span style="font-size: 0.65rem; color: var(--on-surface-variant);">v${idx + 1}</span>
+                <span>${v}</span>
+              </div>
+            `;
+          }
+        }
+
+        slot.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
+            <div class="matrix-wrap">
+              <span class="label-voice">2D Pooled Map (3 × 3)</span>
+              <div class="pixel-grid grid-3x3">${gridCells}</div>
+            </div>
+            <div>
+              <span class="label-voice" style="display: block; margin-bottom: var(--space-xs);">Reshaped 1D Flattened Vector (9 × 1)</span>
+              <div class="flatten-vector">${flatSlots}</div>
+            </div>
+          </div>
+        `;
+      } else if (currentCnnStage === 4) {
+        // Stage 05: Dense (Fully Connected) SVG
+        const flatVals = [];
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) flatVals.push(pooled[r][c]);
+        }
+
+        let lines = ``;
+        let leftNodes = ``;
+        let rightNodes = ``;
+
+        for (let i = 0; i < 9; i++) {
+          const y1 = 22 + i * 26;
+          for (let j = 0; j < 4; j++) {
+            const y2 = 55 + j * 55;
+            const isSel = j === selectedDenseNeuron;
+            lines += `<line x1="90" y1="${y1}" x2="360" y2="${y2}" stroke="${isSel ? `var(--tertiary)` : `var(--data-context)`}" stroke-width="${isSel ? `2.5` : `1.2`}" opacity="${isSel ? `1` : `0.65`}"/>`;
+          }
+          leftNodes += `
+            <rect x="30" y="${y1 - 10}" width="60" height="20" fill="var(--background)" stroke="var(--outline)" stroke-width="2"/>
+            <text x="60" y="${y1 + 4}" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="700" fill="var(--on-surface)">v${i + 1}: ${flatVals[i]}</text>
+          `;
+        }
+
+        for (let j = 0; j < 4; j++) {
+          const y2 = 55 + j * 55;
+          const isSel = j === selectedDenseNeuron;
+          rightNodes += `
+            <g onclick="pickDenseNeuron(${j})" style="cursor: pointer;">
+              <circle cx="380" cy="${y2}" r="20" fill="${isSel ? `var(--primary-container)` : `var(--surface-container-low)`}" stroke="var(--outline)" stroke-width="3"/>
+              <text x="380" y="${y2 + 4}" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="700" fill="var(--on-surface)">D${j + 1}</text>
+            </g>
+          `;
+        }
+
+        slot.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+            <div style="display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center;">
+              <span class="label-voice" style="margin-right: var(--space-sm);">Inspect Dense Neuron:</span>
+              ${[0, 1, 2, 3].map(function (j) {
+                return `<button type="button" class="btn ${selectedDenseNeuron === j ? `is-active` : ``}" style="min-height: 44px; padding: var(--space-xs) var(--space-md);" onclick="pickDenseNeuron(${j})">Neuron D${j + 1}</button>`;
+              }).join(``)}
+            </div>
+            <div class="svg-stage">
+              <svg viewBox="0 0 460 265" role="img" aria-label="Fully connected dense layer wiring diagram">
+                <text x="60" y="10" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="700" fill="var(--on-surface-variant)">1D FLATTEN VECTOR</text>
+                <text x="380" y="20" text-anchor="middle" font-family="var(--font-label)" font-size="10" font-weight="700" fill="var(--on-surface-variant)">DENSE LAYER</text>
+                ${lines}
+                ${leftNodes}
+                ${rightNodes}
+              </svg>
+            </div>
+          </div>
+        `;
+      } else {
+        // Stage 06: Binary Classification Output
+        const isKoala = outputInputMode === `koala`;
+        const koalaProb = isKoala ? 94 : 8;
+        const notKoalaProb = 100 - koalaProb;
+
+        slot.innerHTML = `
+          <div style="display: flex; flex-direction: column; gap: var(--space-lg);">
+            <div class="block" style="box-shadow: none; background: var(--background); display: flex; flex-direction: column; gap: var(--space-md);">
+              <span class="label-voice">Binary Output Layer Prediction</span>
+              <div class="prob-row">
+                <strong style="font-family: var(--font-headline);">Koala</strong>
+                <div class="prob-track"><div class="prob-fill ${isKoala ? `` : `prob-fill--muted`}" style="width: ${koalaProb}%;"></div></div>
+                <span class="label-voice tabular-num">${koalaProb}%</span>
+              </div>
+              <div class="prob-row">
+                <strong style="font-family: var(--font-headline);">Not Koala</strong>
+                <div class="prob-track"><div class="prob-fill ${!isKoala ? `` : `prob-fill--muted`}" style="width: ${notKoalaProb}%;"></div></div>
+                <span class="label-voice tabular-num">${notKoalaProb}%</span>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: var(--space-md); padding: var(--space-md); background: ${isKoala ? `var(--primary-container)` : `var(--surface-container)`}; border: var(--border-thick);">
+              <span class="kicker">${isKoala ? `Positive Match` : `Negative Match`}</span>
+              <strong>${isKoala ? `Prediction: Koala Detected (Binary Class = 1)` : `Prediction: No Koala Detected (Binary Class = 0)`}</strong>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function inspectRawPixel(r, c) {
+      const box = document.getElementById(`raw-pixel-readout`);
+      if (!box) return;
+      const val = KOALA_PIXELS[r][c];
+      let region = `Light background`;
+      if (val <= 50) region = `Dark feature (ear, eye, or nose)`;
+      else if (val <= 150) region = `Shaded inner ear`;
+      else if (val <= 225) region = `Gray koala fur / face`;
+      box.innerHTML = `<span class="label-voice">Pixel (${r}, ${c})</span><div style="font-family: var(--font-headline); font-size: 1.5rem; font-weight: 700; margin-block: var(--space-xs);" class="tabular-num">Value: ${val} / 255</div><span>Region: ${region}</span>`;
+    }
+
+    /* =========================================================================
+       SECTION 02: RESNET-50 GRADIENT SIMULATOR & STAGES
+       ========================================================================= */
+
+    function updateResnetSim() {
+      const modeEl = document.getElementById(`resnet-mode-select`);
+      const sliderEl = document.getElementById(`resnet-depth-slider`);
+      const readoutEl = document.getElementById(`resnet-depth-readout`);
+      const plainEl = document.getElementById(`plain-signal-val`);
+      const resnetEl = document.getElementById(`resnet-signal-val`);
+      const svgSlot = document.getElementById(`resnet-svg-slot`);
+
+      if (!modeEl || !sliderEl || !svgSlot) return;
+
+      const mode = modeEl.value;
+      const depth = Number(sliderEl.value) || 50;
+      if (readoutEl) readoutEl.textContent = String(depth);
+
+      // Model qualitative signal decay curves matching vanishing gradient vs skip connections
+      const checkpoints = [1, 0.25, 0.5, 0.75, 1.0];
+      const labels = [
+        `Out`,
+        `L${Math.max(2, Math.round(depth * 0.75))}`,
+        `L${Math.max(2, Math.round(depth * 0.5))}`,
+        `L${Math.max(1, Math.round(depth * 0.25))}`,
+        `L1 (Input)`
+      ];
+
+      const plainVals = checkpoints.map(function (frac, i) {
+        if (i === 0) return 100;
+        const layersBack = depth * frac;
+        return Math.max(1, Math.round(100 * Math.pow(0.91, layersBack)));
+      });
+
+      const resnetVals = checkpoints.map(function (frac, i) {
+        if (i === 0) return 100;
+        const layersBack = depth * frac;
+        return Math.max(68, Math.round(100 * Math.pow(0.995, layersBack)));
+      });
+
+      if (plainEl) plainEl.textContent = `${plainVals[4]}%`;
+      if (resnetEl) resnetEl.textContent = `${resnetVals[4]}%`;
+
+      const showPlain = mode === `compare` || mode === `plain`;
+      const showResnet = mode === `compare` || mode === `resnet`;
+
+      // Bauhaus square-ended bar chart SVG
+      let barsSvg = ``;
+      const startX = 64;
+      const groupW = 86;
+      const baseLineY = 205;
+      const maxH = 145;
+
+      for (let i = 0; i < 5; i++) {
+        const gx = startX + i * groupW;
+        const pH = (plainVals[i] / 100) * maxH;
+        const rH = (resnetVals[i] / 100) * maxH;
+
+        if (showPlain) {
+          const bx = showResnet ? gx : gx + 14;
+          barsSvg += `<rect x="${bx}" y="${baseLineY - pH}" width="26" height="${pH}" fill="var(--data-1)" stroke="var(--outline)" stroke-width="2"/>`;
+          barsSvg += `<text x="${bx + 13}" y="${baseLineY - pH - 6}" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="700" fill="var(--on-surface)">${plainVals[i]}%</text>`;
+        }
+        if (showResnet) {
+          const bx = showPlain ? gx + 30 : gx + 14;
+          barsSvg += `<rect x="${bx}" y="${baseLineY - rH}" width="26" height="${rH}" fill="var(--data-2)" stroke="var(--outline)" stroke-width="2"/>`;
+          barsSvg += `<text x="${bx + 13}" y="${baseLineY - rH - 6}" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="700" fill="var(--on-surface)">${resnetVals[i]}%</text>`;
+        }
+        barsSvg += `<text x="${gx + 28}" y="${baseLineY + 20}" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="700" fill="var(--on-surface)">${labels[i]}</text>`;
+      }
+
+      svgSlot.innerHTML = `
+        <svg viewBox="0 0 510 245" role="img" aria-label="Bar chart comparing Plain CNN vanishing gradient against ResNet skip connection signal">
+          <line x1="45" y1="60" x2="490" y2="60" stroke="var(--outline-variant)" stroke-width="1"/>
+          <line x1="45" y1="132" x2="490" y2="132" stroke="var(--outline-variant)" stroke-width="1"/>
+          <line x1="45" y1="${baseLineY}" x2="490" y2="${baseLineY}" stroke="var(--outline)" stroke-width="2"/>
+          <line x1="45" y1="35" x2="45" y2="${baseLineY}" stroke="var(--outline)" stroke-width="2"/>
+          <text x="38" y="64" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">100%</text>
+          <text x="38" y="136" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">50%</text>
+          <text x="38" y="${baseLineY + 4}" text-anchor="end" font-family="var(--font-label)" font-size="10" fill="var(--on-surface-variant)">0%</text>
+          ${barsSvg}
+          ${showPlain ? `<rect x="64" y="12" width="14" height="14" fill="var(--data-1)" stroke="var(--outline)" stroke-width="2"/><text x="84" y="23" font-family="var(--font-label)" font-size="11" font-weight="700" fill="var(--on-surface)">Plain CNN (Vanishing)</text>` : ``}
+          ${showResnet ? `<rect x="260" y="12" width="14" height="14" fill="var(--data-2)" stroke="var(--outline)" stroke-width="2"/><text x="280" y="23" font-family="var(--font-label)" font-size="11" font-weight="700" fill="var(--on-surface)">ResNet (Skip Connection)</text>` : ``}
+        </svg>
+      `;
+    }
+
+    function selectResnetStage(idx) {
+      currentResnetStage = idx;
+      for (let i = 0; i < RESNET_STAGES.length; i++) {
+        const btn = document.getElementById(`rstage-${i}`);
+        if (btn) btn.classList.toggle(`is-active`, i === idx);
+      }
+      const t = document.getElementById(`rstage-detail-title`);
+      const d = document.getElementById(`rstage-detail-desc`);
+      if (t) t.textContent = RESNET_STAGES[idx].title;
+      if (d) d.textContent = RESNET_STAGES[idx].desc;
+    }
+
+    /* =========================================================================
+       SECTION 03: RNN STEP-BY-STEP RECURRENCE SIMULATOR
+       ========================================================================= */
+
+    function changeRnnDomain() {
+      const sel = document.getElementById(`rnn-domain-select`);
+      if (!sel) return;
+      currentRnnDomain = sel.value === `timeseries` ? `timeseries` : `language`;
+      currentRnnStep = 0;
+      renderRnn();
+    }
+
+    function stepRnn(delta) {
+      currentRnnStep = Math.max(0, Math.min(3, currentRnnStep + delta));
+      renderRnn();
+    }
+
+    function jumpRnnStep(idx) {
+      currentRnnStep = Math.max(0, Math.min(3, idx));
+      renderRnn();
+    }
+
+    function resetRnn() {
+      currentRnnStep = 0;
+      renderRnn();
+    }
+
+    function renderRnn() {
+      const dom = RNN_DOMAINS[currentRnnDomain];
+      const stepData = dom.steps[currentRnnStep];
+
+      const badge = document.getElementById(`rnn-step-badge`);
+      const title = document.getElementById(`rnn-unroll-title`);
+      const desc = document.getElementById(`rnn-unroll-desc`);
+      const strip = document.getElementById(`rnn-unroll-strip`);
+      const memTrack = document.getElementById(`rnn-memory-track`);
+      const note = document.getElementById(`rnn-step-note`);
+      const foldedSlot = document.getElementById(`rnn-folded-svg`);
+      const prevBtn = document.getElementById(`rnn-prev-btn`);
+      const nextBtn = document.getElementById(`rnn-next-btn`);
+
+      if (badge) badge.textContent = `Step ${currentRnnStep + 1} of 4`;
+      if (title) title.textContent = dom.title;
+      if (desc) desc.textContent = dom.desc;
+      if (note) note.textContent = stepData.note;
+      if (prevBtn) prevBtn.disabled = currentRnnStep === 0;
+      if (nextBtn) nextBtn.disabled = currentRnnStep === 3;
+
+      if (strip) {
+        strip.innerHTML = dom.steps.map(function (st, idx) {
+          const isCur = idx === currentRnnStep;
+          const isSeen = idx < currentRnnStep;
+          return `
+            <button type="button" class="rnn-step-card ${isCur ? `is-current` : isSeen ? `is-seen` : ``}" onclick="jumpRnnStep(${idx})">
+              <span class="label-voice">${st.label}</span>
+              <strong style="font-family: var(--font-headline); font-size: 1.15rem;">${st.input}</strong>
+              <span style="font-size: 0.84rem; color: var(--on-surface-variant); margin-top: auto;">${st.output}</span>
+            </button>
+          `;
+        }).join(``);
+      }
+
+      if (memTrack) {
+        memTrack.innerHTML = stepData.memory.map(function (item, idx) {
+          const isOut = currentRnnStep === 3 && idx === stepData.memory.length - 1;
+          return `<span class="memory-chip ${isOut ? `memory-chip--output` : ``}">${item}</span>`;
+        }).join(``);
+      }
+
+      if (foldedSlot) {
+        const isFinal = currentRnnStep === 3;
+        foldedSlot.innerHTML = `
+          <svg viewBox="0 0 360 220" role="img" aria-label="Folded RNN cell showing recurrence loop">
+            <!-- Recurrence Loop Arrow -->
+            <path d="M 180 78 C 180 20, 290 20, 290 108 C 290 155, 250 155, 232 135" fill="none" stroke="var(--tertiary)" stroke-width="4"/>
+            <polygon points="226,129 240,132 232,144" fill="var(--tertiary)"/>
+            <text x="235" y="28" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="700" fill="var(--tertiary)">RECURRENCE LOOP (hₜ₋₁ → hₜ)</text>
+
+            <!-- Input Arrow -->
+            <line x1="180" y1="200" x2="180" y2="152" stroke="var(--outline)" stroke-width="3"/>
+            <polygon points="180,145 173,156 187,156" fill="var(--outline)"/>
+            <rect x="115" y="175" width="130" height="32" fill="var(--surface-container)" stroke="var(--outline)" stroke-width="2"/>
+            <text x="180" y="196" text-anchor="middle" font-family="var(--font-label)" font-size="12" font-weight="700" fill="var(--on-surface)">Input: ${stepData.input}</text>
+
+            <!-- RNN Cell -->
+            <rect x="125" y="78" width="110" height="66" fill="var(--primary-container)" stroke="var(--outline)" stroke-width="3"/>
+            <text x="180" y="106" text-anchor="middle" font-family="var(--font-headline)" font-size="15" font-weight="700" fill="var(--on-primary-container)">RNN CELL</text>
+            <text x="180" y="126" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="700" fill="var(--on-primary-container)">Hidden State h</text>
+
+            <!-- Output Arrow -->
+            <line x1="125" y1="111" x2="62" y2="111" stroke="var(--outline)" stroke-width="3"/>
+            <polygon points="55,111 66,104 66,118" fill="var(--outline)"/>
+            <rect x="8" y="88" width="76" height="46" fill="${isFinal ? `var(--tertiary)` : `var(--background)`}" stroke="var(--outline)" stroke-width="2"/>
+            <text x="46" y="115" text-anchor="middle" font-family="var(--font-label)" font-size="11" font-weight="700" fill="${isFinal ? `var(--on-primary)` : `var(--on-surface)`}">${stepData.output}</text>
+          </svg>
+        `;
+      }
+    }
+
+    /* =========================================================================
+       SECTION 04: EXAM DRILL
+       ========================================================================= */
+
+    function answerDrill(qId, choice) {
+      drillAnswers[qId] = choice;
+      renderDrill();
+    }
+
+    function resetDrill() {
+      for (const k of Object.keys(drillAnswers)) {
+        delete drillAnswers[k];
+      }
+      renderDrill();
+    }
+
+    function renderDrill() {
+      const grid = document.getElementById(`drill-grid`);
+      const scoreLbl = document.getElementById(`drill-score-label`);
+      if (!grid) return;
+
+      let score = 0;
+      grid.innerHTML = DRILL_QUESTIONS.map(function (q) {
+        const picked = drillAnswers[q.id];
+        const isCorrect = picked === q.correct;
+        if (picked && isCorrect) score += 1;
+
+        const optsHtml = q.options.map(function (opt) {
+          let cls = `quiz-opt-btn`;
+          if (picked === opt) {
+            cls += isCorrect ? ` is-correct` : ` is-wrong`;
+          }
+          return `<button type="button" class="${cls}" onclick="answerDrill('${q.id}', '${opt}')">${opt}</button>`;
+        }).join(``);
+
+        let feedbackHtml = ``;
+        if (picked) {
+          feedbackHtml = `
+            <div class="quiz-feedback ${isCorrect ? `is-correct` : `is-wrong`}">
+              <span class="feedback-status ${isCorrect ? `feedback-status--ok` : `feedback-status--err`}">
+                ${isCorrect ? `Correct` : `Revisit Architecture Match`}
+              </span>
+              ${q.explain}
+            </div>
+          `;
+        }
+
+        return `
+          <article class="quiz-card">
+            <div>
+              <span class="label-voice" style="color: var(--on-surface-variant);">${q.kicker}</span>
+              <p style="font-weight: 600; margin-top: var(--space-sm);">${q.prompt}</p>
+            </div>
+            <div class="quiz-options">${optsHtml}</div>
+            ${feedbackHtml}
+          </article>
+        `;
+      }).join(``);
+
+      if (scoreLbl) scoreLbl.textContent = `Score: ${score} / ${DRILL_QUESTIONS.length}`;
+    }
+
+    /* =========================================================================
+       SCROLL REVEALS & INITIALIZATION
+       ========================================================================= */
+
+    function initScrollReveals() {
+      const blocks = document.querySelectorAll(`.reveal-block`);
+      if (!(`IntersectionObserver` in window)) {
+        blocks.forEach(function (b) { b.classList.add(`is-visible`); });
+        return;
+      }
+      const io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add(`is-visible`);
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      blocks.forEach(function (b) { io.observe(b); });
+    }
+
+    document.addEventListener(`DOMContentLoaded`, function () {
+      selectCnnStage(0);
+      updateResnetSim();
+      selectResnetStage(0);
+      renderRnn();
+      renderDrill();
+      initScrollReveals();
+    });
+  </script>
+</body>
+</html>

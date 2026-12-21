@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Batch Prediction and Model Endpoints — ML Serving Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Carbon) */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --status-bar-width: 3px;
+
+      /* Shared tokens */
+      --positive: #198038;
+      --warning: #7c5800;
+      --focus: var(--primary);
+
+      /* Type scale — Narrative */
+      --display-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.25rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.375rem);
+      --subhead-size: clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    /* Focus visibility */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Typography */
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+    .display-title {
+      font-size: var(--display-size);
+      max-width: 18ch;
+    }
+    .section-title {
+      font-size: var(--headline-size);
+      max-width: 32ch;
+    }
+    .subhead {
+      font-family: var(--font-headline);
+      font-weight: 600;
+      font-size: var(--subhead-size);
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+    .mono-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose-muted {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface-variant);
+    }
+    .helper-text {
+      font-size: 0.875rem;
+      line-height: 1.45;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+    .inline-code {
+      font-family: var(--font-label);
+      font-size: 0.875em;
+      background: var(--surface-container);
+      padding: var(--space-xs) var(--space-sm);
+      color: var(--on-surface);
+    }
+
+    /* Section & Header layout */
+    .doc-header {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+    .doc-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 400;
+    }
+    .tag-neutral {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+    }
+    .lede {
+      font-size: var(--subhead-size);
+      font-weight: 400;
+      line-height: 1.45;
+      max-width: 60ch;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-sm);
+    }
+
+    /* Carbon Flat Gray Layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer-tight {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer,
+    .layer .layer-nested {
+      background: var(--surface-container-high);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+
+    .key-tile {
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+    .key-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+    .key-tile .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 1.625rem;
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0;
+    }
+
+    /* Narrative sections */
+    .narrative-section {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .section-head {
+      display: grid;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    /* Buttons (Carbon: square, left-aligned label, 44px+ touch target) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+      text-align: left;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+    }
+    .btn-primary:active:not(:disabled) {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 35%);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+      padding-right: var(--space-md);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .btn:disabled {
+      background: var(--surface-container-high);
+      color: var(--on-surface-variant);
+      border-color: transparent;
+      cursor: not-allowed;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    /* Notification strip (Carbon: gray 10 + 3px left bar) */
+    .notice {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: start;
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--status-bar-width) solid var(--primary);
+    }
+    .notice.is-positive { border-left-color: var(--positive); }
+    .notice.is-error { border-left-color: var(--error); }
+    .notice.is-warning { border-left-color: var(--warning); }
+    .notice-icon {
+      display: inline-flex;
+      color: var(--primary);
+      margin-top: var(--space-xs);
+    }
+    .notice.is-positive .notice-icon { color: var(--positive); }
+    .notice.is-error .notice-icon { color: var(--error); }
+    .notice.is-warning .notice-icon { color: var(--warning); }
+
+    /* Section 1: Batch Pipeline Schematic */
+    .pipeline-workbench {
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) auto minmax(0, 1fr) auto minmax(0, 1.1fr);
+      gap: var(--space-md);
+      align-items: stretch;
+    }
+    .pipeline-col {
+      display: grid;
+      gap: var(--space-md);
+      align-content: start;
+    }
+    .pipeline-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--on-surface-variant);
+      padding: 0 var(--space-xs);
+    }
+    .pipeline-arrow svg {
+      width: 24px;
+      height: 24px;
+      transition: color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+    }
+    .pipeline-arrow.is-flowing {
+      color: var(--primary);
+      transform: translateX(3px);
+    }
+
+    .option-stack {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .option-btn {
+      display: grid;
+      gap: var(--space-xs);
+      width: 100%;
+      min-height: 52px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: 0;
+      border-left: 2px solid transparent;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .option-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .option-btn.is-active {
+      border-left: var(--indicator);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .option-btn-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      line-height: 1.3;
+    }
+    .option-btn-sub {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+    .option-btn.is-active .option-btn-sub {
+      color: var(--on-primary-container);
+    }
+
+    .model-core-box {
+      background: var(--background);
+      padding: var(--space-md);
+      border-top: var(--indicator);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .step-list {
+      display: grid;
+      gap: var(--space-xs);
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .step-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--surface-container);
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+      border-left: 2px solid transparent;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  color var(--dur-short) var(--ease-out);
+    }
+    .step-item.is-running {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-left: var(--indicator);
+    }
+    .step-item.is-done {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      border-left: 2px solid var(--positive);
+    }
+
+    .payload-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+    .code-panel {
+      background: var(--background);
+      padding: var(--space-md);
+      border-top: var(--rule);
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+    }
+    .code-block {
+      margin: 0;
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Section 2: Use Cases */
+    .usecase-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .usecase-card {
+      display: grid;
+      gap: var(--space-sm);
+      align-content: start;
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-body);
+      color: var(--on-surface);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .usecase-card:hover {
+      background: var(--surface-container-high);
+    }
+    .usecase-card.is-active {
+      border-bottom: var(--indicator);
+    }
+    .usecase-detail {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      background: var(--surface-container);
+      padding: var(--space-lg);
+    }
+    .kv-list {
+      display: grid;
+      gap: var(--space-sm);
+      margin: 0;
+    }
+    .kv-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 0.45fr) minmax(0, 1fr);
+      gap: var(--space-md);
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+    }
+    .kv-row:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+    .kv-row dt {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .kv-row dd {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    /* Section 3: Endpoint Anatomy & Request Tracer */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+      border-bottom: var(--rule);
+    }
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) 0;
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    .endpoint-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .stack-container {
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .infra-stage {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-md);
+      align-items: center;
+      padding: var(--space-md);
+      background: var(--background);
+      border-left: 2px solid var(--outline-variant);
+      transition: border-color var(--dur-short) var(--ease-out),
+                  background-color var(--dur-short) var(--ease-out);
+    }
+    .infra-stage.is-active-stage {
+      border-left: var(--indicator);
+      background: var(--primary-container);
+    }
+    .infra-stage.is-done-stage {
+      border-left: 2px solid var(--positive);
+    }
+    .infra-stage.is-disabled-stage {
+      background: var(--surface-container-high);
+      border-left-color: var(--outline);
+      opacity: 0.72;
+    }
+    .stage-num {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      width: 24px;
+    }
+    .infra-stage.is-active-stage .stage-num {
+      color: var(--on-primary-container);
+    }
+    .stage-status {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface-variant);
+    }
+    .infra-stage.is-active-stage .stage-status {
+      color: var(--on-primary-container);
+    }
+
+    .model-anatomy-box {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xs);
+      margin-top: var(--space-sm);
+    }
+    .anatomy-part {
+      background: var(--surface-container);
+      padding: var(--space-sm);
+      border-top: var(--rule);
+    }
+
+    /* Section 4: Comparison Table & Decision Tool */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody td,
+    .carbon-table tbody th {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+    }
+    .carbon-table tbody th {
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+
+    .selector-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      align-items: end;
+    }
+    .field-group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .field-label {
+      font-family: var(--font-body);
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .carbon-select {
+      height: 44px;
+      width: 100%;
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      background-color: var(--background);
+      color: var(--on-surface);
+      border: 0;
+      border-bottom: var(--field-rule);
+      border-radius: 0;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      cursor: pointer;
+    }
+    .carbon-select:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+
+    /* Container queries for component adaptation */
+    .workbench-wrap { container-type: inline-size; }
+    @container (max-width: 780px) {
+      .pipeline-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .pipeline-arrow {
+        transform: rotate(90deg);
+        padding: var(--space-xs) 0;
+      }
+      .pipeline-arrow.is-flowing {
+        transform: rotate(90deg) translateX(3px);
+      }
+      .payload-grid,
+      .endpoint-layout,
+      .usecase-detail {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @container (max-width: 640px) {
+      .summary-strip,
+      .usecase-grid,
+      .selector-controls,
+      .model-anatomy-box {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* Footer */
+    .doc-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Mobile page breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-lg) var(--space-md) var(--space-2xl);
+        gap: var(--space-xl);
+      }
+      .kv-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- Opening Header & Core Thesis -->
+    <header class="doc-header">
+      <div class="doc-meta-row">
+        <span class="label">ML Deployment Architecture</span>
+        <span class="tag">Batch Prediction</span>
+        <span class="tag tag-neutral">Managed Endpoints</span>
+      </div>
+
+      <h1 class="headline display-title">Batch Prediction and <strong>Model Endpoints</strong></h1>
+
+      <p class="lede">
+        Training a machine learning model produces a static file containing architecture, weights, and parameters—a function that cannot accept requests on its own. Making that model useful in production requires choosing between bulk offline processing and always-on HTTP serving infrastructure.
+      </p>
+
+      <div class="summary-strip workbench-wrap">
+        <div class="key-tile">
+          <span class="label">Trained Model Artifact</span>
+          <div class="key-value">Inert file</div>
+          <p class="helper-text">Holds architecture, weights, and parameters; sits idle without serving infrastructure.</p>
+        </div>
+        <div class="key-tile is-indicated">
+          <span class="label">Batch Prediction</span>
+          <div class="key-value">Pay-per-job</div>
+          <p class="helper-text">Processes large datasets in bulk with no deployed endpoint; billed only for job compute.</p>
+        </div>
+        <div class="key-tile">
+          <span class="label">Managed Endpoints</span>
+          <div class="key-value">Live HTTP</div>
+          <p class="helper-text">Managed servers and containers load the model into memory and serve scaled requests.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Batch Prediction Pipeline -->
+    <section class="narrative-section workbench-wrap" aria-labelledby="sec-batch-heading">
+      <div class="section-head">
+        <span class="label">01 — Bulk Non-Real-Time Processing</span>
+        <h2 id="sec-batch-heading" class="headline section-title">Batch prediction routes <strong>high-volume datasets</strong> without an always-on endpoint</h2>
+        <p class="prose">
+          When predictions do not need to happen in real time, a batch prediction job pulls large datasets from storage on the left, runs every record through your model in bulk, and writes the predictions to a chosen destination on the right. Because no endpoint stays deployed between runs, you pay only for the compute consumed while the job executes.
+        </p>
+      </div>
+
+      <div class="layer pipeline-workbench">
+        <div class="pipeline-grid">
+          <!-- Left: Inputs -->
+          <div class="pipeline-col">
+            <span class="label">1. Input Data Source (Left)</span>
+            <div class="option-stack" role="radiogroup" aria-label="Batch input data source">
+              <button type="button" class="option-btn is-active" id="in-bigquery" onclick="selectBatchInput('bigquery')" aria-pressed="true">
+                <span class="option-btn-title">BigQuery Table</span>
+                <span class="option-btn-sub">Structured warehouse table</span>
+              </button>
+              <button type="button" class="option-btn" id="in-gcs" onclick="selectBatchInput('gcs')" aria-pressed="false">
+                <span class="option-btn-title">Cloud Storage JSONL</span>
+                <span class="option-btn-sub">Line-delimited JSON objects</span>
+              </button>
+              <button type="button" class="option-btn" id="in-upload" onclick="selectBatchInput('upload')" aria-pressed="false">
+                <span class="option-btn-title">Direct JSONL Upload</span>
+                <span class="option-btn-sub">Upload file in batch interface</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pipeline-arrow" id="arrow-left" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 12h16M14 6l6 6-6 6"/>
+            </svg>
+          </div>
+
+          <!-- Center: Model & Batch Job -->
+          <div class="pipeline-col">
+            <span class="label">2. Batch Prediction Job</span>
+            <div class="model-core-box">
+              <span class="label">Model Processing</span>
+              <p class="helper-text" id="batch-job-summary">Reads all records from BigQuery, runs bulk inference, and tears down compute on completion.</p>
+              <ul class="step-list" aria-label="Batch job execution stages">
+                <li class="step-item" id="bstep-1"><span>Read input dataset</span><span>READY</span></li>
+                <li class="step-item" id="bstep-2"><span>Allocate job compute</span><span>IDLE</span></li>
+                <li class="step-item" id="bstep-3"><span>Run model across bulk rows</span><span>IDLE</span></li>
+                <li class="step-item" id="bstep-4"><span>Write output &amp; release compute</span><span>IDLE</span></li>
+              </ul>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="run-batch-btn" onclick="runBatchSimulation()">Run batch job</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pipeline-arrow" id="arrow-right" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 12h16M14 6l6 6-6 6"/>
+            </svg>
+          </div>
+
+          <!-- Right: Outputs -->
+          <div class="pipeline-col">
+            <span class="label">3. Output Destination (Right)</span>
+            <div class="option-stack" role="radiogroup" aria-label="Batch output destination">
+              <button type="button" class="option-btn is-active" id="out-bigquery" onclick="selectBatchOutput('bigquery')" aria-pressed="true">
+                <span class="option-btn-title">BigQuery Table</span>
+                <span class="option-btn-sub">Returned for further SQL analysis</span>
+              </button>
+              <button type="button" class="option-btn" id="out-gcs" onclick="selectBatchOutput('gcs')" aria-pressed="false">
+                <span class="option-btn-title">Cloud Storage JSONL</span>
+                <span class="option-btn-sub">Stored as JSONL output files</span>
+              </button>
+            </div>
+            <div class="layer-nested">
+              <span class="label">Billing Model</span>
+              <p class="helper-text" style="margin-top: var(--space-xs);">
+                No deployed endpoint required. Compute charges accrue strictly during active job execution.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payload Preview -->
+        <div class="payload-grid">
+          <div class="code-panel">
+            <span class="label" id="input-preview-label">Sample Input — BigQuery Table</span>
+            <pre class="code-block" id="input-preview-code"></pre>
+          </div>
+          <div class="code-panel">
+            <span class="label" id="output-preview-label">Sample Output — BigQuery Table</span>
+            <pre class="code-block" id="output-preview-code"></pre>
+          </div>
+        </div>
+
+        <div class="notice" id="batch-status-notice" aria-live="polite">
+          <span class="notice-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+            </svg>
+          </span>
+          <div>
+            <span class="label" id="batch-notice-title">Pipeline Configured</span>
+            <p class="helper-text" id="batch-notice-body" style="margin-top: var(--space-xs);">
+              Select an input source and output destination, then run the job to trace how bulk records move without a standing endpoint.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Three Core Batch Use Cases -->
+    <section class="narrative-section workbench-wrap" aria-labelledby="sec-usecases-heading">
+      <div class="section-head">
+        <span class="label">02 — Periodic Large-Scale Workloads</span>
+        <h2 id="sec-usecases-heading" class="headline section-title">Three production workloads built for <strong>periodic bulk scoring</strong></h2>
+        <p class="prose">
+          Customer churn, product demand, and sales lead prioritization share two traits: they span massive datasets and run on scheduled business cadences rather than millisecond requests. Select any workload below to inspect its input source, cadence, and downstream action.
+        </p>
+      </div>
+
+      <div class="usecase-grid">
+        <button type="button" class="usecase-card is-active" id="uc-churn" onclick="selectUseCase('churn')" aria-pressed="true">
+          <span class="label">Monthly / Quarterly</span>
+          <h3 class="subhead">Customer churn prediction</h3>
+          <p class="helper-text">Analyze the entire customer base to identify who is likely to leave and trigger retention offers.</p>
+        </button>
+
+        <button type="button" class="usecase-card" id="uc-demand" onclick="selectUseCase('demand')" aria-pressed="false">
+          <span class="label">Weekly / Monthly</span>
+          <h3 class="subhead">Demand forecasting</h3>
+          <p class="helper-text">Score thousands of products together to optimize inventory levels and supply chain planning.</p>
+        </button>
+
+        <button type="button" class="usecase-card" id="uc-leads" onclick="selectUseCase('leads')" aria-pressed="false">
+          <span class="label">Outreach Campaigns</span>
+          <h3 class="subhead">Lead scoring</h3>
+          <p class="helper-text">Use your CRM database to score and rank thousands of sales leads for prioritized outreach.</p>
+        </button>
+      </div>
+
+      <div class="usecase-detail" id="usecase-detail-panel" aria-live="polite">
+        <div>
+          <span class="label" id="uc-detail-kicker">Workload Profile</span>
+          <h3 class="subhead" id="uc-detail-title" style="margin-top: var(--space-xs);">Customer churn prediction</h3>
+          <p class="prose" id="uc-detail-desc" style="margin-top: var(--space-sm);"></p>
+          <div class="btn-row" style="margin-top: var(--space-md);">
+            <button type="button" class="btn btn-secondary" onclick="loadUseCaseIntoPipeline()">Load workflow into pipeline above</button>
+          </div>
+        </div>
+        <dl class="kv-list">
+          <div class="kv-row">
+            <dt>Cadence</dt>
+            <dd id="uc-detail-cadence"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>Data Scope</dt>
+            <dd id="uc-detail-scope"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>Primary Action</dt>
+            <dd id="uc-detail-action"></dd>
+          </div>
+          <div class="kv-row">
+            <dt>Cost Advantage</dt>
+            <dd id="uc-detail-cost"></dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- Section 3: Endpoints & The Raw Model Misconception -->
+    <section class="narrative-section workbench-wrap" aria-labelledby="sec-endpoints-heading">
+      <div class="section-head">
+        <span class="label">03 — From Static File to Serving Infrastructure</span>
+        <h2 id="sec-endpoints-heading" class="headline section-title">A trained model file <strong>cannot serve requests</strong> until an endpoint wraps it</h2>
+        <p class="prose">
+          A common misconception is that training a machine learning model immediately yields a usable service. In reality, training outputs a function—a file holding architecture, weights, and parameters—that simply sits in storage. Managed endpoints provide the servers and containers that turn that static artifact into a scalable, reliable HTTP service.
+        </p>
+      </div>
+
+      <div class="layer" style="display: grid; gap: var(--space-lg);">
+        <div class="tab-bar" role="tablist" aria-label="Model deployment state">
+          <button type="button" role="tab" class="tab-btn" id="tab-raw" onclick="setEndpointMode('raw')" aria-selected="false">Raw Model File (Inert)</button>
+          <button type="button" role="tab" class="tab-btn is-active" id="tab-endpoint" onclick="setEndpointMode('endpoint')" aria-selected="true">Managed Endpoint (Live Serving)</button>
+        </div>
+
+        <div class="endpoint-layout">
+          <!-- Left: Serving Stack -->
+          <div class="stack-container">
+            <span class="label" id="stack-heading">Managed Endpoint Infrastructure (Servers &amp; Containers)</span>
+
+            <div class="infra-stage" id="estage-1">
+              <span class="stage-num">01</span>
+              <div>
+                <div class="option-btn-title">Load model into memory</div>
+                <div class="helper-text">Mounts architecture, weights, and parameters inside managed containers.</div>
+              </div>
+              <span class="stage-status" id="estage-1-status">Ready</span>
+            </div>
+
+            <div class="infra-stage" id="estage-2">
+              <span class="stage-num">02</span>
+              <div>
+                <div class="option-btn-title">Accept HTTP requests</div>
+                <div class="helper-text">Listens for live requests sent by users or external applications.</div>
+              </div>
+              <span class="stage-status" id="estage-2-status">Listening</span>
+            </div>
+
+            <div class="infra-stage" id="estage-3">
+              <span class="stage-num">03</span>
+              <div>
+                <div class="option-btn-title">Run model inference</div>
+                <div class="helper-text">Executes the loaded model function against incoming input data.</div>
+              </div>
+              <span class="stage-status" id="estage-3-status">Idle</span>
+            </div>
+
+            <div class="infra-stage" id="estage-4">
+              <span class="stage-num">04</span>
+              <div>
+                <div class="option-btn-title">Return predictions</div>
+                <div class="helper-text">Delivers response while managed servers ensure scalability and reliability.</div>
+              </div>
+              <span class="stage-status" id="estage-4-status">Idle</span>
+            </div>
+          </div>
+
+          <!-- Right: Model File Anatomy + Request Tester -->
+          <div style="display: grid; gap: var(--space-md);">
+            <div class="code-panel">
+              <span class="label">Inside the Trained Model File</span>
+              <p class="helper-text">Alone, this artifact just sits there—it has no network listener or runtime memory.</p>
+              <div class="model-anatomy-box">
+                <div class="anatomy-part">
+                  <span class="label">Part 1</span>
+                  <div class="option-btn-title" style="margin-top: var(--space-xs);">Architecture</div>
+                </div>
+                <div class="anatomy-part">
+                  <span class="label">Part 2</span>
+                  <div class="option-btn-title" style="margin-top: var(--space-xs);">Weights</div>
+                </div>
+                <div class="anatomy-part">
+                  <span class="label">Part 3</span>
+                  <div class="option-btn-title" style="margin-top: var(--space-xs);">Parameters</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="code-panel">
+              <span class="label" id="http-trace-label">Live HTTP Request Trace</span>
+              <pre class="code-block" id="http-trace-output"></pre>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="send-http-btn" onclick="sendEndpointRequest()">Send HTTP request</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice" id="endpoint-notice" aria-live="polite">
+          <span class="notice-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+            </svg>
+          </span>
+          <div>
+            <span class="label" id="endpoint-notice-title">Managed Serving Active</span>
+            <p class="helper-text" id="endpoint-notice-body" style="margin-top: var(--space-xs);">
+              Managed servers and containers wrap your model file so applications can call it over HTTP with built-in scalability and reliability.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Comparison Matrix & Architecture Decision Helper -->
+    <section class="narrative-section workbench-wrap" aria-labelledby="sec-compare-heading">
+      <div class="section-head">
+        <span class="label">04 — Side-by-Side Architecture Comparison</span>
+        <h2 id="sec-compare-heading" class="headline section-title">Matching your workload to <strong>batch jobs or live endpoints</strong></h2>
+        <p class="prose">
+          The choice hinges on whether predictions must return immediately to an application over HTTP, or whether large datasets can be scored periodically in bulk and written back to storage.
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">Batch Prediction</th>
+              <th scope="col">Managed Endpoint</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Workload Profile</th>
+              <td>High-volume, non-real-time datasets processed in bulk</td>
+              <td>On-demand requests from users or live applications</td>
+            </tr>
+            <tr>
+              <th scope="row">Input Interface</th>
+              <td>BigQuery tables, Cloud Storage JSONL, or uploaded JSONL file</td>
+              <td>Incoming HTTP requests carrying input data</td>
+            </tr>
+            <tr>
+              <th scope="row">Output Destination</th>
+              <td>Written back to BigQuery tables or Cloud Storage JSONL files</td>
+              <td>Prediction returned directly in the HTTP response</td>
+            </tr>
+            <tr>
+              <th scope="row">Infrastructure</th>
+              <td>No deployed endpoint required</td>
+              <td>Managed service handling servers, containers, and memory loading</td>
+            </tr>
+            <tr>
+              <th scope="row">Cost Model</th>
+              <td>Pay only for compute used during the job</td>
+              <td>Always-ready serving capacity for scalability and reliability</td>
+            </tr>
+            <tr>
+              <th scope="row">Example Use Cases</th>
+              <td>Monthly/quarterly churn, weekly/monthly demand forecasting, CRM lead scoring</td>
+              <td>Any user-facing or application workflow requiring live HTTP inference</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Interactive Workload Fit Checker -->
+      <div class="layer" style="display: grid; gap: var(--space-lg);">
+        <div>
+          <span class="label">Interactive Architecture Check</span>
+          <h3 class="subhead" style="margin-top: var(--space-xs);">Test a workload profile</h3>
+        </div>
+
+        <div class="selector-controls">
+          <div class="field-group">
+            <label class="field-label" for="fit-timing">Prediction Timing</label>
+            <select id="fit-timing" class="carbon-select" onchange="evaluateArchitectureFit()">
+              <option value="periodic">Periodic / scheduled (weekly, monthly, quarterly)</option>
+              <option value="realtime">Immediate response to user or app request</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="fit-volume">Dataset &amp; Request Shape</label>
+            <select id="fit-volume" class="carbon-select" onchange="evaluateArchitectureFit()">
+              <option value="bulk">Huge dataset processed in bulk (thousands+ records)</option>
+              <option value="http">Individual or concurrent HTTP payloads</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="fit-output">Where Results Go</label>
+            <select id="fit-output" class="carbon-select" onchange="evaluateArchitectureFit()">
+              <option value="storage">BigQuery table or Cloud Storage JSONL</option>
+              <option value="caller">Returned directly to calling application</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" onclick="applyFitPreset('churn')">Preset: Customer churn</button>
+          <button type="button" class="btn btn-ghost" onclick="applyFitPreset('demand')">Preset: Demand forecasting</button>
+          <button type="button" class="btn btn-ghost" onclick="applyFitPreset('leads')">Preset: Lead scoring</button>
+          <button type="button" class="btn btn-ghost" onclick="applyFitPreset('app')">Preset: Live app request</button>
+        </div>
+
+        <div class="notice is-positive" id="fit-result-notice" aria-live="polite">
+          <span class="notice-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 6L9 17l-5-5"/>
+            </svg>
+          </span>
+          <div>
+            <span class="label" id="fit-result-title">Recommended Pattern: Batch Prediction</span>
+            <p class="prose" id="fit-result-body" style="margin-top: var(--space-xs);"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="doc-footer">
+      <span class="label">Source Reference</span>
+      <p class="helper-text">
+        Grounded in Section 56: "Batch Prediction and Endpoints" (03:30:30 – 03:33:41). All workflows, input/output formats, use cases, cost mechanics, and serving layers reflect the source material.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    const batchInputs = {
+      bigquery: {
+        label: `Sample Input — BigQuery Table (customer_base_monthly)`,
+        summary: `Reads rows directly from BigQuery tables, runs bulk inference, and tears down compute on completion.`,
+        code: `TABLE: analytics.customer_base_monthly\nROW 1: { customer_id: "C-4091", tenure_mo: 14, usage_drop: 0.38 }\nROW 2: { customer_id: "C-4092", tenure_mo: 41, usage_drop: 0.04 }\n... (entire customer base scored in bulk)`
+      },
+      gcs: {
+        label: `Sample Input — Cloud Storage JSONL (gs://ml-batch/inputs.jsonl)`,
+        summary: `Streams JSONL files from Cloud Storage through your model, then tears down job compute.`,
+        code: `{"sku": "PRD-108", "region": "west", "hist_units": 420}\n{"sku": "PRD-109", "region": "east", "hist_units": 115}\n{"sku": "PRD-110", "region": "north", "hist_units": 890}`
+      },
+      upload: {
+        label: `Sample Input — Uploaded JSONL (crm_leads_q4.jsonl)`,
+        summary: `Processes a JSONL file uploaded directly through the batch prediction interface without deploying an endpoint.`,
+        code: `{"lead_id": "L-8821", "industry": "retail", "touchpoints": 7}\n{"lead_id": "L-8822", "industry": "logistics", "touchpoints": 2}\n{"lead_id": "L-8823", "industry": "saas", "touchpoints": 11}`
+      }
+    };
+
+    const batchOutputs = {
+      bigquery: {
+        label: `Sample Output — BigQuery Table (predictions_output)`,
+        code: `TABLE: analytics.predictions_output (ready for SQL analysis)\nROW 1: { id: "C-4091", predicted_score: 0.84, rank: 1 }\nROW 2: { id: "C-4092", predicted_score: 0.11, rank: 2 }`
+      },
+      gcs: {
+        label: `Sample Output — Cloud Storage JSONL (gs://ml-batch/predictions.jsonl)`,
+        code: `{"record_id": "PRD-108", "predicted_demand": 465, "batch_job": "ok"}\n{"record_id": "PRD-109", "predicted_demand": 130, "batch_job": "ok"}\n{"record_id": "PRD-110", "predicted_demand": 940, "batch_job": "ok"}`
+      }
+    };
+
+    const useCases = {
+      churn: {
+        kicker: `Use Case 01 — Retention`,
+        title: `Customer churn prediction`,
+        desc: `Analyze your entire customer base on a monthly or quarterly schedule to identify which accounts are likely to leave, enabling proactive outreach with targeted retention offers.`,
+        cadence: `Monthly or quarterly`,
+        scope: `Entire customer base (high-volume dataset)`,
+        action: `Proactively reach out with retention offers`,
+        cost: `Only pay for compute during the periodic job — no idle endpoint billing`,
+        pipelineInput: `bigquery`,
+        pipelineOutput: `bigquery`
+      },
+      demand: {
+        kicker: `Use Case 02 — Supply Chain`,
+        title: `Demand forecasting`,
+        desc: `Run weekly or monthly batch predictions across thousands of products simultaneously so operations teams can optimize inventory levels and supply chain planning.`,
+        cadence: `Weekly or monthly`,
+        scope: `Thousands of products across catalog`,
+        action: `Optimize inventory levels and supply chain planning`,
+        cost: `Compute spins up for the forecast run and releases immediately afterward`,
+        pipelineInput: `gcs`,
+        pipelineOutput: `bigquery`
+      },
+      leads: {
+        kicker: `Use Case 03 — Sales Operations`,
+        title: `Lead scoring`,
+        desc: `Feed your CRM database into a batch prediction job to score and rank thousands of sales leads, giving your sales team a prioritized list for outreach campaigns.`,
+        cadence: `Periodic outreach campaign cycles`,
+        scope: `Thousands of sales leads from CRM database`,
+        action: `Deliver a prioritized outreach list to the sales team`,
+        cost: `High-volume ranking without maintaining an always-on endpoint`,
+        pipelineInput: `upload`,
+        pipelineOutput: `gcs`
+      }
+    };
+
+    let currentBatchInput = `bigquery`;
+    let currentBatchOutput = `bigquery`;
+    let currentUseCase = `churn`;
+    let currentEndpointMode = `endpoint`;
+    let batchTimerIds = [];
+    let endpointTimerIds = [];
+
+    function clearTimers(list) {
+      while (list.length > 0) {
+        clearTimeout(list.pop());
+      }
+    }
+
+    function setPressedState(ids, activeId, activeClass) {
+      ids.forEach(function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const isMatch = id === activeId;
+        el.classList.toggle(activeClass, isMatch);
+        el.setAttribute(`aria-pressed`, isMatch ? `true` : `false`);
+      });
+    }
+
+    function renderBatchPreviews() {
+      const inData = batchInputs[currentBatchInput];
+      const outData = batchOutputs[currentBatchOutput];
+      const inLabel = document.getElementById(`input-preview-label`);
+      const inCode = document.getElementById(`input-preview-code`);
+      const outLabel = document.getElementById(`output-preview-label`);
+      const outCode = document.getElementById(`output-preview-code`);
+      const jobSummary = document.getElementById(`batch-job-summary`);
+
+      if (inLabel && inData) inLabel.textContent = inData.label;
+      if (inCode && inData) inCode.textContent = inData.code;
+      if (outLabel && outData) outLabel.textContent = outData.label;
+      if (outCode && outData) outCode.textContent = outData.code;
+      if (jobSummary && inData) jobSummary.textContent = inData.summary;
+    }
+
+    function resetBatchStepClasses() {
+      const labels = [`READY`, `IDLE`, `IDLE`, `IDLE`];
+      for (let i = 1; i <= 4; i++) {
+        const step = document.getElementById(`bstep-` + i);
+        if (!step) continue;
+        step.classList.remove(`is-running`, `is-done`);
+        const spans = step.querySelectorAll(`span`);
+        if (spans.length > 1) spans[1].textContent = labels[i - 1];
+      }
+      const arrowLeft = document.getElementById(`arrow-left`);
+      const arrowRight = document.getElementById(`arrow-right`);
+      if (arrowLeft) arrowLeft.classList.remove(`is-flowing`);
+      if (arrowRight) arrowRight.classList.remove(`is-flowing`);
+    }
+
+    function selectBatchInput(sourceKey) {
+      if (!batchInputs[sourceKey]) return;
+      clearTimers(batchTimerIds);
+      currentBatchInput = sourceKey;
+      setPressedState([`in-bigquery`, `in-gcs`, `in-upload`], `in-` + sourceKey, `is-active`);
+      resetBatchStepClasses();
+      renderBatchPreviews();
+      const notice = document.getElementById(`batch-status-notice`);
+      const title = document.getElementById(`batch-notice-title`);
+      const body = document.getElementById(`batch-notice-body`);
+      if (notice) notice.className = `notice`;
+      if (title) title.textContent = `Input Source Updated`;
+      if (body) body.textContent = `Ready to run batch prediction from ` + batchInputs[sourceKey].label.replace(`Sample Input — `, ``) + `.`;
+    }
+
+    function selectBatchOutput(destKey) {
+      if (!batchOutputs[destKey]) return;
+      clearTimers(batchTimerIds);
+      currentBatchOutput = destKey;
+      setPressedState([`out-bigquery`, `out-gcs`], `out-` + destKey, `is-active`);
+      resetBatchStepClasses();
+      renderBatchPreviews();
+      const notice = document.getElementById(`batch-status-notice`);
+      const title = document.getElementById(`batch-notice-title`);
+      const body = document.getElementById(`batch-notice-body`);
+      if (notice) notice.className = `notice`;
+      if (title) title.textContent = `Output Destination Updated`;
+      if (body) body.textContent = `Predictions will be written to ` + (destKey === `bigquery` ? `BigQuery tables for further analysis.` : `JSONL files in Cloud Storage.`);
+    }
+
+    function setBatchStepState(idx, state, statusText) {
+      const step = document.getElementById(`bstep-` + idx);
+      if (!step) return;
+      step.classList.remove(`is-running`, `is-done`);
+      if (state) step.classList.add(state);
+      const spans = step.querySelectorAll(`span`);
+      if (spans.length > 1) spans[1].textContent = statusText;
+    }
+
+    function runBatchSimulation() {
+      clearTimers(batchTimerIds);
+      resetBatchStepClasses();
+      const btn = document.getElementById(`run-batch-btn`);
+      const arrowLeft = document.getElementById(`arrow-left`);
+      const arrowRight = document.getElementById(`arrow-right`);
+      const notice = document.getElementById(`batch-status-notice`);
+      const title = document.getElementById(`batch-notice-title`);
+      const body = document.getElementById(`batch-notice-body`);
+
+      if (btn) btn.disabled = true;
+      if (notice) notice.className = `notice`;
+      if (title) title.textContent = `Batch Job Executing`;
+      if (body) body.textContent = `Provisioning temporary job compute and reading input records…`;
+
+      setBatchStepState(1, `is-running`, `READING`);
+      if (arrowLeft) arrowLeft.classList.add(`is-flowing`);
+
+      batchTimerIds.push(setTimeout(function () {
+        setBatchStepState(1, `is-done`, `DONE`);
+        setBatchStepState(2, `is-running`, `ACTIVE`);
+      }, 380));
+
+      batchTimerIds.push(setTimeout(function () {
+        setBatchStepState(2, `is-done`, `DONE`);
+        setBatchStepState(3, `is-running`, `SCORING`);
+        if (body) body.textContent = `Processing bulk dataset through model weights and parameters…`;
+      }, 820));
+
+      batchTimerIds.push(setTimeout(function () {
+        setBatchStepState(3, `is-done`, `DONE`);
+        setBatchStepState(4, `is-running`, `WRITING`);
+        if (arrowRight) arrowRight.classList.add(`is-flowing`);
+      }, 1260));
+
+      batchTimerIds.push(setTimeout(function () {
+        setBatchStepState(4, `is-done`, `RELEASED`);
+        if (arrowLeft) arrowLeft.classList.remove(`is-flowing`);
+        if (arrowRight) arrowRight.classList.remove(`is-flowing`);
+        if (btn) btn.disabled = false;
+        if (notice) notice.className = `notice is-positive`;
+        if (title) title.textContent = `Batch Job Complete — Compute Released`;
+        if (body) {
+          body.textContent = `Results written to ` + (currentBatchOutput === `bigquery` ? `BigQuery` : `Cloud Storage JSONL`) + `. No endpoint remains deployed, so compute billing stops now.`;
+        }
+      }, 1700));
+    }
+
+    function selectUseCase(key) {
+      const uc = useCases[key];
+      if (!uc) return;
+      currentUseCase = key;
+      setPressedState([`uc-churn`, `uc-demand`, `uc-leads`], `uc-` + key, `is-active`);
+
+      const kicker = document.getElementById(`uc-detail-kicker`);
+      const title = document.getElementById(`uc-detail-title`);
+      const desc = document.getElementById(`uc-detail-desc`);
+      const cadence = document.getElementById(`uc-detail-cadence`);
+      const scope = document.getElementById(`uc-detail-scope`);
+      const action = document.getElementById(`uc-detail-action`);
+      const cost = document.getElementById(`uc-detail-cost`);
+
+      if (kicker) kicker.textContent = uc.kicker;
+      if (title) title.textContent = uc.title;
+      if (desc) desc.textContent = uc.desc;
+      if (cadence) cadence.textContent = uc.cadence;
+      if (scope) scope.textContent = uc.scope;
+      if (action) action.textContent = uc.action;
+      if (cost) cost.textContent = uc.cost;
+    }
+
+    function loadUseCaseIntoPipeline() {
+      const uc = useCases[currentUseCase];
+      if (!uc) return;
+      selectBatchInput(uc.pipelineInput);
+      selectBatchOutput(uc.pipelineOutput);
+      const section = document.getElementById(`sec-batch-heading`);
+      if (section) section.scrollIntoView({ behavior: `smooth`, block: `start` });
+    }
+
+    function setEndpointMode(mode) {
+      clearTimers(endpointTimerIds);
+      currentEndpointMode = mode;
+
+      const tabRaw = document.getElementById(`tab-raw`);
+      const tabEndpoint = document.getElementById(`tab-endpoint`);
+      if (tabRaw) {
+        tabRaw.classList.toggle(`is-active`, mode === `raw`);
+        tabRaw.setAttribute(`aria-selected`, mode === `raw` ? `true` : `false`);
+      }
+      if (tabEndpoint) {
+        tabEndpoint.classList.toggle(`is-active`, mode === `endpoint`);
+        tabEndpoint.setAttribute(`aria-selected`, mode === `endpoint` ? `true` : `false`);
+      }
+
+      const heading = document.getElementById(`stack-heading`);
+      const trace = document.getElementById(`http-trace-output`);
+      const notice = document.getElementById(`endpoint-notice`);
+      const nTitle = document.getElementById(`endpoint-notice-title`);
+      const nBody = document.getElementById(`endpoint-notice-body`);
+      const btn = document.getElementById(`send-http-btn`);
+      if (btn) btn.disabled = false;
+
+      const defaultStatuses = mode === `raw`
+        ? [`No runtime`, `No listener`, `Offline`, `Unavailable`]
+        : [`Loaded`, `Listening`, `Ready`, `Ready`];
+
+      for (let i = 1; i <= 4; i++) {
+        const stage = document.getElementById(`estage-` + i);
+        const status = document.getElementById(`estage-` + i + `-status`);
+        if (stage) {
+          stage.classList.remove(`is-active-stage`, `is-done-stage`, `is-disabled-stage`);
+          if (mode === `raw`) stage.classList.add(`is-disabled-stage`);
+        }
+        if (status) status.textContent = defaultStatuses[i - 1];
+      }
+
+      if (mode === `raw`) {
+        if (heading) heading.textContent = `No Serving Infrastructure Around Model File`;
+        if (trace) trace.textContent = `TARGET: model_weights.bin (on disk)\nSTATUS: File alone cannot accept HTTP requests.\nClick "Send HTTP request" to observe what happens.`;
+        if (notice) notice.className = `notice is-warning`;
+        if (nTitle) nTitle.textContent = `Raw Model File Only`;
+        if (nBody) nBody.textContent = `Training produces architecture, weights, and parameters—but without servers and containers, the file just sits there.`;
+      } else {
+        if (heading) heading.textContent = `Managed Endpoint Infrastructure (Servers & Containers)`;
+        if (trace) trace.textContent = `POST /v1/models/predictor:predict\nBODY: { "instances": [{ "tenure_mo": 14, "usage_drop": 0.38 }] }\nClick "Send HTTP request" to trace all 4 endpoint stages.`;
+        if (notice) notice.className = `notice`;
+        if (nTitle) nTitle.textContent = `Managed Serving Active`;
+        if (nBody) nBody.textContent = `Managed servers and containers wrap your model file so applications can call it over HTTP with built-in scalability and reliability.`;
+      }
+    }
+
+    function sendEndpointRequest() {
+      clearTimers(endpointTimerIds);
+      const trace = document.getElementById(`http-trace-output`);
+      const notice = document.getElementById(`endpoint-notice`);
+      const nTitle = document.getElementById(`endpoint-notice-title`);
+      const nBody = document.getElementById(`endpoint-notice-body`);
+      const btn = document.getElementById(`send-http-btn`);
+
+      if (currentEndpointMode === `raw`) {
+        if (trace) {
+          trace.textContent = `POST /predict -> model_weights.bin\nERROR: Connection refused — raw model file has no HTTP server, container runtime, or memory loader.`;
+        }
+        if (notice) notice.className = `notice is-error`;
+        if (nTitle) nTitle.textContent = `Request Rejected — Infrastructure Required`;
+        if (nBody) nBody.textContent = `A raw model file cannot accept HTTP requests from users or applications. Switch to "Managed Endpoint" to add servers and containers.`;
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      for (let i = 1; i <= 4; i++) {
+        const s = document.getElementById(`estage-` + i);
+        if (s) s.classList.remove(`is-active-stage`, `is-done-stage`);
+      }
+
+      const stageMessages = [
+        { idx: 1, label: `In Memory`, log: `[1/4] Model weights and parameters verified in container memory.` },
+        { idx: 2, label: `Accepted`, log: `[2/4] HTTP POST request received from application.` },
+        { idx: 3, label: `Running`, log: `[3/4] Running model inference on input instance…` },
+        { idx: 4, label: `200 OK`, log: `[4/4] Prediction returned:\nHTTP/1.1 200 OK\n{ "prediction": 0.84, "served_by": "managed-endpoint" }` }
+      ];
+
+      stageMessages.forEach(function (step, order) {
+        endpointTimerIds.push(setTimeout(function () {
+          if (order > 0) {
+            const prev = document.getElementById(`estage-` + stageMessages[order - 1].idx);
+            const prevStatus = document.getElementById(`estage-` + stageMessages[order - 1].idx + `-status`);
+            if (prev) {
+              prev.classList.remove(`is-active-stage`);
+              prev.classList.add(`is-done-stage`);
+            }
+            if (prevStatus) prevStatus.textContent = `Done`;
+          }
+          const cur = document.getElementById(`estage-` + step.idx);
+          const curStatus = document.getElementById(`estage-` + step.idx + `-status`);
+          if (cur) cur.classList.add(`is-active-stage`);
+          if (curStatus) curStatus.textContent = step.label;
+          if (trace) trace.textContent = step.log;
+
+          if (order === stageMessages.length - 1) {
+            if (btn) btn.disabled = false;
+            if (notice) notice.className = `notice is-positive`;
+            if (nTitle) nTitle.textContent = `Prediction Served Over HTTP`;
+            if (nBody) nBody.textContent = `Managed infrastructure loaded the model, handled the HTTP request, executed inference, and returned the prediction reliably.`;
+          }
+        }, order * 380));
+      });
+    }
+
+    function evaluateArchitectureFit() {
+      const timingEl = document.getElementById(`fit-timing`);
+      const volumeEl = document.getElementById(`fit-volume`);
+      const outputEl = document.getElementById(`fit-output`);
+      const notice = document.getElementById(`fit-result-notice`);
+      const title = document.getElementById(`fit-result-title`);
+      const body = document.getElementById(`fit-result-body`);
+
+      if (!timingEl || !volumeEl || !outputEl || !notice || !title || !body) return;
+
+      const timing = timingEl.value;
+      const volume = volumeEl.value;
+      const output = outputEl.value;
+
+      if (timing === `periodic` && volume === `bulk` && output === `storage`) {
+        notice.className = `notice is-positive`;
+        title.textContent = `Recommended Pattern: Batch Prediction`;
+        body.textContent = `This matches batch prediction directly: a huge dataset without a real-time requirement, reading from and writing to BigQuery or Cloud Storage while paying only for compute used during the job.`;
+      } else if (timing === `realtime` && output === `caller`) {
+        notice.className = `notice is-positive`;
+        title.textContent = `Recommended Pattern: Managed Endpoint`;
+        body.textContent = `This calls for a managed endpoint: servers and containers keep the model loaded in memory to accept HTTP requests, run inference, and return predictions to your application with scalability and reliability.`;
+      } else {
+        notice.className = `notice is-warning`;
+        title.textContent = `Mixed Signals — Check Primary Constraint`;
+        body.textContent = `If your application needs immediate HTTP responses, deploy a Managed Endpoint. If you are scoring large tables or JSONL files on a periodic schedule for downstream analysis, use Batch Prediction to avoid paying for an idle endpoint.`;
+      }
+    }
+
+    function applyFitPreset(preset) {
+      const timingEl = document.getElementById(`fit-timing`);
+      const volumeEl = document.getElementById(`fit-volume`);
+      const outputEl = document.getElementById(`fit-output`);
+      if (!timingEl || !volumeEl || !outputEl) return;
+
+      if (preset === `app`) {
+        timingEl.value = `realtime`;
+        volumeEl.value = `http`;
+        outputEl.value = `caller`;
+      } else {
+        timingEl.value = `periodic`;
+        volumeEl.value = `bulk`;
+        outputEl.value = `storage`;
+      }
+      evaluateArchitectureFit();
+    }
+
+    function initPage() {
+      renderBatchPreviews();
+      selectUseCase(`churn`);
+      setEndpointMode(`endpoint`);
+      evaluateArchitectureFit();
+    }
+
+    initPage();
+  </script>
+</body>
+</html>

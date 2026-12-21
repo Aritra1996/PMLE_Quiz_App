@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Auto Side-by-Side: Direct Model Comparison Without Ground-Truth References</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-hover: #0353e9;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --tertiary-container: #defbe6;
+      --error: #da1e28;
+      --error-container: #fff1f1;
+      --on-error: #ffffff;
+
+      /* Data series, in order of use */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --state-bar-green: 3px solid var(--tertiary);
+      --state-bar-red: 3px solid var(--error);
+      --state-bar-blue: 3px solid var(--primary);
+
+      /* Shared semantic & focus tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Narrative type scale */
+      --display-size: clamp(2.25rem, 1.5rem + 3.2vw, 3.75rem);
+      --headline-size: clamp(1.625rem, 1.25rem + 1.5vw, 2.25rem);
+      --subhead-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+      --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography helpers */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    .display-headline {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.15;
+      letter-spacing: 0;
+      margin: var(--space-sm) 0 var(--space-md);
+      max-width: 24ch;
+    }
+    .display-headline strong {
+      font-weight: 600;
+    }
+
+    .section-headline {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.2;
+      letter-spacing: 0;
+      margin: var(--space-xs) 0 var(--space-md);
+      max-width: 34ch;
+    }
+    .section-headline strong {
+      font-weight: 600;
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-sm);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+    .caption {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Section framing */
+    .hero-block {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xl);
+    }
+    .hero-lede {
+      font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem);
+      line-height: 1.5;
+      color: var(--on-surface-variant);
+      max-width: 62ch;
+      margin: 0 0 var(--space-xl);
+    }
+
+    .section-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+    }
+    .section-head {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    /* Carbon flat gray layers & tiles */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer .layer {
+      background: var(--surface-container-high);
+    }
+
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .key-tile {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .key-tile.is-indicated {
+      border-bottom: var(--indicator);
+    }
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      line-height: 1.2;
+      color: var(--on-surface);
+      margin: var(--space-xs) 0 0;
+    }
+
+    /* Buttons (Carbon square corners, left-aligned label, 44px+ touch target) */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      border-radius: 0;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: var(--space-sm);
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: var(--surface-container);
+      color: var(--on-surface);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container-high);
+    }
+    .btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .tab-btn {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: var(--space-sm) var(--space-xs);
+      min-height: 44px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Tags (Carbon 24px pill only for tags) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tag-positive {
+      background: var(--tertiary-container);
+      color: var(--on-surface);
+    }
+    .tag-error {
+      background: var(--error-container);
+      color: var(--on-surface);
+    }
+
+    /* Interactive 1: ROUGE/BLEU vs Auto Side-by-Side */
+    .compare-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+    .compare-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--space-md);
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .reference-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--state-bar-blue);
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+    .reference-strip.is-bypassed {
+      opacity: 0.48;
+      border-left: 3px solid var(--outline);
+    }
+    .response-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .response-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .response-card.is-winner {
+      border-bottom: var(--indicator);
+    }
+    .response-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--rule);
+    }
+    .response-body {
+      margin: 0;
+      font-size: 0.96875rem;
+      line-height: 1.6;
+    }
+    .overlap-token {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      padding: 0 2px;
+      font-weight: 600;
+    }
+    .score-footer {
+      margin-top: auto;
+      padding-top: var(--space-sm);
+      border-top: var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+    }
+    .mono-stat {
+      font-family: var(--font-label);
+      font-size: 1.125rem;
+      font-weight: 400;
+      color: var(--on-surface);
+    }
+    .notification-strip {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      border-left: var(--state-bar-blue);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .notification-strip.is-positive {
+      border-left: var(--state-bar-green);
+    }
+    .notification-strip.is-warning {
+      border-left: var(--state-bar-red);
+    }
+
+    /* Interactive 2: Pipeline Architecture Schematic */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .schematic-wrap {
+      background: var(--surface-container);
+      padding: var(--space-md);
+    }
+    .pipeline-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .svg-node {
+      cursor: pointer;
+    }
+    .svg-node:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .svg-node-box {
+      fill: var(--background);
+      stroke: var(--outline-variant);
+      stroke-width: 1.5;
+      transition: stroke var(--dur-micro) var(--ease-out),
+                  fill var(--dur-micro) var(--ease-out);
+    }
+    .svg-node:hover .svg-node-box {
+      stroke: var(--primary);
+    }
+    .svg-node.is-active .svg-node-box {
+      stroke: var(--primary);
+      stroke-width: 2;
+      fill: var(--primary-container);
+    }
+    .svg-node-bar {
+      fill: var(--outline-variant);
+      transition: fill var(--dur-micro) var(--ease-out);
+    }
+    .svg-node.is-active .svg-node-bar {
+      fill: var(--primary);
+    }
+    .svg-step-num {
+      font-family: var(--font-label);
+      font-size: 11px;
+      font-weight: 500;
+      fill: var(--on-surface-variant);
+    }
+    .svg-node.is-active .svg-step-num {
+      fill: var(--on-primary-container);
+    }
+    .svg-node-title {
+      font-family: var(--font-headline);
+      font-size: 14px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .svg-node-sub {
+      font-family: var(--font-body);
+      font-size: 12px;
+      fill: var(--on-surface-variant);
+    }
+    .svg-node.is-active .svg-node-sub {
+      fill: var(--on-primary-container);
+    }
+    .svg-connector {
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .svg-connector.is-active {
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .stage-inspector {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      border-left: var(--indicator);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .stage-meta-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-sm);
+      border-top: var(--rule);
+      padding-top: var(--space-md);
+    }
+    .stage-meta-row {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    /* Interactive 3: Sanity-Check Output Explorer */
+    .explorer-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .dist-bar-wrap {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .dist-bar {
+      display: flex;
+      height: 12px;
+      width: 100%;
+      background: var(--surface-container-high);
+      gap: 1px;
+    }
+    .dist-seg-b { background: var(--data-1); transition: width var(--dur-short) var(--ease-out); }
+    .dist-seg-tie { background: var(--data-context); transition: width var(--dur-short) var(--ease-out); }
+    .dist-seg-a { background: var(--data-2); transition: width var(--dur-short) var(--ease-out); }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-lg);
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+    }
+    .swatch-b { background: var(--data-1); }
+    .swatch-tie { background: var(--data-context); }
+    .swatch-a { background: var(--data-2); }
+
+    .explorer-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-md);
+      align-items: start;
+    }
+    .pair-list {
+      background: var(--surface-container);
+      display: flex;
+      flex-direction: column;
+    }
+    .pair-item {
+      width: 100%;
+      background: transparent;
+      border: 0;
+      border-top: var(--rule);
+      border-left: 2px solid transparent;
+      padding: var(--space-md);
+      min-height: 44px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .pair-item:first-child {
+      border-top: 0;
+    }
+    .pair-item:hover {
+      background: var(--surface-container-high);
+    }
+    .pair-item.is-selected {
+      background: var(--primary-container);
+      border-left: var(--indicator);
+    }
+    .pair-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .pair-item-title {
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      margin: 0;
+    }
+
+    .pair-detail {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      container-type: inline-size;
+    }
+    .pair-detail-responses {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    @container (max-width: 540px) {
+      .pair-detail-responses {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .detail-box {
+      background: var(--background);
+      padding: var(--space-md);
+      border-top: 2px solid var(--outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .detail-box.is-preferred {
+      border-top: var(--indicator);
+    }
+    .judge-rationale {
+      background: var(--background);
+      padding: var(--space-md);
+      border-left: var(--state-bar-blue);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .sanity-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--rule);
+    }
+    .audit-status-text {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+
+    /* Comparison table */
+    .table-wrap {
+      overflow-x: auto;
+      border-bottom: var(--rule);
+    }
+    .carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .carbon-table tbody td {
+      padding: var(--space-md);
+      border-top: var(--rule);
+      vertical-align: top;
+    }
+    .carbon-table tbody td:first-child {
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    /* Source footer */
+    .source-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+
+    /* Mobile responsive rules */
+    @media (max-width: 860px) {
+      .pipeline-grid,
+      .explorer-workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .explorer-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .tile-grid,
+      .response-pair,
+      .explorer-stats {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .compare-toolbar {
+        align-items: stretch;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- Opening Hero Frame -->
+    <header class="hero-block">
+      <p class="label">EVALUATION WORKFLOW · SEGMENT 64 · 04:08:38–04:12:03</p>
+      <h1 class="display-headline">Auto Side-by-Side: <strong>direct model comparison</strong> without ground-truth references</h1>
+      <p class="hero-lede">
+        Before promoting a candidate model into production, teams need evidence that it outperforms their trusted baseline. Auto Side-by-Side pairs responses from both models on identical prompts and uses an LLM judge to return preference verdicts, written rationales, and queryable aggregate results.
+      </p>
+
+      <div class="tile-grid" role="region" aria-label="Core evaluation architecture summary">
+        <div class="key-tile is-indicated">
+          <p class="label">Evaluation Unit</p>
+          <p class="key-value">Model A vs. B</p>
+          <p class="caption">Same prompt set, read directly from Cloud Storage or BigQuery.</p>
+        </div>
+        <div class="key-tile">
+          <p class="label">Judge Output</p>
+          <p class="key-value">Verdict + Reason</p>
+          <p class="caption">Pairwise preference plus written rationale for human sanity checks.</p>
+        </div>
+        <div class="key-tile">
+          <p class="label">Pipeline Integration</p>
+          <p class="key-value">Repeatable Job</p>
+          <p class="caption">Scheduled and rerun via platform pipelines whenever versions update.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section 1: Why Direct Comparison Beats Reference Overlap -->
+    <section class="section-block" aria-labelledby="sec-1-title">
+      <div class="section-head">
+        <p class="label">01 · Why Pairwise Judgment Matters</p>
+        <h2 id="sec-1-title" class="section-headline">Reference-overlap metrics <strong>penalize valid answers</strong> on open-ended tasks</h2>
+      </div>
+
+      <p class="prose">
+        Traditional text metrics such as <strong>ROUGE</strong> and <strong>BLEU</strong> score a model by measuring word and phrase overlap against a single ground-truth reference answer. That works when there is one narrow target phrasing, but it breaks down on open-ended generation where many differently worded responses are equally good.
+      </p>
+      <p class="prose">
+        Auto Side-by-Side skips the reference text entirely. Instead of asking how closely a candidate echoes a static answer key, it places <strong>Model A</strong> and <strong>Model B</strong> side by side and asks an LLM judge which response better satisfies the criteria for the task.
+      </p>
+
+      <div class="compare-shell" aria-label="Interactive comparison between ROUGE/BLEU overlap and Auto Side-by-Side">
+        <div class="compare-toolbar">
+          <div class="control-group">
+            <span class="label">Illustrative Task Scenario</span>
+            <div class="btn-row" role="group" aria-label="Select sample prompt scenario">
+              <button type="button" class="btn btn-ghost" id="btn-scenario-0" aria-pressed="true" onclick="selectScenario(0)">01 · Incident Summary</button>
+              <button type="button" class="btn btn-ghost" id="btn-scenario-1" aria-pressed="false" onclick="selectScenario(1)">02 · Concept Explanation</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <span class="label">Evaluation Lens</span>
+            <div class="btn-row" role="group" aria-label="Switch evaluation mode">
+              <button type="button" class="btn btn-secondary" id="btn-mode-overlap" aria-pressed="true" onclick="setCompareMode('overlap')">ROUGE / BLEU Overlap</button>
+              <button type="button" class="btn btn-secondary" id="btn-mode-sbs" aria-pressed="false" onclick="setCompareMode('sbs')">Auto Side-by-Side Judge</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer">
+          <p class="label">Shared Input Prompt &amp; Task Criteria</p>
+          <p class="subhead" id="comp-prompt" style="margin-top: var(--space-xs);"></p>
+          <p class="caption" id="comp-criteria"></p>
+        </div>
+
+        <div class="reference-strip" id="comp-reference-box">
+          <p class="label" id="comp-ref-label">Ground-Truth Reference Text (Required by ROUGE / BLEU)</p>
+          <p class="response-body" id="comp-ref-text" style="margin-top: var(--space-xs);"></p>
+        </div>
+
+        <div class="response-pair">
+          <article class="response-card" id="comp-card-a">
+            <div class="response-header">
+              <div>
+                <p class="label">Model A · Baseline</p>
+                <p class="subhead" style="margin: 0;">Echoes phrasing, misses context</p>
+              </div>
+              <span class="tag tag-neutral" id="comp-tag-a"></span>
+            </div>
+            <p class="response-body" id="comp-text-a"></p>
+            <div class="score-footer">
+              <span class="label" id="comp-metric-label-a"></span>
+              <span class="mono-stat" id="comp-metric-val-a"></span>
+            </div>
+          </article>
+
+          <article class="response-card" id="comp-card-b">
+            <div class="response-header">
+              <div>
+                <p class="label">Model B · Candidate</p>
+                <p class="subhead" style="margin: 0;">Valid paraphrase, fuller answer</p>
+              </div>
+              <span class="tag" id="comp-tag-b"></span>
+            </div>
+            <p class="response-body" id="comp-text-b"></p>
+            <div class="score-footer">
+              <span class="label" id="comp-metric-label-b"></span>
+              <span class="mono-stat" id="comp-metric-val-b"></span>
+            </div>
+          </article>
+        </div>
+
+        <div class="notification-strip" id="comp-takeaway-strip">
+          <p class="label" id="comp-takeaway-label"></p>
+          <p class="prose" id="comp-takeaway-text"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: End-to-End Pipeline Architecture -->
+    <section class="section-block" aria-labelledby="sec-2-title">
+      <div class="section-head">
+        <p class="label">02 · Pipeline Architecture</p>
+        <h2 id="sec-2-title" class="section-headline">Five stages connect <strong>dual predictions</strong> to queryable records</h2>
+      </div>
+
+      <p class="prose">
+        Rather than assembling ad-hoc scripts by hand, Auto Side-by-Side integrates directly with platform pipelines. Both models generate predictions upfront on the same dataset; from there, the pipeline orchestrates reading, pair-by-pair judging, and writing results back to storage for tracking and analysis.
+      </p>
+
+      <div class="pipeline-grid">
+        <div class="schematic-wrap">
+          <p class="label" style="margin-bottom: var(--space-sm);">Interactive Architecture · Select any stage to inspect</p>
+          <svg class="pipeline-svg" viewBox="0 0 640 430" role="img" aria-label="Auto Side-by-Side five-stage pipeline diagram">
+            <!-- Orchestration envelope -->
+            <rect x="14" y="14" width="612" height="402" fill="none" stroke="var(--outline-variant)" stroke-width="1" stroke-dasharray="4 4" />
+            <text x="28" y="34" class="svg-step-num">ORCHESTRATED BY PLATFORM PIPELINES · SCHEDULED &amp; VERSION-TRACKED</text>
+
+            <!-- Connectors -->
+            <path id="conn-0-1" class="svg-connector is-active" d="M 231 116 L 231 144" />
+            <path id="conn-1-2" class="svg-connector" d="M 231 208 L 231 236" />
+            <path id="conn-2-3" class="svg-connector" d="M 231 300 L 231 328" />
+            <path id="conn-4-side" class="svg-connector" d="M 426 176 L 534 176 L 534 188 M 534 264 L 534 268 L 426 268" stroke-dasharray="3 3" />
+
+            <!-- Stage 0: Generate Predictions -->
+            <g class="svg-node is-active" id="node-0" tabindex="0" role="button" aria-label="Stage 1: Model A and Model B Predictions" onclick="selectPipelineStage(0)" onkeydown="handleNodeKey(event, 0)">
+              <rect class="svg-node-box" x="36" y="52" width="390" height="64" />
+              <rect class="svg-node-bar" x="36" y="52" width="4" height="64" />
+              <text class="svg-step-num" x="54" y="72">STAGE 01 · GENERATION</text>
+              <text class="svg-node-title" x="54" y="91">Model A (Baseline) + Model B (Candidate)</text>
+              <text class="svg-node-sub" x="54" y="107">Both models answer the exact same input prompts</text>
+            </g>
+
+            <!-- Stage 1: Cloud Storage / BigQuery Input -->
+            <g class="svg-node" id="node-1" tabindex="0" role="button" aria-label="Stage 2: Prediction Input Store" onclick="selectPipelineStage(1)" onkeydown="handleNodeKey(event, 1)">
+              <rect class="svg-node-box" x="36" y="144" width="390" height="64" />
+              <rect class="svg-node-bar" x="36" y="144" width="4" height="64" />
+              <text class="svg-step-num" x="54" y="164">STAGE 02 · INPUT STORAGE</text>
+              <text class="svg-node-title" x="54" y="183">Cloud Storage or BigQuery Tables</text>
+              <text class="svg-node-sub" x="54" y="199">Stores both prediction sets ready for evaluation</text>
+            </g>
+
+            <!-- Stage 2: LLM Judge -->
+            <g class="svg-node" id="node-2" tabindex="0" role="button" aria-label="Stage 3: Auto Side-by-Side LLM Judge" onclick="selectPipelineStage(2)" onkeydown="handleNodeKey(event, 2)">
+              <rect class="svg-node-box" x="36" y="236" width="390" height="64" />
+              <rect class="svg-node-bar" x="36" y="236" width="4" height="64" />
+              <text class="svg-step-num" x="54" y="256">STAGE 03 · PAIR-BY-PAIR EVALUATION</text>
+              <text class="svg-node-title" x="54" y="275">LLM Judge (Auto Side-by-Side)</text>
+              <text class="svg-node-sub" x="54" y="291">Scores pair against criteria; outputs choice + reason</text>
+            </g>
+
+            <!-- Stage 3: Output Storage -->
+            <g class="svg-node" id="node-3" tabindex="0" role="button" aria-label="Stage 4: Evaluation Output Record" onclick="selectPipelineStage(3)" onkeydown="handleNodeKey(event, 3)">
+              <rect class="svg-node-box" x="36" y="328" width="390" height="64" />
+              <rect class="svg-node-bar" x="36" y="328" width="4" height="64" />
+              <text class="svg-step-num" x="54" y="348">STAGE 04 · OUTPUT RECORD</text>
+              <text class="svg-node-title" x="54" y="367">BigQuery or Cloud Storage Results</text>
+              <text class="svg-node-sub" x="54" y="383">Individual judgments, rationales &amp; aggregate metrics</text>
+            </g>
+
+            <!-- Stage 4: Pipeline Orchestrator Callout -->
+            <g class="svg-node" id="node-4" tabindex="0" role="button" aria-label="Stage 5: Platform Pipeline Orchestration" onclick="selectPipelineStage(4)" onkeydown="handleNodeKey(event, 4)">
+              <rect class="svg-node-box" x="458" y="188" width="152" height="76" />
+              <rect class="svg-node-bar" x="458" y="188" width="4" height="76" />
+              <text class="svg-step-num" x="472" y="209">STAGE 05 · WORKFLOW</text>
+              <text class="svg-node-title" x="472" y="229" style="font-size: 13px;">Platform Pipelines</text>
+              <text class="svg-node-sub" x="472" y="248" style="font-size: 11px;">Schedule, rerun &amp; track</text>
+            </g>
+          </svg>
+        </div>
+
+        <aside class="stage-inspector" aria-live="polite">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm);">
+            <p class="label" id="stage-kicker">Stage 01 of 05</p>
+            <span class="tag" id="stage-tag">Prediction Generation</span>
+          </div>
+          <h3 class="subhead" id="stage-title" style="margin: 0;"></h3>
+          <p class="prose" id="stage-desc"></p>
+
+          <div class="stage-meta-list">
+            <div class="stage-meta-row">
+              <span class="label">Inputs &amp; Dependencies</span>
+              <span class="caption" id="stage-inputs"></span>
+            </div>
+            <div class="stage-meta-row">
+              <span class="label">Outputs &amp; Artifacts</span>
+              <span class="caption" id="stage-outputs"></span>
+            </div>
+            <div class="stage-meta-row">
+              <span class="label">Operational Value</span>
+              <span class="caption" id="stage-value"></span>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-top: var(--space-xs);">
+            <button type="button" class="btn btn-ghost" id="btn-stage-prev" onclick="stepPipeline(-1)">Previous stage</button>
+            <button type="button" class="btn btn-primary" id="btn-stage-next" onclick="stepPipeline(1)">Next stage</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Section 3: Pairwise Sanity-Check Inspector -->
+    <section class="section-block" aria-labelledby="sec-3-title">
+      <div class="section-head">
+        <p class="label">03 · Judgments &amp; Human Sanity Checks</p>
+        <h2 id="sec-3-title" class="section-headline">Written rationales let teams <strong>audit every preference decision</strong></h2>
+      </div>
+
+      <p class="prose">
+        Auto Side-by-Side writes back two levels of output to BigQuery or Cloud Storage: <strong>aggregate evaluation results</strong> for high-level promotion decisions, and <strong>individual preference judgments</strong> paired with the LLM judge’s explanation. Reading those explanations lets engineers verify whether the judge rewarded genuine quality rather than superficial length or tone.
+      </p>
+
+      <div class="notification-strip">
+        <p class="label">Illustrative Simulation · Sample Output Explorer</p>
+        <p class="caption">
+          The five prompt pairs below illustrate the structure of Auto Side-by-Side output (Model A baseline vs. Model B candidate). Audit each judge decision to see how individual sanity checks roll up into confidence in the aggregate run. Your review marks persist automatically.
+        </p>
+      </div>
+
+      <!-- Aggregate KPI Strip -->
+      <div class="explorer-stats">
+        <div class="key-tile is-indicated">
+          <p class="label">Model B Win Rate</p>
+          <p class="key-value" id="stat-win-b">60%</p>
+          <p class="caption" id="stat-win-b-sub">3 of 5 pairs preferred</p>
+        </div>
+        <div class="key-tile">
+          <p class="label">Model A Win Rate</p>
+          <p class="key-value" id="stat-win-a">20%</p>
+          <p class="caption" id="stat-win-a-sub">1 of 5 pairs preferred</p>
+        </div>
+        <div class="key-tile">
+          <p class="label">Ties</p>
+          <p class="key-value" id="stat-tie">20%</p>
+          <p class="caption" id="stat-tie-sub">1 of 5 pairs tied</p>
+        </div>
+        <div class="key-tile">
+          <p class="label">Sanity-Check Progress</p>
+          <p class="key-value" id="stat-audited">0 / 5</p>
+          <p class="caption" id="stat-audited-sub">No pairs reviewed yet</p>
+        </div>
+      </div>
+
+      <!-- Preference Distribution Bar -->
+      <div class="dist-bar-wrap">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); flex-wrap: wrap;">
+          <span class="label">Aggregate Preference Distribution (5 Pairs)</span>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch swatch-b"></span>Model B (Candidate) · 3</span>
+            <span class="legend-item"><span class="swatch swatch-tie"></span>Tie · 1</span>
+            <span class="legend-item"><span class="swatch swatch-a"></span>Model A (Baseline) · 1</span>
+          </div>
+        </div>
+        <div class="dist-bar" role="img" aria-label="Preference distribution: 60 percent Model B, 20 percent Tie, 20 percent Model A">
+          <div class="dist-seg-b" style="width: 60%;"></div>
+          <div class="dist-seg-tie" style="width: 20%;"></div>
+          <div class="dist-seg-a" style="width: 20%;"></div>
+        </div>
+      </div>
+
+      <!-- Filter Tabs -->
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-md);">
+        <div class="tab-bar" role="tablist" aria-label="Filter evaluation pairs">
+          <button type="button" class="tab-btn is-active" id="tab-all" role="tab" aria-selected="true" onclick="setPairFilter('all')">All Pairs (5)</button>
+          <button type="button" class="tab-btn" id="tab-b" role="tab" aria-selected="false" onclick="setPairFilter('B')">Model B Preferred (3)</button>
+          <button type="button" class="tab-btn" id="tab-a" role="tab" aria-selected="false" onclick="setPairFilter('A')">Model A Preferred (1)</button>
+          <button type="button" class="tab-btn" id="tab-tie" role="tab" aria-selected="false" onclick="setPairFilter('tie')">Ties (1)</button>
+          <button type="button" class="tab-btn" id="tab-flagged" role="tab" aria-selected="false" onclick="setPairFilter('flagged')">Flagged (<span id="flagged-count">0</span>)</button>
+        </div>
+        <button type="button" class="btn btn-ghost" id="btn-reset-audits" onclick="resetAudits(this)">Reset sanity checks</button>
+      </div>
+
+      <!-- Pair List + Side-by-Side Detail -->
+      <div class="explorer-workspace">
+        <div class="pair-list" id="pair-list" role="list" aria-label="Evaluated prompt pairs"></div>
+
+        <article class="pair-detail" id="pair-detail" aria-live="polite">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-md); flex-wrap: wrap;">
+            <div>
+              <p class="label" id="detail-id"></p>
+              <h3 class="subhead" id="detail-title" style="margin: var(--space-xs) 0 0;"></h3>
+            </div>
+            <span class="tag" id="detail-verdict-tag"></span>
+          </div>
+
+          <div class="layer layer-prompt" style="background: var(--surface-container-high);">
+            <p class="label">Input Prompt &amp; Task Criteria</p>
+            <p class="prose" id="detail-prompt" style="margin-top: var(--space-xs);"></p>
+            <p class="caption" id="detail-criteria" style="margin-top: var(--space-xs);"></p>
+          </div>
+
+          <div class="pair-detail-responses">
+            <div class="detail-box" id="detail-box-a">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="label">Model A · Baseline</span>
+                <span class="tag tag-neutral" id="detail-badge-a"></span>
+              </div>
+              <p class="response-body" id="detail-resp-a"></p>
+            </div>
+
+            <div class="detail-box" id="detail-box-b">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="label">Model B · Candidate</span>
+                <span class="tag tag-neutral" id="detail-badge-b"></span>
+              </div>
+              <p class="response-body" id="detail-resp-b"></p>
+            </div>
+          </div>
+
+          <div class="judge-rationale">
+            <p class="label">LLM Judge Explanation (Written Back to BigQuery / Cloud Storage)</p>
+            <p class="prose" id="detail-reason"></p>
+          </div>
+
+          <div class="sanity-controls">
+            <div>
+              <p class="label">Human Sanity Check</p>
+              <p class="audit-status-text" id="detail-audit-status" style="margin: var(--space-xs) 0 0;">Not yet reviewed</p>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-secondary" id="btn-audit-valid" onclick="markAudit('valid')">Judgment makes sense</button>
+              <button type="button" class="btn btn-ghost" id="btn-audit-flag" onclick="markAudit('flag')">Flag for review</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 4: Comparison Summary Table -->
+    <section class="section-block" aria-labelledby="sec-4-title">
+      <div class="section-head">
+        <p class="label">04 · Method Comparison</p>
+        <h2 id="sec-4-title" class="section-headline">How Auto Side-by-Side <strong>differs from overlap metrics</strong></h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="carbon-table">
+          <thead>
+            <tr>
+              <th scope="col">Dimension</th>
+              <th scope="col">ROUGE / BLEU</th>
+              <th scope="col">Auto Side-by-Side</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Reference text</td>
+              <td>Requires a ground-truth reference answer for every prompt to measure token overlap.</td>
+              <td>Skips reference text entirely; compares Model A and Model B directly against each other.</td>
+            </tr>
+            <tr>
+              <td>Open-ended tasks</td>
+              <td>Penalizes valid answers that express the right idea using different wording.</td>
+              <td>Evaluates each response against task criteria, accommodating diverse valid phrasings.</td>
+            </tr>
+            <tr>
+              <td>Evaluation engine</td>
+              <td>Deterministic lexical overlap formulas computed against static target text.</td>
+              <td>A large language model acting as a judge on each pair of model responses.</td>
+            </tr>
+            <tr>
+              <td>Explainability</td>
+              <td>Returns an opaque numeric overlap score without task-level reasoning.</td>
+              <td>Returns a preference verdict plus a written explanation for human sanity checks.</td>
+            </tr>
+            <tr>
+              <td>Workflow &amp; storage</td>
+              <td>Typically run as standalone scoring scripts over reference datasets.</td>
+              <td>Orchestrated in platform pipelines; reads inputs and writes results to Cloud Storage or BigQuery.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Source Attribution Footer -->
+    <footer class="source-footer">
+      <p class="label">Source &amp; Grounding Note</p>
+      <p class="caption">
+        All architectural stages, evaluation concepts, and comparisons in this guide are grounded in Segment 64, “Auto Side-by-Side” (timestamps 04:08:38–04:12:03), from source transcript 64_auto_side_by_side.md.
+      </p>
+      <p class="caption">
+        Note on simulated examples: The prompt scenarios in Section 01 and the five sample pairs in Section 03 are illustrative examples constructed to demonstrate the reference-free comparison and sanity-check workflow described in the source, not empirical benchmark measurements.
+      </p>
+    </footer>
+
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const SCENARIOS = [
+      {
+        prompt: `Summarize the root cause and customer impact of the 14-minute API outage for an executive status email.`,
+        criteria: `Task criteria: Accuracy of root cause, clarity for non-technical stakeholders, concise actionability.`,
+        reference: `The 14-minute API outage occurred due to a misconfigured connection pool limit after deployment, affecting 12% of checkout requests.`,
+        modelA: {
+          text: `The 14-minute API outage occurred due to a misconfigured connection pool limit after deployment.`,
+          overlapCount: `14 / 19 reference words matched`,
+          overlapScore: `ROUGE-L: 0.78`,
+          sbsVerdict: `Not preferred`,
+          sbsStatus: `Incomplete`
+        },
+        modelB: {
+          text: `A post-release database pool cap exhausted available workers for 14 minutes, causing roughly one in eight checkout attempts to fail before rollback restored normal traffic.`,
+          overlapCount: `3 / 19 reference words matched`,
+          overlapScore: `ROUGE-L: 0.16`,
+          sbsVerdict: `Preferred`,
+          sbsStatus: `Winner`
+        },
+        overlapNote: `ROUGE / BLEU favors Model A (0.78 vs. 0.16) solely because it repeats exact reference words—even though Model A completely omits customer impact.`,
+        sbsNote: `Auto Side-by-Side bypasses the reference text and selects Model B because it covers both root cause and customer impact in clear stakeholder language.`
+      },
+      {
+        prompt: `Explain why HTTP caching headers matter to a junior developer building their first REST endpoint.`,
+        criteria: `Task criteria: Conceptual accuracy, beginner-friendly framing, practical example.`,
+        reference: `HTTP caching headers such as Cache-Control tell browsers and proxies how long a response can be reused without hitting the origin server.`,
+        modelA: {
+          text: `HTTP caching headers such as Cache-Control tell browsers and proxies how long a response can be reused.`,
+          overlapCount: `16 / 22 reference words matched`,
+          overlapScore: `ROUGE-L: 0.84`,
+          sbsVerdict: `Not preferred`,
+          sbsStatus: `Too terse`
+        },
+        modelB: {
+          text: `Headers like Cache-Control act as freshness rules for browsers and CDNs: setting max-age=60 lets clients reuse product data for a minute instead of overloading your database on every page load.`,
+          overlapCount: `5 / 22 reference words matched`,
+          overlapScore: `ROUGE-L: 0.21`,
+          sbsVerdict: `Preferred`,
+          sbsStatus: `Winner`
+        },
+        overlapNote: `Because Model B paraphrases with a concrete max-age=60 example, lexical overlap penalizes it heavily (0.21) compared to Model A’s partial copy (0.84).`,
+        sbsNote: `The LLM judge evaluates both responses directly against beginner-friendly criteria and prefers Model B for giving an actionable example.`
+      }
+    ];
+
+    const PIPELINE_STAGES = [
+      {
+        tag: `Prediction Generation`,
+        title: `Model A and Model B answer the same input prompts`,
+        desc: `Evaluation starts with two models—typically a trusted baseline running in production (Model A) and a candidate version you want to validate before deployment (Model B). Both generate predictions independently across the exact same prompt dataset.`,
+        inputs: `Shared evaluation prompt dataset; baseline Model A and candidate Model B endpoints.`,
+        outputs: `Two parallel prediction sets aligned by prompt ID.`,
+        value: `Ensures a fair apples-to-apples comparison on identical task inputs.`
+      },
+      {
+        tag: `Input Storage`,
+        title: `Predictions are staged in Cloud Storage or BigQuery`,
+        desc: `Before Auto Side-by-Side runs, the generated responses from both models are written to Cloud Storage or BigQuery tables. Auto Side-by-Side expects to read both sets of predictions directly from these stores.`,
+        inputs: `Raw prediction records generated by Model A and Model B.`,
+        outputs: `Stored prediction tables or files in BigQuery or Cloud Storage.`,
+        value: `Decouples model inference from evaluation so historical or batch predictions can be reused.`
+      },
+      {
+        tag: `LLM Judge`,
+        title: `Pair-by-pair comparison with written rationales`,
+        desc: `Auto Side-by-Side reads both prediction sets and evaluates them pair by pair. An LLM acting as a judge checks each response against the task criteria, selects which response is better, and writes a clear explanation for its decision.`,
+        inputs: `Aligned Model A & B response pairs plus task evaluation criteria.`,
+        outputs: `Per-pair preference judgment and explanatory reason text.`,
+        value: `Eliminates the need for ground-truth reference texts and lets humans sanity-check judge reasoning.`
+      },
+      {
+        tag: `Output Record`,
+        title: `Judgments and aggregates are written back for querying`,
+        desc: `Once all pairs are evaluated, Auto Side-by-Side writes both the individual preference judgments (with explanations) and the aggregate evaluation summary back to BigQuery or Cloud Storage.`,
+        inputs: `Completed pair verdicts, written reasons, and run-level statistics.`,
+        outputs: `Queryable BigQuery tables or Cloud Storage artifacts.`,
+        value: `Creates a durable audit record so teams can inspect win rates, slice by category, and verify quality before promotion.`
+      },
+      {
+        tag: `Orchestration`,
+        title: `Managed end-to-end by platform pipelines`,
+        desc: `Instead of stitching comparison scripts together manually, the entire evaluation runs as a pipeline job. Teams can schedule recurring checks, trigger reruns automatically whenever a new model version appears, and track results alongside the rest of their ML workflow.`,
+        inputs: `Pipeline configuration, model version triggers, and storage pointers.`,
+        outputs: `Tracked, repeatable pipeline runs and versioned evaluation histories.`,
+        value: `Turns pre-deployment validation into a repeatable engineering gate.`
+      }
+    ];
+
+    const SAMPLE_PAIRS = [
+      {
+        id: `PAIR-01`,
+        title: `Customer refund policy clarification`,
+        verdict: `B`,
+        prompt: `A customer asks if they can return an opened software license key purchased 10 days ago. Draft a polite reply.`,
+        criteria: `Accuracy to non-refundable digital policy, empathetic tone, clear next step.`,
+        respA: `Per our policy, opened digital software keys cannot be refunded after purchase. Please check our terms of service for details.`,
+        respB: `I understand wanting flexibility, though once a digital license key is revealed or activated it isn’t eligible for a refund. If you’re hitting a technical issue getting it to work, share your order ID and our support team can troubleshoot or issue a replacement key if defective.`,
+        reason: `Model B clearly states the policy constraint without sounding abrupt and offers a constructive troubleshooting path for defective keys, better meeting the empathetic tone and next-step criteria.`
+      },
+      {
+        id: `PAIR-02`,
+        title: `SQL query optimization advice`,
+        verdict: `B`,
+        prompt: `Explain why filtering on a wrapped function like WHERE YEAR(created_at) = 2025 slows down a large table scan.`,
+        criteria: `Technical accuracy on index usage and actionable rewrite.`,
+        respA: `Wrapping created_at in YEAR() makes the query slower because the database has to do extra math on every row.`,
+        respB: `Applying YEAR(created_at) prevents the query planner from using a standard B-tree index on created_at, forcing a full table scan. Rewrite it as an index-friendly range: WHERE created_at >= '2025-01-01' AND created_at < '2026-01-01'.`,
+        reason: `Model B accurately identifies index non-sargability (inability to use the B-tree index) and provides a concrete range-predicate rewrite, whereas Model A gives only a vague explanation.`
+      },
+      {
+        id: `PAIR-03`,
+        title: `Strict 3-bullet release summary`,
+        verdict: `A`,
+        prompt: `Summarize these release notes in exactly three single-sentence bullets for a mobile changelog.`,
+        criteria: `Strict adherence to 3-bullet and single-sentence constraints.`,
+        respA: `• Offline draft sync now recovers automatically after brief network drops.\n• Search results load 35% faster for workspaces over 5,000 documents.\n• Fixed a layout overlap when rotating tablets in split-screen mode.`,
+        respB: `Here are the latest updates from this release:\n• Offline draft sync now recovers automatically after brief network drops. This prevents lost edits on unstable connections.\n• Search latency improved across large workspaces.\n• Tablet split-screen rotation bugs have been resolved.\n• Dark mode contrast was also tuned in settings.`,
+        reason: `Model A strictly follows both the three-bullet limit and the single-sentence constraint. Model B adds an introductory line, a fourth bullet, and a multi-sentence first bullet.`
+      },
+      {
+        id: `PAIR-04`,
+        title: `Data retention compliance explanation`,
+        verdict: `B`,
+        prompt: `Explain the difference between soft deletion and hard deletion to a product manager.`,
+        criteria: `Clear distinction, trade-offs on recovery vs. compliance.`,
+        respA: `Soft deletion hides a record with a flag like deleted_at, while hard deletion removes the row from the database completely.`,
+        respB: `Soft deletion marks a record inactive (via a deleted_at timestamp) so accidental deletions can be undone and audit trails stay intact. Hard deletion permanently erases the row and frees storage, which is required when fulfilling strict privacy erasure requests.`,
+        reason: `Both models define the terms accurately, but Model B connects each approach to the product trade-offs PMs care about—undo recovery versus privacy erasure compliance.`
+      },
+      {
+        id: `PAIR-05`,
+        title: `Cron expression translation`,
+        verdict: `tie`,
+        prompt: `What schedule does the cron expression "0 2 * * 1-5" represent?`,
+        criteria: `Exact schedule interpretation and clarity.`,
+        respA: `This cron schedule runs at 02:00 AM every weekday, Monday through Friday.`,
+        respB: `It triggers once per day at 2:00 AM on weekdays (Monday to Friday).`,
+        reason: `Both responses are factually identical, concise, and unambiguous. Neither offers a meaningful quality advantage over the other.`
+      }
+    ];
+
+    let currentScenarioIdx = 0;
+    let currentCompareMode = `overlap`;
+    let currentStageIdx = 0;
+    let currentPairFilter = `all`;
+    let selectedPairId = `PAIR-01`;
+    let auditMap = {}; // { 'PAIR-01': 'valid' | 'flag' }
+
+    function highlightOverlap(text, referenceText) {
+      const refWords = new Set(
+        referenceText
+          .toLowerCase()
+          .replace(/[^a-z0-9\s-]/g, ``)
+          .split(/\s+/)
+          .filter(function(w) { return w.length > 2; })
+      );
+      const tokens = text.split(/(\s+)/);
+      return tokens.map(function(tok) {
+        if (/^\s+$/.test(tok)) return tok;
+        const clean = tok.toLowerCase().replace(/[^a-z0-9-]/g, ``);
+        if (clean.length > 2 && refWords.has(clean)) {
+          return `<span class="overlap-token">${escapeHtml(tok)}</span>`;
+        }
+        return escapeHtml(tok);
+      }).join(``);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`);
+    }
+
+    function selectScenario(idx) {
+      currentScenarioIdx = idx;
+      const b0 = document.getElementById(`btn-scenario-0`);
+      const b1 = document.getElementById(`btn-scenario-1`);
+      if (b0) b0.setAttribute(`aria-pressed`, idx === 0 ? `true` : `false`);
+      if (b1) b1.setAttribute(`aria-pressed`, idx === 1 ? `true` : `false`);
+      renderComparison();
+    }
+
+    function setCompareMode(mode) {
+      currentCompareMode = mode;
+      const bOverlap = document.getElementById(`btn-mode-overlap`);
+      const bSbs = document.getElementById(`btn-mode-sbs`);
+      if (bOverlap) bOverlap.setAttribute(`aria-pressed`, mode === `overlap` ? `true` : `false`);
+      if (bSbs) bSbs.setAttribute(`aria-pressed`, mode === `sbs` ? `true` : `false`);
+      renderComparison();
+    }
+
+    function renderComparison() {
+      const sc = SCENARIOS[currentScenarioIdx];
+      if (!sc) return;
+
+      const elPrompt = document.getElementById(`comp-prompt`);
+      const elCriteria = document.getElementById(`comp-criteria`);
+      const elRefBox = document.getElementById(`comp-reference-box`);
+      const elRefLabel = document.getElementById(`comp-ref-label`);
+      const elRefText = document.getElementById(`comp-ref-text`);
+      const elTextA = document.getElementById(`comp-text-a`);
+      const elTextB = document.getElementById(`comp-text-b`);
+      const elCardA = document.getElementById(`comp-card-a`);
+      const elCardB = document.getElementById(`comp-card-b`);
+      const elTagA = document.getElementById(`comp-tag-a`);
+      const elTagB = document.getElementById(`comp-tag-b`);
+      const elLabelA = document.getElementById(`comp-metric-label-a`);
+      const elLabelB = document.getElementById(`comp-metric-label-b`);
+      const elValA = document.getElementById(`comp-metric-val-a`);
+      const elValB = document.getElementById(`comp-metric-val-b`);
+      const elStrip = document.getElementById(`comp-takeaway-strip`);
+      const elTakeLabel = document.getElementById(`comp-takeaway-label`);
+      const elTakeText = document.getElementById(`comp-takeaway-text`);
+
+      if (elPrompt) elPrompt.textContent = sc.prompt;
+      if (elCriteria) elCriteria.textContent = sc.criteria;
+      if (elRefText) elRefText.textContent = sc.reference;
+
+      if (currentCompareMode === `overlap`) {
+        if (elRefBox) elRefBox.classList.remove(`is-bypassed`);
+        if (elRefLabel) elRefLabel.textContent = `Ground-Truth Reference Text (Required by ROUGE / BLEU)`;
+        if (elTextA) elTextA.innerHTML = highlightOverlap(sc.modelA.text, sc.reference);
+        if (elTextB) elTextB.innerHTML = highlightOverlap(sc.modelB.text, sc.reference);
+        if (elCardA) elCardA.classList.add(`is-winner`);
+        if (elCardB) elCardB.classList.remove(`is-winner`);
+        if (elTagA) {
+          elTagA.textContent = `Higher Overlap`;
+          elTagA.className = `tag`;
+        }
+        if (elTagB) {
+          elTagB.textContent = `Penalized`;
+          elTagB.className = `tag tag-neutral`;
+        }
+        if (elLabelA) elLabelA.textContent = sc.modelA.overlapCount;
+        if (elValA) elValA.textContent = sc.modelA.overlapScore;
+        if (elLabelB) elLabelB.textContent = sc.modelB.overlapCount;
+        if (elValB) elValB.textContent = sc.modelB.overlapScore;
+        if (elStrip) elStrip.className = `notification-strip is-warning`;
+        if (elTakeLabel) elTakeLabel.textContent = `Overlap Metric Blind Spot`;
+        if (elTakeText) elTakeText.textContent = sc.overlapNote;
+      } else {
+        if (elRefBox) elRefBox.classList.add(`is-bypassed`);
+        if (elRefLabel) elRefLabel.textContent = `Reference Text Skipped — Auto Side-by-Side Compares Responses Directly`;
+        if (elTextA) elTextA.textContent = sc.modelA.text;
+        if (elTextB) elTextB.textContent = sc.modelB.text;
+        if (elCardA) elCardA.classList.remove(`is-winner`);
+        if (elCardB) elCardB.classList.add(`is-winner`);
+        if (elTagA) {
+          elTagA.textContent = sc.modelA.sbsStatus;
+          elTagA.className = `tag tag-neutral`;
+        }
+        if (elTagB) {
+          elTagB.textContent = sc.modelB.sbsStatus;
+          elTagB.className = `tag tag-positive`;
+        }
+        if (elLabelA) elLabelA.textContent = `LLM Judge Verdict`;
+        if (elValA) elValA.textContent = sc.modelA.sbsVerdict;
+        if (elLabelB) elLabelB.textContent = `LLM Judge Verdict`;
+        if (elValB) elValB.textContent = sc.modelB.sbsVerdict;
+        if (elStrip) elStrip.className = `notification-strip is-positive`;
+        if (elTakeLabel) elTakeLabel.textContent = `Direct Pairwise Verdict`;
+        if (elTakeText) elTakeText.textContent = sc.sbsNote;
+      }
+    }
+
+    function selectPipelineStage(idx) {
+      if (idx < 0 || idx >= PIPELINE_STAGES.length) return;
+      currentStageIdx = idx;
+
+      for (let i = 0; i < PIPELINE_STAGES.length; i++) {
+        const node = document.getElementById(`node-${i}`);
+        if (node) {
+          if (i === idx) node.classList.add(`is-active`);
+          else node.classList.remove(`is-active`);
+        }
+      }
+
+      const c01 = document.getElementById(`conn-0-1`);
+      const c12 = document.getElementById(`conn-1-2`);
+      const c23 = document.getElementById(`conn-2-3`);
+      const c4s = document.getElementById(`conn-4-side`);
+      if (c01) c01.classList.toggle(`is-active`, idx === 0 || idx === 1);
+      if (c12) c12.classList.toggle(`is-active`, idx === 1 || idx === 2);
+      if (c23) c23.classList.toggle(`is-active`, idx === 2 || idx === 3);
+      if (c4s) c4s.classList.toggle(`is-active`, idx === 4);
+
+      const st = PIPELINE_STAGES[idx];
+      const kicker = document.getElementById(`stage-kicker`);
+      const tag = document.getElementById(`stage-tag`);
+      const title = document.getElementById(`stage-title`);
+      const desc = document.getElementById(`stage-desc`);
+      const inputs = document.getElementById(`stage-inputs`);
+      const outputs = document.getElementById(`stage-outputs`);
+      const val = document.getElementById(`stage-value`);
+      const prevBtn = document.getElementById(`btn-stage-prev`);
+      const nextBtn = document.getElementById(`btn-stage-next`);
+
+      if (kicker) kicker.textContent = `Stage 0${idx + 1} of 0${PIPELINE_STAGES.length}`;
+      if (tag) tag.textContent = st.tag;
+      if (title) title.textContent = st.title;
+      if (desc) desc.textContent = st.desc;
+      if (inputs) inputs.textContent = st.inputs;
+      if (outputs) outputs.textContent = st.outputs;
+      if (val) val.textContent = st.value;
+      if (prevBtn) prevBtn.disabled = idx === 0;
+      if (nextBtn) nextBtn.disabled = idx === PIPELINE_STAGES.length - 1;
+    }
+
+    function stepPipeline(delta) {
+      const next = currentStageIdx + delta;
+      if (next >= 0 && next < PIPELINE_STAGES.length) {
+        selectPipelineStage(next);
+      }
+    }
+
+    function handleNodeKey(ev, idx) {
+      if (ev.key === `Enter` || ev.key === ` `) {
+        ev.preventDefault();
+        selectPipelineStage(idx);
+      }
+    }
+
+    function getFilteredPairs() {
+      return SAMPLE_PAIRS.filter(function(p) {
+        if (currentPairFilter === `all`) return true;
+        if (currentPairFilter === `flagged`) return auditMap[p.id] === `flag`;
+        return p.verdict === currentPairFilter;
+      });
+    }
+
+    function setPairFilter(filter) {
+      currentPairFilter = filter;
+      const tabIds = {
+        all: `tab-all`,
+        B: `tab-b`,
+        A: `tab-a`,
+        tie: `tab-tie`,
+        flagged: `tab-flagged`
+      };
+      Object.keys(tabIds).forEach(function(k) {
+        const btn = document.getElementById(tabIds[k]);
+        if (btn) {
+          const active = k === filter;
+          btn.classList.toggle(`is-active`, active);
+          btn.setAttribute(`aria-selected`, active ? `true` : `false`);
+        }
+      });
+
+      const filtered = getFilteredPairs();
+      if (filtered.length > 0 && !filtered.some(function(p) { return p.id === selectedPairId; })) {
+        selectedPairId = filtered[0].id;
+      }
+      renderPairExplorer();
+    }
+
+    function selectPair(id) {
+      selectedPairId = id;
+      renderPairExplorer();
+    }
+
+    async function markAudit(status) {
+      if (!selectedPairId) return;
+      if (auditMap[selectedPairId] === status) {
+        delete auditMap[selectedPairId];
+      } else {
+        auditMap[selectedPairId] = status;
+      }
+      renderPairExplorer();
+      await saveAuditState();
+    }
+
+    async function resetAudits(btn) {
+      if (Object.keys(auditMap).length === 0) return;
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Click again to reset`;
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Reset sanity checks`;
+      }
+      auditMap = {};
+      if (currentPairFilter === `flagged`) {
+        setPairFilter(`all`);
+      } else {
+        renderPairExplorer();
+      }
+      await saveAuditState();
+    }
+
+    async function saveAuditState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState({ auditMap: auditMap });
+        }
+      } catch (e) {
+        // Ignore persistence errors in standalone preview
+      }
+    }
+
+    function renderPairExplorer() {
+      const filtered = getFilteredPairs();
+      const listEl = document.getElementById(`pair-list`);
+      const flaggedEl = document.getElementById(`flagged-count`);
+      const auditedEl = document.getElementById(`stat-audited`);
+      const auditedSubEl = document.getElementById(`stat-audited-sub`);
+
+      const auditedIds = Object.keys(auditMap);
+      const validCount = auditedIds.filter(function(id) { return auditMap[id] === `valid`; }).length;
+      const flagCount = auditedIds.filter(function(id) { return auditMap[id] === `flag`; }).length;
+
+      if (flaggedEl) flaggedEl.textContent = String(flagCount);
+      if (auditedEl) auditedEl.textContent = `${auditedIds.length} / ${SAMPLE_PAIRS.length}`;
+      if (auditedSubEl) {
+        if (auditedIds.length === 0) {
+          auditedSubEl.textContent = `No pairs reviewed yet`;
+        } else {
+          auditedSubEl.textContent = `${validCount} confirmed · ${flagCount} flagged`;
+        }
+      }
+
+      if (listEl) {
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div style="padding: var(--space-md);">
+            <p class="label">Empty Filter</p>
+            <p class="caption" style="margin-top: var(--space-xs);">No pairs match this filter yet. Flag a judgment during review or switch back to All Pairs.</p>
+          </div>`;
+        } else {
+          listEl.innerHTML = filtered.map(function(p) {
+            const isSel = p.id === selectedPairId;
+            const audit = auditMap[p.id];
+            let badgeText = p.verdict === `tie` ? `Tie` : `Model ${p.verdict}`;
+            let auditBadge = ``;
+            if (audit === `valid`) auditBadge = `<span class="tag tag-positive">Confirmed</span>`;
+            else if (audit === `flag`) auditBadge = `<span class="tag tag-error">Flagged</span>`;
+
+            return `<button type="button" class="pair-item ${isSel ? `is-selected` : ``}" onclick="selectPair('${p.id}')">
+              <div class="pair-item-top">
+                <span class="label">${escapeHtml(p.id)} · ${escapeHtml(badgeText)}</span>
+                ${auditBadge}
+              </div>
+              <p class="pair-item-title">${escapeHtml(p.title)}</p>
+            </button>`;
+          }).join(``);
+        }
+      }
+
+      const activePair = SAMPLE_PAIRS.find(function(p) { return p.id === selectedPairId; }) || SAMPLE_PAIRS[0];
+      if (!activePair) return;
+
+      const elId = document.getElementById(`detail-id`);
+      const elTitle = document.getElementById(`detail-title`);
+      const elVerdictTag = document.getElementById(`detail-verdict-tag`);
+      const elPrompt = document.getElementById(`detail-prompt`);
+      const elCriteria = document.getElementById(`detail-criteria`);
+      const elBoxA = document.getElementById(`detail-box-a`);
+      const elBoxB = document.getElementById(`detail-box-b`);
+      const elBadgeA = document.getElementById(`detail-badge-a`);
+      const elBadgeB = document.getElementById(`detail-badge-b`);
+      const elRespA = document.getElementById(`detail-resp-a`);
+      const elRespB = document.getElementById(`detail-resp-b`);
+      const elReason = document.getElementById(`detail-reason`);
+      const elAuditStatus = document.getElementById(`detail-audit-status`);
+      const btnValid = document.getElementById(`btn-audit-valid`);
+      const btnFlag = document.getElementById(`btn-audit-flag`);
+
+      if (elId) elId.textContent = `${activePair.id} · PAIRWISE OUTPUT RECORD`;
+      if (elTitle) elTitle.textContent = activePair.title;
+      if (elVerdictTag) {
+        if (activePair.verdict === `B`) {
+          elVerdictTag.textContent = `Judge Preferred: Model B`;
+          elVerdictTag.className = `tag`;
+        } else if (activePair.verdict === `A`) {
+          elVerdictTag.textContent = `Judge Preferred: Model A`;
+          elVerdictTag.className = `tag tag-neutral`;
+        } else {
+          elVerdictTag.textContent = `Judge Verdict: Tie`;
+          elVerdictTag.className = `tag tag-neutral`;
+        }
+      }
+      if (elPrompt) elPrompt.textContent = activePair.prompt;
+      if (elCriteria) elCriteria.textContent = `Evaluation criteria: ${activePair.criteria}`;
+      if (elRespA) elRespA.innerHTML = escapeHtml(activePair.respA).replace(/\n/g, `<br>`);
+      if (elRespB) elRespB.innerHTML = escapeHtml(activePair.respB).replace(/\n/g, `<br>`);
+      if (elReason) elReason.textContent = activePair.reason;
+
+      if (elBoxA) elBoxA.classList.toggle(`is-preferred`, activePair.verdict === `A`);
+      if (elBoxB) elBoxB.classList.toggle(`is-preferred`, activePair.verdict === `B`);
+      if (elBadgeA) {
+        elBadgeA.textContent = activePair.verdict === `A` ? `Preferred` : (activePair.verdict === `tie` ? `Tie` : `Not preferred`);
+        elBadgeA.className = activePair.verdict === `A` ? `tag` : `tag tag-neutral`;
+      }
+      if (elBadgeB) {
+        elBadgeB.textContent = activePair.verdict === `B` ? `Preferred` : (activePair.verdict === `tie` ? `Tie` : `Not preferred`);
+        elBadgeB.className = activePair.verdict === `B` ? `tag` : `tag tag-neutral`;
+      }
+
+      const currentAudit = auditMap[activePair.id];
+      if (elAuditStatus) {
+        if (currentAudit === `valid`) {
+          elAuditStatus.textContent = `Confirmed: Judge explanation aligns with task criteria.`;
+        } else if (currentAudit === `flag`) {
+          elAuditStatus.textContent = `Flagged: Marked for follow-up inspection by evaluation team.`;
+        } else {
+          elAuditStatus.textContent = `Not yet reviewed — inspect both responses and judge reason above.`;
+        }
+      }
+      if (btnValid) btnValid.setAttribute(`aria-pressed`, currentAudit === `valid` ? `true` : `false`);
+      if (btnFlag) btnFlag.setAttribute(`aria-pressed`, currentAudit === `flag` ? `true` : `false`);
+    }
+
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.auditMap && typeof saved.auditMap === `object`) {
+            auditMap = saved.auditMap;
+          }
+        }
+      } catch (e) {
+        // Proceed with clean default state
+      }
+
+      renderComparison();
+      selectPipelineStage(0);
+      renderPairExplorer();
+
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+          window.notebookAppApi.notifyAppReady();
+        }
+      } catch (e) {
+        // Safe fallback outside host
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="narrative">
+  <meta name="design-style" content="carbon">
+  <title>Colab Enterprise &amp; Workbench — Cloud Notebook Environments in Agent Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      /* Ink */
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      /* Rules */
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      /* Accents */
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Style effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-tertiary: 2px solid var(--tertiary);
+      --indicator-purple: 2px solid var(--data-2);
+      --primary-hover: color-mix(in srgb, var(--primary), var(--on-surface) 25%);
+
+      /* Semantic */
+      --positive: #198038;
+      --warning: #8e6a00;
+      --warning-surface: #fcf4d6;
+      --positive-surface: #defbe6;
+      --purple-surface: #e8daff;
+
+      /* Focus ring */
+      --focus: var(--primary);
+
+      /* Type scale (Narrative) */
+      --display-size:  clamp(2.375rem, 1.4rem + 3.6vw, 4rem);
+      --headline-size: clamp(1.75rem, 1.25rem + 1.8vw, 2.5rem);
+      --subhead-size:  clamp(1.1875rem, 1.05rem + 0.5vw, 1.375rem);
+      --body-size:     clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+      --label-size:    0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long:  420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2xl);
+      padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+      max-width: 1200px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Typography */
+    .label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--on-surface-variant);
+      display: block;
+    }
+
+    .headline {
+      font-family: var(--font-headline);
+      font-weight: 300;
+      letter-spacing: 0;
+      line-height: 1.15;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline strong {
+      font-weight: 600;
+    }
+
+    .display-title {
+      font-size: var(--display-size);
+    }
+
+    .section-title {
+      font-size: var(--headline-size);
+    }
+
+    .subhead {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.25;
+      margin: 0;
+      color: var(--on-surface);
+    }
+
+    .prose {
+      max-width: 65ch;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .prose + .prose {
+      margin-top: var(--space-md);
+    }
+    .prose-muted {
+      color: var(--on-surface-variant);
+    }
+
+    .key-value {
+      font-family: var(--font-label);
+      font-weight: 300;
+      font-size: 2rem;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+
+    /* Section framing */
+    .narrative-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-top: var(--space-lg);
+      border-top: var(--rule);
+    }
+
+    .section-head {
+      display: grid;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-md);
+    }
+
+    /* Masthead / Hero */
+    .masthead {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      border-bottom: var(--rule);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md) var(--space-xl);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+
+    .meta-item {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .meta-val {
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+
+    /* Asymmetric grid layouts */
+    .split-8-4 {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-4-8 {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    .split-6-6 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Carbon flat layers */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-md);
+    }
+    .layer-lg {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer,
+    .layer-lg .layer {
+      background: var(--surface-container-high);
+    }
+
+    .key-tile {
+      border-bottom: var(--indicator);
+    }
+
+    /* Tags (only rounded-full element in Carbon) */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 var(--space-sm);
+      border-radius: var(--rounded-full);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-size: var(--label-size);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    .tag-neutral {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .tag-positive {
+      background: var(--positive-surface);
+      color: var(--on-surface);
+    }
+    .tag-purple {
+      background: var(--purple-surface);
+      color: var(--on-surface);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      border-radius: 0;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--primary);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-container);
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Carbon interactive tab bar (local to a widget, not page navigation) */
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      border-bottom: var(--rule);
+    }
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: color var(--dur-micro) var(--ease-out),
+                  background-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+    }
+    .tab-btn.is-active {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Summary KPI strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .kpi-tile {
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+    }
+    .kpi-helper {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+    }
+
+    /* Interactive Section 0: Iterative ML Cell Loop */
+    .loop-container {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .loop-steps {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-xs);
+    }
+    .loop-step-btn {
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-body);
+      color: var(--on-surface-variant);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .loop-step-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .loop-step-btn.is-active {
+      background: var(--surface-container);
+      color: var(--on-surface);
+      border-bottom: var(--indicator);
+    }
+    .loop-step-title {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+    }
+
+    .notebook-cell {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+    }
+    .cell-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-sm);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xs);
+    }
+    .code-block {
+      margin: 0;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--rule);
+      font-family: var(--font-label);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--on-surface);
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .cell-output {
+      padding: var(--space-sm) var(--space-md);
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      line-height: 1.45;
+      color: var(--on-surface);
+    }
+
+    /* Section 1: Stack Responsibility Explorer */
+    .stack-list {
+      display: grid;
+      gap: 0;
+      border-top: var(--rule);
+    }
+    .stack-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) minmax(0, 2fr);
+      gap: var(--space-md);
+      padding: var(--space-md) var(--space-sm);
+      border-bottom: var(--rule);
+      align-items: start;
+    }
+    .stack-row-head {
+      background: var(--surface-container-high);
+      padding: var(--space-sm);
+    }
+    .stack-layer-name {
+      font-weight: 600;
+      font-size: 0.9375rem;
+    }
+    .ownership-badge {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: var(--space-xs) var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+    .own-gcp {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+    .own-user {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .own-shared {
+      background: var(--positive-surface);
+      color: var(--on-surface);
+    }
+    .stack-desc {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Section 2: Runtime Template Switcher & Origin Table */
+    .template-nav {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .template-btn {
+      display: grid;
+      gap: var(--space-xs);
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-md);
+      background: var(--surface-container);
+      border: 0;
+      border-left: 2px solid transparent;
+      text-align: left;
+      cursor: pointer;
+      font-family: var(--font-body);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .template-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .template-btn.is-active {
+      background: var(--surface-container);
+      border-left: var(--indicator);
+    }
+    .template-btn-title {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--on-surface);
+    }
+    .template-btn-sub {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+      gap: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--rule);
+    }
+    .spec-cell {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .spec-val {
+      font-family: var(--font-label);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      font-weight: 500;
+    }
+
+    /* Notifications */
+    .notification {
+      background: var(--surface-container);
+      border-left: 3px solid var(--primary);
+      padding: var(--space-md);
+      display: flex;
+      gap: var(--space-md);
+      align-items: flex-start;
+    }
+    .notification.is-positive {
+      border-left-color: var(--tertiary);
+    }
+    .notification-icon {
+      color: var(--primary);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .notification.is-positive .notification-icon {
+      color: var(--tertiary);
+    }
+
+    /* Section 3: Interactive Workbench Pipeline Schematic */
+    .schematic-wrapper {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      display: grid;
+      gap: var(--space-lg);
+    }
+    .schematic-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--background);
+      border: var(--rule);
+      padding: var(--space-md);
+    }
+    .schematic-svg {
+      display: block;
+      width: 100%;
+      min-width: 720px;
+      height: auto;
+    }
+    .node-group {
+      cursor: pointer;
+    }
+    .node-box {
+      fill: var(--surface-container);
+      stroke: var(--outline);
+      stroke-width: 1;
+      transition: fill var(--dur-micro) var(--ease-out),
+                  stroke var(--dur-micro) var(--ease-out);
+    }
+    .node-group:hover .node-box {
+      fill: var(--surface-container-high);
+      stroke: var(--on-surface);
+    }
+    .node-group.is-selected .node-box {
+      fill: var(--primary-container);
+      stroke: var(--primary);
+      stroke-width: 2;
+    }
+    .node-title {
+      font-family: var(--font-headline);
+      font-size: 13px;
+      font-weight: 600;
+      fill: var(--on-surface);
+    }
+    .node-sub {
+      font-family: var(--font-label);
+      font-size: 10px;
+      fill: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .zone-label {
+      font-family: var(--font-label);
+      font-size: 10px;
+      font-weight: 500;
+      fill: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    .flow-line {
+      stroke: var(--outline);
+      stroke-width: 1.5;
+      fill: none;
+    }
+    .flow-line-active {
+      stroke: var(--primary);
+      stroke-width: 2;
+      fill: none;
+    }
+    .zone-divider {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+      stroke-dasharray: 4 4;
+    }
+    .arrow-head-muted {
+      fill: var(--outline);
+    }
+    .arrow-head-primary {
+      fill: var(--primary);
+    }
+    .icon-sm {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    .icon-md {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .pipeline-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .pipe-pill-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      border: var(--rule);
+      border-bottom: 2px solid transparent;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .pipe-pill-btn:hover {
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+    }
+    .pipe-pill-btn.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+
+    /* Tables */
+    .data-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    .data-table th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--on-surface);
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .data-table td {
+      padding: var(--space-md);
+      border-bottom: var(--rule);
+      vertical-align: top;
+      color: var(--on-surface);
+    }
+    .data-table tbody tr:nth-child(even) {
+      background: var(--surface-container);
+    }
+    .data-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+    }
+
+    /* Section 4: Workload Matcher */
+    .matcher-questions {
+      display: grid;
+      gap: var(--space-md);
+    }
+    .q-group {
+      display: grid;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-md);
+      border-bottom: var(--rule);
+    }
+    .q-options {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+    .choice-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: var(--background);
+      border: var(--rule);
+      border-left: 3px solid transparent;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+      display: grid;
+      gap: var(--space-xs);
+      align-content: start;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .choice-btn:hover {
+      background: var(--surface-container-high);
+    }
+    .choice-btn.is-selected {
+      background: var(--primary-container);
+      border-left: 3px solid var(--primary);
+    }
+    .choice-sub {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    .score-bar-track {
+      display: flex;
+      height: 12px;
+      width: 100%;
+      background: var(--surface-container-high);
+      gap: 2px;
+    }
+    .score-bar-colab {
+      background: var(--data-1);
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .score-bar-workbench {
+      background: var(--data-2);
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    .reason-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .reason-list > li + li {
+      border-top: var(--rule);
+      padding-top: var(--space-sm);
+      margin-top: var(--space-sm);
+    }
+
+    /* Container queries for component adaptation */
+    .card-wrapper {
+      container-type: inline-size;
+    }
+    @container (max-width: 520px) {
+      .q-options {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .stack-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-xs);
+      }
+      .stack-row-head {
+        display: none;
+      }
+    }
+
+    /* Footer */
+    .artifact-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      display: grid;
+      gap: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Mobile breakpoint */
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-xl);
+      }
+      .split-8-4,
+      .split-5-7,
+      .split-4-8,
+      .split-6-6 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .loop-steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration:  0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior:     auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <div class="meta-strip">
+        <div class="meta-item">
+          <span class="label">Topic Scope</span>
+          <span class="meta-val">Agent Platform · Notebooks</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Source Segment</span>
+          <span class="meta-val">04:22:25 – 04:31:14</span>
+        </div>
+        <div class="meta-item">
+          <span class="label">Environments</span>
+          <span class="meta-val">Colab Enterprise · Workbench</span>
+        </div>
+      </div>
+
+      <h1 class="headline display-title">
+        Notebooks in <strong>Agent Platform</strong>
+      </h1>
+
+      <div class="split-8-4">
+        <div>
+          <p class="prose">
+            After models and agents, notebooks form the third core pillar of Agent Platform: interactive code development environments built for testing and developing AI workflows. Instead of running an entire script from start to finish, you write code in discrete cells, execute them one at a time, and inspect every output directly beneath the cell you just ran.
+          </p>
+          <p class="prose">
+            Agent Platform offers two notebook environments—<strong>Colab Enterprise</strong> and <strong>Workbench</strong>. Both execute notebooks, yet they sit at opposite ends of a single operational choice: how much of the underlying environment your team manages itself versus letting Google Cloud provision and govern it for you.
+          </p>
+        </div>
+
+        <aside class="layer key-tile kpi-tile">
+          <span class="label">Core Dividing Line</span>
+          <div class="key-value">2 modes</div>
+          <p class="kpi-helper">
+            Shared speed with zero VM setup in Colab Enterprise, or explicit hardware and software control in Workbench.
+          </p>
+        </aside>
+      </div>
+
+      <!-- Interactive ML Cell Loop Explorer -->
+      <section class="layer-lg loop-container" aria-label="Interactive machine learning notebook iteration loop">
+        <div class="split-8-4" style="align-items: center;">
+          <div>
+            <span class="label">Why Cell-Based Notebooks Fit Machine Learning</span>
+            <h2 class="subhead" style="margin-top: var(--space-xs);">
+              Step through the five-stage iterative loop
+            </h2>
+          </div>
+          <div style="display: flex; gap: var(--space-sm); justify-content: flex-start;">
+            <button type="button" class="btn btn-secondary" onclick="advanceLoopStep()" id="btn-next-cell">
+              <span>Run next cell</span>
+              <i data-lucide="play" class="icon-sm" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="loop-steps" role="tablist" aria-label="ML iteration stages">
+          <button type="button" class="loop-step-btn is-active" onclick="selectLoopStep(0)" id="loop-btn-0">
+            <span class="label">Cell 01</span>
+            <span class="loop-step-title">Load dataset</span>
+          </button>
+          <button type="button" class="loop-step-btn" onclick="selectLoopStep(1)" id="loop-btn-1">
+            <span class="label">Cell 02</span>
+            <span class="loop-step-title">Inspect data</span>
+          </button>
+          <button type="button" class="loop-step-btn" onclick="selectLoopStep(2)" id="loop-btn-2">
+            <span class="label">Cell 03</span>
+            <span class="loop-step-title">Adjust feature</span>
+          </button>
+          <button type="button" class="loop-step-btn" onclick="selectLoopStep(3)" id="loop-btn-3">
+            <span class="label">Cell 04</span>
+            <span class="loop-step-title">Retrain model</span>
+          </button>
+          <button type="button" class="loop-step-btn" onclick="selectLoopStep(4)" id="loop-btn-4">
+            <span class="label">Cell 05</span>
+            <span class="loop-step-title">Check metrics</span>
+          </button>
+        </div>
+
+        <div class="notebook-cell" id="notebook-cell-view">
+          <div class="cell-header">
+            <span class="label" id="cell-badge">IN [1] · STAGE 1 OF 5</span>
+            <span class="tag" id="cell-tag">State preserved in memory</span>
+          </div>
+          <pre class="code-block" id="cell-code"></pre>
+          <div class="cell-output" id="cell-output"></div>
+        </div>
+      </section>
+    </header>
+
+    <!-- SECTION 1: THE CORE TRADE-OFF -->
+    <section class="narrative-section reveal">
+      <div class="section-head">
+        <span class="label">01 // Architectural Comparison</span>
+        <h2 class="headline section-title">
+          Quick shared access or <strong>custom VM control</strong>
+        </h2>
+      </div>
+
+      <div class="split-8-4">
+        <div>
+          <p class="prose">
+            Choosing between Colab Enterprise and Workbench comes down to what your team values most on a given project: getting into a shared notebook within seconds with almost no setup, or shaping the compute instance and software stack around a specific workload.
+          </p>
+        </div>
+        <div class="layer">
+          <span class="label">Comparison Filter</span>
+          <p class="kpi-helper" style="margin-top: var(--space-xs);">
+            Switch focus below to inspect how responsibility shifts across every layer of the stack.
+          </p>
+        </div>
+      </div>
+
+      <div class="card-wrapper">
+        <div class="tab-row" role="tablist" aria-label="Responsibility view filter">
+          <button type="button" class="tab-btn is-active" onclick="setStackFilter('all', this)">Side-by-side matrix</button>
+          <button type="button" class="tab-btn" onclick="setStackFilter('colab', this)">Colab Enterprise focus</button>
+          <button type="button" class="tab-btn" onclick="setStackFilter('workbench', this)">Workbench focus</button>
+        </div>
+
+        <div class="stack-list" id="stack-list">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: COLAB ENTERPRISE -->
+    <section class="narrative-section reveal">
+      <div class="section-head">
+        <span class="label">02 // Managed Collaboration</span>
+        <h2 class="headline section-title">
+          Colab Enterprise brings <strong>real-time editing</strong> under GCP governance
+        </h2>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="layer kpi-tile key-tile">
+          <span class="label">Google Colab Launch</span>
+          <div class="key-value">2017</div>
+          <p class="kpi-helper">Browser-based notebooks, zero install, Google Drive sharing, live co-editing.</p>
+        </div>
+        <div class="layer kpi-tile">
+          <span class="label">Colab Enterprise</span>
+          <div class="key-value">2023</div>
+          <p class="kpi-helper">Brought into GCP with project ownership, IAM roles, and compliance controls.</p>
+        </div>
+        <div class="layer kpi-tile">
+          <span class="label">Access Control</span>
+          <div class="key-value">IAM</div>
+          <p class="kpi-helper">Grant roles to individuals, groups, or domains instead of personal Drive files.</p>
+        </div>
+        <div class="layer kpi-tile">
+          <span class="label">BigQuery Entry</span>
+          <div class="key-value">Native UI</div>
+          <p class="kpi-helper">Create and run notebooks directly against data from inside the BigQuery UI.</p>
+        </div>
+      </div>
+
+      <div class="split-6-6">
+        <div>
+          <p class="prose">
+            Google Colab became popular in 2017 because anyone could open a browser, write Python immediately, and collaborate in real time—multiple teammates inside the same notebook watching each other’s edits appear live, just like a shared document.
+          </p>
+          <p class="prose">
+            Colab Enterprise, introduced in 2023, keeps that collaborative model while moving the notebook out of someone’s personal Drive account and into a <strong>GCP project resource</strong>. Existing IAM groups and organizational policies carry over automatically, giving administrators central visibility and revocation control.
+          </p>
+        </div>
+        <div>
+          <p class="prose">
+            Compute is equally hands-off. GCP provisions <strong>managed runtimes</strong> automatically: if you configure nothing at all, a default runtime spins up the moment you execute your first cell.
+          </p>
+          <p class="prose">
+            Yet automatic does not mean rigid. Platform teams can define saved <strong>runtime templates</strong>—specifying machine types, GPU accelerators, and disk space—so engineers spin up standardized runtimes without configuring VMs one by one. Notebooks also connect to Git repositories for full commit history and rollback.
+          </p>
+        </div>
+      </div>
+
+      <!-- Interactive Runtime Template Explorer -->
+      <div class="layer-lg">
+        <div style="margin-bottom: var(--space-md);">
+          <span class="label">Interactive Runtime Provisioning Explorer</span>
+          <h3 class="subhead" style="margin-top: var(--space-xs);">
+            How GCP provisions compute behind a Colab Enterprise notebook
+          </h3>
+        </div>
+
+        <div class="split-4-8">
+          <div class="template-nav" role="tablist" aria-label="Colab Enterprise runtime profiles">
+            <button type="button" class="template-btn is-active" onclick="selectRuntimeProfile('default', this)">
+              <span class="label">Zero Configuration</span>
+              <span class="template-btn-title">Default Auto-Runtime</span>
+              <span class="template-btn-sub">Triggered on first cell execution</span>
+            </button>
+            <button type="button" class="template-btn" onclick="selectRuntimeProfile('explore', this)">
+              <span class="label">Platform Template A</span>
+              <span class="template-btn-title">Exploration Template</span>
+              <span class="template-btn-sub">Smaller footprint for data analysis</span>
+            </button>
+            <button type="button" class="template-btn" onclick="selectRuntimeProfile('train', this)">
+              <span class="label">Platform Template B</span>
+              <span class="template-btn-title">GPU Training Template</span>
+              <span class="template-btn-sub">Accelerator + expanded disk space</span>
+            </button>
+          </div>
+
+          <div class="layer" id="runtime-detail-panel">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md);">
+              <div>
+                <span class="label" id="rt-eyebrow">MANAGED RUNTIME CONFIGURATION</span>
+                <h4 class="subhead" id="rt-title" style="margin-top: var(--space-xs);"></h4>
+              </div>
+              <span class="tag" id="rt-tag"></span>
+            </div>
+
+            <p class="prose" id="rt-desc" style="margin-bottom: var(--space-md);"></p>
+
+            <div class="spec-grid">
+              <div class="spec-cell">
+                <span class="label">Trigger</span>
+                <span class="spec-val" id="rt-trigger"></span>
+              </div>
+              <div class="spec-cell">
+                <span class="label">Hardware / Accelerators</span>
+                <span class="spec-val" id="rt-hardware"></span>
+              </div>
+              <div class="spec-cell">
+                <span class="label">Disk &amp; Scope</span>
+                <span class="spec-val" id="rt-disk"></span>
+              </div>
+              <div class="spec-cell">
+                <span class="label">Team Governance</span>
+                <span class="spec-val" id="rt-gov"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Consumer Colab (2017) vs Colab Enterprise (2023) -->
+      <div class="data-table-wrap">
+        <table class="data-table" aria-label="Evolution from Google Colab 2017 to Colab Enterprise 2023">
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Google Colab (2017)</th>
+              <th>Colab Enterprise (2023)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Where the notebook lives</strong></td>
+              <td>File inside a personal Google Drive account</td>
+              <td>Managed resource inside a GCP project</td>
+            </tr>
+            <tr>
+              <td><strong>Sharing &amp; access control</strong></td>
+              <td>Document-style Drive sharing links</td>
+              <td>IAM roles granted to individuals, groups, or entire domains; central admin revocation</td>
+            </tr>
+            <tr>
+              <td><strong>Compute provisioning</strong></td>
+              <td>Browser-hosted personal runtime</td>
+              <td>GCP-managed runtimes auto-provisioned or standardized via saved runtime templates</td>
+            </tr>
+            <tr>
+              <td><strong>BigQuery &amp; Git workflow</strong></td>
+              <td>Standalone browser environment</td>
+              <td>Accessible directly inside the BigQuery UI; connects to Git repositories for version history</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 3: WORKBENCH & END-TO-END PIPELINE -->
+    <section class="narrative-section reveal">
+      <div class="section-head">
+        <span class="label">03 // Custom Compute Engine Environment</span>
+        <h2 class="headline section-title">
+          Workbench pairs <strong>JupyterLab on VMs</strong> with the production ML pipeline
+        </h2>
+      </div>
+
+      <div class="split-8-4">
+        <div>
+          <p class="prose">
+            AI Platform Workbench gives ML engineers direct authority over their runtime environment. Every Workbench instance is a managed <strong>JupyterLab</strong> environment running on a <strong>Compute Engine VM</strong>—such as an <code>e2-standard-2</code> instance—preconfigured with popular frameworks including <strong>TensorFlow</strong>, <strong>PyTorch</strong>, <strong>Scikit-learn</strong>, and <strong>XGBoost</strong> to remove manual installation overhead.
+          </p>
+          <p class="prose">
+            When deep learning or large-scale feature engineering demands more power, you attach GPUs directly to the instance or supply a <strong>custom container</strong>. Collaboration works through remote <strong>GitHub repository synchronization</strong>: teammates push and pull commits rather than editing the same cell simultaneously.
+          </p>
+        </div>
+
+        <div class="notification">
+          <i data-lucide="git-branch" class="notification-icon icon-md" aria-hidden="true"></i>
+          <div>
+            <span class="label">Collaboration Distinction</span>
+            <p class="kpi-helper" style="margin-top: var(--space-xs); color: var(--on-surface);">
+              Workbench GitHub sync is asynchronous push-and-pull version control—not real-time simultaneous multi-cursor editing.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive End-to-End Architecture Schematic -->
+      <div class="schematic-wrapper">
+        <div class="split-8-4" style="align-items: end;">
+          <div>
+            <span class="label">Interactive Architecture Schematic</span>
+            <h3 class="subhead" style="margin-top: var(--space-xs);">
+              From raw data ingress to serving endpoints without leaving Workbench
+            </h3>
+          </div>
+          <p class="kpi-helper">
+            Select any component in the diagram or stage buttons below to inspect its role.
+          </p>
+        </div>
+
+        <div class="pipeline-pills" role="tablist" aria-label="Workbench architecture components">
+          <button type="button" class="pipe-pill-btn" onclick="selectPipeNode('bigquery')" id="pill-bigquery">1. BigQuery</button>
+          <button type="button" class="pipe-pill-btn" onclick="selectPipeNode('gcs')" id="pill-gcs">2. Cloud Storage</button>
+          <button type="button" class="pipe-pill-btn is-active" onclick="selectPipeNode('workbench')" id="pill-workbench">3. Workbench VM</button>
+          <button type="button" class="pipe-pill-btn" onclick="selectPipeNode('github')" id="pill-github">4. GitHub Sync</button>
+          <button type="button" class="pipe-pill-btn" onclick="selectPipeNode('featurestore')" id="pill-featurestore">5. Feature Store</button>
+          <button type="button" class="pipe-pill-btn" onclick="selectPipeNode('training')" id="pill-training">6. Training Pipelines</button>
+          <button type="button" class="pipe-pill-btn" onclick="selectPipeNode('registry')" id="pill-registry">7. Model Registry</button>
+          <button type="button" class="pipe-pill-btn" onclick="selectPipeNode('serving')" id="pill-serving">8. Serving Endpoints</button>
+        </div>
+
+        <div class="schematic-svg-wrap">
+          <svg class="schematic-svg" viewBox="0 0 920 310" role="img" aria-label="Interactive Workbench end-to-end architecture diagram">
+            <defs>
+              <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" class="arrow-head-muted"></path>
+              </marker>
+              <marker id="arrow-primary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" class="arrow-head-primary"></path>
+              </marker>
+            </defs>
+
+            <!-- Zone labels -->
+            <text x="20" y="24" class="zone-label">DATA SOURCES &amp; STORAGE</text>
+            <text x="290" y="24" class="zone-label">DEVELOPMENT ENVIRONMENT</text>
+            <text x="630" y="24" class="zone-label">AGENT PLATFORM PRODUCTION SERVICES</text>
+
+            <!-- Zone dividers -->
+            <line x1="255" y1="12" x2="255" y2="296" class="zone-divider"></line>
+            <line x1="600" y1="12" x2="600" y2="296" class="zone-divider"></line>
+
+            <!-- Connectors -->
+            <path d="M 215 95 L 290 125" class="flow-line-active" marker-end="url(#arrow-primary)"></path>
+            <path d="M 215 215 L 290 165" class="flow-line-active" marker-end="url(#arrow-primary)"></path>
+            <path d="M 445 205 L 445 232" class="flow-line" marker-end="url(#arrow-muted)"></path>
+
+            <path d="M 575 110 L 635 72" class="flow-line-active" marker-end="url(#arrow-primary)"></path>
+            <path d="M 575 135 L 635 135" class="flow-line-active" marker-end="url(#arrow-primary)"></path>
+            <path d="M 575 160 L 635 198" class="flow-line-active" marker-end="url(#arrow-primary)"></path>
+            <path d="M 575 182 L 635 262" class="flow-line-active" marker-end="url(#arrow-primary)"></path>
+
+            <!-- Node: BigQuery -->
+            <g class="node-group" id="svg-node-bigquery" onclick="selectPipeNode('bigquery')" tabindex="0" role="button" aria-label="Inspect BigQuery integration">
+              <rect x="20" y="55" width="195" height="78" class="node-box"></rect>
+              <text x="34" y="82" class="node-sub">DATA WAREHOUSE</text>
+              <text x="34" y="104" class="node-title">BigQuery</text>
+              <text x="34" y="121" class="node-sub">Pull raw data</text>
+            </g>
+
+            <!-- Node: Cloud Storage -->
+            <g class="node-group" id="svg-node-gcs" onclick="selectPipeNode('gcs')" tabindex="0" role="button" aria-label="Inspect Cloud Storage integration">
+              <rect x="20" y="175" width="195" height="78" class="node-box"></rect>
+              <text x="34" y="202" class="node-sub">OBJECT STORAGE</text>
+              <text x="34" y="224" class="node-title">Cloud Storage</text>
+              <text x="34" y="241" class="node-sub">Datasets &amp; artifacts</text>
+            </g>
+
+            <!-- Node: Workbench Instance -->
+            <g class="node-group is-selected" id="svg-node-workbench" onclick="selectPipeNode('workbench')" tabindex="0" role="button" aria-label="Inspect Workbench Compute Engine VM">
+              <rect x="292" y="65" width="280" height="140" class="node-box"></rect>
+              <text x="310" y="92" class="node-sub">COMPUTE ENGINE VM (E.G. E2-STANDARD-2)</text>
+              <text x="310" y="116" class="node-title">Workbench · JupyterLab</text>
+              <text x="310" y="140" class="node-sub">PREINSTALLED: TENSORFLOW · PYTORCH</text>
+              <text x="310" y="158" class="node-sub">SCIKIT-LEARN · XGBOOST</text>
+              <text x="310" y="182" class="node-sub">OPTIONAL GPUS + CUSTOM CONTAINERS</text>
+            </g>
+
+            <!-- Node: GitHub Sync -->
+            <g class="node-group" id="svg-node-github" onclick="selectPipeNode('github')" tabindex="0" role="button" aria-label="Inspect GitHub synchronization">
+              <rect x="330" y="234" width="205" height="58" class="node-box"></rect>
+              <text x="346" y="257" class="node-sub">VERSION CONTROL</text>
+              <text x="346" y="277" class="node-title">Remote GitHub Sync</text>
+            </g>
+
+            <!-- Node: Feature Store -->
+            <g class="node-group" id="svg-node-featurestore" onclick="selectPipeNode('featurestore')" tabindex="0" role="button" aria-label="Inspect Feature Store">
+              <rect x="638" y="45" width="258" height="52" class="node-box"></rect>
+              <text x="654" y="66" class="node-sub">01 · ENGINEERED FEATURES</text>
+              <text x="654" y="85" class="node-title">Feature Store</text>
+            </g>
+
+            <!-- Node: Training Pipelines -->
+            <g class="node-group" id="svg-node-training" onclick="selectPipeNode('training')" tabindex="0" role="button" aria-label="Inspect Training Pipelines">
+              <rect x="638" y="109" width="258" height="52" class="node-box"></rect>
+              <text x="654" y="130" class="node-sub">02 · ORCHESTRATION</text>
+              <text x="654" y="149" class="node-title">Training Pipelines</text>
+            </g>
+
+            <!-- Node: Model Registry -->
+            <g class="node-group" id="svg-node-registry" onclick="selectPipeNode('registry')" tabindex="0" role="button" aria-label="Inspect Model Registry">
+              <rect x="638" y="173" width="258" height="52" class="node-box"></rect>
+              <text x="654" y="194" class="node-sub">03 · ARTIFACT GOVERNANCE</text>
+              <text x="654" y="213" class="node-title">Model Registry</text>
+            </g>
+
+            <!-- Node: Serving Endpoints -->
+            <g class="node-group" id="svg-node-serving" onclick="selectPipeNode('serving')" tabindex="0" role="button" aria-label="Inspect Serving Endpoints">
+              <rect x="638" y="237" width="258" height="52" class="node-box"></rect>
+              <text x="654" y="258" class="node-sub">04 · PRODUCTION INFERENCE</text>
+              <text x="654" y="277" class="node-title">Serving Endpoints</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="layer key-tile" id="pipe-detail-box" style="background: var(--background); border-top: var(--rule);">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+            <div>
+              <span class="label" id="pipe-zone"></span>
+              <h4 class="subhead" id="pipe-title" style="margin-top: var(--space-xs);"></h4>
+            </div>
+            <span class="tag" id="pipe-tag"></span>
+          </div>
+          <p class="prose" id="pipe-desc"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: DECISION GUIDE & FULL COMPARISON MATRIX -->
+    <section class="narrative-section reveal">
+      <div class="section-head">
+        <span class="label">04 // Selection Guide &amp; Reference</span>
+        <h2 class="headline section-title">
+          Choose the notebook that matches <strong>how your team works</strong>
+        </h2>
+      </div>
+
+      <!-- Interactive Workload Matcher -->
+      <div class="layer-lg card-wrapper">
+        <div style="margin-bottom: var(--space-lg);">
+          <span class="label">Interactive Decision Matrix</span>
+          <h3 class="subhead" style="margin-top: var(--space-xs);">
+            Configure your project constraints to see which environment fits best
+          </h3>
+        </div>
+
+        <div class="split-5-7">
+          <div class="matcher-questions" id="matcher-questions">
+            <div class="q-group">
+              <span class="label">1. Collaboration Pattern</span>
+              <div class="q-options">
+                <button type="button" class="choice-btn is-selected" onclick="setAnswer(0, 'colab', this)">
+                  <strong>Live co-editing</strong>
+                  <span class="choice-sub">Teammates edit the same notebook simultaneously and see changes in real time.</span>
+                </button>
+                <button type="button" class="choice-btn" onclick="setAnswer(0, 'workbench', this)">
+                  <strong>GitHub push / pull</strong>
+                  <span class="choice-sub">Engineers work on branches and reconcile via repository commits.</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="q-group">
+              <span class="label">2. Infrastructure &amp; Environment Control</span>
+              <div class="q-options">
+                <button type="button" class="choice-btn is-selected" onclick="setAnswer(1, 'colab', this)">
+                  <strong>Zero-setup or templates</strong>
+                  <span class="choice-sub">Auto-provisioned runtimes or team-wide platform runtime templates.</span>
+                </button>
+                <button type="button" class="choice-btn" onclick="setAnswer(1, 'workbench', this)">
+                  <strong>Custom VM &amp; container</strong>
+                  <span class="choice-sub">Explicit Compute Engine machine types, custom containers, and attached GPUs.</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="q-group">
+              <span class="label">3. Primary Interface &amp; Workflow</span>
+              <div class="q-options">
+                <button type="button" class="choice-btn is-selected" onclick="setAnswer(2, 'colab', this)">
+                  <strong>BigQuery UI &amp; IAM sharing</strong>
+                  <span class="choice-sub">Launch notebooks directly inside BigQuery under IAM project policies.</span>
+                </button>
+                <button type="button" class="choice-btn" onclick="setAnswer(2, 'workbench', this)">
+                  <strong>JupyterLab to Production</strong>
+                  <span class="choice-sub">Unified path into Feature Store, Training Pipelines, Registry, and Serving.</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="q-group" style="border-bottom: 0; padding-bottom: 0;">
+              <span class="label">4. Software Stack Preference</span>
+              <div class="q-options">
+                <button type="button" class="choice-btn is-selected" onclick="setAnswer(3, 'colab', this)">
+                  <strong>Browser-first simplicity</strong>
+                  <span class="choice-sub">Start writing code immediately with no VM setup overhead.</span>
+                </button>
+                <button type="button" class="choice-btn" onclick="setAnswer(3, 'workbench', this)">
+                  <strong>Preconfigured ML VM stack</strong>
+                  <span class="choice-sub">TensorFlow, PyTorch, Scikit-learn, and XGBoost on a dedicated VM.</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="layer" style="background: var(--background); border: var(--rule); display: grid; gap: var(--space-md); align-content: start;">
+            <div>
+              <span class="label">Recommended Environment</span>
+              <h4 class="headline" id="rec-title" style="font-size: 1.75rem; margin-top: var(--space-xs);"></h4>
+            </div>
+
+            <div style="display: grid; gap: var(--space-xs);">
+              <div style="display: flex; justify-content: space-between; font-family: var(--font-label); font-size: var(--label-size);">
+                <span id="score-colab-label">COLAB ENTERPRISE: 4/4</span>
+                <span id="score-workbench-label">WORKBENCH: 0/4</span>
+              </div>
+              <div class="score-bar-track" aria-hidden="true">
+                <div class="score-bar-colab" id="bar-colab" style="width: 100%;"></div>
+                <div class="score-bar-workbench" id="bar-workbench" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <p class="prose" id="rec-summary"></p>
+
+            <div>
+              <span class="label" style="margin-bottom: var(--space-sm);">Alignment Breakdown</span>
+              <ul class="reason-list" id="rec-reasons"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Complete Reference Table -->
+      <div class="data-table-wrap">
+        <table class="data-table" aria-label="Full feature comparison between Colab Enterprise and Workbench">
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>Colab Enterprise</th>
+              <th>Workbench (AI Platform)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Core Interface</strong></td>
+              <td>Colab browser notebook inside GCP &amp; BigQuery UI</td>
+              <td>Managed JupyterLab running on a Compute Engine VM</td>
+            </tr>
+            <tr>
+              <td><strong>Compute &amp; Hardware</strong></td>
+              <td>Auto-provisioned managed runtimes; standardized via runtime templates (CPU/GPU/disk)</td>
+              <td>User-defined VM machine type (e.g., <code>e2-standard-2</code>), optional attached GPUs</td>
+            </tr>
+            <tr>
+              <td><strong>Software &amp; Packages</strong></td>
+              <td>Zero configuration required before running the first cell</td>
+              <td>Preinstalled TensorFlow, PyTorch, Scikit-learn, XGBoost; supports custom containers</td>
+            </tr>
+            <tr>
+              <td><strong>Collaboration Mode</strong></td>
+              <td>Real-time simultaneous editing inside the same shared project notebook</td>
+              <td>Asynchronous collaboration via remote GitHub repository push and pull</td>
+            </tr>
+            <tr>
+              <td><strong>Version Control</strong></td>
+              <td>Git repository integration for commits, change history, and rollbacks</td>
+              <td>Remote GitHub repository synchronization for notebook version control</td>
+            </tr>
+            <tr>
+              <td><strong>Access &amp; Governance</strong></td>
+              <td>GCP project resource governed by IAM roles for users, groups, or domains</td>
+              <td>Compute Engine VM &amp; GCP project IAM access controls</td>
+            </tr>
+            <tr>
+              <td><strong>GCP &amp; ML Services</strong></td>
+              <td>Agent Platform integration; native creation and execution inside BigQuery UI</td>
+              <td>BigQuery, Cloud Storage, Feature Store, Training Pipelines, Model Registry, Serving Endpoints</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="artifact-footer">
+      <span class="label">Source Attribution</span>
+      <p style="margin: 0;">
+        Synthesized from “68. Colab Enterprise and Workbench” (04:22:25 – 04:31:14, Agent Platform curriculum). All architectural comparisons, dates (Google Colab 2017; Colab Enterprise 2023), instance examples (Compute Engine e2-standard-2), preinstalled frameworks, and GCP service integrations reflect the provided source material.
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    // Defensive JS: template literals for all strings, hoisted function declarations, null guards
+
+    const loopStages = [
+      {
+        badge: `IN [1] · STAGE 1 OF 5 · LOAD DATASET`,
+        tag: `BigQuery / Cloud Storage ingress`,
+        code: `# Pull raw training records directly into the notebook session\ndf = load_bq_table("project.analytics.customer_features")`,
+        output: `Loaded 142,800 rows × 18 columns into memory (DataFrame stays live for next cells).`
+      },
+      {
+        badge: `IN [2] · STAGE 2 OF 5 · INSPECT`,
+        tag: `Immediate inline output`,
+        code: `# Inspect distributions and missing values right under the cell\ndf.describe()[["tenure_months", "monthly_usage", "churned"]]`,
+        output: `tenure_months: mean=24.3, nulls=0 | monthly_usage: skew=1.84, nulls=312`
+      },
+      {
+        badge: `IN [3] · STAGE 3 OF 5 · ADJUST FEATURE`,
+        tag: `Fast single-cell iteration`,
+        code: `# Adjust a single feature transform without re-running data ingestion\ndf["usage_log"] = np.log1p(df["monthly_usage"].fillna(0))`,
+        output: `Updated feature column "usage_log" in 0.14s — ready to retrain immediately.`
+      },
+      {
+        badge: `IN [4] · STAGE 4 OF 5 · RETRAIN`,
+        tag: `XGBoost / PyTorch / TensorFlow`,
+        code: `# Retrain model on the adjusted feature set\nmodel.fit(df[["tenure_months", "usage_log"]], df["churned"])`,
+        output: `Training complete (400 estimators). Model object updated in notebook state.`
+      },
+      {
+        badge: `IN [5] · STAGE 5 OF 5 · CHECK METRICS`,
+        tag: `Compare & repeat loop`,
+        code: `# Evaluate metrics right below the training step before deciding next tweak\nevaluate_auc(model, val_features, val_labels)`,
+        output: `Validation ROC-AUC: 0.884 (+0.021 vs previous cell run). Ready for next iteration.`
+      }
+    ];
+
+    let currentLoopIndex = 0;
+
+    function selectLoopStep(idx) {
+      if (idx < 0 || idx >= loopStages.length) return;
+      currentLoopIndex = idx;
+      const stage = loopStages[idx];
+
+      for (let i = 0; i < loopStages.length; i++) {
+        const btn = document.getElementById(`loop-btn-${i}`);
+        if (btn) {
+          if (i === idx) btn.classList.add(`is-active`);
+          else btn.classList.remove(`is-active`);
+        }
+      }
+
+      const badge = document.getElementById(`cell-badge`);
+      const tag = document.getElementById(`cell-tag`);
+      const code = document.getElementById(`cell-code`);
+      const out = document.getElementById(`cell-output`);
+
+      if (badge) badge.textContent = stage.badge;
+      if (tag) tag.textContent = stage.tag;
+      if (code) code.textContent = stage.code;
+      if (out) out.textContent = stage.output;
+    }
+
+    function advanceLoopStep() {
+      const next = (currentLoopIndex + 1) % loopStages.length;
+      selectLoopStep(next);
+    }
+
+    const stackLayers = [
+      {
+        layer: `Compute Provisioning`,
+        colabOwner: `GCP Managed`,
+        colabClass: `own-gcp`,
+        colabDesc: `GCP provisions a default runtime automatically on first cell execution, or from a saved runtime template.`,
+        wbOwner: `Team Configured`,
+        wbClass: `own-user`,
+        wbDesc: `You choose the Compute Engine VM machine type (e.g., e2-standard-2) and attach GPUs directly.`
+      },
+      {
+        layer: `Software & ML Packages`,
+        colabOwner: `Zero Setup`,
+        colabClass: `own-gcp`,
+        colabDesc: `Browser-first managed environment with no local install or cluster creation needed beforehand.`,
+        wbOwner: `Preconfigured + Custom`,
+        wbClass: `own-shared`,
+        wbDesc: `Preinstalled TensorFlow, PyTorch, Scikit-learn, XGBoost—plus full support for custom containers and packages.`
+      },
+      {
+        layer: `Collaboration Model`,
+        colabOwner: `Real-Time Co-Editing`,
+        colabClass: `own-gcp`,
+        colabDesc: `Multiple teammates open the same project notebook and see each other’s edits live as they happen.`,
+        wbOwner: `Async GitHub Sync`,
+        wbClass: `own-user`,
+        wbDesc: `Teammates push and pull changes through remote GitHub repositories; no simultaneous live co-editing.`
+      },
+      {
+        layer: `Access & Ownership`,
+        colabOwner: `GCP Project + IAM`,
+        colabClass: `own-gcp`,
+        colabDesc: `Lives inside the GCP project (not personal Drive); access granted via IAM to users, groups, or domains.`,
+        wbOwner: `VM + GCP IAM`,
+        wbClass: `own-shared`,
+        wbDesc: `Managed JupyterLab instance governed within your GCP project infrastructure.`
+      },
+      {
+        layer: `Version History`,
+        colabOwner: `Git Integration`,
+        colabClass: `own-shared`,
+        colabDesc: `Connect Git repositories to commit notebooks, inspect change history, and roll back versions.`,
+        wbOwner: `GitHub Sync`,
+        wbClass: `own-shared`,
+        wbDesc: `Built-in synchronization with remote GitHub repositories for version control.`
+      },
+      {
+        layer: `Ecosystem Workflows`,
+        colabOwner: `Agent Platform & BigQuery UI`,
+        colabClass: `own-gcp`,
+        colabDesc: `Create and run notebooks directly inside the BigQuery UI alongside your SQL queries.`,
+        wbOwner: `Full ML Production Loop`,
+        wbClass: `own-user`,
+        wbDesc: `Connects BigQuery & Cloud Storage straight through to Feature Store, Training Pipelines, Model Registry, and Serving Endpoints.`
+      }
+    ];
+
+    function setStackFilter(mode, clickedBtn) {
+      const container = document.getElementById(`stack-list`);
+      if (!container) return;
+
+      const tabs = document.querySelectorAll(`.tab-btn`);
+      tabs.forEach(function(t) { t.classList.remove(`is-active`); });
+      if (clickedBtn) clickedBtn.classList.add(`is-active`);
+
+      let html = ``;
+      if (mode === `all`) {
+        html += `<div class="stack-row stack-row-head">
+          <span class="label">Stack Layer</span>
+          <span class="label">Colab Enterprise</span>
+          <span class="label">Workbench</span>
+        </div>`;
+      } else if (mode === `colab`) {
+        html += `<div class="stack-row stack-row-head" style="grid-template-columns: minmax(0, 1.4fr) minmax(0, 3fr);">
+          <span class="label">Stack Layer</span>
+          <span class="label">Colab Enterprise Architecture</span>
+        </div>`;
+      } else {
+        html += `<div class="stack-row stack-row-head" style="grid-template-columns: minmax(0, 1.4fr) minmax(0, 3fr);">
+          <span class="label">Stack Layer</span>
+          <span class="label">Workbench Architecture</span>
+        </div>`;
+      }
+
+      stackLayers.forEach(function(item) {
+        if (mode === `all`) {
+          html += `<div class="stack-row">
+            <div class="stack-layer-name">${item.layer}</div>
+            <div>
+              <span class="ownership-badge ${item.colabClass}">${item.colabOwner}</span>
+              <p class="stack-desc">${item.colabDesc}</p>
+            </div>
+            <div>
+              <span class="ownership-badge ${item.wbClass}">${item.wbOwner}</span>
+              <p class="stack-desc">${item.wbDesc}</p>
+            </div>
+          </div>`;
+        } else if (mode === `colab`) {
+          html += `<div class="stack-row" style="grid-template-columns: minmax(0, 1.4fr) minmax(0, 3fr);">
+            <div class="stack-layer-name">${item.layer}</div>
+            <div>
+              <span class="ownership-badge ${item.colabClass}">${item.colabOwner}</span>
+              <p class="stack-desc">${item.colabDesc}</p>
+            </div>
+          </div>`;
+        } else {
+          html += `<div class="stack-row" style="grid-template-columns: minmax(0, 1.4fr) minmax(0, 3fr);">
+            <div class="stack-layer-name">${item.layer}</div>
+            <div>
+              <span class="ownership-badge ${item.wbClass}">${item.wbOwner}</span>
+              <p class="stack-desc">${item.wbDesc}</p>
+            </div>
+          </div>`;
+        }
+      });
+
+      container.innerHTML = html;
+    }
+
+    const runtimeProfiles = {
+      default: {
+        title: `Default Auto-Provisioned Runtime`,
+        tag: `Zero pre-configuration`,
+        desc: `When a team member opens a Colab Enterprise notebook without selecting any template or creating a VM, GCP provisions a default runtime automatically the moment the first cell is executed.`,
+        trigger: `First cell execution`,
+        hardware: `Standard CPU runtime (managed)`,
+        disk: `Managed default disk`,
+        gov: `IAM project access controls`
+      },
+      explore: {
+        title: `Exploration Runtime Template`,
+        tag: `Platform-standardized`,
+        desc: `A platform team defines a smaller saved runtime template tuned for exploratory data analysis and BigQuery inspection. Analysts spin up consistent runtimes from the template without configuring machines manually.`,
+        trigger: `Selected from saved template`,
+        hardware: `Right-sized CPU machine type`,
+        disk: `Standard exploration disk`,
+        gov: `Pre-approved by platform team`
+      },
+      train: {
+        title: `GPU Training Runtime Template`,
+        tag: `Accelerator-enabled`,
+        desc: `For model training workloads inside Colab Enterprise, platform teams define a saved runtime template with attached GPU accelerators, higher-capacity machine types, and expanded disk space.`,
+        trigger: `Selected from saved template`,
+        hardware: `Custom machine type + GPU accelerator`,
+        disk: `Expanded training disk space`,
+        gov: `Standardized across entire team`
+      }
+    };
+
+    function selectRuntimeProfile(key, clickedBtn) {
+      const profile = runtimeProfiles[key];
+      if (!profile) return;
+
+      const btns = document.querySelectorAll(`.template-btn`);
+      btns.forEach(function(b) { b.classList.remove(`is-active`); });
+      if (clickedBtn) clickedBtn.classList.add(`is-active`);
+
+      const title = document.getElementById(`rt-title`);
+      const tag = document.getElementById(`rt-tag`);
+      const desc = document.getElementById(`rt-desc`);
+      const trigger = document.getElementById(`rt-trigger`);
+      const hw = document.getElementById(`rt-hardware`);
+      const disk = document.getElementById(`rt-disk`);
+      const gov = document.getElementById(`rt-gov`);
+
+      if (title) title.textContent = profile.title;
+      if (tag) tag.textContent = profile.tag;
+      if (desc) desc.textContent = profile.desc;
+      if (trigger) trigger.textContent = profile.trigger;
+      if (hw) hw.textContent = profile.hardware;
+      if (disk) disk.textContent = profile.disk;
+      if (gov) gov.textContent = profile.gov;
+    }
+
+    const pipeNodes = {
+      bigquery: {
+        zone: `DATA SOURCES & STORAGE`,
+        title: `BigQuery — Raw Data Ingestion`,
+        tag: `SQL & Feature Input`,
+        desc: `From your Workbench instance, connect directly to BigQuery to query and pull raw tables into your notebook for exploratory analysis and feature engineering.`
+      },
+      gcs: {
+        zone: `DATA SOURCES & STORAGE`,
+        title: `Cloud Storage — Datasets & Model Artifacts`,
+        tag: `Object Storage`,
+        desc: `Seamless bidirectional access to Cloud Storage buckets for importing raw datasets or saving intermediate results, processed datasets, and trained model artifacts.`
+      },
+      workbench: {
+        zone: `DEVELOPMENT ENVIRONMENT`,
+        title: `Workbench Instance — Managed JupyterLab on Compute Engine`,
+        tag: `Core Compute Node`,
+        desc: `Runs JupyterLab on a Compute Engine VM you define (for example, an e2-standard-2 instance). Ships with TensorFlow, PyTorch, Scikit-learn, and XGBoost preinstalled, and lets you attach GPUs or run a custom container.`
+      },
+      github: {
+        zone: `VERSION CONTROL`,
+        title: `Remote GitHub Synchronization`,
+        tag: `Async Collaboration`,
+        desc: `Synchronize your notebooks with remote GitHub repositories for version history and team collaboration through standard push and pull workflows (distinct from real-time co-editing).`
+      },
+      featurestore: {
+        zone: `AGENT PLATFORM PRODUCTION SERVICES`,
+        title: `Feature Store — Shared ML Features`,
+        tag: `Stage 01 Production`,
+        desc: `Once features are engineered and validated inside your Workbench notebook, push them directly to the Feature Store so training and serving pipelines share consistent feature definitions.`
+      },
+      training: {
+        zone: `AGENT PLATFORM PRODUCTION SERVICES`,
+        title: `Training Pipelines — Scalable Orchestration`,
+        tag: `Stage 02 Production`,
+        desc: `Kick off managed training pipelines directly from your notebook environment when experiments are ready to move beyond interactive single-VM runs.`
+      },
+      registry: {
+        zone: `AGENT PLATFORM PRODUCTION SERVICES`,
+        title: `Model Registry — Versioned Models`,
+        tag: `Stage 03 Production`,
+        desc: `Register trained and validated models into the central Model Registry directly from Workbench to track versions and govern promotion.`
+      },
+      serving: {
+        zone: `AGENT PLATFORM PRODUCTION SERVICES`,
+        title: `Serving Endpoints — Live Inference`,
+        tag: `Stage 04 Production`,
+        desc: `Deploy registered models to managed Serving Endpoints without leaving your notebook environment, completing a unified experimentation-to-production loop.`
+      }
+    };
+
+    function selectPipeNode(key) {
+      const node = pipeNodes[key];
+      if (!node) return;
+
+      const allKeys = Object.keys(pipeNodes);
+      allKeys.forEach(function(k) {
+        const pill = document.getElementById(`pill-${k}`);
+        const svgEl = document.getElementById(`svg-node-${k}`);
+        if (pill) {
+          if (k === key) pill.classList.add(`is-active`);
+          else pill.classList.remove(`is-active`);
+        }
+        if (svgEl) {
+          if (k === key) svgEl.classList.add(`is-selected`);
+          else svgEl.classList.remove(`is-selected`);
+        }
+      });
+
+      const z = document.getElementById(`pipe-zone`);
+      const t = document.getElementById(`pipe-title`);
+      const tag = document.getElementById(`pipe-tag`);
+      const d = document.getElementById(`pipe-desc`);
+
+      if (z) z.textContent = node.zone;
+      if (t) t.textContent = node.title;
+      if (tag) tag.textContent = node.tag;
+      if (d) d.textContent = node.desc;
+    }
+
+    // Workload Matcher state
+    const matcherAnswers = [`colab`, `colab`, `colab`, `colab`];
+    const matcherLabels = [
+      {
+        colab: `Collaboration: Real-time simultaneous editing inside a shared project notebook points directly to Colab Enterprise.`,
+        workbench: `Collaboration: Asynchronous GitHub push/pull fits Workbench’s repository-synced JupyterLab workflow.`
+      },
+      {
+        colab: `Infrastructure: Managed auto-runtimes and platform-defined runtime templates remove VM provisioning overhead in Colab Enterprise.`,
+        workbench: `Infrastructure: Selecting exact Compute Engine VM machine types, custom containers, and GPUs requires Workbench.`
+      },
+      {
+        colab: `Workflow entry: Creating and running notebooks inside the BigQuery UI with IAM governance is built into Colab Enterprise.`,
+        workbench: `Workflow entry: Pushing directly from JupyterLab into Feature Store, Training Pipelines, Model Registry, and Serving Endpoints anchors Workbench.`
+      },
+      {
+        colab: `Stack setup: Zero-install browser execution on first cell run favors Colab Enterprise.`,
+        workbench: `Stack setup: Preinstalled TensorFlow, PyTorch, Scikit-learn, and XGBoost on a dedicated VM favors Workbench.`
+      }
+    ];
+
+    function setAnswer(qIndex, choice, clickedBtn) {
+      if (qIndex < 0 || qIndex >= matcherAnswers.length) return;
+      matcherAnswers[qIndex] = choice;
+
+      const group = clickedBtn ? clickedBtn.closest(`.q-options`) : null;
+      if (group) {
+        const siblings = group.querySelectorAll(`.choice-btn`);
+        siblings.forEach(function(b) { b.classList.remove(`is-selected`); });
+      }
+      if (clickedBtn) clickedBtn.classList.add(`is-selected`);
+
+      updateRecommendation();
+    }
+
+    function updateRecommendation() {
+      let colabScore = 0;
+      let wbScore = 0;
+      const reasons = [];
+
+      for (let i = 0; i < matcherAnswers.length; i++) {
+        if (matcherAnswers[i] === `colab`) {
+          colabScore++;
+          reasons.push(matcherLabels[i].colab);
+        } else {
+          wbScore++;
+          reasons.push(matcherLabels[i].workbench);
+        }
+      }
+
+      const recTitle = document.getElementById(`rec-title`);
+      const recSummary = document.getElementById(`rec-summary`);
+      const colabLbl = document.getElementById(`score-colab-label`);
+      const wbLbl = document.getElementById(`score-workbench-label`);
+      const barColab = document.getElementById(`bar-colab`);
+      const barWb = document.getElementById(`bar-workbench`);
+      const reasonList = document.getElementById(`rec-reasons`);
+
+      if (colabLbl) colabLbl.textContent = `COLAB ENTERPRISE: ${colabScore}/4`;
+      if (wbLbl) wbLbl.textContent = `WORKBENCH: ${wbScore}/4`;
+      if (barColab) barColab.style.width = `${(colabScore / 4) * 100}%`;
+      if (barWb) barWb.style.width = `${(wbScore / 4) * 100}%`;
+
+      if (recTitle && recSummary) {
+        if (colabScore > wbScore) {
+          recTitle.innerHTML = `Use <strong>Colab Enterprise</strong>`;
+          recSummary.textContent = `Your constraints prioritize fast, shared entry under GCP IAM governance and managed runtime templates over custom VM configuration.`;
+        } else if (wbScore > colabScore) {
+          recTitle.innerHTML = `Use <strong>Workbench</strong>`;
+          recSummary.textContent = `Your constraints prioritize explicit Compute Engine hardware, custom containers, and tight end-to-end MLOps pipeline integration over real-time co-editing.`;
+        } else {
+          recTitle.innerHTML = `<strong>Split decision</strong> — weigh co-editing vs. VM control`;
+          recSummary.textContent = `Your requirements span both models equally. Choose Colab Enterprise if live multi-user collaboration or BigQuery UI access is non-negotiable; choose Workbench if custom containers or direct pipeline deployment is mandatory.`;
+        }
+      }
+
+      if (reasonList) {
+        reasonList.innerHTML = reasons.map(function(r) {
+          return `<li class="kpi-helper" style="color: var(--on-surface);">${r}</li>`;
+        }).join(``);
+      }
+    }
+
+    // Initialize interactive components & scroll reveal
+    document.addEventListener(`DOMContentLoaded`, function() {
+      if (typeof lucide !== `undefined` && lucide.createIcons) {
+        lucide.createIcons();
+      }
+
+      selectLoopStep(0);
+      setStackFilter(`all`, document.querySelector(`.tab-btn`));
+      selectRuntimeProfile(`default`, document.querySelector(`.template-btn`));
+      selectPipeNode(`workbench`);
+      updateRecommendation();
+
+      // Keyboard support for SVG nodes
+      Object.keys(pipeNodes).forEach(function(k) {
+        const el = document.getElementById(`svg-node-${k}`);
+        if (el) {
+          el.addEventListener(`keydown`, function(e) {
+            if (e.key === `Enter` || e.key === ` `) {
+              e.preventDefault();
+              selectPipeNode(k);
+            }
+          });
+        }
+      });
+
+      // Scroll reveal once per section
+      const reveals = document.querySelectorAll(`.reveal`);
+      if (`IntersectionObserver` in window) {
+        const observer = new IntersectionObserver(function(entries) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add(`is-visible`);
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+        reveals.forEach(function(el) { observer.observe(el); });
+      } else {
+        reveals.forEach(function(el) { el.classList.add(`is-visible`); });
+      }
+    });
+  </script>
+</body>
+</html>
