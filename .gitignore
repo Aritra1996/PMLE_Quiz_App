@@ -6,3 +6,6 @@ Thumbs.db
 .playwright-mcp/
 .vscode/
 .idea/
+professional-machine-learning-engineer.pdf
+exam_questions/*
+!exam_questions/questions.js

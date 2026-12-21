@@ -822,6 +822,10 @@
           Quizzes
           <span id="nav-wrong-badge" class="tab-badge" hidden></span>
         </button>
+        <button type="button" class="view-tab" id="tab-exam-bank">
+          Exam Bank
+          <span id="nav-exam-wrong-badge" class="tab-badge" hidden></span>
+        </button>
       </nav>
       <div class="topbar-actions">
         <button type="button" class="btn" id="theme-toggle" aria-label="Toggle dark mode">
@@ -934,6 +938,9 @@
   <!-- Quizzes & Weak-Area Analytics View -->
   <div id="quizzes-view" hidden></div>
 
+  <!-- Exam Bank & Mock Exams View -->
+  <div id="exam-bank-view" hidden></div>
+
   <!-- Integrated Reader Shell -->
   <div id="reader-view" class="reader-shell" aria-hidden="true">
     <div class="reader-bar">
@@ -945,6 +952,7 @@
         <button type="button" class="btn" id="prev-chapter" title="Previous chapter (Left Arrow)">&larr; Prev</button>
         <button type="button" class="btn" id="next-chapter" title="Next chapter (Right Arrow)">Next &rarr;</button>
         <button type="button" class="btn" id="reader-quiz-btn">Quiz Chapter</button>
+        <button type="button" class="btn" id="reader-exam-btn">Exam Qs</button>
         <button type="button" class="btn" id="reader-complete-btn">Mark Complete</button>
         <button type="button" class="btn btn-primary" id="reader-complete-next-btn">Complete &amp; Next &rarr;</button>
       </div>
@@ -952,9 +960,10 @@
     <iframe id="reader-frame" class="reader-frame" title="PMLE Chapter Content"></iframe>
   </div>
 
-  <!-- Static manifest and quiz bank for file:// and static hosting -->
+  <!-- Static manifest and question banks for file:// and static hosting -->
   <script src="pmle_site_pages/manifest.js"></script>
   <script src="quiz_data/questions.js"></script>
+  <script src="exam_questions/questions.js"></script>
   <script src="quiz.js"></script>
   <script>
     (() => {
@@ -978,7 +987,7 @@
         filter: 'all',
         query: '',
         activeNumber: null,
-        activeView: 'library', // 'library' | 'quizzes' | 'reader'
+        activeView: 'library', // 'library' | 'quizzes' | 'exam-bank' | 'reader'
         discoveryMode: 'manifest',
         quizInitialized: false
       };
@@ -988,9 +997,12 @@
         brandLink: document.getElementById('brand-link'),
         tabLibrary: document.getElementById('tab-library'),
         tabQuizzes: document.getElementById('tab-quizzes'),
+        tabExamBank: document.getElementById('tab-exam-bank'),
         navWrongBadge: document.getElementById('nav-wrong-badge'),
+        navExamWrongBadge: document.getElementById('nav-exam-wrong-badge'),
         libraryView: document.getElementById('library-view'),
         quizzesView: document.getElementById('quizzes-view'),
+        examBankView: document.getElementById('exam-bank-view'),
         readerView: document.getElementById('reader-view'),
         modulesStack: document.getElementById('modules-stack'),
         moduleNav: document.getElementById('module-nav'),
@@ -1010,6 +1022,7 @@
         prevBtn: document.getElementById('prev-chapter'),
         nextBtn: document.getElementById('next-chapter'),
         readerQuizBtn: document.getElementById('reader-quiz-btn'),
+        readerExamBtn: document.getElementById('reader-exam-btn'),
         readerCompleteBtn: document.getElementById('reader-complete-btn'),
         readerCompleteNextBtn: document.getElementById('reader-complete-next-btn'),
         readerFrame: document.getElementById('reader-frame')
@@ -1189,13 +1202,17 @@
         renderModules();
         renderReaderSelect();
 
-        if (!state.quizInitialized && window.PMLEQuiz) {
+        if (!state.quizInitialized && (window.PMLEQuiz || window.PMLEExamBank)) {
           state.quizInitialized = true;
-          window.PMLEQuiz.init(window.PMLEStudyHub);
-        } else if (window.PMLEQuiz) {
-          window.PMLEQuiz.refresh();
+          if (window.PMLEQuiz) window.PMLEQuiz.init(window.PMLEStudyHub);
+          if (window.PMLEExamBank) window.PMLEExamBank.init(window.PMLEStudyHub);
+          renderModules();
+        } else {
+          if (window.PMLEQuiz) window.PMLEQuiz.refresh();
+          if (window.PMLEExamBank) window.PMLEExamBank.refresh();
         }
         updateQuizBadge();
+        updateExamBadge();
         handleHashRoute();
       }
 
@@ -1406,6 +1423,7 @@
             ? String(modAll[modAll.length - 1].number).padStart(2, '0')
             : String(mod.max).padStart(2, '0');
 
+          const examCount = window.PMLEExamBank ? window.PMLEExamBank.getCountForModule(mod.id) : 0;
           summary.innerHTML = `
             <div class="module-summary-left">
               <span class="module-chevron" aria-hidden="true">&#9656;</span>
@@ -1415,6 +1433,7 @@
             <div class="module-summary-right">
               <span class="module-progress${allModDone ? ' is-done' : ''}">${modDone} / ${modAll.length} done</span>
               <button type="button" class="btn btn-sm module-quiz-btn">Quiz Section</button>
+              <button type="button" class="btn btn-sm module-exam-btn"${examCount === 0 ? ' disabled' : ''}>Exam Qs${examCount > 0 ? ` (${examCount})` : ''}</button>
             </div>
           `;
 
@@ -1423,6 +1442,13 @@
             e.preventDefault();
             e.stopPropagation();
             showQuizzesView(`#quiz/section/${mod.id}`);
+          });
+
+          const modExamBtn = summary.querySelector('.module-exam-btn');
+          modExamBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (examCount > 0) showExamBankView(`#exam-bank/section/${mod.id}`);
           });
 
           const body = document.createElement('div');
@@ -1458,27 +1484,49 @@
         el.readerCompleteBtn.classList.toggle('btn-success', isDone);
         const idx = state.pages.findIndex((p) => p.number === state.activeNumber);
         el.readerCompleteNextBtn.disabled = idx === -1 || idx === state.pages.length - 1;
+        if (el.readerExamBtn) {
+          const examCount = window.PMLEExamBank ? window.PMLEExamBank.getCountForChapter(state.activeNumber) : 0;
+          el.readerExamBtn.textContent = `Exam Qs (${examCount})`;
+          el.readerExamBtn.disabled = examCount === 0;
+          el.readerExamBtn.title = examCount > 0
+            ? `Practice ${examCount} PDF exam question${examCount === 1 ? '' : 's'} for Chapter ${String(state.activeNumber).padStart(2, '0')}`
+            : 'No PDF exam questions mapped to this chapter';
+        }
       }
 
       function syncViewTabs() {
-        const isQuizzes = state.activeView === 'quizzes';
-        el.tabLibrary.toggleAttribute('aria-current', !isQuizzes);
-        if (!isQuizzes) el.tabLibrary.setAttribute('aria-current', 'page');
-        el.tabQuizzes.toggleAttribute('aria-current', isQuizzes);
-        if (isQuizzes) el.tabQuizzes.setAttribute('aria-current', 'page');
+        const map = [
+          [el.tabLibrary, state.activeView === 'library'],
+          [el.tabQuizzes, state.activeView === 'quizzes'],
+          [el.tabExamBank, state.activeView === 'exam-bank']
+        ];
+        for (const [btn, active] of map) {
+          if (!btn) continue;
+          if (active) btn.setAttribute('aria-current', 'page');
+          else btn.removeAttribute('aria-current');
+        }
+      }
+
+      function updateBadgeElement(badgeEl, summary) {
+        if (!badgeEl) return;
+        const wrong = summary ? summary.unresolvedWrong : 0;
+        if (wrong > 0) {
+          badgeEl.textContent = String(wrong);
+          badgeEl.hidden = false;
+          badgeEl.title = `${wrong} unresolved wrong answer${wrong === 1 ? '' : 's'} to retry`;
+        } else {
+          badgeEl.hidden = true;
+        }
       }
 
       function updateQuizBadge() {
-        if (!window.PMLEQuiz || !el.navWrongBadge) return;
-        const summary = window.PMLEQuiz.getSummary();
-        const wrong = summary ? summary.unresolvedWrong : 0;
-        if (wrong > 0) {
-          el.navWrongBadge.textContent = String(wrong);
-          el.navWrongBadge.hidden = false;
-          el.navWrongBadge.title = `${wrong} unresolved wrong answer${wrong === 1 ? '' : 's'} to retry`;
-        } else {
-          el.navWrongBadge.hidden = true;
-        }
+        if (!window.PMLEQuiz) return;
+        updateBadgeElement(el.navWrongBadge, window.PMLEQuiz.getSummary());
+      }
+
+      function updateExamBadge() {
+        if (!window.PMLEExamBank) return;
+        updateBadgeElement(el.navExamWrongBadge, window.PMLEExamBank.getSummary());
       }
 
       function showLibraryView(moduleId = null, pushHash = true) {
@@ -1490,6 +1538,7 @@
         el.appTopbar.hidden = false;
         el.libraryView.hidden = false;
         el.quizzesView.hidden = true;
+        el.examBankView.hidden = true;
         syncViewTabs();
 
         if (pushHash) {
@@ -1520,6 +1569,7 @@
         el.appTopbar.hidden = false;
         el.libraryView.hidden = true;
         el.quizzesView.hidden = false;
+        el.examBankView.hidden = true;
         syncViewTabs();
 
         const targetHash = hash || '#quizzes';
@@ -1528,6 +1578,28 @@
         }
         if (window.PMLEQuiz) {
           window.PMLEQuiz.handleRoute(targetHash);
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      function showExamBankView(hash = '#exam-bank', pushHash = true) {
+        state.activeNumber = null;
+        state.activeView = 'exam-bank';
+        el.readerFrame.src = 'about:blank';
+        el.readerView.classList.remove('is-active');
+        el.readerView.setAttribute('aria-hidden', 'true');
+        el.appTopbar.hidden = false;
+        el.libraryView.hidden = true;
+        el.quizzesView.hidden = true;
+        el.examBankView.hidden = false;
+        syncViewTabs();
+
+        const targetHash = hash || '#exam-bank';
+        if (pushHash && location.hash !== targetHash) {
+          history.pushState(null, '', targetHash);
+        }
+        if (window.PMLEExamBank) {
+          window.PMLEExamBank.handleRoute(targetHash);
         }
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
@@ -1543,6 +1615,7 @@
         el.appTopbar.hidden = true;
         el.libraryView.hidden = true;
         el.quizzesView.hidden = true;
+        el.examBankView.hidden = true;
         el.readerView.classList.add('is-active');
         el.readerView.setAttribute('aria-hidden', 'false');
 
@@ -1584,6 +1657,10 @@
           showQuizzesView(hash, false);
           return;
         }
+        if (hash === '#exam-bank' || hash.startsWith('#exam-bank/')) {
+          showExamBankView(hash, false);
+          return;
+        }
         const modMatch = hash.match(/^#(mod-\d+)$/);
         if (modMatch) {
           showLibraryView(modMatch[1], false);
@@ -1592,10 +1669,56 @@
         showLibraryView(null, false);
       }
 
+      function exportAllProgress() {
+        const payload = {
+          app: 'PMLE_Quiz_App',
+          exportedAt: new Date().toISOString(),
+          version: 2,
+          completedChapters: Array.from(state.completed),
+          quizState: window.PMLEQuiz ? window.PMLEQuiz.getStateSnapshot() : { version: 1, questionStats: {}, attempts: [] },
+          examState: window.PMLEExamBank ? window.PMLEExamBank.getStateSnapshot() : { version: 1, questionStats: {}, attempts: [] }
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `pmle-study-progress-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        if (window.PMLEQuizUtils && window.PMLEQuizUtils.showToast) {
+          window.PMLEQuizUtils.showToast('Full progress exported (Chapters + Quizzes + Exam Bank).');
+        }
+      }
+
+      function importAllProgress(data) {
+        const restored = [];
+        if (data.quizState && window.PMLEQuiz && window.PMLEQuiz.applyStateSnapshot(data.quizState)) {
+          restored.push('Quizzes');
+        }
+        if (data.examState && window.PMLEExamBank && window.PMLEExamBank.applyStateSnapshot(data.examState)) {
+          restored.push('Exam Bank');
+        }
+        if (Array.isArray(data.completedChapters)) {
+          state.completed = new Set(data.completedChapters.map(String));
+          saveCompleted();
+          refreshViews(state.activeNumber);
+          restored.push('Chapters');
+        }
+        if (restored.length === 0) {
+          throw new Error('No recognized progress fields (quizState / examState / completedChapters) found');
+        }
+        updateQuizBadge();
+        updateExamBadge();
+        return `Imported ${restored.join(', ')}.`;
+      }
+
       window.PMLEStudyHub = {
         openChapterReader: (chNum) => openReader(Number(chNum), true),
         showLibraryView: (moduleId) => showLibraryView(moduleId || null, true),
         showQuizzesView: (hash) => showQuizzesView(hash || '#quizzes', true),
+        showExamBankView: (hash) => showExamBankView(hash || '#exam-bank', true),
         getModules: () => MODULES.slice(),
         getPages: () => state.pages.slice(),
         getCompletedChapters: () => Array.from(state.completed),
@@ -1604,7 +1727,10 @@
           saveCompleted();
           refreshViews(state.activeNumber);
         },
-        onQuizStateChanged: updateQuizBadge
+        exportAllProgress,
+        importAllProgress,
+        onQuizStateChanged: updateQuizBadge,
+        onExamStateChanged: updateExamBadge
       };
 
       // Event Listeners
@@ -1614,6 +1740,7 @@
       });
       el.tabLibrary.addEventListener('click', () => showLibraryView(null, true));
       el.tabQuizzes.addEventListener('click', () => showQuizzesView('#quizzes', true));
+      el.tabExamBank.addEventListener('click', () => showExamBankView('#exam-bank', true));
       el.themeToggle.addEventListener('click', toggleTheme);
 
       el.search.addEventListener('input', (e) => {
@@ -1640,6 +1767,11 @@
       el.readerQuizBtn.addEventListener('click', () => {
         if (state.activeNumber !== null) {
           showQuizzesView(`#quiz/chapter/${state.activeNumber}`, true);
+        }
+      });
+      el.readerExamBtn.addEventListener('click', () => {
+        if (state.activeNumber !== null) {
+          showExamBankView(`#exam-bank/chapter/${state.activeNumber}`, true);
         }
       });
       el.readerCompleteBtn.addEventListener('click', () => {

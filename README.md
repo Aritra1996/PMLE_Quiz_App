@@ -19,13 +19,19 @@ An interactive, static study portal for the **Google Cloud Professional Machine 
   - **Retry Wrong Answers:** Re-test previously missed questions **overall**, **section-wise**, or **chapter-wise**, toggling between **Unresolved** (cleared once answered correctly) and **Ever Missed**.
   - **Practice & Exam Modes:** Choose instant feedback with explanations (**Practice Mode**) or end-of-test scoring (**Exam Mode**).
   - **Weak-Area Diagnostics:** Color-coded readiness cards (`Weak <60%`, `Needs Review 60–79%`, `Strong ≥80%`, `Not Tested`) for every section and weakest chapters, with one-click **Read Chapter** and **Practice** links.
-  - **Backup & Restore:** Export or import study progress and quiz history as a single JSON file, or reset with a confirmation dialog.
+  - **Backup & Restore:** Export or import completed chapters, Quizzes history, and Exam Bank history as a single v2 JSON file (backward-compatible with v1 exports), or reset either bank independently with confirmation.
+- **Exam Bank (375 PDF Practice Questions across 64/73 Chapters):**
+  - Dedicated **Exam Bank** tab mirroring Quizzes with its own isolated storage (`pmle_exam_state_v1`), wrong-answer badge, Section Readiness cards, Weak Chapters list, and Attempt History.
+  - **Real Exam Length & Order Control:** Launch 10, 20, 30, 50, **65 (exam length)**, or all 375 questions in **Shuffled** or sequential **PDF Order**, in **Exam** or **Practice** mode.
+  - **Original Option Order Preserved:** Keeps `A–D` / `A–E` option order fixed so all explanations referencing option letters stay exact.
+  - **Multi-Select & Rich Explanations:** Full support for 2-answer multi-select questions, 5-option questions (`1–5` keys), multi-paragraph explanations, inline links, official reference pills, and related chapter chips.
+  - **Quick Access:** Launch section practice from module headers (`Exam Qs (N)`) or chapter practice from the reader bar (`Exam Qs (N)`), keeping chapter cards minimal.
 - **Search, Filters & Dark Mode:** Filter by `All`, `Remaining`, or `Completed`, search by title/number, and toggle light/dark themes.
 - **100% Static:** Works on GitHub Pages, any static host, or directly via `file://`.
 
 ## How Progress Is Stored
 
-User progress, quiz history, per-question statistics, and theme preference are saved locally in the browser's `localStorage` (`pmle_completed_chapters_v1`, `pmle_quiz_state_v1`, and `pmle_theme_v1`). No backend or database is required; use **Export Progress** / **Import Progress** inside the Quizzes tab to back up or move your history across browsers or devices.
+User progress, quiz history, Exam Bank history, per-question statistics, and theme preference are saved locally in the browser's `localStorage` (`pmle_completed_chapters_v1`, `pmle_quiz_state_v1`, `pmle_exam_state_v1`, and `pmle_theme_v1`). No backend or database is required; use **Export Progress JSON** / **Import Progress JSON** inside **Quizzes** or **Exam Bank** to back up or move all progress across browsers or devices.
 
 ## Local Development
 

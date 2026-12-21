@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent
 PAGES_DIR = ROOT_DIR / "pmle_site_pages"
 QUIZ_DIR = ROOT_DIR / "quiz_data"
+EXAM_DIR = ROOT_DIR / "exam_questions"
 FILENAME_RE = re.compile(r"^(\d+)\.(.+)\.html$", re.IGNORECASE)
 TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 STYLE_RE = re.compile(
@@ -211,6 +212,138 @@ def build_quiz_bank(valid_chapters: set[int]) -> list[dict]:
     return questions
 
 
+def load_exam_bank() -> tuple[list[dict] | None, str]:
+    """Load exam bank from questions.json, or fallback to questions.js."""
+    json_path = EXAM_DIR / "questions.json"
+    js_path = EXAM_DIR / "questions.js"
+    if json_path.is_file():
+        return json.loads(json_path.read_text(encoding="utf-8")), json_path.name
+    if js_path.is_file():
+        raw = js_path.read_text(encoding="utf-8")
+        marker = "window.PMLE_EXAM_QUESTIONS"
+        idx = raw.find(marker)
+        if idx == -1:
+            raise ValueError(f"{js_path.name}: missing '{marker}' assignment")
+        eq_idx = raw.find("=", idx)
+        if eq_idx == -1:
+            raise ValueError(f"{js_path.name}: malformed assignment")
+        payload = raw[eq_idx + 1:].strip().rstrip(";").strip()
+        return json.loads(payload), js_path.name
+    return None, ""
+
+
+def validate_exam_bank(valid_chapters: set[int], quiz_ids: set[str]) -> list[dict]:
+    """Validate exam_questions bank read-only (supports JSON or JS bundle)."""
+    try:
+        data, source_name = load_exam_bank()
+    except (json.JSONDecodeError, ValueError) as exc:
+        print(f"Exam bank validation FAILED: {exc}", file=sys.stderr)
+        raise SystemExit(1)
+
+    if data is None:
+        print("exam_questions/ not found; skipping exam bank validation.")
+        return []
+
+    if not isinstance(data, list):
+        print(f"Exam bank validation FAILED: {source_name} must contain a JSON array", file=sys.stderr)
+        raise SystemExit(1)
+
+    errors: list[str] = []
+    seen_ids: set[str] = set()
+    multi_count = 0
+    opt_counts: Counter[int] = Counter()
+    by_mod: Counter[str] = Counter()
+    covered_chapters: set[int] = set()
+
+    for idx, item in enumerate(data):
+        ctx = f"exam_questions/{source_name}[{idx}]"
+        if not isinstance(item, dict):
+            errors.append(f"{ctx}: entry must be an object")
+            continue
+
+        qid = str(item.get("id", "")).strip()
+        if not qid:
+            errors.append(f"{ctx}: empty id")
+        elif qid in seen_ids:
+            errors.append(f"{ctx}: duplicate id '{qid}'")
+        elif qid in quiz_ids:
+            errors.append(f"{ctx}: id '{qid}' collides with quiz_data/")
+        seen_ids.add(qid)
+
+        chapter = item.get("chapter")
+        if not isinstance(chapter, int) or chapter not in valid_chapters:
+            errors.append(f"{ctx} ({qid}): invalid chapter {chapter!r}")
+        else:
+            covered_chapters.add(chapter)
+            expected_mod = expected_module_for_chapter(chapter)
+            if item.get("moduleId") != expected_mod:
+                errors.append(
+                    f"{ctx} ({qid}): moduleId '{item.get('moduleId')}' does not match "
+                    f"expected '{expected_mod}' for chapter {chapter}"
+                )
+            else:
+                by_mod[expected_mod] += 1
+
+        if not isinstance(item.get("question"), str) or not item["question"].strip():
+            errors.append(f"{ctx} ({qid}): empty question text")
+
+        options = item.get("options")
+        if (
+            not isinstance(options, list)
+            or len(options) not in {4, 5}
+            or any(not isinstance(opt, str) or not opt.strip() for opt in options)
+        ):
+            errors.append(f"{ctx} ({qid}): options must be 4 or 5 non-empty strings")
+            continue
+        if len({opt.strip().lower() for opt in options}) != len(options):
+            errors.append(f"{ctx} ({qid}): duplicate option text detected")
+        opt_counts[len(options)] += 1
+
+        opt_letters = item.get("optionLetters")
+        if not isinstance(opt_letters, list) or len(opt_letters) != len(options):
+            errors.append(f"{ctx} ({qid}): optionLetters length mismatch")
+
+        answer_indices = item.get("answerIndices")
+        if (
+            not isinstance(answer_indices, list)
+            or not answer_indices
+            or any(not isinstance(i, int) or isinstance(i, bool) or not (0 <= i < len(options)) for i in answer_indices)
+            or answer_indices != sorted(set(answer_indices))
+        ):
+            errors.append(f"{ctx} ({qid}): answerIndices must be sorted unique ints within 0..{len(options) - 1}")
+        else:
+            is_multi = bool(item.get("isMultiSelect"))
+            if is_multi != (len(answer_indices) > 1):
+                errors.append(f"{ctx} ({qid}): isMultiSelect={is_multi} disagrees with len(answerIndices)={len(answer_indices)}")
+            if is_multi:
+                multi_count += 1
+
+        if not isinstance(item.get("explanation"), str) or not item["explanation"].strip():
+            errors.append(f"{ctx} ({qid}): empty explanation")
+
+        refs = item.get("references", [])
+        if not isinstance(refs, list) or any(
+            not isinstance(r, str) or not (r.startswith("http://") or r.startswith("https://"))
+            for r in refs
+        ):
+            errors.append(f"{ctx} ({qid}): references must be http/https URLs")
+
+    if errors:
+        print(f"Exam bank validation FAILED ({len(errors)} error(s)):", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        raise SystemExit(1)
+
+    print(
+        f"\nValidated {len(data)} exam bank questions from {source_name} "
+        f"({len(covered_chapters)}/{len(valid_chapters)} chapters, "
+        f"{multi_count} multi-select, options={dict(sorted(opt_counts.items()))}):"
+    )
+    for mod_id in MODULE_RANGES:
+        print(f"  {mod_id}: {by_mod.get(mod_id, 0)} questions")
+    return data
+
+
 def serve(port: int) -> None:
     """Serve the site locally from the project root."""
     class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -246,7 +379,8 @@ def main() -> None:
     pages = build_manifest()
     print(f"Indexed {len(pages)} pages in {PAGES_DIR.name}/.")
     valid_chapters = {p["number"] for p in pages}
-    build_quiz_bank(valid_chapters)
+    quiz_questions = build_quiz_bank(valid_chapters)
+    validate_exam_bank(valid_chapters, {q["id"] for q in quiz_questions})
 
     if args.serve:
         serve(args.port)
