@@ -1235,7 +1235,7 @@
         weakCard.appendChild(makeEl('div', {
           className: 'muted-empty',
           textContent: summary.attemptsCount === 0
-            ? `Complete a ${config.shortLabel.toLowerCase()} test to surface your weak chapters here.`
+            ? `Complete ${/^[aeiou]/i.test(config.shortLabel) ? 'an' : 'a'} ${config.shortLabel.toLowerCase()} test to surface your weak chapters here.`
             : 'No weak chapters right now — great work!'
         }));
       } else {
