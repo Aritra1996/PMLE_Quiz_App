@@ -28,14 +28,14 @@ An interactive, static study portal for the **Google Cloud Professional Machine 
   - **Quick Access:** Launch section practice from module headers (`Exam Qs (N)`) or chapter practice from the reader bar (`Exam Qs (N)`), keeping chapter cards minimal.
 - **Readiness & Progress Report (`#readiness`):**
   - Maps all 73 chapters and 604 questions (229 Quizzes + 375 Exam Bank) to **Google Cloud's 6 official PMLE exam sections** (`13%, 16%, 21%, 20%, 18%, 13%`).
-  - Displays an **Estimated Pass Probability** SVG gauge with sample confidence, **Official Baseline vs. Current Practice** section grades (`Meets`, `Borderline`, `Does Not Meet`), **Highest-ROI study priorities**, **Strong vs. Weak breakdown**, and an inline SVG **Recent Score Trend** chart.
+  - Displays an **Estimated Pass Probability** SVG gauge (starting at **`0%`** with all 6 default baselines set to **`Does Not Meet`**), **Baseline vs. Current Practice** section grades (`Meets`, `Borderline`, `Does Not Meet`), **Highest-ROI study priorities**, **Strong vs. Weak breakdown**, and an inline SVG **Recent Score Trend** chart.
   - Supports **Combined (Exam 1.5×)**, **Exam Bank Only**, and **Quizzes Only** modes, an optional baseline prior toggle, local-only baseline editing (no personal name or exam ID committed to Git), and one-click domain practice buttons.
 - **Search, Filters & Dark Mode:** Filter by `All`, `Remaining`, or `Completed`, search by title/number, and toggle light/dark themes.
 - **100% Static:** Works on GitHub Pages, any static host, or directly via `file://`.
 
 ## How Progress Is Stored
 
-User progress, quiz history, Exam Bank history, Readiness report preferences/baseline, per-question statistics, and theme preference are saved locally in the browser's `localStorage` (`pmle_completed_chapters_v1`, `pmle_quiz_state_v1`, `pmle_exam_state_v1`, `pmle_report_prefs_v1`, and `pmle_theme_v1`). No backend or database is required; use **Export Progress JSON** / **Import Progress JSON** (v3 backup format, backward-compatible with v1/v2) inside **Quizzes**, **Exam Bank**, or **Readiness** to back up or move all progress across browsers or devices.
+User progress, quiz history, Exam Bank history, Readiness report preferences/baseline, per-question statistics, and theme preference are saved locally in the browser's `localStorage` (`pmle_completed_chapters_v1`, `pmle_quiz_state_v1`, `pmle_exam_state_v1`, `pmle_report_prefs_v2`, and `pmle_theme_v1`). No backend or database is required; use **Export Progress JSON** / **Import Progress JSON** (v3 backup format, backward-compatible with v1/v2) inside **Quizzes**, **Exam Bank**, or **Readiness** to back up or move all progress across browsers or devices.
 
 ## Local Development
 

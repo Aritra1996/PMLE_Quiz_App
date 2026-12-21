@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_PREFS_KEY = 'pmle_report_prefs_v1';
+  const STORAGE_PREFS_KEY = 'pmle_report_prefs_v2';
   const STORAGE_QUIZ_KEY = 'pmle_quiz_state_v1';
   const STORAGE_EXAM_KEY = 'pmle_exam_state_v1';
   const PRIOR_STRENGTH = 6;
@@ -10,8 +10,8 @@
   const GRADE_META = {
     meets: { key: 'meets', label: 'Meets', rank: 3, prior: 0.84 },
     borderline: { key: 'borderline', label: 'Borderline', rank: 2, prior: 0.62 },
-    dnm: { key: 'dnm', label: 'Does Not Meet', rank: 1, prior: 0.42 },
-    untested: { key: 'untested', label: 'Not Tested', rank: 0, prior: 0.5 }
+    dnm: { key: 'dnm', label: 'Does Not Meet', rank: 1, prior: 0 },
+    untested: { key: 'untested', label: 'Not Tested', rank: 0, prior: 0 }
   };
 
   // Official Google Cloud PMLE Exam Guide sections (101% due to Google's rounding; normalized internally)
@@ -40,7 +40,7 @@
       title: 'Section 3: Scaling prototypes into ML models',
       shortTitle: 'Scaling Prototypes into ML',
       weight: 21,
-      defaultBaseline: 'borderline',
+      defaultBaseline: 'dnm',
       chapters: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 38, 50, 51, 73]
     },
     {
@@ -58,7 +58,7 @@
       title: 'Section 5: Automating and orchestrating ML pipelines',
       shortTitle: 'ML Pipeline Automation',
       weight: 18,
-      defaultBaseline: 'borderline',
+      defaultBaseline: 'dnm',
       chapters: [20, 36, 37, 62]
     },
     {
@@ -383,8 +383,8 @@
     });
 
     const weightedScorePct = totalWeight > 0 ? Math.round((weightedSum / totalWeight) * 1000) / 10 : 0;
-    const passProbability = (totalWeightedAttempts === 0 && !prefs.useBaselinePrior)
-      ? null
+    const passProbability = totalWeightedAttempts === 0
+      ? (prefs.useBaselinePrior ? 0 : null)
       : computePassProbability(weightedScorePct);
 
     const overallConfidence = totalAttemptedQ >= 80
@@ -758,7 +758,7 @@
       makeEl('div', { className: 'report-controls-right' }, [
         makeEl('label', { className: 'check-row' }, [
           priorCheck,
-          `Include ${formatShortDate(prefs.baseline.date)} baseline prior`
+          'Include baseline prior'
         ]),
         makeEl('button', {
           type: 'button',
@@ -787,7 +787,7 @@
       makeEl('details', { className: 'formula-details' }, [
         makeEl('summary', { textContent: 'How this estimate is calculated' }),
         makeEl('p', {
-          textContent: 'Each official section is weighted by Google Cloud\'s published share (13, 16, 21, 20, 18, 13; normalized by 101). Combined mode weights Exam Bank attempts 1.5× higher than Quizzes. When the baseline prior is enabled, each section starts with k=6 pseudo-questions (Does Not Meet = 42%, Borderline = 62%, Meets = 84%) that fade smoothly as you practice. Pass probability uses a logistic curve centered at an estimated ~70% passing bar. This is a study heuristic, not an official Google score.'
+          textContent: 'Each official section is weighted by Google Cloud\'s published share (13, 16, 21, 20, 18, 13; normalized by 101). Combined mode weights Exam Bank attempts 1.5× higher than Quizzes. Pass probability starts at 0% with zero practice. When the baseline prior is enabled, each section starts with k=6 pseudo-questions (Does Not Meet = 0%, Borderline = 62%, Meets = 84%) that fade smoothly as you practice. Pass probability uses a logistic curve centered at an estimated ~70% passing bar. This is a study heuristic, not an official Google score.'
         })
       ])
     ]);
