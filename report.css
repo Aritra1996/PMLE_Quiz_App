@@ -1,0 +1,400 @@
+/* PMLE Readiness & Progress Report Styles */
+.report-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+  margin-block-end: 1.25rem;
+  padding: 0.85rem 1.05rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.report-controls-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* Hero Gauge + KPI Strip */
+.report-hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-block-end: 1.5rem;
+}
+
+@media (min-width: 860px) {
+  .report-hero {
+    grid-template-columns: minmax(0, 390px) minmax(0, 1fr);
+    align-items: stretch;
+  }
+}
+
+.report-gauge-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.15rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.gauge-top {
+  inline-size: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.gauge-svg {
+  inline-size: 100%;
+  max-inline-size: 260px;
+  block-size: auto;
+  overflow: visible;
+}
+
+.gauge-track {
+  fill: none;
+  stroke: var(--surface-muted);
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+.gauge-fill {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 14;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 280ms ease;
+}
+
+.gauge-fill.is-weak { stroke: var(--danger); }
+.gauge-fill.is-mid { stroke: var(--warning); }
+.gauge-fill.is-strong { stroke: var(--success); }
+
+.gauge-value {
+  font-family: var(--font-mono);
+  font-size: 32px;
+  font-weight: 700;
+  fill: var(--text);
+}
+
+.gauge-value.is-weak { fill: var(--danger); }
+.gauge-value.is-mid { fill: var(--warning); }
+.gauge-value.is-strong { fill: var(--success); }
+
+.gauge-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--text-muted);
+}
+
+.gauge-baseline-line {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.formula-details {
+  inline-size: 100%;
+  margin-block-start: 0.25rem;
+  padding-block-start: 0.55rem;
+  border-block-start: 1px solid var(--border);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.formula-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.formula-details p {
+  margin: 0.45rem 0 0;
+  line-height: 1.45;
+}
+
+.report-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+/* Google Cloud Competency Grade Pills */
+.status-pill.grade-meets { background: var(--success-soft); color: var(--success); }
+.status-pill.grade-borderline { background: var(--warning-soft); color: var(--warning); }
+.status-pill.grade-dnm { background: var(--danger-soft); color: var(--danger); }
+.status-pill.grade-untested { background: var(--surface-muted); color: var(--text-muted); }
+
+.meter-fill.grade-meets { background: var(--success); }
+.meter-fill.grade-borderline { background: var(--warning); }
+.meter-fill.grade-dnm { background: var(--danger); }
+.meter-fill.grade-untested { background: var(--border-strong); }
+
+.grade-border-meets { border-inline-start: 3px solid var(--success); }
+.grade-border-borderline { border-inline-start: 3px solid var(--warning); }
+.grade-border-dnm { border-inline-start: 3px solid var(--danger); }
+
+.delta-pill {
+  padding-block: 0.14rem;
+  padding-inline: 0.42rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.delta-pill.delta-up { background: var(--success-soft); color: var(--success); }
+.delta-pill.delta-down { background: var(--danger-soft); color: var(--danger); }
+.delta-pill.delta-same { background: var(--surface-muted); color: var(--text-muted); }
+
+/* Official 6-Section Cards */
+.domain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+  gap: 0.95rem;
+}
+
+.domain-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.05rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.domain-weight-line {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-block-end: 0.35rem;
+}
+
+.domain-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.32;
+}
+
+.grade-compare-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+}
+
+.grade-compare-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.grade-caption {
+  color: var(--text-muted);
+}
+
+.grade-arrow {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.sample-tag {
+  margin-inline-start: auto;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.domain-chapters-details {
+  padding-block-start: 0.45rem;
+  border-block-start: 1px dashed var(--border);
+  font-size: 0.82rem;
+}
+
+.domain-chapters-details summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--text-muted);
+  min-block-size: var(--target-size);
+  display: flex;
+  align-items: center;
+}
+
+.domain-chapters-details summary:hover {
+  color: var(--primary);
+}
+
+/* Score Trend SVG */
+.trend-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.trend-svg {
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.trend-grid-line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.trend-pass-line {
+  stroke: var(--success);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.trend-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.trend-dot.is-quiz {
+  fill: var(--primary);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.trend-dot.is-exam {
+  fill: var(--warning);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.trend-axis-label,
+.trend-pass-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--text-muted);
+}
+
+.trend-pass-label {
+  fill: var(--success);
+  font-weight: 600;
+}
+
+.trend-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend-dot {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 999px;
+}
+
+.legend-dot.is-quiz { background: var(--primary); }
+.legend-dot.is-exam { background: var(--warning); }
+
+.legend-dash {
+  inline-size: 16px;
+  border-block-start: 2px dashed var(--success);
+}
+
+/* Baseline Editor Dialog */
+dialog.report-dialog {
+  max-inline-size: 520px;
+  max-block-size: 90dvh;
+  overflow-y: auto;
+}
+
+.baseline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.baseline-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.baseline-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.report-input {
+  padding-inline: 0.65rem;
+}
+
+@media (max-width: 560px) {
+  .report-controls-bar {
+    padding: 0.75rem 0.85rem;
+  }
+
+  .report-controls-bar .field-row {
+    inline-size: 100%;
+  }
+
+  .report-controls-bar .segmented {
+    inline-size: 100%;
+  }
+
+  .report-controls-bar .segmented button {
+    font-size: 0.72rem;
+    padding-inline: 0.4rem;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  .report-controls-right {
+    inline-size: 100%;
+    justify-content: space-between;
+  }
+
+  .report-kpi-grid {
+    gap: 0.6rem;
+  }
+
+  .domain-card {
+    padding: 0.9rem;
+  }
+
+  .baseline-row-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .sample-tag {
+    margin-inline-start: 0;
+  }
+}

@@ -7,7 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="quiz.css?v=2">
+  <link rel="stylesheet" href="quiz.css?v=3">
+  <link rel="stylesheet" href="report.css?v=3">
   <style>
     :root {
       color-scheme: light;
@@ -151,7 +152,7 @@
         grid-column: 1 / -1;
         order: 3;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         inline-size: 100%;
       }
 
@@ -1008,6 +1009,7 @@
           Exam Bank
           <span id="nav-exam-wrong-badge" class="tab-badge" hidden></span>
         </button>
+        <button type="button" class="view-tab" id="tab-report">Readiness</button>
       </nav>
       <div class="topbar-actions">
         <button type="button" class="btn" id="theme-toggle" aria-label="Toggle dark mode">
@@ -1123,6 +1125,9 @@
   <!-- Exam Bank & Mock Exams View -->
   <div id="exam-bank-view" hidden></div>
 
+  <!-- Readiness & Progress Report View -->
+  <div id="report-view" hidden></div>
+
   <!-- Integrated Reader Shell -->
   <div id="reader-view" class="reader-shell" aria-hidden="true">
     <div class="reader-bar">
@@ -1143,10 +1148,11 @@
   </div>
 
   <!-- Static manifest and question banks for file:// and static hosting -->
-  <script src="pmle_site_pages/manifest.js?v=2"></script>
-  <script src="quiz_data/questions.js?v=2"></script>
-  <script src="exam_questions/questions.js?v=2"></script>
-  <script src="quiz.js?v=2"></script>
+  <script src="pmle_site_pages/manifest.js?v=3"></script>
+  <script src="quiz_data/questions.js?v=3"></script>
+  <script src="exam_questions/questions.js?v=3"></script>
+  <script src="quiz.js?v=3"></script>
+  <script src="report.js?v=3"></script>
   <script>
     (() => {
       const PAGES_DIR = 'pmle_site_pages';
@@ -1169,7 +1175,7 @@
         filter: 'all',
         query: '',
         activeNumber: null,
-        activeView: 'library', // 'library' | 'quizzes' | 'exam-bank' | 'reader'
+        activeView: 'library', // 'library' | 'quizzes' | 'exam-bank' | 'report' | 'reader'
         discoveryMode: 'manifest',
         quizInitialized: false
       };
@@ -1180,11 +1186,13 @@
         tabLibrary: document.getElementById('tab-library'),
         tabQuizzes: document.getElementById('tab-quizzes'),
         tabExamBank: document.getElementById('tab-exam-bank'),
+        tabReport: document.getElementById('tab-report'),
         navWrongBadge: document.getElementById('nav-wrong-badge'),
         navExamWrongBadge: document.getElementById('nav-exam-wrong-badge'),
         libraryView: document.getElementById('library-view'),
         quizzesView: document.getElementById('quizzes-view'),
         examBankView: document.getElementById('exam-bank-view'),
+        reportView: document.getElementById('report-view'),
         readerView: document.getElementById('reader-view'),
         modulesStack: document.getElementById('modules-stack'),
         moduleNav: document.getElementById('module-nav'),
@@ -1272,6 +1280,9 @@
         renderModules();
         if (state.activeNumber === changedChapterNumber) {
           syncReaderCompleteButton();
+        }
+        if (window.PMLEReport && state.quizInitialized) {
+          window.PMLEReport.refresh();
         }
       }
 
@@ -1387,14 +1398,16 @@
         renderModules();
         renderReaderSelect();
 
-        if (!state.quizInitialized && (window.PMLEQuiz || window.PMLEExamBank)) {
+        if (!state.quizInitialized && (window.PMLEQuiz || window.PMLEExamBank || window.PMLEReport)) {
           state.quizInitialized = true;
           if (window.PMLEQuiz) window.PMLEQuiz.init(window.PMLEStudyHub);
           if (window.PMLEExamBank) window.PMLEExamBank.init(window.PMLEStudyHub);
+          if (window.PMLEReport) window.PMLEReport.init(window.PMLEStudyHub);
           renderModules();
         } else {
           if (window.PMLEQuiz) window.PMLEQuiz.refresh();
           if (window.PMLEExamBank) window.PMLEExamBank.refresh();
+          if (window.PMLEReport) window.PMLEReport.refresh();
         }
         updateQuizBadge();
         updateExamBadge();
@@ -1683,7 +1696,8 @@
         const map = [
           [el.tabLibrary, state.activeView === 'library'],
           [el.tabQuizzes, state.activeView === 'quizzes'],
-          [el.tabExamBank, state.activeView === 'exam-bank']
+          [el.tabExamBank, state.activeView === 'exam-bank'],
+          [el.tabReport, state.activeView === 'report']
         ];
         for (const [btn, active] of map) {
           if (!btn) continue;
@@ -1707,11 +1721,13 @@
       function updateQuizBadge() {
         if (!window.PMLEQuiz) return;
         updateBadgeElement(el.navWrongBadge, window.PMLEQuiz.getSummary());
+        if (window.PMLEReport && state.quizInitialized) window.PMLEReport.refresh();
       }
 
       function updateExamBadge() {
         if (!window.PMLEExamBank) return;
         updateBadgeElement(el.navExamWrongBadge, window.PMLEExamBank.getSummary());
+        if (window.PMLEReport && state.quizInitialized) window.PMLEReport.refresh();
       }
 
       function showLibraryView(moduleId = null, pushHash = true) {
@@ -1724,6 +1740,7 @@
         el.libraryView.hidden = false;
         el.quizzesView.hidden = true;
         el.examBankView.hidden = true;
+        el.reportView.hidden = true;
         syncViewTabs();
 
         if (pushHash) {
@@ -1755,6 +1772,7 @@
         el.libraryView.hidden = true;
         el.quizzesView.hidden = false;
         el.examBankView.hidden = true;
+        el.reportView.hidden = true;
         syncViewTabs();
 
         const targetHash = hash || '#quizzes';
@@ -1779,6 +1797,7 @@
         el.libraryView.hidden = true;
         el.quizzesView.hidden = true;
         el.examBankView.hidden = false;
+        el.reportView.hidden = true;
         syncViewTabs();
 
         const targetHash = hash || '#exam-bank';
@@ -1789,6 +1808,31 @@
           window.PMLEExamBank.handleRoute(targetHash);
         } else if (el.examBankView) {
           el.examBankView.innerHTML = '<div class="quiz-shell"><div class="empty-state">Exam Bank failed to load. Please hard-refresh the page (Ctrl+Shift+R / Cmd+Shift+R) to clear cached scripts.</div></div>';
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      function showReportView(hash = '#readiness', pushHash = true) {
+        state.activeNumber = null;
+        state.activeView = 'report';
+        el.readerFrame.src = 'about:blank';
+        el.readerView.classList.remove('is-active');
+        el.readerView.setAttribute('aria-hidden', 'true');
+        el.appTopbar.hidden = false;
+        el.libraryView.hidden = true;
+        el.quizzesView.hidden = true;
+        el.examBankView.hidden = true;
+        el.reportView.hidden = false;
+        syncViewTabs();
+
+        const targetHash = hash || '#readiness';
+        if (pushHash && location.hash !== targetHash) {
+          history.pushState(null, '', targetHash);
+        }
+        if (window.PMLEReport) {
+          window.PMLEReport.refresh();
+        } else if (el.reportView) {
+          el.reportView.innerHTML = '<div class="quiz-shell"><div class="empty-state">Readiness report failed to load. Please hard-refresh the page (Ctrl+Shift+R / Cmd+Shift+R).</div></div>';
         }
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
@@ -1805,6 +1849,7 @@
         el.libraryView.hidden = true;
         el.quizzesView.hidden = true;
         el.examBankView.hidden = true;
+        el.reportView.hidden = true;
         el.readerView.classList.add('is-active');
         el.readerView.setAttribute('aria-hidden', 'false');
 
@@ -1850,6 +1895,10 @@
           showExamBankView(hash, false);
           return;
         }
+        if (hash === '#readiness' || hash === '#report') {
+          showReportView('#readiness', false);
+          return;
+        }
         const modMatch = hash.match(/^#(mod-\d+)$/);
         if (modMatch) {
           showLibraryView(modMatch[1], false);
@@ -1862,10 +1911,11 @@
         const payload = {
           app: 'PMLE_Quiz_App',
           exportedAt: new Date().toISOString(),
-          version: 2,
+          version: 3,
           completedChapters: Array.from(state.completed),
           quizState: window.PMLEQuiz ? window.PMLEQuiz.getStateSnapshot() : { version: 1, questionStats: {}, attempts: [] },
-          examState: window.PMLEExamBank ? window.PMLEExamBank.getStateSnapshot() : { version: 1, questionStats: {}, attempts: [] }
+          examState: window.PMLEExamBank ? window.PMLEExamBank.getStateSnapshot() : { version: 1, questionStats: {}, attempts: [] },
+          reportPrefs: window.PMLEReport ? window.PMLEReport.getPrefsSnapshot() : undefined
         };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -1877,7 +1927,7 @@
         a.remove();
         URL.revokeObjectURL(url);
         if (window.PMLEQuizUtils && window.PMLEQuizUtils.showToast) {
-          window.PMLEQuizUtils.showToast('Full progress exported (Chapters + Quizzes + Exam Bank).');
+          window.PMLEQuizUtils.showToast('Full progress exported (Chapters + Quizzes + Exam Bank + Readiness).');
         }
       }
 
@@ -1889,6 +1939,9 @@
         if (data.examState && window.PMLEExamBank && window.PMLEExamBank.applyStateSnapshot(data.examState)) {
           restored.push('Exam Bank');
         }
+        if (data.reportPrefs && window.PMLEReport && window.PMLEReport.applyPrefsSnapshot(data.reportPrefs)) {
+          restored.push('Readiness');
+        }
         if (Array.isArray(data.completedChapters)) {
           state.completed = new Set(data.completedChapters.map(String));
           saveCompleted();
@@ -1896,10 +1949,11 @@
           restored.push('Chapters');
         }
         if (restored.length === 0) {
-          throw new Error('No recognized progress fields (quizState / examState / completedChapters) found');
+          throw new Error('No recognized progress fields (quizState / examState / reportPrefs / completedChapters) found');
         }
         updateQuizBadge();
         updateExamBadge();
+        if (window.PMLEReport && state.quizInitialized) window.PMLEReport.refresh();
         return `Imported ${restored.join(', ')}.`;
       }
 
@@ -1908,6 +1962,7 @@
         showLibraryView: (moduleId) => showLibraryView(moduleId || null, true),
         showQuizzesView: (hash) => showQuizzesView(hash || '#quizzes', true),
         showExamBankView: (hash) => showExamBankView(hash || '#exam-bank', true),
+        showReportView: (hash) => showReportView(hash || '#readiness', true),
         getModules: () => MODULES.slice(),
         getPages: () => state.pages.slice(),
         getCompletedChapters: () => Array.from(state.completed),
@@ -1930,6 +1985,7 @@
       el.tabLibrary.addEventListener('click', () => showLibraryView(null, true));
       el.tabQuizzes.addEventListener('click', () => showQuizzesView('#quizzes', true));
       el.tabExamBank.addEventListener('click', () => showExamBankView('#exam-bank', true));
+      el.tabReport.addEventListener('click', () => showReportView('#readiness', true));
       el.themeToggle.addEventListener('click', toggleTheme);
 
       el.search.addEventListener('input', (e) => {
