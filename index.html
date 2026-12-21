@@ -824,9 +824,6 @@
         </button>
       </nav>
       <div class="topbar-actions">
-        <button type="button" class="btn" id="refresh-btn" title="Re-scan pmle_site_pages/">
-          Refresh Pages
-        </button>
         <button type="button" class="btn" id="theme-toggle" aria-label="Toggle dark mode">
           Theme
         </button>
@@ -1007,7 +1004,6 @@
         recDesc: document.getElementById('rec-desc'),
         recStartBtn: document.getElementById('rec-start-btn'),
         discoveryStatus: document.getElementById('discovery-status'),
-        refreshBtn: document.getElementById('refresh-btn'),
         themeToggle: document.getElementById('theme-toggle'),
         backToIndex: document.getElementById('back-to-index'),
         readerSelect: document.getElementById('reader-select'),
@@ -1470,7 +1466,6 @@
         if (!isQuizzes) el.tabLibrary.setAttribute('aria-current', 'page');
         el.tabQuizzes.toggleAttribute('aria-current', isQuizzes);
         if (isQuizzes) el.tabQuizzes.setAttribute('aria-current', 'page');
-        el.refreshBtn.hidden = isQuizzes;
       }
 
       function updateQuizBadge() {
@@ -1620,7 +1615,6 @@
       el.tabLibrary.addEventListener('click', () => showLibraryView(null, true));
       el.tabQuizzes.addEventListener('click', () => showQuizzesView('#quizzes', true));
       el.themeToggle.addEventListener('click', toggleTheme);
-      el.refreshBtn.addEventListener('click', discoverPages);
 
       el.search.addEventListener('input', (e) => {
         state.query = e.target.value;
