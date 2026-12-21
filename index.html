@@ -224,6 +224,74 @@
       line-height: 1.5;
     }
 
+    .hero-subtitle a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .hero-subtitle a:hover {
+      text-decoration: underline;
+    }
+
+    .video-panel {
+      margin-block-end: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .video-summary {
+      list-style: none;
+      cursor: pointer;
+      padding-block: 0.85rem;
+      padding-inline: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      user-select: none;
+    }
+
+    .video-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .video-summary-left {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .video-panel[open] > .video-summary .module-chevron {
+      transform: rotate(90deg);
+    }
+
+    .video-body {
+      padding-block: 0.75rem 1.15rem;
+      padding-inline: 1.15rem;
+      border-block-start: 1px solid var(--border);
+    }
+
+    .video-frame-wrap {
+      max-inline-size: 780px;
+      aspect-ratio: 16 / 9;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #000000;
+    }
+
+    .video-frame {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      border: 0;
+    }
+
     .progress-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -765,8 +833,10 @@
           <div class="hero-eyebrow">Study Portal &amp; Chapter Index</div>
           <h1>2026 Google Cloud PMLE Cram Session</h1>
           <p class="hero-subtitle">
-            Structured chapters from <code>pmle_site_pages/</code> organized into study modules.
-            Mark chapters complete as you go to track your progress and get your next recommendation.
+            Generated from the full cram session video:
+            <a href="https://www.youtube.com/watch?v=W1o_MSfUwmA" target="_blank" rel="noopener noreferrer">
+              youtube.com/watch?v=W1o_MSfUwmA
+            </a>
           </p>
         </div>
         <div class="progress-card">
@@ -779,6 +849,37 @@
           </div>
         </div>
       </section>
+
+      <!-- Embedded Source Video -->
+      <details class="video-panel" open>
+        <summary class="video-summary">
+          <span class="video-summary-left">
+            <span class="module-chevron" aria-hidden="true">&#9656;</span>
+            <span>Watch Source Cram Session Video</span>
+          </span>
+          <a
+            href="https://www.youtube.com/watch?v=W1o_MSfUwmA"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn"
+          >
+            Open on YouTube &#8599;
+          </a>
+        </summary>
+        <div class="video-body">
+          <div class="video-frame-wrap">
+            <iframe
+              class="video-frame"
+              src="https://www.youtube.com/embed/W1o_MSfUwmA"
+              title="2026 Google Cloud PMLE Cram Session Video"
+              loading="lazy"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allowfullscreen
+            ></iframe>
+          </div>
+        </div>
+      </details>
 
       <!-- Recommended Next Chapter -->
       <section class="recommendation-card" id="recommendation-card" aria-live="polite" hidden>
