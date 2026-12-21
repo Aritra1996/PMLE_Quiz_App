@@ -890,9 +890,6 @@
         </div>
         <div class="rec-actions">
           <button type="button" class="btn btn-primary" id="rec-start-btn">Start Chapter</button>
-          <a href="#" target="_blank" rel="noopener noreferrer" class="btn" id="rec-external-btn">
-            Open Standalone &#8599;
-          </a>
         </div>
       </section>
 
@@ -940,9 +937,6 @@
         <button type="button" class="btn" id="next-chapter" title="Next chapter (Right Arrow)">Next &rarr;</button>
         <button type="button" class="btn" id="reader-complete-btn">Mark Complete</button>
         <button type="button" class="btn btn-primary" id="reader-complete-next-btn">Complete &amp; Next &rarr;</button>
-        <a href="#" target="_blank" rel="noopener noreferrer" class="btn" id="reader-external">
-          Open Standalone &#8599;
-        </a>
       </div>
     </div>
     <iframe id="reader-frame" class="reader-frame" title="PMLE Chapter Content"></iframe>
@@ -989,7 +983,6 @@
         recTitle: document.getElementById('rec-title'),
         recDesc: document.getElementById('rec-desc'),
         recStartBtn: document.getElementById('rec-start-btn'),
-        recExternalBtn: document.getElementById('rec-external-btn'),
         discoveryStatus: document.getElementById('discovery-status'),
         refreshBtn: document.getElementById('refresh-btn'),
         themeToggle: document.getElementById('theme-toggle'),
@@ -999,7 +992,6 @@
         nextBtn: document.getElementById('next-chapter'),
         readerCompleteBtn: document.getElementById('reader-complete-btn'),
         readerCompleteNextBtn: document.getElementById('reader-complete-next-btn'),
-        readerExternal: document.getElementById('reader-external'),
         readerFrame: document.getElementById('reader-frame')
       };
 
@@ -1206,7 +1198,6 @@
           const reviewTarget = state.pages[state.pages.length - 1];
           el.recStartBtn.textContent = `Review Chapter ${String(reviewTarget.number).padStart(2, '0')}`;
           el.recStartBtn.onclick = () => openReader(reviewTarget.number);
-          el.recExternalBtn.href = pageUrl(reviewTarget.filename);
           return;
         }
 
@@ -1226,7 +1217,6 @@
         }
 
         el.recStartBtn.onclick = () => openReader(nextPage.number);
-        el.recExternalBtn.href = pageUrl(nextPage.filename);
       }
 
       function getFilteredPages() {
@@ -1317,17 +1307,7 @@
         readBtn.textContent = isRecommended ? 'Start / Read' : 'Read Chapter';
         readBtn.addEventListener('click', () => openReader(page.number));
 
-        const extLink = document.createElement('a');
-        extLink.className = 'icon-btn';
-        extLink.href = pageUrl(page.filename);
-        extLink.target = '_blank';
-        extLink.rel = 'noopener noreferrer';
-        extLink.title = 'Open standalone HTML page';
-        extLink.setAttribute('aria-label', `Open ${page.title} in new tab`);
-        extLink.innerHTML = '&#8599;';
-
         left.appendChild(readBtn);
-        left.appendChild(extLink);
 
         const doneBtn = document.createElement('button');
         doneBtn.type = 'button';
@@ -1447,7 +1427,6 @@
 
         el.readerSelect.value = String(page.number);
         el.readerFrame.src = pageUrl(page.filename);
-        el.readerExternal.href = pageUrl(page.filename);
         el.prevBtn.disabled = idx === 0;
         el.nextBtn.disabled = idx === state.pages.length - 1;
         syncReaderCompleteButton();
