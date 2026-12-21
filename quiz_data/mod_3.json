@@ -1,0 +1,786 @@
+[
+  {
+    "id": "ch23-q01",
+    "chapter": 23,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Which two GCP services sit at the center of ML development and are the most heavily tested on the Professional Machine Learning Engineer exam?",
+    "options": [
+      "Agent Platform and BigQuery ML",
+      "Cloud Storage and Cloud Run functions",
+      "Managed Airflow and Managed Spark",
+      "Compute Engine and Artifact Registry"
+    ],
+    "answerIndex": 0,
+    "explanation": "Agent Platform and BigQuery ML are the two primary ML development tools on GCP and receive the heaviest coverage on the exam. Cloud Storage, Cloud Run functions, Managed Airflow, Managed Spark, Compute Engine, and Artifact Registry are supportive services that complement those core platforms.",
+    "sourceRef": "23_gcps_data_and_ai_landscape.md"
+  },
+  {
+    "id": "ch23-q02",
+    "chapter": 23,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "While preparing for the exam, an engineer encounters several GCP and open-source tools that are rarely the primary solution for an ML question. Why is it still important to understand these supportive tools?",
+    "options": [
+      "They replace Agent Platform and BigQuery ML for production workloads",
+      "They are required to be enabled together inside every GCP project",
+      "They help determine service fit and eliminate incorrect answer choices",
+      "They provide identical APIs so teams can swap them without code changes"
+    ],
+    "answerIndex": 2,
+    "explanation": "Knowing when supportive GCP and open-source tools can or cannot work with Agent Platform and BigQuery ML—and when they are inappropriate—lets you quickly eliminate wrong options on the exam. They do not replace the core ML tools, are not universally required, and do not share identical APIs.",
+    "sourceRef": "23_gcps_data_and_ai_landscape.md"
+  },
+  {
+    "id": "ch24-q01",
+    "chapter": 24,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Which storage capability uniquely allows multiple VMs to mount the same Filestore share concurrently and read or write files as if they were on a local disk?",
+    "options": [
+      "Object versioning inside regional buckets",
+      "Support for the Network File System protocol",
+      "Automatic tiering across cold archive classes",
+      "Blob storage replication compatible with AWS S3"
+    ],
+    "answerIndex": 1,
+    "explanation": "Filestore supports the Network File System (NFS) protocol, letting multiple instances mount the same share into their directory tree concurrently with immediate visibility across VMs. Object versioning, archive classes, and S3-equivalent blob storage describe Cloud Storage rather than Filestore.",
+    "sourceRef": "24_cloud_storage_filestore_and_managed_lustre.md"
+  },
+  {
+    "id": "ch24-q02",
+    "chapter": 24,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "Your team runs a very large distributed training cluster where hundreds of workers read the same dataset and write model checkpoints simultaneously, and training stalls until the slowest write completes. Which storage service best prevents this bottleneck?",
+    "options": [
+      "Cloud Storage with object versioning enabled",
+      "Cloud Storage configured in an archive storage class",
+      "Filestore mounted as a single shared file server",
+      "Managed Lustre operating as a parallel file system"
+    ],
+    "answerIndex": 3,
+    "explanation": "Managed Lustre is a parallel file system that spreads files across many storage servers so throughput scales with deployment size, absorbing simultaneous checkpoint write bursts from hundreds of workers. Filestore handles typical shared-file needs at smaller scale, while Cloud Storage has higher latency and is not designed for bursty parallel checkpoint writes.",
+    "sourceRef": "24_cloud_storage_filestore_and_managed_lustre.md"
+  },
+  {
+    "id": "ch24-q03",
+    "chapter": 24,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "An ML team needs the most economical, effectively unlimited place to store raw videos, images, backups, and model artifacts for Agent Platform while protecting against accidental deletions. Which solution should they choose?",
+    "options": [
+      "Cloud Storage buckets with object versioning enabled",
+      "Managed Lustre clusters spread across storage servers",
+      "Filestore shares mounted over the NFS protocol",
+      "Local VM disks attached to Compute Engine instances"
+    ],
+    "answerIndex": 0,
+    "explanation": "Cloud Storage is GCP's cost-efficient, S3-equivalent object storage designed for unstructured data, large media files, backups, and model artifacts used by Agent Platform, with versioning to recover from accidental deletions. Filestore and Managed Lustre target lower-latency shared or parallel file access, and local disks lack bucket-level redundancy and versioning.",
+    "sourceRef": "24_cloud_storage_filestore_and_managed_lustre.md"
+  },
+  {
+    "id": "ch25-q01",
+    "chapter": 25,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Which statement accurately describes BigQuery's architecture and data loading capabilities?",
+    "options": [
+      "It requires manual cluster provisioning and supports only CSV batch imports",
+      "It focuses on single-region transactional workloads using MySQL syntax",
+      "It auto-scales storage and compute and accepts batch or streaming loads",
+      "It stores only unstructured media blobs and queries them via NoSQL APIs"
+    ],
+    "answerIndex": 2,
+    "explanation": "BigQuery is a fully managed, serverless data warehouse that auto-scales both storage and compute, runs standard (ANSI) SQL queries at petabyte scale, and supports batch and streaming loads across formats such as Avro, Parquet, ORC, CSV, JSON, Datastore, and Firestore. The other options describe manual infrastructure, Cloud SQL, or object/NoSQL stores.",
+    "sourceRef": "25_bigquery_and_cloud_sql.md"
+  },
+  {
+    "id": "ch25-q02",
+    "chapter": 25,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "A company plans a direct lift-and-shift migration of a medium-sized transactional PostgreSQL database to a managed, single-region GCP service with ACID compliance and automated patching. Which service fits best?",
+    "options": [
+      "BigQuery with streaming ingestion enabled",
+      "Cloud SQL for managed PostgreSQL workloads",
+      "Cloud Storage with regional redundancy enabled",
+      "Managed Lustre with high-throughput tuning"
+    ],
+    "answerIndex": 1,
+    "explanation": "Cloud SQL is built for direct lift-and-shift migrations of traditional MySQL and PostgreSQL workloads (and SQL Server with some limitations), offering managed backups, patching, strong consistency, and ACID compliance for small-to-medium transactional databases. BigQuery is an analytical warehouse, not an OLTP lift-and-shift target, and the remaining choices are file/object storage.",
+    "sourceRef": "25_bigquery_and_cloud_sql.md"
+  },
+  {
+    "id": "ch25-q03",
+    "chapter": 25,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "When migrating an existing relational database to Cloud SQL, which database engine carries some limitations compared to the primary supported engines?",
+    "options": [
+      "PostgreSQL running in a single region",
+      "MySQL handling transactional workloads",
+      "BigQuery querying standard ANSI SQL",
+      "SQL Server migrated to Cloud SQL"
+    ],
+    "answerIndex": 3,
+    "explanation": "Cloud SQL supports MySQL, PostgreSQL, and SQL Server, but SQL Server has some limitations compared to MySQL and PostgreSQL. BigQuery is a separate serverless analytics warehouse rather than a Cloud SQL engine.",
+    "sourceRef": "25_bigquery_and_cloud_sql.md"
+  },
+  {
+    "id": "ch26-q01",
+    "chapter": 26,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Which combination of capabilities is provided directly by the Firebase app development platform?",
+    "options": [
+      "Authentication, databases, analytics, crash reporting, and A/B testing",
+      "Managed Kubernetes orchestration, logging, and container registries",
+      "Parallel file storage, NFS mounting, and object lifecycle archiving",
+      "Batch Spark clusters, workflow DAG scheduling, and CI/CD pipelines"
+    ],
+    "answerIndex": 0,
+    "explanation": "Firebase is an app development platform for mobile and web apps providing authentication, database access, user messaging, analytics, crash reporting, and A/B testing. Kubernetes, parallel file storage, and Spark/Airflow/CI/CD belong to separate GCP infrastructure and data engineering services.",
+    "sourceRef": "26_firebase_and_firestore.md"
+  },
+  {
+    "id": "ch26-q02",
+    "chapter": 26,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "A mobile application needs a fully managed, serverless database that stores hierarchical data, reflects updates instantaneously across all connected devices, and guarantees consistency for complex transactions. Which service should be used?",
+    "options": [
+      "Cloud SQL running a single-region MySQL instance",
+      "BigQuery storing petabyte-scale Parquet tables",
+      "Firestore with real-time sync and ACID compliance",
+      "Filestore exposing a shared NFS directory tree"
+    ],
+    "answerIndex": 2,
+    "explanation": "Firestore—the primary database within Firebase—is a serverless NoSQL database for hierarchical data featuring real-time synchronization across connected clients, ACID compliance, and multi-region replication. Cloud SQL is single-region relational, BigQuery targets analytics rather than instant client sync, and Filestore is an NFS file system.",
+    "sourceRef": "26_firebase_and_firestore.md"
+  },
+  {
+    "id": "ch26-q03",
+    "chapter": 26,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "How does Firestore enhance reliability and data availability for globally distributed mobile and web apps without requiring manual infrastructure management?",
+    "options": [
+      "By writing snapshots to a single-region Cloud SQL replica",
+      "By replicating data automatically across multiple regions",
+      "By exporting objects daily into Cloud Storage archives",
+      "By sharding local disks across customer-managed VMs"
+    ],
+    "answerIndex": 1,
+    "explanation": "Firestore offers multi-region access that automatically replicates data across regions to improve availability and reliability while remaining fully managed and serverless. Single-region replicas, daily archive exports, and customer-managed VM disks do not describe Firestore's built-in replication model.",
+    "sourceRef": "26_firebase_and_firestore.md"
+  },
+  {
+    "id": "ch27-q01",
+    "chapter": 27,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Which tool within the Google Cloud SDK is specifically designed as a service-specific command line interface for interacting with BigQuery?",
+    "options": [
+      "gcloud for general cloud administration",
+      "Node.js client libraries for backend apps",
+      "Python client libraries for custom scripts",
+      "bq for specialized BigQuery CLI tasks"
+    ],
+    "answerIndex": 3,
+    "explanation": "The Google Cloud SDK includes service-specific CLI tools such as bq for efficient BigQuery operations. While gcloud handles general resource management and automation across GCP, and language client libraries help applications call GCP APIs, bq is tailored specifically to BigQuery.",
+    "sourceRef": "27_google_cloud_cli_tools.md"
+  },
+  {
+    "id": "ch27-q02",
+    "chapter": 27,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "A platform engineer wants to automate general GCP resource administration from shell scripts while also integrating GCP calls directly inside Java and Python applications. Which pair of Google Cloud SDK components fits each need?",
+    "options": [
+      "gcloud for CLI automation and client libraries for application code",
+      "bq for resource administration and gcloud for Java application code",
+      "Client libraries for shell scripts and bq for Python service calls",
+      "Container images for shell scripts and App Engine configs for Python"
+    ],
+    "answerIndex": 0,
+    "explanation": "Within the Google Cloud SDK, gcloud is the primary command-line tool for managing resources and automating cloud administration tasks, while client libraries for Python, Java, and Node.js simplify building applications that interact with GCP services. bq is specific to BigQuery rather than general administration.",
+    "sourceRef": "27_google_cloud_cli_tools.md"
+  },
+  {
+    "id": "ch28-q01",
+    "chapter": 28,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Which naming history correctly traces the rebranding of Knowledge Catalog over time?",
+    "options": [
+      "Dataproc, then Cloud Composer, and now Knowledge Catalog",
+      "Data Catalog, then Dataplex Universal Catalog, and now Knowledge Catalog",
+      "Stackdriver Logging, then Data Loss Prevention, and now Knowledge Catalog",
+      "Container Registry, then Cloud Source Repositories, and now Knowledge Catalog"
+    ],
+    "answerIndex": 1,
+    "explanation": "Knowledge Catalog was formerly known as Data Catalog, then Dataplex Universal Catalog, and is now called Knowledge Catalog. The other sequences mix unrelated GCP services such as Managed Spark (Dataproc), Managed Airflow (Cloud Composer), Cloud Logging, Sensitive Data Protection, and Artifact Registry.",
+    "sourceRef": "28_knowledge_catalog.md"
+  },
+  {
+    "id": "ch28-q02",
+    "chapter": 28,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Which three core functionalities define Knowledge Catalog as an intelligent data fabric across lakes, warehouses, and databases?",
+    "options": [
+      "Container builds, image scanning, and CI/CD deployment",
+      "Virtual firewalls, packet routing, and network peering",
+      "Unified management, automated lifecycle, and integrated analytics",
+      "Prompt filtering, PII tokenization, and LLM output logging"
+    ],
+    "answerIndex": 2,
+    "explanation": "Knowledge Catalog provides unified data management across storage environments, automated data lifecycle management (retention, archiving, and cleanup), and integrated analytics without moving data. The distractors describe Cloud Build/Artifact Registry, VPC networking, and Model Armor.",
+    "sourceRef": "28_knowledge_catalog.md"
+  },
+  {
+    "id": "ch28-q03",
+    "chapter": 28,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "A data governance team wants to organize details about datasets across the organization, make them easy to locate, and apply consistent governance rules across lakes and warehouses. Which three Knowledge Catalog features address these requirements?",
+    "options": [
+      "Streaming buffers, batch triggers, and topic subscriptions",
+      "Hypervisor isolation, GPU selection, and Spot preemption",
+      "Real-time sync, A/B testing, and mobile crash reporting",
+      "Metadata management, data discovery, and policy tag templates"
+    ],
+    "answerIndex": 3,
+    "explanation": "The three key exam features of Knowledge Catalog are metadata management, data discovery and search, and policy tags and tag templates for applying governance rules consistently. The remaining choices map to Pub/Sub, Compute Engine, and Firebase/Firestore.",
+    "sourceRef": "28_knowledge_catalog.md"
+  },
+  {
+    "id": "ch29-q01",
+    "chapter": 29,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "How does Cloud Run differ from App Engine when deploying web services and APIs?",
+    "options": [
+      "Cloud Run runs stateless HTTP containers with no server management",
+      "Cloud Run automates containerization so developers never use containers",
+      "App Engine eliminates all configuration files and scales exclusively manually",
+      "App Engine requires provisioning physical routers and patching guest OSes"
+    ],
+    "answerIndex": 0,
+    "explanation": "Cloud Run is a fully managed, no-ops serverless platform that runs stateless containers invocable via HTTP requests without server management. App Engine offers higher-level PaaS abstraction that automates containerization and scaling while still requiring application configuration files.",
+    "sourceRef": "29_app_engine_and_cloud_run.md"
+  },
+  {
+    "id": "ch29-q02",
+    "chapter": 29,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "An operations team migrating from legacy GCP docs asks which services replaced Stackdriver Logging and Stackdriver Monitoring for log analysis, custom dashboards, and real-time alerting.",
+    "options": [
+      "Artifact Registry and Cloud Build within CI/CD",
+      "Knowledge Catalog and Sensitive Data Protection",
+      "Cloud Logging and Cloud Monitoring in Observability",
+      "Pub/Sub topics and Dataflow streaming pipelines"
+    ],
+    "answerIndex": 2,
+    "explanation": "Stackdriver Logging was rebranded to Cloud Logging and Stackdriver Monitoring was rebranded to Cloud Monitoring; both are part of the broader Cloud Observability suite alongside Cloud Trace. None of the other pairs represent GCP's logging and metrics tools.",
+    "sourceRef": "29_app_engine_and_cloud_run.md"
+  },
+  {
+    "id": "ch29-q03",
+    "chapter": 29,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "Which statement best captures how Cloud Logging and Cloud Monitoring work together to improve reliability for a deployed ML API?",
+    "options": [
+      "Cloud Logging creates GPU clusters while Cloud Monitoring replaces IAM roles",
+      "Cloud Logging integrates with Cloud Monitoring for analytics and automated alerts",
+      "Cloud Monitoring stores raw training videos while Cloud Logging compiles Dockerfiles",
+      "Both services operate only on App Engine and cannot monitor Cloud Run workloads"
+    ],
+    "answerIndex": 1,
+    "explanation": "Cloud Logging stores, searches, and analyzes logs and integrates directly with Cloud Monitoring so teams can run log-based analytics, build custom metric dashboards, and trigger real-time automated alerts across GCP resources. The other statements contradict their roles and scope.",
+    "sourceRef": "29_app_engine_and_cloud_run.md"
+  },
+  {
+    "id": "ch30-q01",
+    "chapter": 30,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "An ML pipeline currently polls a Cloud Storage bucket on a fixed schedule to detect newly uploaded training files. How can you redesign this workflow to start processing immediately when a file lands?",
+    "options": [
+      "Mount the bucket over NFS and scan paths with Managed Lustre",
+      "Move the raw files into Cloud SQL and query with standard SQL",
+      "Run a cron script on a Compute Engine VM using bq commands",
+      "Publish bucket change notifications to Pub/Sub to trigger subscribers"
+    ],
+    "answerIndex": 3,
+    "explanation": "Cloud Storage can publish object creation, update, or deletion notifications directly to a Pub/Sub topic so subscribed jobs start the moment data arrives, eliminating wasteful polling. The other options introduce unnecessary polling, wrong storage targets, or unsupported NFS mounting of buckets.",
+    "sourceRef": "30_pub_sub_dataflow_and_managed_spark.md"
+  },
+  {
+    "id": "ch30-q02",
+    "chapter": 30,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Why is Dataflow well suited for a fraud detection architecture that compares live credit card transactions against historical baselines?",
+    "options": [
+      "It is managed Apache Beam supporting unified batch and streaming pipelines",
+      "It is a relational database that stores transactions with ACID compliance",
+      "It is a managed Hadoop cluster tuned only for overnight batch reporting",
+      "It is an event-driven FaaS platform that replaces BigQuery storage"
+    ],
+    "answerIndex": 0,
+    "explanation": "Dataflow is Google's serverless, auto-scaling managed version of Apache Beam, designed to unify batch and streaming data in a single pipeline—allowing real-time fraud scoring alongside historical batch baselines. It also integrates natively with Cloud Storage, Pub/Sub, and BigQuery (plus Bigtable and Kafka connectors).",
+    "sourceRef": "30_pub_sub_dataflow_and_managed_spark.md"
+  },
+  {
+    "id": "ch30-q03",
+    "chapter": 30,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "An older reference architecture recommends Dataproc for running an on-demand Apache Hadoop and Apache Spark workload. Under what current GCP product name will this service appear?",
+    "options": [
+      "Managed Service for Apache Airflow (Managed Airflow)",
+      "Dataplex Universal Catalog (Knowledge Catalog)",
+      "Managed Service for Apache Spark (Managed Spark)",
+      "Cloud Data Loss Prevention (Sensitive Data Protection)"
+    ],
+    "answerIndex": 2,
+    "explanation": "Dataproc was renamed to Managed Service for Apache Spark, commonly shortened to Managed Spark, for on-demand Apache Hadoop and Apache Spark processing. Managed Airflow was formerly Cloud Composer, Knowledge Catalog was Data Catalog/Dataplex Universal Catalog, and Sensitive Data Protection was Data Loss Prevention.",
+    "sourceRef": "30_pub_sub_dataflow_and_managed_spark.md"
+  },
+  {
+    "id": "ch31-q01",
+    "chapter": 31,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "In GCP Identity and Access Management (IAM), what does the term principal refer to?",
+    "options": [
+      "A virtual firewall rule restricting traffic inside a VPC network",
+      "Any identity or member granted access via IAM policies",
+      "An encryption template attached to a Sensitive Data Protection scan",
+      "A container image stored inside a private Artifact Registry repository"
+    ],
+    "answerIndex": 1,
+    "explanation": "A principal is any identity or member—such as a user account or service account—to which IAM policies apply, defining who has what roles or permissions on which GCP resources. Firewall rules, DLP templates, and container images are not principals.",
+    "sourceRef": "31_iam_and_service_accounts.md"
+  },
+  {
+    "id": "ch31-q02",
+    "chapter": 31,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "An automated nightly job running on a virtual machine needs to authenticate to other GCP services without using a human engineer's credentials. Which identity type and authentication mechanism apply?",
+    "options": [
+      "A user account authenticating with a shared team password",
+      "A VPC perimeter authenticating with software firewall policies",
+      "A user account authenticating with an interactive browser login",
+      "A service account authenticating with keys and tokens"
+    ],
+    "answerIndex": 3,
+    "explanation": "Service accounts are intended for applications, VMs, and automated or scheduled tasks, authenticating via keys and tokens rather than usernames and passwords. User accounts belong to human beings, and VPC perimeters isolate networks/services rather than acting as IAM identities.",
+    "sourceRef": "31_iam_and_service_accounts.md"
+  },
+  {
+    "id": "ch31-q03",
+    "chapter": 31,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "Which trio of questions best summarizes the access control model enforced by Cloud IAM?",
+    "options": [
+      "Who has what access to which GCP resources",
+      "Which VPCs route traffic over which physical cables",
+      "When training checkpoints move to which storage classes",
+      "How LLM prompts pass through which confidence thresholds"
+    ],
+    "answerIndex": 0,
+    "explanation": "Cloud IAM manages who (a person or service account) has what access (roles or permissions) to which resources in GCP. The remaining options describe network virtualization, storage lifecycle tiers, and Model Armor security templates.",
+    "sourceRef": "31_iam_and_service_accounts.md"
+  },
+  {
+    "id": "ch32-q01",
+    "chapter": 32,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "How does a Cloud VPC differ from a traditional physical network?",
+    "options": [
+      "It removes all firewalls and exposes every VM to public traffic",
+      "It requires leasing dedicated physical routers and switches per team",
+      "It virtualizes routers, firewalls, policies, and segmentation in software",
+      "It prevents projects from running managed services like Cloud Run"
+    ],
+    "answerIndex": 2,
+    "explanation": "A Cloud VPC is a logically isolated virtual network within GCP that abstracts physical hardware—routers, switches, servers, and cables—into software-defined virtual firewalls, network policies, and segmentation. It improves flexibility and control rather than removing security or requiring dedicated physical gear.",
+    "sourceRef": "32_vpc_and_vpc_service_controls.md"
+  },
+  {
+    "id": "ch32-q02",
+    "chapter": 32,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "Project A hosts Dataflow and Cloud Run while Project B hosts Compute Engine and Managed Spark. A security architect must prevent data exfiltration so resources in Project A cannot access resources in Project B. Which control provides isolation at the service layer?",
+    "options": [
+      "IAM user accounts with rotating human passwords",
+      "VPC Service Controls security perimeters around each project",
+      "Object versioning enabled on shared Cloud Storage buckets",
+      "Custom dashboards configured inside Cloud Monitoring"
+    ],
+    "answerIndex": 1,
+    "explanation": "VPC Service Controls establish service-layer security perimeters around projects to prevent data exfiltration and cross-project data leakage between services such as Dataflow, Cloud Run, Compute Engine, and Managed Spark. IAM passwords, bucket versioning, and monitoring dashboards do not create service-layer network perimeters.",
+    "sourceRef": "32_vpc_and_vpc_service_controls.md"
+  },
+  {
+    "id": "ch32-q03",
+    "chapter": 32,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "What is the primary distinction between a Cloud VPC and VPC Service Controls?",
+    "options": [
+      "Cloud VPC inspects LLM prompts, whereas VPC Service Controls redact PII",
+      "VPC Service Controls replace Cloud VPC by provisioning physical hardware",
+      "Cloud VPC stores Docker images, whereas VPC Service Controls run Spark jobs",
+      "Cloud VPC isolates networks, whereas VPC Service Controls isolate services"
+    ],
+    "answerIndex": 3,
+    "explanation": "A Cloud VPC creates a logically isolated virtual network using software-defined networking, whereas VPC Service Controls add isolation at the service layer with security perimeters around projects to stop exfiltration across project boundaries. The other pairs confuse unrelated GCP services.",
+    "sourceRef": "32_vpc_and_vpc_service_controls.md"
+  },
+  {
+    "id": "ch33-q01",
+    "chapter": 33,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "You are enabling Sensitive Data Protection in a GCP project and calling it from application code. Which API name must you reference?",
+    "options": [
+      "Cloud Data Loss Prevention API (DLP API)",
+      "Knowledge Catalog Metadata API (KC API)",
+      "Model Armor Content Screening API (MA API)",
+      "Cloud Observability Logging API (COL API)"
+    ],
+    "answerIndex": 0,
+    "explanation": "Sensitive Data Protection was previously named Data Loss Prevention, and the API itself was never renamed—it remains the Cloud Data Loss Prevention API (DLP API) when enabled in a project or called from code. The other names are not the Sensitive Data Protection API.",
+    "sourceRef": "33_sensitive_data_protection.md"
+  },
+  {
+    "id": "ch33-q02",
+    "chapter": 33,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "When configuring a Sensitive Data Protection scan to detect names, email addresses, and ID numbers to support GDPR and HIPAA compliance, what construct tells the service which categories to inspect?",
+    "options": [
+      "Policy tags created inside Knowledge Catalog",
+      "IAM principals mapped to service account keys",
+      "Information types (info types) acting as detectors",
+      "Storage classes selected on Cloud Storage buckets"
+    ],
+    "answerIndex": 2,
+    "explanation": "Sensitive Data Protection uses information types (info types)—detectors for specific categories like a person's name, email address, or ID number—so you choose exactly what categories to scan, redact, or de-identify for PII/PHI protection. Policy tags, IAM principals, and storage classes serve different governance, identity, and tiering purposes.",
+    "sourceRef": "33_sensitive_data_protection.md"
+  },
+  {
+    "id": "ch33-q03",
+    "chapter": 33,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "A healthcare ML team needs to inspect and redact protected health information (PHI) both at rest in buckets and tables and while moving through streaming pipelines. Across which set of services does Sensitive Data Protection support scans?",
+    "options": [
+      "Filestore, Managed Lustre, Cloud SQL, and App Engine",
+      "Cloud Storage, BigQuery, Dataflow, and Pub/Sub",
+      "Compute Engine, GKE, Cloud Build, and Artifact Registry",
+      "Firebase Auth, Cloud Monitoring, Cloud Logging, and VPC"
+    ],
+    "answerIndex": 1,
+    "explanation": "Sensitive Data Protection scans and redacts data across Cloud Storage and BigQuery (at rest) as well as Dataflow and Pub/Sub (in motion), and can also operate as a standalone API. The other groups list services not covered for that combined rest-and-stream scanning capability.",
+    "sourceRef": "33_sensitive_data_protection.md"
+  },
+  {
+    "id": "ch34-q01",
+    "chapter": 34,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Why does Model Armor place screening checkpoints on both inbound prompts and outbound responses around an LLM?",
+    "options": [
+      "To convert streaming messages into batch jobs before inference",
+      "To replace Cloud Logging with offline archival inside Cloud Storage",
+      "To reduce GPU pricing by preempting idle Spot VM instances",
+      "To block inbound threats and prevent sensitive data leaks outbound"
+    ],
+    "answerIndex": 3,
+    "explanation": "Model Armor performs two-way screening because risks differ by direction: inbound checks guard against prompt injection and malicious content, while outbound checks prevent the LLM from leaking sensitive data (such as PII from context) even when the prompt appeared harmless. None of the other options relate to Model Armor.",
+    "sourceRef": "34_model_armor.md"
+  },
+  {
+    "id": "ch34-q02",
+    "chapter": 34,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "After deploying Model Armor with a new template, users report that many harmless, legitimate prompts are being blocked. Which template adjustment resolves this issue?",
+    "options": [
+      "Raise the security confidence threshold to stop over-blocking",
+      "Lower the security confidence threshold to inspect more tightly",
+      "Disable outbound screening so responses bypass the application",
+      "Move the LLM to a different cloud provider to bypass templates"
+    ],
+    "answerIndex": 0,
+    "explanation": "In Model Armor templates, a security confidence threshold set too low starts blocking legitimate prompts, whereas a threshold set too high lets borderline content slip through—so raising the threshold reduces false-positive blocks. Disabling outbound checks weakens leak protection, and Model Armor enforces consistent policies across GCP and other clouds.",
+    "sourceRef": "34_model_armor.md"
+  },
+  {
+    "id": "ch34-q03",
+    "chapter": 34,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "A customer-support chatbot may pull PII into its LLM responses from retrieved context. How can Model Armor de-identify outbound responses inline while retaining audit visibility?",
+    "options": [
+      "Store raw prompts in Cloud SQL and disable template filtering",
+      "Route responses through Managed Spark for overnight batch redaction",
+      "Integrate Sensitive Data Protection and log blocks to Cloud Logging",
+      "Attach a Filestore NFS share directly to the user's web browser"
+    ],
+    "answerIndex": 2,
+    "explanation": "Model Armor integrates directly with Sensitive Data Protection at the checkpoint to transform, tokenize, and redact sensitive data inline, and logs blocked prompts and responses to Cloud Logging for monitoring and pattern analysis. Overnight batch jobs or disabling filters cannot protect live outbound responses inline.",
+    "sourceRef": "34_model_armor.md"
+  },
+  {
+    "id": "ch35-q01",
+    "chapter": 35,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Where does Cloud Run functions sit within GCP's spectrum of compute services?",
+    "options": [
+      "It requires manual hypervisor tuning for dedicated VMs",
+      "It is the most abstracted and lightweight serverless compute option",
+      "It is a low-ops container orchestrator for multi-cloud clusters",
+      "It is a PaaS option that cannot scale to zero when idle"
+    ],
+    "answerIndex": 1,
+    "explanation": "Cloud Run functions is the most abstracted and lightweight compute service on GCP, serving as GCP's equivalent of AWS Lambda for small event-driven functions. It scales automatically (within limits) and scales to zero—unlike App Engine, which does not scale to zero.",
+    "sourceRef": "35_cloud_run_functions.md"
+  },
+  {
+    "id": "ch35-q02",
+    "chapter": 35,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "A team wants to run a short piece of code whenever an HTTP request arrives, a Pub/Sub message is published, or a file changes in Cloud Storage, paying for zero idle instances when traffic stops. Which service fits best?",
+    "options": [
+      "Compute Engine running standard on-demand VMs",
+      "App Engine with persistent application servers",
+      "Managed Spark running an Apache Hadoop cluster",
+      "Cloud Run functions triggered by events and scaling to zero"
+    ],
+    "answerIndex": 3,
+    "explanation": "Cloud Run functions is designed for event-driven execution triggered by HTTP requests, Pub/Sub messages, or Cloud Storage changes, and it scales to zero like Cloud Run and unlike App Engine. On-demand VMs, App Engine, and Spark clusters do not match lightweight event-driven scale-to-zero execution.",
+    "sourceRef": "35_cloud_run_functions.md"
+  },
+  {
+    "id": "ch35-q03",
+    "chapter": 35,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "Which scaling characteristic accurately differentiates Cloud Run functions and Cloud Run from App Engine?",
+    "options": [
+      "Cloud Run functions and Cloud Run scale to zero, unlike App Engine",
+      "App Engine scales to zero, while Cloud Run functions stays always on",
+      "Cloud Run functions offers unlimited scaling with zero concurrency limits",
+      "App Engine requires AWS Lambda triggers to scale across GCP regions"
+    ],
+    "answerIndex": 0,
+    "explanation": "Cloud Run functions scales automatically within certain limits and scales to zero—just like Cloud Run and unlike App Engine. The other choices invert that behavior, ignore scaling limits, or incorrectly reference AWS Lambda triggers.",
+    "sourceRef": "35_cloud_run_functions.md"
+  },
+  {
+    "id": "ch36-q01",
+    "chapter": 36,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Why is Managed Service for Apache Airflow commonly described as low-ops rather than no-ops?",
+    "options": [
+      "Teams must manually rack servers and patch host kernels weekly",
+      "It runs only locally on laptops without any GCP management",
+      "Google manages most infrastructure, but teams configure scaling settings",
+      "It automatically removes all scheduling code and workflow monitoring"
+    ],
+    "answerIndex": 2,
+    "explanation": "Managed Airflow handles much of the underlying infrastructure and maintenance, yet operators still configure settings such as scaling parameters—making it low-ops rather than completely no-ops. It is still a GCP-managed programmatic workflow orchestration service.",
+    "sourceRef": "36_managed_airflow.md"
+  },
+  {
+    "id": "ch36-q02",
+    "chapter": 36,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "What was Managed Service for Apache Airflow (Managed Airflow) formerly named on Google Cloud?",
+    "options": [
+      "Dataproc for managed batch jobs",
+      "Cloud Composer for workflow orchestration",
+      "Data Catalog for metadata discovery",
+      "Stackdriver Logging for event logs"
+    ],
+    "answerIndex": 1,
+    "explanation": "Managed Service for Apache Airflow (shortened to Managed Airflow) was previously called Cloud Composer. Dataproc became Managed Spark, Data Catalog became Knowledge Catalog, and Stackdriver Logging became Cloud Logging.",
+    "sourceRef": "36_managed_airflow.md"
+  },
+  {
+    "id": "ch36-q03",
+    "chapter": 36,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "A data engineering team wants an open-source, programmatic framework—originally created at Airbnb—to create, schedule, manage, and monitor complex data workflows without handling full cluster maintenance. Which service matches this requirement?",
+    "options": [
+      "Cloud Build running containerized build steps",
+      "Pub/Sub buffering real-time streaming events",
+      "Knowledge Catalog governing data lineage",
+      "Managed Service for Apache Airflow"
+    ],
+    "answerIndex": 3,
+    "explanation": "Apache Airflow—originally developed by Airbnb before joining the Apache ecosystem—is an open-source programmatic framework for creating, scheduling, managing, and monitoring data workflows, delivered on GCP as Managed Service for Apache Airflow. Cloud Build handles CI/CD, Pub/Sub handles messaging, and Knowledge Catalog handles data governance.",
+    "sourceRef": "36_managed_airflow.md"
+  },
+  {
+    "id": "ch37-q01",
+    "chapter": 37,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Which version control integration note applies when configuring automated Cloud Build CI/CD pipelines on GCP?",
+    "options": [
+      "Cloud Build integrates with GitHub, Bitbucket, and deprecating Cloud Source Repositories",
+      "Cloud Build only supports Cloud Source Repositories and rejects external Git hosts",
+      "Cloud Build requires manually uploading ZIP archives instead of repository triggers",
+      "Cloud Build cannot execute custom build steps inside containerized tools"
+    ],
+    "answerIndex": 0,
+    "explanation": "Cloud Build is a serverless CI/CD platform that integrates with GitHub, Bitbucket, and Cloud Source Repositories (GCP's managed Git service, which is being deprecated), and allows custom build steps using containerized tools. The remaining options contradict those capabilities.",
+    "sourceRef": "37_cloud_build_and_artifact_registry.md"
+  },
+  {
+    "id": "ch37-q02",
+    "chapter": 37,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "An ML platform team needs a central managed repository to store Docker images and multiple package formats pushed by Cloud Build, with fine-grained per-repository access control and VPC Service Controls enforcement for Agent Platform training pulls. Which service should they adopt?",
+    "options": [
+      "Legacy Container Registry without repository policies",
+      "Cloud Storage buckets mounted over Filestore NFS",
+      "Artifact Registry as GCP's standard image repository",
+      "Cloud Source Repositories for storing Docker layers"
+    ],
+    "answerIndex": 2,
+    "explanation": "Artifact Registry is GCP's standard container and package registry, expanding on Container Registry with broader package format support, finer-grained per-repository access control, Cloud Build integration, Agent Platform compatibility, and VPC Service Controls perimeter support. Cloud Storage/Filestore and deprecating Git repos are not container registries.",
+    "sourceRef": "37_cloud_build_and_artifact_registry.md"
+  },
+  {
+    "id": "ch37-q03",
+    "chapter": 37,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "How does Artifact Registry strengthen security when Agent Platform training jobs pull custom container images?",
+    "options": [
+      "It disables IAM policies so training jobs avoid authentication errors",
+      "It operates inside a VPC Service Controls perimeter to limit pulls",
+      "It converts every container image into an unauthenticated public repo",
+      "It stores images solely on local Spot VM disks inside one zone"
+    ],
+    "answerIndex": 1,
+    "explanation": "Artifact Registry works inside a VPC Service Controls perimeter so container artifacts can only be pulled from within the security boundary you define, paired with finer-grained per-repository access control. Disabling IAM, making repos public, or using ephemeral Spot VM disks would weaken security.",
+    "sourceRef": "37_cloud_build_and_artifact_registry.md"
+  },
+  {
+    "id": "ch38-q01",
+    "chapter": 38,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "In the layered architecture of Google Compute Engine (GCE), what role does the hypervisor serve?",
+    "options": [
+      "It replaces CPUs and RAM with serverless object buckets",
+      "It pre-installs TensorFlow and PyTorch inside guest images",
+      "It prevents Spot VMs from ever being preempted by GCP",
+      "It abstracts physical hardware into isolated virtual machines"
+    ],
+    "answerIndex": 3,
+    "explanation": "In GCE's layered architecture—physical infrastructure, hypervisor, and virtual machines—the hypervisor acts as the virtualization intermediary that divides and manages underlying hardware so each VM runs in a logically isolated environment. Pre-installing ML frameworks describes Deep Learning VMs, not the hypervisor.",
+    "sourceRef": "38_compute_engine_deep_learning_vms_and_spot_vms.md"
+  },
+  {
+    "id": "ch38-q02",
+    "chapter": 38,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "Your team provisions a Deep Learning VM from the GCP Marketplace or via gcloud to avoid manual TensorFlow, PyTorch, and CUDA setup. Which responsibility still remains with your team?",
+    "options": [
+      "Selecting hardware such as GPU type, CPU cores, and memory",
+      "Compiling Python and scikit-learn from raw source code",
+      "Manually building a hypervisor layer atop physical servers",
+      "Installing CUDA drivers from scratch before every notebook run"
+    ],
+    "answerIndex": 0,
+    "explanation": "Deep Learning VMs pre-configure the software layer—installing and version-matching frameworks like TensorFlow, PyTorch, scikit-learn, and CUDA drivers—but teams must still choose hardware specifications such as whether GPUs are needed, GPU type, CPU cores, and memory. Google manages the hypervisor layer.",
+    "sourceRef": "38_compute_engine_deep_learning_vms_and_spot_vms.md"
+  },
+  {
+    "id": "ch38-q03",
+    "chapter": 38,
+    "moduleId": "mod-3",
+    "difficulty": "scenario",
+    "question": "An ML team wants to cut Compute Engine training costs significantly for a long, fault-tolerant distributed training job that can tolerate worker loss. Which strategy best captures Spot VM savings without losing hours of progress?",
+    "options": [
+      "Use Spot VMs with no checkpoints because they cannot be preempted",
+      "Run on App Engine since Spot VMs do not offer pricing discounts",
+      "Use Spot VMs and save frequent checkpoints to Cloud Storage",
+      "Replace Spot VMs with legacy preemptible VMs to guarantee uptime"
+    ],
+    "answerIndex": 2,
+    "explanation": "Spot VMs—the latest version of preemptible VMs—offer discounts up to 91% off on-demand standard VMs using spare capacity, but can be preempted with very little warning. Pairing them with frequent checkpointing to Cloud Storage allows training to resume from the last checkpoint without losing progress.",
+    "sourceRef": "38_compute_engine_deep_learning_vms_and_spot_vms.md"
+  },
+  {
+    "id": "ch39-q01",
+    "chapter": 39,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "Which advantage makes Google Kubernetes Engine (GKE) especially attractive for organizations operating multi-cloud or hybrid cloud microservice architectures?",
+    "options": [
+      "It removes all containers and requires manual VM patching",
+      "It builds on open-source Kubernetes for portability across providers",
+      "It disconnects clusters from IAM, Cloud Logging, and Monitoring",
+      "It replaces Docker images with proprietary App Engine configs"
+    ],
+    "answerIndex": 1,
+    "explanation": "GKE is a managed Kubernetes service built on open-source Kubernetes, delivering portability across cloud providers for multi-cloud and hybrid environments while automating scaling, rolling updates, and maintenance and integrating natively with Cloud Monitoring, Cloud Logging, and IAM. The other choices invert GKE's benefits.",
+    "sourceRef": "39_gke_and_deep_learning_containers.md"
+  },
+  {
+    "id": "ch39-q02",
+    "chapter": 39,
+    "moduleId": "mod-3",
+    "difficulty": "core",
+    "question": "What comes packaged inside a Deep Learning Container image to reduce ML environment setup time?",
+    "options": [
+      "Pre-provisioned BigQuery tables loaded with public datasets",
+      "Managed Airflow DAGs wired to Pub/Sub storage notifications",
+      "VPC Service Controls perimeters pre-configured per project",
+      "Pre-installed, version-matched ML frameworks tuned for performance"
+    ],
+    "answerIndex": 3,
+    "explanation": "Deep Learning Containers are pre-configured Docker images shipping with tested, version-matched, performance-tuned ML frameworks and libraries such as NumPy, TensorFlow, Pandas, PyTorch, and scikit-learn. BigQuery tables, Airflow DAGs, and VPC perimeters are separate GCP resources.",
+    "sourceRef": "39_gke_and_deep_learning_containers.md"
+  },
+  {
+    "id": "ch39-q03",
+    "chapter": 39,
+    "moduleId": "mod-3",
+    "difficulty": "applied",
+    "question": "A training job needs a standard PyTorch environment plus two specialized Python libraries not included in the default image. What is the recommended way to use Deep Learning Containers here?",
+    "options": [
+      "Build a derivative container by layering extra dependencies on top",
+      "Start from a bare OS image and reinstall PyTorch manually",
+      "Avoid containers entirely and install packages on Cloud Logging",
+      "Wait for Google to rebuild the base image for your two libraries"
+    ],
+    "answerIndex": 0,
+    "explanation": "Deep Learning Containers support derivative containers: you start from the pre-configured base image and add your custom dependencies in Docker layers on top. This preserves the tuned, version-matched base framework optimizations without rebuilding everything from a bare OS.",
+    "sourceRef": "39_gke_and_deep_learning_containers.md"
+  }
+]

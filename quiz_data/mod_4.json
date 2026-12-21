@@ -1,0 +1,386 @@
+[
+  {
+    "id": "ch40-q01",
+    "chapter": 40,
+    "moduleId": "mod-4",
+    "difficulty": "core",
+    "question": "Which Cloud Natural Language API capability returns each token's part of speech along with its grammatical role, such as subject, object, or root?",
+    "options": [
+      "Syntax parsing, which labels each token's part of speech and grammatical role",
+      "Entity extraction, which identifies people, locations, and products with salience",
+      "Sentiment analysis, which assigns a numeric polarity score to the full sentence",
+      "Document classification, which sorts unstructured records into predefined categories"
+    ],
+    "answerIndex": 0,
+    "explanation": "Syntax parsing analyzes grammatical structure by returning each token's part of speech (for example, noun or verb) and syntactic role (such as subject or root). Entity extraction identifies named things like people, places, and dates with metadata such as salience; sentiment analysis scores overall emotional tone; and document classification is a Document AI capability.",
+    "sourceRef": "40_natural_language_api_and_document_ai.md"
+  },
+  {
+    "id": "ch40-q02",
+    "chapter": 40,
+    "moduleId": "mod-4",
+    "difficulty": "scenario",
+    "question": "Your organization processes proprietary inspection forms whose layout does not resemble standard invoices, contracts, or claim forms. Which approach should you choose to extract specific fields automatically?",
+    "options": [
+      "Use the Cloud Natural Language API sentiment endpoint to score each form field",
+      "Train a Document AI custom extractor using labeled examples of the unique form",
+      "Run a pre-built Document AI invoice processor in high-volume batch mode directly",
+      "Apply Cloud Natural Language API syntax parsing to locate table boundaries only"
+    ],
+    "answerIndex": 1,
+    "explanation": "When documents are specific to your company or industry and do not match common pre-built document types, Document AI's custom extractor lets you supply labeled examples so it learns which fields to pull from that unique layout. Pre-built invoice processors expect standard invoice layouts, while Cloud Natural Language API sentiment analysis and syntax parsing do not handle custom document form extraction.",
+    "sourceRef": "40_natural_language_api_and_document_ai.md"
+  },
+  {
+    "id": "ch40-q03",
+    "chapter": 40,
+    "moduleId": "mod-4",
+    "difficulty": "applied",
+    "question": "A data engineering team wants to invoke a Document AI custom extractor directly from BigQuery SQL queries without building a separate pipeline to move files back and forth. What enables this integration?",
+    "options": [
+      "Export all records into Cloud Storage and invoke syntax parsing per row",
+      "Replace the custom extractor with a pre-built tax form classification job",
+      "Configure a BigQuery remote connection to call the Document AI extractor",
+      "Load raw document bytes into a Natural Language API entity salience table"
+    ],
+    "answerIndex": 2,
+    "explanation": "Document AI integrates directly with BigQuery through remote connections, giving BigQuery a path to execute Document AI custom extractors natively using SQL commands without moving files through a separate pipeline. The other options do not enable native SQL execution of a Document AI custom extractor.",
+    "sourceRef": "40_natural_language_api_and_document_ai.md"
+  },
+  {
+    "id": "ch41-q01",
+    "chapter": 41,
+    "moduleId": "mod-4",
+    "difficulty": "core",
+    "question": "Which capability is available exclusively in the Cloud Vision API rather than the Video Intelligence API?",
+    "options": [
+      "General labeling that assigns high-level concepts such as streets or people",
+      "Object localization that draws bounding boxes to count specific instances",
+      "Text detection that performs OCR on both printed and handwritten content",
+      "Location detection that identifies landmarks with coordinates and map links"
+    ],
+    "answerIndex": 3,
+    "explanation": "Location detection is only available through the Cloud Vision API; it identifies famous landmarks in an image and returns the landmark name, geographic coordinates, and a matching map reference. Labeling, object localization, and OCR text detection are shared capabilities across both services for their respective media types (images vs. videos).",
+    "sourceRef": "41_vision_video_intelligence_and_translation_apis.md"
+  },
+  {
+    "id": "ch41-q02",
+    "chapter": 41,
+    "moduleId": "mod-4",
+    "difficulty": "scenario",
+    "question": "A logistics app needs to count how many individual delivery vans appear in each uploaded yard photo and identify exactly where each van is located. Which feature best fits this requirement?",
+    "options": [
+      "Vision API object localization, which returns bounding boxes for each instance",
+      "Vision API image labeling, which tags broad concepts like transport or streets",
+      "Video Intelligence text detection, which extracts printed signage from frames",
+      "Vision API location detection, which returns landmark names and coordinates"
+    ],
+    "answerIndex": 0,
+    "explanation": "Object localization (object detection) goes beyond broad labeling by returning bounding boxes around each detected object, making it suitable for counting or tracking specific instances in images. Image labeling only provides high-level concepts without locations, text detection reads written text, and location detection identifies famous landmarks.",
+    "sourceRef": "41_vision_video_intelligence_and_translation_apis.md"
+  },
+  {
+    "id": "ch41-q03",
+    "chapter": 41,
+    "moduleId": "mod-4",
+    "difficulty": "applied",
+    "question": "A global support team receives PDF and Word documents in unknown source languages and needs translated copies that keep the original structure and formatting, with no model training required. What should they use?",
+    "options": [
+      "Apply Vision API OCR to extract text and translate it line by line manually",
+      "Use Cloud Translation API language detection and format-retaining translation",
+      "Train a custom Document AI extractor to detect languages and rebuild each PDF",
+      "Send raw Word files to Video Intelligence labeling to assign language metadata"
+    ],
+    "answerIndex": 1,
+    "explanation": "The Cloud Translation API requires no training or tuning, supports over 100 languages, automatically detects unknown source languages, and performs document translation with format retention for PDF and Word files. Vision OCR loses document formatting, custom Document AI training adds unnecessary effort, and Video Intelligence targets video frames.",
+    "sourceRef": "41_vision_video_intelligence_and_translation_apis.md"
+  },
+  {
+    "id": "ch42-q01",
+    "chapter": 42,
+    "moduleId": "mod-4",
+    "difficulty": "core",
+    "question": "Which statement accurately describes model selection and capabilities for the Speech-to-Text and Text-to-Speech APIs?",
+    "options": [
+      "Chirp is limited to Speech-to-Text batch jobs longer than 60 seconds only",
+      "Text-to-Speech fixes voice pitch and speed across every supported model",
+      "Both APIs let you pick a model, with Chirp available on either service",
+      "Speech-to-Text only supports real-time streams and omits pre-recorded audio"
+    ],
+    "answerIndex": 2,
+    "explanation": "Both Speech-to-Text and Text-to-Speech let you choose which model handles each request, and Google's Chirp model family is available on either side. Text-to-Speech lets you customize voice, pitch, and speed, and Speech-to-Text supports both real-time streaming and batch transcription of pre-recorded audio.",
+    "sourceRef": "42_speech_to_text_and_text_to_speech.md"
+  },
+  {
+    "id": "ch42-q02",
+    "chapter": 42,
+    "moduleId": "mod-4",
+    "difficulty": "scenario",
+    "question": "You need to transcribe a recorded one-hour meeting and label which segments were spoken by each participant. Which Speech-to-Text configuration should you use?",
+    "options": [
+      "Synchronous recognition with real-time streaming enabled in one API call",
+      "Text-to-Speech synthesis with custom pitch and speed for each participant",
+      "Synchronous recognition split into a single response without speaker tags",
+      "Asynchronous recognition as a long-running job with speaker labeling on"
+    ],
+    "answerIndex": 3,
+    "explanation": "For batch audio longer than 60 seconds—such as a one-hour meeting—Speech-to-Text uses asynchronous recognition, which starts a long-running operation that you check when complete. Speaker labeling identifies which parts of the conversation came from each speaker. Synchronous recognition is only for audio shorter than 60 seconds, and Text-to-Speech performs the reverse conversion.",
+    "sourceRef": "42_speech_to_text_and_text_to_speech.md"
+  },
+  {
+    "id": "ch42-q03",
+    "chapter": 42,
+    "moduleId": "mod-4",
+    "difficulty": "applied",
+    "question": "An engineering team has archived call-center recordings captured natively at 8 kHz. One engineer suggests resampling them up to 16 kHz before sending them to Speech-to-Text. What is the recommended best practice?",
+    "options": [
+      "Send the files at 8 kHz, since resampling cannot recover missing detail",
+      "Upsample to 16 kHz first so the API can reconstruct lost speech signals",
+      "Downsample to 4 kHz so batch files qualify for synchronous transcription",
+      "Convert all audio to text via Text-to-Speech before running recognition"
+    ],
+    "answerIndex": 0,
+    "explanation": "While new audio should be captured at 16,000 Hz (16 kHz) or higher to capture speech frequencies cleanly, existing audio should not be resampled. Upsampling 8 kHz audio to 16 kHz cannot recover detail that was never recorded, so you should send it at its native rate. Sample rate does not affect synchronous vs. asynchronous thresholds, and Text-to-Speech converts text to audio.",
+    "sourceRef": "42_speech_to_text_and_text_to_speech.md"
+  },
+  {
+    "id": "ch43-q01",
+    "chapter": 43,
+    "moduleId": "mod-4",
+    "difficulty": "core",
+    "question": "What is the primary purpose of the Recommendations AI API?",
+    "options": [
+      "Translate product catalogs automatically while preserving original PDF layout",
+      "Deliver personalized product recommendations to boost engagement and revenue",
+      "Classify uploaded customer invoices into tax and claim categories at scale",
+      "Extract named entities and Wikipedia links from unstructured user reviews"
+    ],
+    "answerIndex": 1,
+    "explanation": "Recommendations AI is built for e-commerce sites to deliver personalized product recommendations to each user, improving both engagement and revenue. Catalog document translation belongs to Cloud Translation API, invoice classification belongs to Document AI, and entity extraction with Wikipedia links belongs to Cloud Natural Language API.",
+    "sourceRef": "43_recommendations_ai.md"
+  },
+  {
+    "id": "ch43-q02",
+    "chapter": 43,
+    "moduleId": "mod-4",
+    "difficulty": "scenario",
+    "question": "An e-commerce retailer wants to increase overall cart size and total revenue by encouraging shoppers to add complementary products alongside an item in their cart. Which Recommendations AI strategy aligns best?",
+    "options": [
+      "Other products you might like, which only boosts initial click-through rates",
+      "Visual similarity tagging, which hides complementary items from the cart",
+      "Frequently bought together, which upsells complementary add-on products",
+      "Sentiment-based ranking, which sorts products by positive review scores"
+    ],
+    "answerIndex": 2,
+    "explanation": "The 'frequently bought together' strategy focuses on upselling by encouraging customers to add complementary products to their cart, directly targeting larger cart sizes and higher total revenue. 'Other products you might like' aims to drive click-through rate with similar items rather than necessarily increasing purchase size.",
+    "sourceRef": "43_recommendations_ai.md"
+  },
+  {
+    "id": "ch43-q03",
+    "chapter": 43,
+    "moduleId": "mod-4",
+    "difficulty": "applied",
+    "question": "When choosing between Recommendations AI strategies for a browse page where the main goal is engagement and higher click-through rates, how does 'other products you might like' behave?",
+    "options": [
+      "Both strategies ignore user behavior and only display top-selling items",
+      "Frequently bought together strictly maximizes browse-page click-throughs",
+      "Other products you might like guarantees larger carts via upselling items",
+      "Other products you might like surfaces similar items to lift click-throughs"
+    ],
+    "answerIndex": 3,
+    "explanation": "'Other products you might like' shows visually or behaviorally similar items to draw attention and increase click-through rates, though it does not necessarily lead to larger purchases. In contrast, 'frequently bought together' emphasizes complementary upselling for cart size and total revenue.",
+    "sourceRef": "43_recommendations_ai.md"
+  },
+  {
+    "id": "ch44-q01",
+    "chapter": 44,
+    "moduleId": "mod-4",
+    "difficulty": "core",
+    "question": "Which description accurately captures Gemini's core characteristics as Google's flagship foundation model family?",
+    "options": [
+      "Proprietary, natively multimodal, large context, and multi-step reasoning",
+      "Open-weight, text-only input, small context, and single-pass generation",
+      "Self-hosted on private servers with image-only output and no reasoning",
+      "Fully downloadable weights with mandatory text conversion for video files"
+    ],
+    "answerIndex": 0,
+    "explanation": "Gemini is a proprietary model family served only through Google's managed endpoints, so its weights cannot be downloaded for self-hosting. It is natively multimodal (processing text, images, audio, and video together without converting them to text first, and outputting multiple formats), offers a large context window, and performs intermediate reasoning steps before answering.",
+    "sourceRef": "44_gemini.md"
+  },
+  {
+    "id": "ch44-q02",
+    "chapter": 44,
+    "moduleId": "mod-4",
+    "difficulty": "scenario",
+    "question": "You are building a high-throughput classification workflow where speed and low cost are the top priorities, and the task does not require the strongest reasoning capability. Which Gemini tier should you choose?",
+    "options": [
+      "Gemini Pro, because it uses more compute to minimize latency and price",
+      "Gemini Flash, because it is lighter for lower latency and lower cost",
+      "Gemini Live API, because batch triage requires continuous video streams",
+      "Self-hosted Gemini weights, because local inference skips API billing"
+    ],
+    "answerIndex": 1,
+    "explanation": "Gemini Flash is a smaller, lighter tier delivering frontier-class performance at higher speed, lower latency, and a fraction of the cost, making it ideal when speed and cost matter most and the strongest reasoning isn't required. Gemini Pro prioritizes advanced intelligence, complex problem-solving, and agentic capabilities, while Gemini weights cannot be self-hosted.",
+    "sourceRef": "44_gemini.md"
+  },
+  {
+    "id": "ch44-q03",
+    "chapter": 44,
+    "moduleId": "mod-4",
+    "difficulty": "applied",
+    "question": "A customer support voice app uses a non-native audio Gemini model via the Gemini Live API and must always respond in Brazilian Portuguese (pt-BR), even if a caller speaks another language. How should you configure it?",
+    "options": [
+      "Leave language settings blank so the non-native model switches on its own",
+      "End each turn before calling Google Search to detect the spoken language",
+      "Set speech_config.language_code to pt-BR to fix the session output language",
+      "Switch to batch Gemini Pro calls, since Live API cannot run tools mid-turn"
+    ],
+    "answerIndex": 2,
+    "explanation": "Non-native audio Gemini models do not switch languages automatically; they rely on the speech_config.language_code parameter (such as pt-BR or ja-JP), which stays fixed for the entire session regardless of what the user speaks. Native audio models are the ones that switch languages naturally and use system instructions when constrained to one language. Live API also supports tool calls mid-turn.",
+    "sourceRef": "44_gemini.md"
+  },
+  {
+    "id": "ch45-q01",
+    "chapter": 45,
+    "moduleId": "mod-4",
+    "difficulty": "core",
+    "question": "How does explicit context caching differ from implicit context caching in Gemini?",
+    "options": [
+      "Implicit caching requires manual cache creation and a custom TTL setting",
+      "Explicit caching eliminates processing costs even on the very first call",
+      "Implicit caching only reduces latency while charging full token prices",
+      "Explicit caching lets you define cached content and control its lifetime"
+    ],
+    "answerIndex": 3,
+    "explanation": "Implicit caching is enabled by default with no setup, automatically saving cost and latency on repeated content, but you cannot decide what is cached or how long it stays. Explicit caching lets you manually define the content to cache and control cache lifetime (TTL) and cost. With caching, the first request still pays full processing cost to read the content once.",
+    "sourceRef": "45_gemini_context_caching.md"
+  },
+  {
+    "id": "ch45-q02",
+    "chapter": 45,
+    "moduleId": "mod-4",
+    "difficulty": "scenario",
+    "question": "Many users query the same large policy document throughout a full workday, and your team configures explicit caching in Gemini without specifying a custom TTL. What happens after 60 minutes?",
+    "options": [
+      "It expires after 60 minutes, so reloading incurs full processing costs",
+      "It persists indefinitely at zero storage cost until manually deleted",
+      "It converts automatically to implicit caching with guaranteed retention",
+      "It blocks user queries until the document is shortened into smaller chunks"
+    ],
+    "answerIndex": 0,
+    "explanation": "By default, an explicit Gemini context cache expires after 60 minutes unless a custom time to live (TTL) is configured. Once it expires, the cached content is dropped and the next request needing it pays the full processing cost again to reload it.",
+    "sourceRef": "45_gemini_context_caching.md"
+  },
+  {
+    "id": "ch45-q03",
+    "chapter": 45,
+    "moduleId": "mod-4",
+    "difficulty": "applied",
+    "question": "Which trade-off should guide how you set a custom TTL for an explicit Gemini context cache?",
+    "options": [
+      "Short TTLs increase storage charges while long TTLs force constant reloads",
+      "Short TTLs cause reload fees while overly long TTLs waste storage fees",
+      "Any TTL above 60 minutes disables latency gains on subsequent requests",
+      "Custom TTL values apply only to implicit caching detected automatically"
+    ],
+    "answerIndex": 1,
+    "explanation": "Setting the TTL too short forces you to repeatedly pay to reload the same content, whereas setting it far longer than needed incurs storage charges for a cache nobody is hitting. The TTL should roughly match how long the reference material stays relevant to your workload.",
+    "sourceRef": "45_gemini_context_caching.md"
+  },
+  {
+    "id": "ch46-q01",
+    "chapter": 46,
+    "moduleId": "mod-4",
+    "difficulty": "core",
+    "question": "How does Gemma fundamentally differ from Gemini in Google's model lineup?",
+    "options": [
+      "Gemma is a proprietary cloud-only service accessed solely via managed APIs",
+      "Gemma replaces Gemini Live API for real-time multilingual voice streaming",
+      "Gemma offers lightweight open-weight models for self-hosted deployments",
+      "Gemma prohibits fine-tuning so model behavior stays fixed across teams"
+    ],
+    "answerIndex": 2,
+    "explanation": "Gemma is a family of lightweight, open-weight models designed to be downloaded and deployed on your own infrastructure, unlike Gemini, which is proprietary and fully managed by Google. Gemma also supports fine-tuning so teams can adapt it to their own data with controlled deployments.",
+    "sourceRef": "46_gemma.md"
+  },
+  {
+    "id": "ch46-q02",
+    "chapter": 46,
+    "moduleId": "mod-4",
+    "difficulty": "scenario",
+    "question": "A strict compliance requirement prohibits any sensitive data from leaving your company's on-premises infrastructure. Which Google model option satisfies this constraint?",
+    "options": [
+      "Send prompts to the Gemini web app with explicit context caching enabled",
+      "Use Gemini Flash through Google's managed endpoints to reduce latency",
+      "Route requests through Gemini for Workspace inside Google productivity tools",
+      "Deploy Gemma locally on-premises so data never leaves the environment"
+    ],
+    "answerIndex": 3,
+    "explanation": "Because Gemma is an open-weight model built for local deployment, it can run fully on-premises so nothing is ever sent to an external service. Gemini web app, Gemini Flash managed endpoints, and Gemini for Workspace all send data to Google-managed infrastructure.",
+    "sourceRef": "46_gemma.md"
+  },
+  {
+    "id": "ch46-q03",
+    "chapter": 46,
+    "moduleId": "mod-4",
+    "difficulty": "applied",
+    "question": "A team wants to avoid ongoing API call charges to a larger model while adapting a smaller model closely to proprietary data for controlled deployment behavior. Which option best fits?",
+    "options": [
+      "Fine-tune Gemma and host it on their own infrastructure at lower cost",
+      "Download Gemini Pro weights and fine-tune them on local workstations",
+      "Increase explicit Gemini cache TTL to permanently bypass inference fees",
+      "Use Recommendations AI to adjust foundation model weights for local use"
+    ],
+    "answerIndex": 0,
+    "explanation": "Gemma is smaller, open-weight, and supports fine-tuning, making it cost-effective to adjust to specific data and run on your own infrastructure without constant API calls to a larger model. Gemini weights cannot be downloaded, context caching does not remove all inference costs, and Recommendations AI is for e-commerce product recommendations.",
+    "sourceRef": "46_gemma.md"
+  },
+  {
+    "id": "ch47-q01",
+    "chapter": 47,
+    "moduleId": "mod-4",
+    "difficulty": "core",
+    "question": "What is the relationship between Vertex AI and Gemini Enterprise Agent Platform on GCP?",
+    "options": [
+      "It replaces Vertex AI while retiring classical model training and hosting",
+      "It evolved from Vertex AI, keeping model tooling and adding AI agents",
+      "It is a separate billing tool used only for Cloud Translation requests",
+      "It only hosts open-weight Gemma downloads and excludes managed ML ops"
+    ],
+    "answerIndex": 1,
+    "explanation": "Vertex AI evolved into Gemini Enterprise Agent Platform—nothing was taken away. All existing model tooling remains available inside the integrated platform, with enterprise AI agent capabilities layered on top.",
+    "sourceRef": "47_gemini_enterprise_agent_platform_overview.md"
+  },
+  {
+    "id": "ch47-q02",
+    "chapter": 47,
+    "moduleId": "mod-4",
+    "difficulty": "scenario",
+    "question": "An ML platform team wants to automate model training and deployment on Gemini Enterprise Agent Platform without manual interaction in the GCP Console. How should they access the platform?",
+    "options": [
+      "Configure implicit context caching rules inside the Cloud Console UI",
+      "Schedule manual browser tasks inside Gemini for Workspace documents",
+      "Automate workflows using the platform SDK, the API, or the gcloud CLI",
+      "Use BigQuery remote connections to trigger console button interactions"
+    ],
+    "answerIndex": 2,
+    "explanation": "Alongside the GCP Console, Gemini Enterprise Agent Platform provides programmatic access through its SDK, API, and the gcloud CLI, allowing teams to automate workflows without manual console steps. The other options do not automate platform ML operations.",
+    "sourceRef": "47_gemini_enterprise_agent_platform_overview.md"
+  },
+  {
+    "id": "ch47-q03",
+    "chapter": 47,
+    "moduleId": "mod-4",
+    "difficulty": "applied",
+    "question": "When preparing for the PMLE exam across Gemini Enterprise Agent Platform's two primary sections—Models and Agents—how should a candidate prioritize study?",
+    "options": [
+      "Prioritize Agents exclusively because Models was removed from the exam",
+      "Study both sections only for UI navigation since SDK access is omitted",
+      "Skip Models entirely because it covers only third-party retail catalogs",
+      "Weight Models heavily since it holds more exam focus than newer Agents"
+    ],
+    "answerIndex": 3,
+    "explanation": "The Models section covers the classical ML workflow—training, tuning, deploying, and monitoring models—and currently carries much more weight on the PMLE exam than the newer Agents section, which focuses on building and running tool-using AI agents that reason.",
+    "sourceRef": "47_gemini_enterprise_agent_platform_overview.md"
+  }
+]

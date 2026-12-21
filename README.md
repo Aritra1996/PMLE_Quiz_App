@@ -12,13 +12,20 @@ An interactive, static study portal for the **Google Cloud Professional Machine 
   4. Pre-Trained APIs, Gemini & GenAI (Ch. 40–47)
   5. Vertex AI Lifecycle, Serving & Agents (Ch. 48–68)
   6. BigQuery ML & Exam Scenarios (Ch. 69–73)
-- **Integrated Reader:** Read chapters inline with `Prev` / `Next`, `Complete & Next`, keyboard navigation (`ArrowLeft`, `ArrowRight`, `Escape`), or open any chapter standalone.
+- **Integrated Reader:** Read chapters inline with `Prev` / `Next`, `Complete & Next`, `Quiz Chapter`, and keyboard navigation (`ArrowLeft`, `ArrowRight`, `Escape`).
+- **Quizzes & Weak-Area Analytics (229 Questions across 73/73 Chapters):**
+  - **Overall Mock Test:** Configurable length (10, 20, 40, or all 229 questions) with optional weak-area prioritization.
+  - **Section-Wise & Chapter-Wise Tests:** Launch quizzes for any of the 6 study modules or any individual chapter (01–73) directly from the Quizzes tab, module header, chapter card, or reader bar.
+  - **Retry Wrong Answers:** Re-test previously missed questions **overall**, **section-wise**, or **chapter-wise**, toggling between **Unresolved** (cleared once answered correctly) and **Ever Missed**.
+  - **Practice & Exam Modes:** Choose instant feedback with explanations (**Practice Mode**) or end-of-test scoring (**Exam Mode**).
+  - **Weak-Area Diagnostics:** Color-coded readiness cards (`Weak <60%`, `Needs Review 60–79%`, `Strong ≥80%`, `Not Tested`) for every section and weakest chapters, with one-click **Read Chapter** and **Practice** links.
+  - **Backup & Restore:** Export or import study progress and quiz history as a single JSON file, or reset with a confirmation dialog.
 - **Search, Filters & Dark Mode:** Filter by `All`, `Remaining`, or `Completed`, search by title/number, and toggle light/dark themes.
 - **100% Static:** Works on GitHub Pages, any static host, or directly via `file://`.
 
 ## How Progress Is Stored
 
-User progress and theme preference are saved locally in the browser's `localStorage` (`pmle_completed_chapters_v1` and `pmle_theme_v1`). No backend or database is required, though progress is per-browser/per-device.
+User progress, quiz history, per-question statistics, and theme preference are saved locally in the browser's `localStorage` (`pmle_completed_chapters_v1`, `pmle_quiz_state_v1`, and `pmle_theme_v1`). No backend or database is required; use **Export Progress** / **Import Progress** inside the Quizzes tab to back up or move your history across browsers or devices.
 
 ## Local Development
 
@@ -30,7 +37,7 @@ python3 build_site.py --serve
 
 Then open `http://localhost:8000/`.
 
-If you add or rename HTML files in `pmle_site_pages/`, regenerate `manifest.json` and `manifest.js` before pushing:
+If you add or rename HTML files in `pmle_site_pages/` or edit quiz JSON files in `quiz_data/mod_*.json`, regenerate `manifest.json`, `manifest.js`, `quiz_data/questions.json`, and `quiz_data/questions.js` (and run schema validation) before pushing:
 
 ```bash
 python3 build_site.py

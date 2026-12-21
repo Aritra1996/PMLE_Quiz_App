@@ -1,0 +1,530 @@
+[
+  {
+    "id": "ch13-q01",
+    "chapter": 13,
+    "moduleId": "mod-2",
+    "difficulty": "core",
+    "question": "Your team is building a tabular pipeline that parses messy text logs, imputes missing values, applies conditional business rules, and trains a decision tree model on a moderate dataset. Which processor type is best suited and most cost-effective for this workload?",
+    "options": [
+      "TPUs, because their specialized matrix multiplication units speed up conditional text parsing.",
+      "High-end H100 GPUs, because thousands of simple cores excel at sequential branching logic.",
+      "CPUs, because fewer powerful cores handle varied operations and classical ML efficiently.",
+      "V100 GPU clusters, because classical decision trees require large-scale parallel batches."
+    ],
+    "answerIndex": 2,
+    "explanation": "CPUs have a small number of powerful cores optimized for sequential processing, varied computational tasks, and complex branching logic, making them cost-effective for data preprocessing, feature engineering, and classical ML models like decision trees, linear regression, and SVMs. GPUs and TPUs are built for massive parallel matrix or tensor operations rather than sequential branching work.",
+    "sourceRef": "13_cpus_gpus_and_tpus.md"
+  },
+  {
+    "id": "ch13-q02",
+    "chapter": 13,
+    "moduleId": "mod-2",
+    "difficulty": "scenario",
+    "question": "An ML team needs to run inference and occasionally train smaller neural networks on GCP while keeping hardware cost and power consumption low, without paying for unused training headroom. Which NVIDIA GPU tier should they choose?",
+    "options": [
+      "Tesla T4, which prioritizes cost efficiency and lower power draw for inference and small models.",
+      "V100, which is built primarily for multi-GPU cluster training rather than low-cost inference.",
+      "A100, which is positioned above the V100 for demanding large-scale neural network training jobs.",
+      "H100, which delivers the highest training throughput for the largest deep learning workloads."
+    ],
+    "answerIndex": 0,
+    "explanation": "The NVIDIA Tesla T4 prioritizes cost efficiency and lower power consumption over raw training performance, making it well suited for inference and smaller models. The V100 targets higher-performance multi-GPU cluster training, the A100 pushes further for large-scale training workloads, and the H100 sits at the top end for the largest, most demanding models.",
+    "sourceRef": "13_cpus_gpus_and_tpus.md"
+  },
+  {
+    "id": "ch13-q03",
+    "chapter": 13,
+    "moduleId": "mod-2",
+    "difficulty": "applied",
+    "question": "A research group is training a very large transformer model in TensorFlow involving massive repetitive tensor operations and heavy memory-to-processor data movement. Why are TPUs a strong fit here, and when might GPUs still be preferred?",
+    "options": [
+      "TPUs eliminate memory bandwidth limits entirely, while GPUs are preferred only for decision trees.",
+      "TPUs are optimized for sequential branching tasks, while GPUs are preferred only for TensorFlow.",
+      "TPUs run exclusively on CPU-style core counts, while GPUs are preferred for transformer-only jobs.",
+      "TPUs are purpose-built for tensor math and memory flow, while GPUs offer more framework flexibility."
+    ],
+    "answerIndex": 3,
+    "explanation": "TPUs are purpose-built by Google for ML workloads with specialized matrix multiplication units and high-bandwidth memory tuned for tensor operations—especially effective with TensorFlow for large-scale deep neural networks and transformers. However, GPUs remain sufficient or preferred for many deep learning projects when teams need flexibility across frameworks or cannot fully utilize a TPU's specialization.",
+    "sourceRef": "13_cpus_gpus_and_tpus.md"
+  },
+  {
+    "id": "ch14-q01",
+    "chapter": 14,
+    "moduleId": "mod-2",
+    "difficulty": "core",
+    "question": "You need to run large-scale in-memory data transformations on a dataset that must fit entirely in RAM during processing, requiring a much higher memory-to-CPU ratio. Which GCP machine series is specifically designed for this workload?",
+    "options": [
+      "The C2 compute-optimized series, which provides faster clock speeds and more CPUs per gigabyte.",
+      "The M1 memory-optimized series, which offers a much higher ratio of system memory to CPU cores.",
+      "The E2 general-purpose series, which balances moderate CPU and memory for everyday preprocessing.",
+      "The A3 accelerator series, which preconfigures high-capacity GPU counts for deep neural networks."
+    ],
+    "answerIndex": 1,
+    "explanation": "The M1 memory-optimized series provides a much higher memory-to-CPU ratio for RAM-heavy workloads like large-scale in-memory transformations and analytics. C2 machines target CPU-bound compute speed, E2 (along with N1, N2, and N4) provides balanced general-purpose capacity, and A3 machines are preconfigured for GPU-accelerated deep learning.",
+    "sourceRef": "14_machine_types_for_ml_workloads.md"
+  },
+  {
+    "id": "ch14-q02",
+    "chapter": 14,
+    "moduleId": "mod-2",
+    "difficulty": "scenario",
+    "question": "An engineer is running a CPU-bound classical algorithm whose bottleneck is raw computational speed rather than RAM capacity or GPU matrix operations. Which machine category on Agent Platform custom training best matches this workload?",
+    "options": [
+      "Memory-optimized machines (M1 series), to maximize RAM capacity per allocated virtual CPU core.",
+      "General-purpose machines (N2 or E2 series), to prioritize low specialization and balanced ratios.",
+      "Accelerator machines (A2 or G2 series), to offload CPU-bound branching onto preconfigured GPUs.",
+      "Compute-optimized machines (C2 series), to gain faster processors and higher CPU-to-memory ratios."
+    ],
+    "answerIndex": 3,
+    "explanation": "Compute-optimized C2 machines offer a higher CPU-to-memory ratio and faster processors, making them ideal for CPU-bound workloads focused on raw computational power. M1 targets RAM-intensive tasks, general-purpose series (N1, N2, N4, E2) are balanced defaults, and A2/G2 machines are built for parallel GPU acceleration.",
+    "sourceRef": "14_machine_types_for_ml_workloads.md"
+  },
+  {
+    "id": "ch14-q03",
+    "chapter": 14,
+    "moduleId": "mod-2",
+    "difficulty": "applied",
+    "question": "Your custom training job on Agent Platform requires a specific balance of CPU, memory, and two GPUs per worker across three replicas that does not match predefined GPU machine types. How should you configure the worker pool?",
+    "options": [
+      "Select a base machine matching your CPU and memory needs, then attach two GPUs to each worker.",
+      "Choose the largest predefined A3 ultra GPU machine type and disable the extra unused GPU cores.",
+      "Run three workers without GPUs first, then dynamically add one shared GPU across all replicas.",
+      "Mix different base machine types per replica while keeping the accelerator count fixed at zero."
+    ],
+    "answerIndex": 0,
+    "explanation": "Rather than being restricted to predefined GPU machine types with fixed CPU-to-GPU ratios, you can select a general-purpose or other base machine type (such as N1-standard-4) with the CPU and memory your job needs and attach the exact GPU count consistently across all replicas in the worker pool. Overprovisioning A3 ultra GPUs wastes cost, and disabling or omitting GPUs misses the acceleration requirement.",
+    "sourceRef": "14_machine_types_for_ml_workloads.md"
+  },
+  {
+    "id": "ch15-q01",
+    "chapter": 15,
+    "moduleId": "mod-2",
+    "difficulty": "core",
+    "question": "A team is training a deep learning model that fits comfortably inside the memory of a single GPU, but training takes too long because of the massive dataset size. Which distributed training strategy should they use, and how does it work?",
+    "options": [
+      "Model parallelism, splitting the network layers across GPUs while feeding the full dataset to each.",
+      "Pipeline parallelism, chaining sequential layer stages on separate GPUs to eliminate memory errors.",
+      "Data parallelism, placing a full model copy on each GPU and sharding the dataset across workers.",
+      "Tensor parallelism, dividing each layer's math operations across GPUs to avoid storing the model."
+    ],
+    "answerIndex": 2,
+    "explanation": "Data parallelism is best when the model fits on a single accelerator and data volume is the bottleneck: each GPU worker holds a full copy of the model and processes a different shard of the training dataset. Model parallelism—including pipeline and tensor parallelism—is designed for very large models that exceed a single accelerator's memory.",
+    "sourceRef": "15_distributed_training.md"
+  },
+  {
+    "id": "ch15-q02",
+    "chapter": 15,
+    "moduleId": "mod-2",
+    "difficulty": "scenario",
+    "question": "During multi-node data-parallel training in PyTorch, your GPU workers spend excessive time waiting on result aggregation and a single coordinating process creates a bottleneck as you add GPUs. Which combination addresses both issues?",
+    "options": [
+      "Switch to PyTorch DataParallel and store all gradients locally inside each GPU worker process.",
+      "Use DistributedDataParallel with a reduction server on high-throughput VMs to aggregate updates.",
+      "Switch to tensor parallelism and remove all cross-worker communication steps after each batch.",
+      "Use a single worker process per node and reduce the total number of dataset shards to just one."
+    ],
+    "answerIndex": 1,
+    "explanation": "PyTorch DistributedDataParallel (DDP) runs a separate process per GPU and scales better across nodes than the older DataParallel approach, which used a single process that became a bottleneck. Adding a reduction server offloads gradient aggregation to separate VMs tuned for high network throughput so GPU workers stay focused on computation.",
+    "sourceRef": "15_distributed_training.md"
+  },
+  {
+    "id": "ch15-q03",
+    "chapter": 15,
+    "moduleId": "mod-2",
+    "difficulty": "applied",
+    "question": "A model with billions of parameters cannot fit on a single GPU. You want to split individual layers' mathematical operations across multiple devices so those devices compute the same layer simultaneously rather than sequentially. Which technique should you apply?",
+    "options": [
+      "Data parallelism with shard rotation, keeping a complete model replica on every GPU worker.",
+      "Pipeline parallelism, placing sequential groups of layers on separate GPUs as ordered stages.",
+      "Reduction-server aggregation, offloading layer execution onto separate CPU-tuned helper VMs.",
+      "Tensor parallelism, partitioning each single layer's computation across GPUs in parallel."
+    ],
+    "answerIndex": 3,
+    "explanation": "Both pipeline parallelism and tensor parallelism are forms of model parallelism for models too large for one GPU. Tensor parallelism splits a single layer's operations across devices so they execute in parallel, whereas pipeline parallelism organizes distinct layers into sequential stages processing small batches. Data parallelism and reduction servers do not solve a model that exceeds single-GPU memory.",
+    "sourceRef": "15_distributed_training.md"
+  },
+  {
+    "id": "ch16-q01",
+    "chapter": 16,
+    "moduleId": "mod-2",
+    "difficulty": "core",
+    "question": "Your team runs dozens of experiments, adjusting model settings and comparing approaches based on held-out metrics before declaring a final winner. Why is a separate validation set necessary in addition to a train and test split?",
+    "options": [
+      "It supports iterative tuning so the test set stays untouched for an honest final evaluation.",
+      "It lets the model train directly on every available record without leaving any data unseen.",
+      "It guarantees higher accuracy by forcing the test set to guide every hyperparameter adjustment.",
+      "It replaces the need for a final test set once the best validation score has been observed."
+    ],
+    "answerIndex": 0,
+    "explanation": "Using the test set repeatedly to guide experiments and parameter adjustments contaminates it and ruins its value as an honest measure of future performance. A separate validation set provides a safe split for iterative tuning while keeping the test set untouched until the very end. It does not train on all data or replace the final test set.",
+    "sourceRef": "16_train_test_splits_and_cross_validation.md"
+  },
+  {
+    "id": "ch16-q02",
+    "chapter": 16,
+    "moduleId": "mod-2",
+    "difficulty": "scenario",
+    "question": "When setting up a basic train-test split to validate how well a model generalizes to unseen data, what proportion of the dataset is typically used for training?",
+    "options": [
+      "Roughly 20% to 40%, leaving the majority of examples strictly for final testing.",
+      "Roughly 50% exactly, so training and unseen testing always have equal row counts.",
+      "Roughly 60% to 90%, keeping the remaining unseen portion aside for evaluation.",
+      "Exactly 100%, because validation is computed from predictions on training data."
+    ],
+    "answerIndex": 2,
+    "explanation": "A standard train-test split trains the model on roughly 60% to 90% of the data and evaluates it on the remaining unseen portion so you get an honest read on generalization. Training on too little data weakens the model, while training on 100% leaves no unseen data for evaluation.",
+    "sourceRef": "16_train_test_splits_and_cross_validation.md"
+  },
+  {
+    "id": "ch16-q03",
+    "chapter": 16,
+    "moduleId": "mod-2",
+    "difficulty": "applied",
+    "question": "You have a limited dataset and want every observation to be used for training at some point without letting the model peek at its own evaluation data. How does k-fold cross-validation achieve this?",
+    "options": [
+      "It trains once on all folds combined, then re-evaluates the single model on one random fold.",
+      "It splits data into equal folds, holding out each fold once, and averages all fold scores.",
+      "It duplicates the validation set into k copies and selects the single highest-scoring run.",
+      "It uses 90% of data repeatedly for tuning and discards the lowest-performing data folds."
+    ],
+    "answerIndex": 1,
+    "explanation": "K-fold cross-validation divides the dataset into equally sized folds, trains on all but one fold, and tests on the held-out fold, repeating until every fold has served as the test set. Final performance is the average across all holdout folds, allowing all data to contribute to training without data leakage.",
+    "sourceRef": "16_train_test_splits_and_cross_validation.md"
+  },
+  {
+    "id": "ch17-q01",
+    "chapter": 17,
+    "moduleId": "mod-2",
+    "difficulty": "core",
+    "question": "A team compares two high-performing classifiers: Model A achieves 99.1% accuracy and Model B achieves 99.5% accuracy. Why can examining error rate alongside accuracy be particularly insightful here?",
+    "options": [
+      "Error rate isolates false negatives from false positives on imbalanced minority classes.",
+      "Error rate measures ranking separation across every possible classification threshold.",
+      "Error rate penalizes low recall more heavily by computing a harmonic mean of two ratios.",
+      "Error rate drops from 0.9% to 0.5%, showing mistakes were cut nearly in half overall."
+    ],
+    "answerIndex": 3,
+    "explanation": "Error rate is the complement of accuracy (incorrect predictions divided by total predictions, always summing with accuracy to 100%). On high-performing models, small accuracy gains look clearer as error rate reductions—moving from 99.1% to 99.5% cuts error rate from 0.9% to 0.5%, nearly halving mistakes. It does not separate error types (confusion matrix), rank across thresholds (AUC-ROC), or compute a harmonic mean (F1).",
+    "sourceRef": "17_evaluation_metrics.md"
+  },
+  {
+    "id": "ch17-q02",
+    "chapter": 17,
+    "moduleId": "mod-2",
+    "difficulty": "scenario",
+    "question": "You are evaluating a binary classifier where missing an actual positive case is much costlier than investigating a false alarm. Which metric directly measures what fraction of all actual positives your model successfully caught?",
+    "options": [
+      "Recall, computed as true positives divided by true positives plus false negatives.",
+      "Precision, computed as true positives divided by true positives plus false positives.",
+      "Accuracy, computed as all correct predictions divided by the total prediction count.",
+      "Error rate, computed as all incorrect predictions divided by total prediction count."
+    ],
+    "answerIndex": 0,
+    "explanation": "Recall equals TP / (TP + FN) and measures completeness against reality: out of all actual positive cases, how many did the model catch? Precision equals TP / (TP + FP) and measures how often predicted positives are actually positive. Accuracy and error rate treat all correct or incorrect predictions equally and ignore which error type occurred.",
+    "sourceRef": "17_evaluation_metrics.md"
+  },
+  {
+    "id": "ch17-q03",
+    "chapter": 17,
+    "moduleId": "mod-2",
+    "difficulty": "applied",
+    "question": "Model X achieves 95% precision and 5% recall, while Model Y achieves 70% precision and 70% recall. Using F1 score to compare them when both false positives and false negatives matter, which conclusion is correct?",
+    "options": [
+      "Model X scores higher because its simple arithmetic mean of 50% beats imbalanced models.",
+      "Both models tie closely because F1 weights precision much more heavily than recall.",
+      "Model Y scores much higher because F1's harmonic mean heavily penalizes very low recall.",
+      "F1 cannot compare these models because precision and recall share the same denominator."
+    ],
+    "answerIndex": 2,
+    "explanation": "F1 score is the harmonic mean of precision and recall: 2 × (P × R) / (P + R). Because the harmonic mean heavily penalizes low values, Model X (95% precision, 5% recall) drops to roughly 9.5% F1, whereas balanced Model Y (70% precision, 70% recall) scores 70% F1. Precision and recall also have different denominators (TP+FP vs. TP+FN).",
+    "sourceRef": "17_evaluation_metrics.md"
+  },
+  {
+    "id": "ch17-q04",
+    "chapter": 17,
+    "moduleId": "mod-2",
+    "difficulty": "core",
+    "question": "Your binary classifier produces an ROC curve that bows steeply toward the top-left corner with an AUC of 0.92. What does this AUC value represent?",
+    "options": [
+      "Exactly 92% of predicted positive cases are actually positive at the default threshold.",
+      "A 92% chance the model distinguishes a randomly chosen positive from a negative example.",
+      "A 0.92 harmonic mean combining the model's precision and recall on the minority class.",
+      "A 92% improvement over a perfect random classifier whose diagonal AUC baseline is 0.0."
+    ],
+    "answerIndex": 1,
+    "explanation": "AUC-ROC plots true positive rate against false positive rate across all decision thresholds and equals the probability that the model correctly distinguishes a positive example from a negative example (0.92 = 92% probability). The dashed diagonal random-guessing baseline has an AUC of 0.5, not 0.0. Precision and F1 measure different quantities.",
+    "sourceRef": "17_evaluation_metrics.md"
+  },
+  {
+    "id": "ch17-q05",
+    "chapter": 17,
+    "moduleId": "mod-2",
+    "difficulty": "scenario",
+    "question": "You are evaluating a rare-disease detector where only 13% of patients in the dataset are positive. Why is a precision-recall (PR) curve summarized by average precision generally preferred over an ROC curve here?",
+    "options": [
+      "PR curves focus directly on minority-class performance and reflect the 0.13 imbalance baseline.",
+      "PR curves always stay fixed above a 0.50 random baseline regardless of the positive class rate.",
+      "PR curves ignore false positives completely so high recall never reduces model precision scores.",
+      "PR curves evaluate accuracy only at a single fixed threshold rather than across all thresholds."
+    ],
+    "answerIndex": 0,
+    "explanation": "Precision-recall curves plot precision against recall across thresholds and are better than ROC curves for imbalanced datasets like fraud or disease detection because they focus directly on the minority positive class. The random baseline equals the positive class prevalence (0.13 here, not 0.50), and precision naturally drops as recall rises when you capture more positives at the cost of false positives.",
+    "sourceRef": "17_evaluation_metrics.md"
+  },
+  {
+    "id": "ch18-q01",
+    "chapter": 18,
+    "moduleId": "mod-2",
+    "difficulty": "scenario",
+    "question": "A bank wants to generate loan default risk scores for millions of existing customers overnight on a recurring weekly schedule and write those precomputed scores to a database for analysts to query later. Which inference pattern fits best?",
+    "options": [
+      "Real-time online inference behind a cloud API endpoint with direct request-response calls.",
+      "High-frequency single-record inference with millisecond-scale latency and no result storage.",
+      "Batch offline inference running on a schedule, tolerating minutes or hours to store results.",
+      "Continuous streaming inference triggered immediately at checkout for every card transaction."
+    ],
+    "answerIndex": 2,
+    "explanation": "Batch (offline) inference handles large volumes of records at low frequency on a schedule or trigger, tolerates minutes or hours of latency, and stores precomputed results in a database for later use—ideal for periodic loan risk scoring. Real-time (online) inference uses API request-response cycles for immediate millisecond decisions.",
+    "sourceRef": "18_batch_vs_real_time_inference.md"
+  },
+  {
+    "id": "ch18-q02",
+    "chapter": 18,
+    "moduleId": "mod-2",
+    "difficulty": "core",
+    "question": "A payment processor must score individual credit card transactions as customers stand at checkout, requiring instant approve-or-decline decisions. Which characteristics describe the right inference approach?",
+    "options": [
+      "Low-frequency, high-volume jobs that write precomputed predictions to a database table.",
+      "Scheduled overnight executions that tolerate hours of latency while scoring all records.",
+      "Offline processing triggered manually to refresh risk tables for downstream dashboards.",
+      "High-frequency, low-volume API requests returning millisecond-scale direct responses."
+    ],
+    "answerIndex": 3,
+    "explanation": "Real-time (online) inference follows a low-volume, high-frequency pattern delivering millisecond-scale predictions immediately via cloud API request-response cycles with no batch storage step—matching checkout fraud detection. The other options all describe batch/offline inference.",
+    "sourceRef": "18_batch_vs_real_time_inference.md"
+  },
+  {
+    "id": "ch18-q03",
+    "chapter": 18,
+    "moduleId": "mod-2",
+    "difficulty": "applied",
+    "question": "What is the primary deciding factor when choosing between batch inference and real-time inference for a deployed model?",
+    "options": [
+      "Whether the underlying model was trained with classical algorithms or deep neural networks.",
+      "Whether the business needs instant per-request decisions or can wait for scheduled bulk jobs.",
+      "Whether the team evaluated the model using k-fold cross-validation or a single test split.",
+      "Whether the training dataset was stored on general-purpose VMs or memory-optimized nodes."
+    ],
+    "answerIndex": 1,
+    "explanation": "Choosing between batch and real-time inference depends on matching the serving pattern to business requirements and timing constraints: use batch when you can wait minutes or hours to score bulk records at once, and real-time when individual cases require immediate decisions. Model family, validation method, and training VM type do not dictate the serving pattern.",
+    "sourceRef": "18_batch_vs_real_time_inference.md"
+  },
+  {
+    "id": "ch19-q01",
+    "chapter": 19,
+    "moduleId": "mod-2",
+    "difficulty": "core",
+    "question": "A team needs to make a trained neural network smaller and faster to serve while keeping performance close to the original model. Which set lists the four common model optimization techniques covered in this lesson?",
+    "options": [
+      "Quantization, pruning, weight clustering, and distillation.",
+      "Sharding, batching, cross-validation, and data ingestion.",
+      "Pipelines, proxy removal, feature scaling, and tokenization.",
+      "Replication, drift alerting, monitoring, and grid searching."
+    ],
+    "answerIndex": 0,
+    "explanation": "Quantization, pruning, weight clustering, and distillation are the four common model optimization techniques used to shrink or simplify a model while preserving acceptable accuracy. The other options list distributed training, evaluation, pipeline, fairness, and preprocessing concepts rather than model optimization methods.",
+    "sourceRef": "19_model_optimization.md"
+  },
+  {
+    "id": "ch19-q02",
+    "chapter": 19,
+    "moduleId": "mod-2",
+    "difficulty": "scenario",
+    "question": "After applying optimization to reduce a model's memory footprint and simplify its operations, which concrete benefit helps it run better on specialized hardware such as GPUs or TPUs?",
+    "options": [
+      "Automatic retraining triggered whenever production data distribution drifts away.",
+      "Complete elimination of any accuracy difference relative to the unoptimized model.",
+      "Improved accelerator compatibility with lower precision or simplified operations.",
+      "Guaranteed fairness by removing correlations with hidden protected attributes."
+    ],
+    "answerIndex": 2,
+    "explanation": "Model optimization delivers three concrete benefits: size reduction, latency reduction, and accelerator compatibility—specialized hardware like GPUs and TPUs often works best with lower precision or simplified operations. Optimization typically incurs some accuracy loss, and it does not handle drift retraining or fairness.",
+    "sourceRef": "19_model_optimization.md"
+  },
+  {
+    "id": "ch19-q03",
+    "chapter": 19,
+    "moduleId": "mod-2",
+    "difficulty": "applied",
+    "question": "Before deploying a quantized and pruned model to production to cut storage size and prediction latency, what trade-off must your team evaluate?",
+    "options": [
+      "Optimized models can no longer serve predictions through real-time online API endpoints.",
+      "Optimized models always require more memory and longer inference latency on accelerators.",
+      "Optimized models must be retrained from scratch using k-fold cross-validation every hour.",
+      "Optimized models typically introduce some accuracy loss that may affect user experience."
+    ],
+    "answerIndex": 3,
+    "explanation": "Optimizing for smaller size or lower latency usually comes at the cost of some accuracy loss. Teams must evaluate how much accuracy drop is acceptable for their model and application user experience. Optimized models actually use less memory, run faster, and remain deployable for real-time inference.",
+    "sourceRef": "19_model_optimization.md"
+  },
+  {
+    "id": "ch20-q01",
+    "chapter": 20,
+    "moduleId": "mod-2",
+    "difficulty": "core",
+    "question": "Which sequence accurately captures the fundamental automated steps of an end-to-end ML pipeline?",
+    "options": [
+      "Model monitoring, deployment, ingestion, evaluation, preparation, and manual retraining.",
+      "Data ingestion, preparation, training, evaluation, deployment, and model monitoring.",
+      "Feature attribution, quantization, batch scheduling, pruning, and proxy removal.",
+      "Model evaluation, data drift alerting, deployment, training, and raw data collection."
+    ],
+    "answerIndex": 1,
+    "explanation": "An ML pipeline connects the fundamental workflow steps in order: data ingestion, data preparation, model development and training, model evaluation, model deployment, and model monitoring—with monitoring able to loop back to trigger retraining automatically. The other sequences scramble the workflow or list unrelated techniques.",
+    "sourceRef": "20_ml_pipelines.md"
+  },
+  {
+    "id": "ch20-q02",
+    "chapter": 20,
+    "moduleId": "mod-2",
+    "difficulty": "scenario",
+    "question": "In a production ML pipeline, monitoring detects that incoming feature distributions have shifted (data drift). How does a well-configured pipeline handle this automatically?",
+    "options": [
+      "It loops back to trigger retraining with new data based on configured rules and thresholds.",
+      "It halts all future monitoring checks until engineers manually rewrite the model weights.",
+      "It converts real-time API traffic into an unscheduled manual notebook experiment workflow.",
+      "It replaces the evaluation step permanently so drifted data deploys straight to users."
+    ],
+    "answerIndex": 0,
+    "explanation": "ML pipelines support automated feedback loops: when monitoring detects data drift (or performance degradation below thresholds), rules trigger retraining with new data—or re-runs with different parameters—and alert teams as needed without manual intervention.",
+    "sourceRef": "20_ml_pipelines.md"
+  },
+  {
+    "id": "ch20-q03",
+    "chapter": 20,
+    "moduleId": "mod-2",
+    "difficulty": "applied",
+    "question": "Why do organizations replace manual ML workflows with automated pipelines, and what can trigger a pipeline run?",
+    "options": [
+      "They eliminate the need for model evaluation and can only be triggered manually by engineers.",
+      "They guarantee zero accuracy loss and run strictly once after initial project development.",
+      "They ensure consistency and reduce error, triggered by new data, degradation, or schedules.",
+      "They bypass data preparation steps and run only when GPU accelerators become underutilized."
+    ],
+    "answerIndex": 2,
+    "explanation": "ML pipelines turn manual, error-prone tasks into a consistent, repeatable automated process operating reliably at scale. They can be triggered when new data arrives, when model performance degrades below defined thresholds, or on a recurring schedule—never by skipping evaluation or preparation.",
+    "sourceRef": "20_ml_pipelines.md"
+  },
+  {
+    "id": "ch21-q01",
+    "chapter": 21,
+    "moduleId": "mod-2",
+    "difficulty": "scenario",
+    "question": "A bank removes the 'race' column from its loan approval training dataset to comply with fair lending laws, yet the model still produces racially skewed approval decisions because it relies heavily on applicant zip code. What is zip code acting as?",
+    "options": [
+      "A baseline attribution value used to stabilize Shapley path-count sampling.",
+      "A regularization term added to prevent overfitting during k-fold validation.",
+      "A holdout partition kept untouched to ensure an honest final test metric.",
+      "A proxy variable that indirectly carries information about a protected group."
+    ],
+    "answerIndex": 3,
+    "explanation": "A proxy variable is an apparently neutral feature—like zip code correlating with racial demographics due to historical housing patterns—that indirectly contains information about a protected attribute. Removing race alone does not eliminate bias if correlated proxy variables remain unchecked.",
+    "sourceRef": "21_bias_reduction.md"
+  },
+  {
+    "id": "ch21-q02",
+    "chapter": 21,
+    "moduleId": "mod-2",
+    "difficulty": "core",
+    "question": "Even after explicitly excluding protected attributes like race, gender, or disability status from a credit model, why might features such as education level and income still introduce bias?",
+    "options": [
+      "They always cause data drift by changing their numeric scale across weekly batch runs.",
+      "They can reflect historical inequities that correlate indirectly with protected classes.",
+      "They force decision trees to rely on random guessing instead of learning real patterns.",
+      "They prevent the confusion matrix from distinguishing false positives and true negatives."
+    ],
+    "answerIndex": 1,
+    "explanation": "Features like education level and income can reflect historical inequities that correlate with protected classes, creating hidden bias pathways even when protected attributes are removed. Effective bias reduction requires inspecting the broader web of correlations in the dataset, not just obvious protected columns.",
+    "sourceRef": "21_bias_reduction.md"
+  },
+  {
+    "id": "ch21-q03",
+    "chapter": 21,
+    "moduleId": "mod-2",
+    "difficulty": "applied",
+    "question": "Beyond degraded technical fairness metrics, what broader risks make identifying and mitigating proxy-variable bias essential for ML engineers?",
+    "options": [
+      "Regulatory penalties, lawsuits, reputational damage, and unethical discriminatory outcomes.",
+      "Higher pipeline compute costs caused by running extra reduction servers during training.",
+      "Inability to deploy the model behind a real-time inference API endpoint on cloud VMs.",
+      "Loss of accelerator compatibility when exporting quantized weights to GPU or TPU hardware."
+    ],
+    "answerIndex": 0,
+    "explanation": "Discriminatory model behavior driven by protected attributes or proxy variables carries serious real-world consequences beyond technical performance, including regulatory penalties, lawsuits, reputational damage, and fundamentally unethical outcomes. It is unrelated to reduction servers, API deployment eligibility, or quantization compatibility.",
+    "sourceRef": "21_bias_reduction.md"
+  },
+  {
+    "id": "ch22-q01",
+    "chapter": 22,
+    "moduleId": "mod-2",
+    "difficulty": "core",
+    "question": "A healthcare stakeholder asks why a model is considered interpretable without needing extra attribution methods layered on top, and asks about Agent Platform's Explainable AI service. Which statement is accurate?",
+    "options": [
+      "Deep neural networks are self-explanatory, and Explainable AI is required for the 2026 exam.",
+      "Ensemble trees expose direct coefficients, and Explainable AI runs only on TPU hardware.",
+      "Linear models and decision trees are interpretable, and Explainable AI was deprecated in 2026.",
+      "Only image classifiers are transparent, and Explainable AI replaces all model evaluation."
+    ],
+    "answerIndex": 2,
+    "explanation": "Simple models like linear regression, logistic regression, and decision trees are inherently interpretable because their coefficients or decision rules directly show how features influence predictions. Agent Platform's dedicated Explainable AI service was deprecated in 2026 and will not appear as a service to configure on the exam, though explainability concepts remain relevant.",
+    "sourceRef": "22_explainability.md"
+  },
+  {
+    "id": "ch22-q02",
+    "chapter": 22,
+    "moduleId": "mod-2",
+    "difficulty": "scenario",
+    "question": "An image classifier misclassifies a bird as a plane. Your team compares the bird image to similar training examples and discovers its silhouette matches plane silhouettes in the dataset, revealing a shortage of bird silhouette examples. Which explainability approach is this?",
+    "options": [
+      "Integrated gradients, which highlight which individual pixels drove the plane logit score.",
+      "Sampled Shapley, which estimates tabular feature contributions using reference baselines.",
+      "Feature-based explanation, which charts attribution weights for structured input columns.",
+      "Example-based explanation, which links a prediction to similar examples to spot data gaps."
+    ],
+    "answerIndex": 3,
+    "explanation": "Example-based explanations compare an input to similar data points the model saw during training, showing which training data the model leans on—helping diagnose data problems like missing bird silhouette examples. Feature-based explanations (including Sampled Shapley and integrated gradients) instead break down which input features or pixels drove the prediction.",
+    "sourceRef": "22_explainability.md"
+  },
+  {
+    "id": "ch22-q03",
+    "chapter": 22,
+    "moduleId": "mod-2",
+    "difficulty": "applied",
+    "question": "You need human-understandable explanations for a natural image classification model that show which meaningful regions (such as shapes or textures) drove each prediction, rather than noisy individual pixels. Which attribution method is the best fit?",
+    "options": [
+      "Sampled Shapley (SHAP), built primarily for non-differentiable tabular tree ensembles.",
+      "XRAI, which uses gradients to group pixels into recognizable image regions and textures.",
+      "Integrated gradients, which returns raw pixel-level scores without grouping into regions.",
+      "Decision-rule reading, which inspects linear coefficients directly inside natural images."
+    ],
+    "answerIndex": 1,
+    "explanation": "XRAI uses gradients under the hood and groups pixels into meaningful, human-interpretable regions like shapes or textures, making it especially suited for natural image classification. Integrated gradients highlights individual pixels for differentiable models, and Sampled Shapley is best for non-differentiable tabular models such as trees and XGBoost.",
+    "sourceRef": "22_explainability.md"
+  },
+  {
+    "id": "ch22-q04",
+    "chapter": 22,
+    "moduleId": "mod-2",
+    "difficulty": "applied",
+    "question": "When configuring Sampled Shapley (SHAP) for an XGBoost employee-turnover model, repeated runs return noticeably different feature attributions for the exact same prediction, and attributions look misleading relative to typical inputs. Which two settings should you check?",
+    "options": [
+      "Path counts (too low causes noisy runs) and baseline values (wrong reference skews results).",
+      "Batch size (too high causes drift) and learning rate (wrong scale skews tabular baselines).",
+      "Holdout fold count (too low adds noise) and ROC threshold (wrong cutoff skews attribution).",
+      "Quantization bits (too low removes trees) and pruning ratio (wrong target skews path order)."
+    ],
+    "answerIndex": 0,
+    "explanation": "For Sampled Shapley (SHAP), baseline values define the reference point representing a typical input—a poor baseline yields misleading attributions. Path counts control the number of samples used to estimate feature contributions—setting it too low makes attributions noisy across repeated runs, while setting it too high adds unnecessary compute cost.",
+    "sourceRef": "22_explainability.md"
+  }
+]

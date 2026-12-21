@@ -1,0 +1,578 @@
+[
+  {
+    "id": "ch01-q01",
+    "chapter": 1,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "What distinguishes the Google Cloud PMLE certification exam from other Google Cloud certifications?",
+    "options": [
+      "It requires a solid grasp of machine learning principles in addition to familiarity with GCP services.",
+      "It evaluates hands-on coding proficiency exclusively through live notebook labs rather than questions.",
+      "It focuses solely on memorizing GCP service quotas and billing structures rather than ML concepts.",
+      "It omits Google Cloud service knowledge completely and tests only theoretical statistics derivations."
+    ],
+    "answerIndex": 0,
+    "explanation": "The PMLE exam stands apart because candidates need a solid grasp of core ML principles—not just familiarity with GCP services. The other options incorrectly claim it excludes ML concepts, excludes GCP services, or relies strictly on live coding labs.",
+    "sourceRef": "01_introduction.md"
+  },
+  {
+    "id": "ch01-q02",
+    "chapter": 1,
+    "moduleId": "mod-1",
+    "difficulty": "applied",
+    "question": "A candidate already has strong mastery of core ML principles and wants to focus their fast review session on Google Cloud tooling. Based on the cram session structure, how should they proceed?",
+    "options": [
+      "Complete every ML fundamentals module twice before consulting any GCP-specific documentation.",
+      "Treat the cram session alone as complete coverage of every detail that can appear on the exam.",
+      "Skip ahead past the core ML fundamentals directly to the GCP data and AI landscape chapter.",
+      "Focus strictly on model training math since GCP services are excluded from the 2026 exam scope."
+    ],
+    "answerIndex": 2,
+    "explanation": "The session explicitly advises candidates who already know core ML concepts well to skip ahead to the GCP data and AI landscape chapter. It also notes that the cram session moves quickly and does not cover every single exam detail.",
+    "sourceRef": "01_introduction.md"
+  },
+  {
+    "id": "ch02-q01",
+    "chapter": 2,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "Which statement accurately captures the hierarchical relationship among AI, machine learning, deep learning, and generative AI?",
+    "options": [
+      "Machine learning is the broadest field, containing AI, deep learning, and generative AI as separate peers.",
+      "Generative AI is a subcategory of deep learning, which is within machine learning, a subset of AI.",
+      "Deep learning encompasses both AI and machine learning, while generative AI sits outside all three fields.",
+      "AI agents are a subcategory of classical machine learning that replace the need for deep learning models."
+    ],
+    "answerIndex": 1,
+    "explanation": "The hierarchy nests from broadest to most specific: AI encompasses machine learning, machine learning includes deep learning (neural networks), and generative AI is a subcategory of deep learning. The other options invert or disconnect these layers.",
+    "sourceRef": "02_ai_ml_deep_learning_and_generative_ai.md"
+  },
+  {
+    "id": "ch02-q02",
+    "chapter": 2,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "What distinguishes generative AI models from models trained solely for classification or prediction?",
+    "options": [
+      "They require engineers to explicitly program every decision rule instead of learning patterns from data.",
+      "They operate strictly on structured tabular datasets and cannot process text, code, images, or music.",
+      "They only retrieve and replay exact examples copied verbatim from the original training dataset.",
+      "They create new content not seen in the training data based on patterns learned during training."
+    ],
+    "answerIndex": 3,
+    "explanation": "Generative AI models are trained to produce novel content—such as text, code, images, or music—that was not directly present in the training data, based on what they learned. The distractors describe rule-based programming, verbatim lookup, or incorrect modality limits.",
+    "sourceRef": "02_ai_ml_deep_learning_and_generative_ai.md"
+  },
+  {
+    "id": "ch02-q03",
+    "chapter": 2,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "An AI agent handles a multi-step request that requires invoking an external tool before answering. Which component manages the loop between the user, the LLM, and the tools?",
+    "options": [
+      "The orchestrator, which forwards tool calls, feeds tool outputs back to the LLM, and loops until done.",
+      "The tool layer, which bypasses the LLM to send raw external execution outputs directly to the user.",
+      "The base LLM, which executes external actions directly on its own without returning a tool call.",
+      "The user interface, which manually invokes each external tool and decides when the LLM may stop."
+    ],
+    "answerIndex": 0,
+    "explanation": "In an AI agent, the orchestrator sits at the center: it sends the user request to the LLM, forwards any returned tool call to tools, feeds tool outputs back to the LLM, and repeats until the LLM has enough information to answer directly. The other components do not own this loop.",
+    "sourceRef": "02_ai_ml_deep_learning_and_generative_ai.md"
+  },
+  {
+    "id": "ch03-q01",
+    "chapter": 3,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "A team has historical transactions without fraud labels and wants to spot rare events that differ substantially from normal activity. Which learning paradigm and technique fit best?",
+    "options": [
+      "Supervised learning using linear regression to predict continuous transaction totals from labels.",
+      "Reinforcement learning using trial and error to penalize users after each disputed payment event.",
+      "Unsupervised learning using anomaly detection to identify outliers that differ from the norm.",
+      "Supervised learning using k-nearest neighbors to match transactions against labeled fraud classes."
+    ],
+    "answerIndex": 2,
+    "explanation": "Because the dataset has no labels, unsupervised learning is required, and anomaly detection specifically targets rare outliers such as fraud or system failures. Supervised approaches require labeled outcomes, and reinforcement learning learns through action-reward interaction.",
+    "sourceRef": "03_supervised_unsupervised_and_reinforcement_learning.md"
+  },
+  {
+    "id": "ch03-q02",
+    "chapter": 3,
+    "moduleId": "mod-1",
+    "difficulty": "applied",
+    "question": "An analytics team wants to reduce the dimensionality of an unlabeled dataset for efficient storage, visualization, and noise reduction before downstream modeling. Which technique should they apply?",
+    "options": [
+      "K-means clustering to partition data points into discrete market segments using class labels.",
+      "Principal components analysis (PCA) to project data onto directions of maximum variance.",
+      "Support vector machines to locate the optimal margin separating known target categories.",
+      "Random forest ensembles to split input features using labeled axis-aligned decision rules."
+    ],
+    "answerIndex": 1,
+    "explanation": "PCA is an unsupervised dimensionality-reduction technique that finds directions of highest variance and projects data into fewer dimensions, aiding storage, visualization, and noise removal. SVMs and random forests are supervised, and k-means groups points rather than projecting dimensions.",
+    "sourceRef": "03_supervised_unsupervised_and_reinforcement_learning.md"
+  },
+  {
+    "id": "ch03-q03",
+    "chapter": 3,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "You are designing an AI system for robotics where explicit labeled training data is hard to obtain and outcomes depend on a sequence of decisions. How does reinforcement learning guide improvement?",
+    "options": [
+      "It groups similar unlabeled sensor states together using distance-based hierarchical clustering.",
+      "It fits a decision boundary across pre-labeled input-output pairs to minimize prediction error.",
+      "It projects past robot movements into fewer dimensions to eliminate background sensor noise.",
+      "It uses trial and error where environment feedback supplies rewards or penalties for actions."
+    ],
+    "answerIndex": 3,
+    "explanation": "Reinforcement learning relies on an interaction feedback loop: the agent takes an action, the environment responds with a reward or penalty, and that signal guides gradual improvement over time. The other options describe clustering, supervised boundary fitting, and PCA.",
+    "sourceRef": "03_supervised_unsupervised_and_reinforcement_learning.md"
+  },
+  {
+    "id": "ch04-q01",
+    "chapter": 4,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "A regulated financial institution must build a model on tabular data that is fast to train on standard CPUs, easy to monitor, and transparent to auditors. Which approach aligns best with these requirements?",
+    "options": [
+      "Classical ML models, which offer high interpretability, fast CPU training, and simpler maintenance.",
+      "Deep learning models, which automatically eliminate hardware overhead and operate as clear rules.",
+      "Large pre-trained neural networks, which require no monitoring infrastructure in production settings.",
+      "Black-box deep architectures, which prioritize unstructured media over transparent tabular logic."
+    ],
+    "answerIndex": 0,
+    "explanation": "Classical ML models excel on structured tabular data, train quickly on standard CPUs, are simpler to monitor and maintain, and offer transparent interpretability suited for regulated domains. Deep learning typically requires heavier compute, acts more like a black box, and adds lifecycle complexity.",
+    "sourceRef": "04_classical_ml_models_vs_deep_learning.md"
+  },
+  {
+    "id": "ch04-q02",
+    "chapter": 4,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "How do classical machine learning models and deep learning models differ in feature engineering?",
+    "options": [
+      "Classical models learn features automatically from raw images, while deep learning relies on manual rules.",
+      "Neither classical models nor deep learning models use input features when generating target predictions.",
+      "Deep learning models require domain experts to craft every transformation before training can begin.",
+      "Classical models rely heavily on manual feature creation, while deep learning learns features automatically."
+    ],
+    "answerIndex": 3,
+    "explanation": "Classical ML depends heavily on domain experts manually defining meaningful variables and transformations, whereas deep learning learns relevant features automatically from raw data given enough examples. The distractors reverse or deny this core distinction.",
+    "sourceRef": "04_classical_ml_models_vs_deep_learning.md"
+  },
+  {
+    "id": "ch04-q03",
+    "chapter": 4,
+    "moduleId": "mod-1",
+    "difficulty": "applied",
+    "question": "A team has limited labeled data for a new unstructured text task and wants to avoid training a brand-new model from scratch. Which comparison explains why deep learning is advantageous here?",
+    "options": [
+      "Classical models natively support transfer learning across unrelated tasks without needing retraining.",
+      "Pre-trained deep learning models support transfer learning via fine-tuning with relatively little data.",
+      "Deep learning models are always faster to train from scratch on CPUs than lightweight classical models.",
+      "Classical probabilistic models automatically adapt their learned parameters to new tasks with no new data."
+    ],
+    "answerIndex": 1,
+    "explanation": "Large pre-trained deep learning models support transfer learning and can be fine-tuned for new tasks using relatively little data. Classical models generally have limited transfer-learning ability and usually must be retrained from scratch when the task changes.",
+    "sourceRef": "04_classical_ml_models_vs_deep_learning.md"
+  },
+  {
+    "id": "ch05-q01",
+    "chapter": 5,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "Which business task is best framed as a regression problem rather than a classification problem?",
+    "options": [
+      "Determining whether an incoming email message should be filtered as spam or delivered as not spam.",
+      "Predicting whether a job applicant will be hired or not hired based on years of prior experience.",
+      "Forecasting customer lifetime value as a continuous dollar amount from usage and transaction data.",
+      "Routing incoming customer support tickets into one of several predefined department queues."
+    ],
+    "answerIndex": 2,
+    "explanation": "Regression predicts a continuous numeric value, such as customer lifetime value, housing prices, temperature, or age. Spam detection, hiring decisions, and ticket routing assign inputs to discrete categories and are therefore classification tasks.",
+    "sourceRef": "05_regression_models.md"
+  },
+  {
+    "id": "ch05-q02",
+    "chapter": 5,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "How does logistic regression convert the output of a linear model into a binary classification decision?",
+    "options": [
+      "It applies a sigmoid function to output a probability from 0 to 1, then applies a threshold like 0.5.",
+      "It outputs raw unbounded prices directly and treats every negative prediction as an invalid sample.",
+      "It clusters observations into two groups without estimating any probability for the positive outcome.",
+      "It rounds continuous linear outputs to the nearest integer between zero and ten without squashing."
+    ],
+    "answerIndex": 0,
+    "explanation": "Logistic regression passes a linear model's output through the logistic (sigmoid) squashing function to produce a probability between 0 and 1, then compares it against a threshold (commonly 0.5) to predict the binary class. It does not output unbounded prices or cluster points.",
+    "sourceRef": "05_regression_models.md"
+  },
+  {
+    "id": "ch05-q03",
+    "chapter": 5,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "A hiring model uses years of experience to predict hired (1) or not hired (0) and outputs a sigmoid probability of 0.32. Using the common default threshold, what does the model predict?",
+    "options": [
+      "Hired, because any positive score greater than zero automatically maps to the positive outcome.",
+      "A continuous salary estimate equal to 32 percent of the maximum historical compensation range.",
+      "Undetermined, because logistic regression requires scores to equal exactly 0 or 1 to classify.",
+      "Not hired, because the predicted probability of 0.32 falls below the typical 0.5 threshold."
+    ],
+    "answerIndex": 3,
+    "explanation": "With logistic regression's common 0.5 classification threshold, probabilities above 0.5 predict the positive class (hired) and probabilities below 0.5—like 0.32—predict the negative class (not hired). The score represents confidence in yes, not a salary value.",
+    "sourceRef": "05_regression_models.md"
+  },
+  {
+    "id": "ch06-q01",
+    "chapter": 6,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "A streaming platform wants to tag each movie with all applicable genres—such as comedy, romance, and action—at the same time. Which classification setup should the team use?",
+    "options": [
+      "Binary classification, because each movie must be placed into exactly one of two exclusive groups.",
+      "Multi-label classification, because a single input can belong to multiple overlapping labels at once.",
+      "Multi-class classification, because the model must choose exactly one label from three or more options.",
+      "Continuous regression, because multiple genres are best encoded as a single continuous numeric target."
+    ],
+    "answerIndex": 1,
+    "explanation": "Multi-label classification allows a single input to receive multiple overlapping labels simultaneously (for example, a movie tagged comedy, romance, and action). Binary and multi-class tasks enforce mutually exclusive selection of exactly one label.",
+    "sourceRef": "06_classification_models.md"
+  },
+  {
+    "id": "ch06-q02",
+    "chapter": 6,
+    "moduleId": "mod-1",
+    "difficulty": "applied",
+    "question": "A support system must automatically route each incoming query to exactly one of several predefined departments based on its content. Which problem type does this represent?",
+    "options": [
+      "Binary classification, since support tickets are resolved as either successfully closed or left open.",
+      "Multi-label classification, since a ticket can simultaneously be assigned to every open department.",
+      "Multi-class classification, since exactly one category is chosen from three or more exclusive classes.",
+      "Unsupervised clustering, since the predefined department labels are unknown before making predictions."
+    ],
+    "answerIndex": 2,
+    "explanation": "Routing incoming queries to a single correct department among multiple possibilities is a multi-class classification task: three or more classes, with exactly one mutually exclusive label chosen per input. Multi-label allows multiple simultaneous tags, and clustering lacks predefined labels.",
+    "sourceRef": "06_classification_models.md"
+  },
+  {
+    "id": "ch06-q03",
+    "chapter": 6,
+    "moduleId": "mod-1",
+    "difficulty": "applied",
+    "question": "A team needs a fast text classification baseline for spam filtering with relatively little data, and a second project needs an ensemble that reduces overfitting on a large, noisy feature space. Which model pairing best matches those needs?",
+    "options": [
+      "Naive Bayes for fast low-data text filtering, and random forests for large noisy feature spaces.",
+      "Random forests for minimal-data conditional probabilities, and k-nearest neighbors for linear margins.",
+      "Support vector machines for simple low-data text baselines, and logistic regression for noisy non-linear data.",
+      "Neural networks for every small baseline task, and single decision trees to prevent all overfitting."
+    ],
+    "answerIndex": 0,
+    "explanation": "Naive Bayes uses conditional probabilities, runs fast with relatively little data, and works well for text tasks like spam filtering. Random forests combine many decision trees to reduce overfitting and handle large or noisy feature spaces without much tuning.",
+    "sourceRef": "06_classification_models.md"
+  },
+  {
+    "id": "ch07-q01",
+    "chapter": 7,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "An exam scenario asks you to forecast future values from sequential time-series data. Which candidate architecture should you immediately avoid picking for that task?",
+    "options": [
+      "Recurrent neural networks (RNNs), because they maintain hidden state across sequential time steps.",
+      "Transformer-based models, because they are commonly used for sequential data and natural language.",
+      "Models with recurrence loops, because earlier sequence elements provide context for later predictions.",
+      "Convolutional neural networks (CNNs), because they suit grid-like spatial data rather than sequences."
+    ],
+    "answerIndex": 3,
+    "explanation": "CNNs are designed for grid-like spatial data such as images and are not well suited for sequential or time-series data. RNNs (which use recurrence and hidden states) and transformers are the appropriate families for sequence-dependent tasks.",
+    "sourceRef": "07_cnns_and_rnns.md"
+  },
+  {
+    "id": "ch07-q02",
+    "chapter": 7,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "In a standard CNN pipeline for image classification, what is the role of the pooling layer followed by the flatten layer?",
+    "options": [
+      "Pooling slides kernels to detect raw edges, and flattening computes skip connections across blocks.",
+      "Pooling shrinks feature map dimensions, and flattening reshapes them into a 1D vector for dense layers.",
+      "Pooling converts pixel inputs into text tokens, and flattening updates hidden states across time steps.",
+      "Pooling outputs the final class probabilities, and flattening removes neurons randomly during training."
+    ],
+    "answerIndex": 1,
+    "explanation": "Pooling (commonly max pooling) reduces spatial dimensions to cut computation while retaining key activations, and the flatten layer reshapes those multi-dimensional feature maps into a single 1D vector expected by the fully connected dense layer.",
+    "sourceRef": "07_cnns_and_rnns.md"
+  },
+  {
+    "id": "ch07-q03",
+    "chapter": 7,
+    "moduleId": "mod-1",
+    "difficulty": "applied",
+    "question": "Why can ResNet architectures (such as ResNet-50) train much deeper CNNs for large-scale image classification than earlier models?",
+    "options": [
+      "They replace convolutional kernels with recurrent hidden loops that store memory across video frames.",
+      "They eliminate all pooling and dense layers so every image pixel connects directly to the output.",
+      "They use skip connections so training signals flow more easily and avoid vanishing gradients.",
+      "They limit the network to a single shallow layer, preventing gradients from traveling across stages."
+    ],
+    "answerIndex": 2,
+    "explanation": "ResNets introduce skip connections across residual blocks, allowing the training signal to flow more easily through deep networks without suffering from vanishing gradients. ResNet-50 still concludes with average pooling and a fully connected classification layer.",
+    "sourceRef": "07_cnns_and_rnns.md"
+  },
+  {
+    "id": "ch08-q01",
+    "chapter": 8,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "A bookstore adds a brand-new book with zero purchases, views, or ratings yet, and wants to recommend it to users who liked titles with the same genre, style, and author. Which strategy handles this cold-start scenario?",
+    "options": [
+      "Content-based filtering, which matches intrinsic item attributes without needing user interaction history.",
+      "User-based collaborative filtering, which requires other users to have already rated the new book.",
+      "Item-based collaborative filtering, which relies strictly on overlapping purchase counts across users.",
+      "Historical interaction matching, which waits until sufficient clicks accumulate before recommending."
+    ],
+    "answerIndex": 0,
+    "explanation": "Content-based filtering analyzes intrinsic item features like genre, style, or author rather than user behavior, so it can recommend new items with no interaction history and helps address the cold-start problem. Collaborative filtering depends strictly on interaction data.",
+    "sourceRef": "08_recommendation_systems.md"
+  },
+  {
+    "id": "ch08-q02",
+    "chapter": 8,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "Customer A and Customer B both read the same three books, and Customer B also read a fourth book. Recommending that fourth book to Customer A based solely on this shared history exemplifies which approach?",
+    "options": [
+      "Knowledge-based filtering, because it enforces explicit page-limit rules supplied by an educator.",
+      "Content-based filtering, because it compares the author metadata and tone across the four titles.",
+      "Rule-based personalization, because it filters candidates using prioritized diversity constraints.",
+      "Collaborative filtering, because it leverages interaction patterns across similar users or items."
+    ],
+    "answerIndex": 3,
+    "explanation": "Collaborative filtering recommends items purely from past user interaction patterns (purchases, views, or ratings) across similar users or items, without examining intrinsic item attributes or explicit domain rules.",
+    "sourceRef": "08_recommendation_systems.md"
+  },
+  {
+    "id": "ch08-q03",
+    "chapter": 8,
+    "moduleId": "mod-1",
+    "difficulty": "applied",
+    "question": "A school platform has no historical user data and must recommend classroom books meeting explicit reading-level, 300-page limit, and theme requirements. How does a knowledge-based recommender differ from content-based filtering here?",
+    "options": [
+      "It trains a deep neural network on implicit click logs instead of referencing any item attributes.",
+      "It applies explicit rules and constraints rather than ML training or feature similarity scores.",
+      "It requires millions of past ratings before it can evaluate classroom reading-level criteria.",
+      "It computes embedding similarity between user histories and books without enforcing hard constraints."
+    ],
+    "answerIndex": 1,
+    "explanation": "Both knowledge-based and content-based recommenders inspect item attributes, but content-based filtering computes similarity scores between items and preferences, whereas knowledge-based systems apply explicit, non-ML rules and constraints—making them useful when historical data is absent.",
+    "sourceRef": "08_recommendation_systems.md"
+  },
+  {
+    "id": "ch09-q01",
+    "chapter": 9,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "Which option lists ONLY model parameters learned during training rather than hyperparameters configured beforehand?",
+    "options": [
+      "Learning rate, batch size, number of epochs, and chosen activation function.",
+      "Dropout rate, L2 regularization strength, number of layers, and batch size.",
+      "Neuron weights, biases, and embeddings adjusted to minimize training loss.",
+      "Learning rate, embeddings, number of epochs, and layer activation functions."
+    ],
+    "answerIndex": 2,
+    "explanation": "Weights, biases, and embeddings are internal parameters discovered and updated by the model during training to minimize loss. Learning rate, batch size, number of epochs, and activation function are hyperparameters configured before training starts.",
+    "sourceRef": "09_parameters_and_hyperparameters.md"
+  },
+  {
+    "id": "ch09-q02",
+    "chapter": 9,
+    "moduleId": "mod-1",
+    "difficulty": "applied",
+    "question": "During training setup, an ML engineer adjusts how many examples the model processes before each update and how many complete passes it makes through the training dataset. Which two hyperparameters are being tuned?",
+    "options": [
+      "Batch size and number of epochs, which control update frequency and total dataset passes.",
+      "Learning rate and activation function, which control step size and neuron transformations.",
+      "Weights and biases, which control connection strengths and decision-boundary shifts.",
+      "Embeddings and learning rate, which control vector representations and update step size."
+    ],
+    "answerIndex": 0,
+    "explanation": "Batch size determines how many training examples the model processes before making a parameter update, while the number of epochs sets how many complete passes through the training dataset it performs. Weights, biases, and embeddings are learned parameters.",
+    "sourceRef": "09_parameters_and_hyperparameters.md"
+  },
+  {
+    "id": "ch09-q03",
+    "chapter": 9,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "What best describes the relationship between hyperparameters and model parameters during training?",
+    "options": [
+      "Parameters are fixed manually before training begins, while hyperparameters are learned from loss.",
+      "Hyperparameters and parameters are interchangeable terms for values discovered after deployment.",
+      "Parameters determine the batch size and epoch count, while hyperparameters set connection weights.",
+      "Hyperparameters govern the learning process, while parameters are internal values learned from data."
+    ],
+    "answerIndex": 3,
+    "explanation": "Hyperparameters are settings chosen before training that control how learning happens (such as learning rate and batch size), guiding the model as it discovers the parameter values that minimize loss. The other options reverse or conflate the two roles.",
+    "sourceRef": "09_parameters_and_hyperparameters.md"
+  },
+  {
+    "id": "ch10-q01",
+    "chapter": 10,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "As model complexity increases from very simple to very complex on the bias-variance trade-off curve, how do bias, variance, and total error change?",
+    "options": [
+      "Bias increases, variance decreases, and total error falls monotonically without ever rising again.",
+      "Bias decreases, variance increases, and total error follows a U-shape with an optimal sweet spot.",
+      "Both bias and variance increase together, causing simple models to achieve the lowest total error.",
+      "Both bias and variance stay constant regardless of complexity, making model choice purely arbitrary."
+    ],
+    "answerIndex": 1,
+    "explanation": "Simple models have high bias (underfitting) and low variance; more complex models reduce bias while raising variance (overfitting). Total error combines both into a U-shaped curve whose minimum marks the optimal complexity sweet spot.",
+    "sourceRef": "10_bias_variance_trade_off_overfitting_and_underfitting.md"
+  },
+  {
+    "id": "ch10-q02",
+    "chapter": 10,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "A deep neural network fits its training data nearly perfectly but generalizes poorly to new unseen data, showing high variance (overfitting). Which combination of strategies directly addresses overfitting?",
+    "options": [
+      "Add more layers, engineer extra polynomial features, and reduce dropout and L2 regularization.",
+      "Increase neurons per layer, remove feature pruning, and lower all regularization penalty terms.",
+      "Expand the input feature set with all available columns and remove weight-decay constraints.",
+      "Simplify the architecture, prune irrelevant features, increase L2 regularization, and apply dropout."
+    ],
+    "answerIndex": 3,
+    "explanation": "To combat overfitting, use the four main strategies: choose a simpler architecture, prune or select relevant features, increase regularization (such as L2), and apply dropout. The other three choices expand capacity or weaken constraints, which addresses underfitting instead.",
+    "sourceRef": "10_bias_variance_trade_off_overfitting_and_underfitting.md"
+  },
+  {
+    "id": "ch10-q03",
+    "chapter": 10,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "A simple model misses important underlying patterns systematically, exhibiting high bias (underfitting). Which action is LEAST appropriate for fixing underfitting?",
+    "options": [
+      "Increase L2 regularization strength and apply higher dropout rates to further constrain weights.",
+      "Switch to a more complex model architecture or add additional layers and neurons per layer.",
+      "Reduce existing regularization or dropout constraints that limit the model's learning capacity.",
+      "Add relevant input features or engineer polynomial and interaction features with domain knowledge."
+    ],
+    "answerIndex": 0,
+    "explanation": "Increasing L2 regularization and dropout further constrains the model, which worsens underfitting rather than resolving it. The three valid underfitting strategies are increasing model complexity, reducing regularization/dropout, and adding or improving features.",
+    "sourceRef": "10_bias_variance_trade_off_overfitting_and_underfitting.md"
+  },
+  {
+    "id": "ch10-q04",
+    "chapter": 10,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "How does applying dropout during neural network training help prevent overfitting?",
+    "options": [
+      "It permanently deletes low-importance columns from the raw input dataset before training starts.",
+      "It raises the learning rate whenever validation loss rises to push the model past local minima.",
+      "It randomly deactivates neurons during training so the network learns more robust representations.",
+      "It reduces the number of training epochs to one single pass without modifying internal connections."
+    ],
+    "answerIndex": 2,
+    "explanation": "Dropout randomly deactivates neurons during training so the network cannot become overly dependent on specific neurons, forcing it to learn more robust, distributed representations. Deleting columns describes feature pruning, not dropout.",
+    "sourceRef": "10_bias_variance_trade_off_overfitting_and_underfitting.md"
+  },
+  {
+    "id": "ch11-q01",
+    "chapter": 11,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "A pre-trained base LLM handles general language well but answers medical coding queries generically instead of following domain conventions. Why would the team apply supervised fine-tuning (SFT)?",
+    "options": [
+      "To discard all pre-trained general language weights and train a brand-new LLM from random values.",
+      "To further train the base model on labeled domain examples so outputs match specific conventions.",
+      "To eliminate the need for labeled datasets by adjusting only serving-time inference prompts.",
+      "To convert a text-generation LLM into an unsupervised clustering model with no target outputs."
+    ],
+    "answerIndex": 1,
+    "explanation": "SFT starts from a pre-trained base LLM that already knows general language and further trains it on a smaller labeled domain dataset so its weights adapt to the domain's vocabulary, formats, and conventions—without starting from scratch.",
+    "sourceRef": "11_supervised_fine_tuning.md"
+  },
+  {
+    "id": "ch11-q02",
+    "chapter": 11,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "Which trade-off should an ML engineer weigh before deciding whether supervised fine-tuning (SFT) is worth performing on a pre-trained LLM?",
+    "options": [
+      "SFT removes all base language understanding in exchange for faster zero-data deployment times.",
+      "SFT guarantees lower compute cost than using the base model directly with zero preparation effort.",
+      "SFT improves domain accuracy, but requires labeled datasets, extra training runs, and resources.",
+      "SFT eliminates model training overhead entirely, though it reduces accuracy on domain vocabulary."
+    ],
+    "answerIndex": 2,
+    "explanation": "Higher domain-specific accuracy is the payoff of SFT, but the trade-off is that it requires labeled datasets and an additional training run, which adds development time and resource requirements. The other options reverse these costs and benefits.",
+    "sourceRef": "11_supervised_fine_tuning.md"
+  },
+  {
+    "id": "ch11-q03",
+    "chapter": 11,
+    "moduleId": "mod-1",
+    "difficulty": "applied",
+    "question": "During supervised fine-tuning of a base LLM, what occurs during training to produce the resulting SFT model?",
+    "options": [
+      "The model compares predictions against labeled answers and updates weights to close the gap.",
+      "The base weights stay completely frozen while a rule engine filters every generated token out.",
+      "Unlabeled raw documents are clustered using PCA to overwrite the model's tokenizer vocabulary.",
+      "The orchestrator loops tool calls indefinitely until the base model deletes generic knowledge."
+    ],
+    "answerIndex": 0,
+    "explanation": "In SFT, the pre-trained base LLM is paired with a labeled domain dataset; during training, the model compares its predictions against those labeled answers and updates its weights to close the gap, yielding a new set of weights tuned toward the target task.",
+    "sourceRef": "11_supervised_fine_tuning.md"
+  },
+  {
+    "id": "ch12-q01",
+    "chapter": 12,
+    "moduleId": "mod-1",
+    "difficulty": "scenario",
+    "question": "A long-running training job spanning days fails unexpectedly shortly after saving its second checkpoint. What benefit does checkpointing provide when restarting the job?",
+    "options": [
+      "It automatically increases the model's accuracy beyond what uninterrupted training would produce.",
+      "It eliminates the failure root cause permanently so future hardware interruptions cannot occur.",
+      "It guarantees zero lost training steps regardless of how infrequently checkpoints were written.",
+      "It lets the job resume from the latest saved weights, losing only progress since that save."
+    ],
+    "answerIndex": 3,
+    "explanation": "Checkpointing saves intermediary model weights and parameters during training so a disrupted job can resume from the most recent checkpoint instead of starting over from scratch. Work done between the last save and the failure must still be repeated.",
+    "sourceRef": "12_checkpointing.md"
+  },
+  {
+    "id": "ch12-q02",
+    "chapter": 12,
+    "moduleId": "mod-1",
+    "difficulty": "applied",
+    "question": "An ML engineer is tuning how often checkpoints are written during a multi-day training run. What happens if checkpoints are saved too rarely versus too often?",
+    "options": [
+      "Too rarely slows down every step via I/O overhead; too often risks losing most job progress.",
+      "Too rarely risks losing substantial progress on failure; too often adds storage-write overhead.",
+      "Too rarely causes severe model overfitting; too often causes underfitting and higher bias error.",
+      "Too rarely prevents resuming on failure; too often automatically lowers the required batch size."
+    ],
+    "answerIndex": 1,
+    "explanation": "Checkpoint frequency balances two costs: saving too rarely risks losing a large chunk of training time if a failure strikes between saves, while saving too often introduces overhead from constantly writing model state to storage.",
+    "sourceRef": "12_checkpointing.md"
+  },
+  {
+    "id": "ch12-q03",
+    "chapter": 12,
+    "moduleId": "mod-1",
+    "difficulty": "core",
+    "question": "What does a training checkpoint snapshot capture at each configured interval?",
+    "options": [
+      "Only the final test-set evaluation metrics and confusion matrix generated after training ends.",
+      "The raw external tool outputs exchanged between an LLM and an agent orchestrator loop.",
+      "The model's intermediary weights and parameters representing its current training state.",
+      "A copy of every hyperparameter choice without saving any learned weights or internal state."
+    ],
+    "answerIndex": 2,
+    "explanation": "Checkpointing saves snapshots of a model's intermediary weights and parameters at set intervals during training so its exact progress can be restored after an interruption. The other options omit the model's learned training state.",
+    "sourceRef": "12_checkpointing.md"
+  }
+]

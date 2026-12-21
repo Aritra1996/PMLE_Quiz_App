@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scan pmle_site_pages/ and generate manifest.json and manifest.js for the PMLE site."""
+"""Scan pmle_site_pages/ and quiz_data/ to generate site manifests and validated quiz bank."""
 
 import argparse
 import html
@@ -7,10 +7,13 @@ import http.server
 import json
 import re
 import socketserver
+import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent
 PAGES_DIR = ROOT_DIR / "pmle_site_pages"
+QUIZ_DIR = ROOT_DIR / "quiz_data"
 FILENAME_RE = re.compile(r"^(\d+)\.(.+)\.html$", re.IGNORECASE)
 TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.IGNORECASE | re.DOTALL)
 STYLE_RE = re.compile(
@@ -18,11 +21,29 @@ STYLE_RE = re.compile(
     re.IGNORECASE,
 )
 
+MODULE_RANGES = {
+    "mod-1": (1, 12),
+    "mod-2": (13, 22),
+    "mod-3": (23, 39),
+    "mod-4": (40, 47),
+    "mod-5": (48, 68),
+    "mod-6": (69, 999),
+}
+REQUIRED_Q_KEYS = {"id", "chapter", "moduleId", "question", "options", "answerIndex", "explanation"}
+VALID_DIFFICULTIES = {"core", "scenario", "applied"}
+
 
 def fallback_title_from_slug(slug: str) -> str:
     """Convert a filename slug into a readable fallback title."""
     cleaned = slug.replace("___", " — ").replace("__", ": ").replace("_", " ")
     return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def expected_module_for_chapter(chapter_num: int) -> str | None:
+    for mod_id, (lo, hi) in MODULE_RANGES.items():
+        if lo <= chapter_num <= hi:
+            return mod_id
+    return None
 
 
 def extract_page_metadata(file_path: Path, chapter_num: int, slug: str) -> dict:
@@ -76,6 +97,120 @@ def build_manifest() -> list[dict]:
     return pages
 
 
+def build_quiz_bank(valid_chapters: set[int]) -> list[dict]:
+    """Merge and validate quiz_data/mod_*.json into questions.json and questions.js."""
+    if not QUIZ_DIR.is_dir():
+        print("quiz_data/ directory not found; skipping quiz bank build.")
+        return []
+
+    mod_files = sorted(QUIZ_DIR.glob("mod_*.json"))
+    if not mod_files:
+        print("No quiz_data/mod_*.json files found; skipping quiz bank build.")
+        return []
+
+    questions: list[dict] = []
+    seen_ids: set[str] = set()
+    errors: list[str] = []
+
+    for mod_file in mod_files:
+        try:
+            data = json.loads(mod_file.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            errors.append(f"{mod_file.name}: invalid JSON ({exc})")
+            continue
+
+        if not isinstance(data, list):
+            errors.append(f"{mod_file.name}: expected a JSON array of questions")
+            continue
+
+        for idx, item in enumerate(data):
+            ctx = f"{mod_file.name}[{idx}]"
+            if not isinstance(item, dict):
+                errors.append(f"{ctx}: entry must be an object")
+                continue
+
+            missing = REQUIRED_Q_KEYS - item.keys()
+            if missing:
+                errors.append(f"{ctx}: missing keys {sorted(missing)}")
+                continue
+
+            qid = str(item["id"]).strip()
+            if not qid:
+                errors.append(f"{ctx}: empty id")
+            elif qid in seen_ids:
+                errors.append(f"{ctx}: duplicate id '{qid}'")
+            seen_ids.add(qid)
+
+            chapter = item["chapter"]
+            if not isinstance(chapter, int) or chapter not in valid_chapters:
+                errors.append(f"{ctx} ({qid}): invalid chapter {chapter!r}")
+                continue
+
+            expected_mod = expected_module_for_chapter(chapter)
+            if item["moduleId"] != expected_mod:
+                errors.append(
+                    f"{ctx} ({qid}): moduleId '{item['moduleId']}' does not match "
+                    f"expected '{expected_mod}' for chapter {chapter}"
+                )
+
+            difficulty = item.get("difficulty", "core")
+            if difficulty not in VALID_DIFFICULTIES:
+                errors.append(f"{ctx} ({qid}): invalid difficulty '{difficulty}'")
+
+            stem = item["question"]
+            if not isinstance(stem, str) or not stem.strip():
+                errors.append(f"{ctx} ({qid}): empty question text")
+
+            options = item["options"]
+            if (
+                not isinstance(options, list)
+                or len(options) != 4
+                or any(not isinstance(opt, str) or not opt.strip() for opt in options)
+            ):
+                errors.append(f"{ctx} ({qid}): options must be 4 non-empty strings")
+            elif len({opt.strip().lower() for opt in options}) != 4:
+                errors.append(f"{ctx} ({qid}): duplicate option text detected")
+
+            answer_index = item["answerIndex"]
+            if not isinstance(answer_index, int) or isinstance(answer_index, bool) or not (0 <= answer_index <= 3):
+                errors.append(f"{ctx} ({qid}): answerIndex must be integer 0..3")
+
+            explanation = item["explanation"]
+            if not isinstance(explanation, str) or not explanation.strip():
+                errors.append(f"{ctx} ({qid}): empty explanation")
+
+            questions.append(item)
+
+    if errors:
+        print(f"Quiz bank validation FAILED ({len(errors)} error(s)):", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        raise SystemExit(1)
+
+    questions.sort(key=lambda q: (q["chapter"], q["id"]))
+
+    payload = json.dumps(questions, indent=2, ensure_ascii=False)
+    (QUIZ_DIR / "questions.json").write_text(payload + "\n", encoding="utf-8")
+    (QUIZ_DIR / "questions.js").write_text(
+        f"// Auto-generated by build_site.py\nwindow.PMLE_QUIZ_BANK = {payload};\n",
+        encoding="utf-8",
+    )
+
+    by_mod = Counter(q["moduleId"] for q in questions)
+    by_ans = Counter(q["answerIndex"] for q in questions)
+    covered_chapters = {q["chapter"] for q in questions}
+    missing_chapters = sorted(valid_chapters - covered_chapters)
+
+    print(f"\nValidated & built {len(questions)} quiz questions across {len(covered_chapters)}/{len(valid_chapters)} chapters:")
+    for mod_id in MODULE_RANGES:
+        print(f"  {mod_id}: {by_mod.get(mod_id, 0)} questions")
+    print(f"  answerIndex distribution: {dict(sorted(by_ans.items()))}")
+    if missing_chapters:
+        print(f"  WARNING: chapters without questions: {missing_chapters}")
+
+    return questions
+
+
 def serve(port: int) -> None:
     """Serve the site locally from the project root."""
     class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -93,7 +228,7 @@ def serve(port: int) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Update PMLE page manifests and optionally serve the site."
+        description="Update PMLE page manifests, validate quiz bank, and optionally serve the site."
     )
     parser.add_argument(
         "--serve",
@@ -109,9 +244,9 @@ def main() -> None:
     args = parser.parse_args()
 
     pages = build_manifest()
-    print(f"Indexed {len(pages)} pages in {PAGES_DIR.name}/:")
-    for p in pages:
-        print(f"  {p['number']:02d}. {p['title']} ({p['filename']})")
+    print(f"Indexed {len(pages)} pages in {PAGES_DIR.name}/.")
+    valid_chapters = {p["number"] for p in pages}
+    build_quiz_bank(valid_chapters)
 
     if args.serve:
         serve(args.port)

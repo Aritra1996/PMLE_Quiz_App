@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="quiz.css">
   <style>
     :root {
       color-scheme: light;
@@ -808,25 +809,33 @@
   </style>
 </head>
 <body>
+  <!-- Shared Top Header -->
+  <header class="topbar" id="app-topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand" id="brand-link">
+        <span class="brand-badge">PMLE 2026</span>
+        <span class="brand-title">Google Cloud Cram Session</span>
+      </a>
+      <nav class="view-tabs" aria-label="Workspace view">
+        <button type="button" class="view-tab" id="tab-library" aria-current="page">Study Hub</button>
+        <button type="button" class="view-tab" id="tab-quizzes">
+          Quizzes
+          <span id="nav-wrong-badge" class="tab-badge" hidden></span>
+        </button>
+      </nav>
+      <div class="topbar-actions">
+        <button type="button" class="btn" id="refresh-btn" title="Re-scan pmle_site_pages/">
+          Refresh Pages
+        </button>
+        <button type="button" class="btn" id="theme-toggle" aria-label="Toggle dark mode">
+          Theme
+        </button>
+      </div>
+    </div>
+  </header>
+
   <!-- Library / Index Shell -->
   <div id="library-view">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <a href="#" class="brand" id="brand-link">
-          <span class="brand-badge">PMLE 2026</span>
-          <span class="brand-title">Google Cloud Cram Session</span>
-        </a>
-        <div class="topbar-actions">
-          <button type="button" class="btn" id="refresh-btn" title="Re-scan pmle_site_pages/">
-            Refresh Pages
-          </button>
-          <button type="button" class="btn" id="theme-toggle" aria-label="Toggle dark mode">
-            Theme
-          </button>
-        </div>
-      </div>
-    </header>
-
     <main class="container">
       <section class="hero">
         <div>
@@ -925,6 +934,9 @@
     </main>
   </div>
 
+  <!-- Quizzes & Weak-Area Analytics View -->
+  <div id="quizzes-view" hidden></div>
+
   <!-- Integrated Reader Shell -->
   <div id="reader-view" class="reader-shell" aria-hidden="true">
     <div class="reader-bar">
@@ -935,6 +947,7 @@
       <div class="topbar-actions">
         <button type="button" class="btn" id="prev-chapter" title="Previous chapter (Left Arrow)">&larr; Prev</button>
         <button type="button" class="btn" id="next-chapter" title="Next chapter (Right Arrow)">Next &rarr;</button>
+        <button type="button" class="btn" id="reader-quiz-btn">Quiz Chapter</button>
         <button type="button" class="btn" id="reader-complete-btn">Mark Complete</button>
         <button type="button" class="btn btn-primary" id="reader-complete-next-btn">Complete &amp; Next &rarr;</button>
       </div>
@@ -942,8 +955,10 @@
     <iframe id="reader-frame" class="reader-frame" title="PMLE Chapter Content"></iframe>
   </div>
 
-  <!-- Static manifest fallback for file:// and static hosting -->
+  <!-- Static manifest and quiz bank for file:// and static hosting -->
   <script src="pmle_site_pages/manifest.js"></script>
+  <script src="quiz_data/questions.js"></script>
+  <script src="quiz.js"></script>
   <script>
     (() => {
       const PAGES_DIR = 'pmle_site_pages';
@@ -966,11 +981,19 @@
         filter: 'all',
         query: '',
         activeNumber: null,
-        discoveryMode: 'manifest'
+        activeView: 'library', // 'library' | 'quizzes' | 'reader'
+        discoveryMode: 'manifest',
+        quizInitialized: false
       };
 
       const el = {
+        appTopbar: document.getElementById('app-topbar'),
+        brandLink: document.getElementById('brand-link'),
+        tabLibrary: document.getElementById('tab-library'),
+        tabQuizzes: document.getElementById('tab-quizzes'),
+        navWrongBadge: document.getElementById('nav-wrong-badge'),
         libraryView: document.getElementById('library-view'),
+        quizzesView: document.getElementById('quizzes-view'),
         readerView: document.getElementById('reader-view'),
         modulesStack: document.getElementById('modules-stack'),
         moduleNav: document.getElementById('module-nav'),
@@ -990,6 +1013,7 @@
         readerSelect: document.getElementById('reader-select'),
         prevBtn: document.getElementById('prev-chapter'),
         nextBtn: document.getElementById('next-chapter'),
+        readerQuizBtn: document.getElementById('reader-quiz-btn'),
         readerCompleteBtn: document.getElementById('reader-complete-btn'),
         readerCompleteNextBtn: document.getElementById('reader-complete-next-btn'),
         readerFrame: document.getElementById('reader-frame')
@@ -1168,6 +1192,14 @@
         renderModuleNav();
         renderModules();
         renderReaderSelect();
+
+        if (!state.quizInitialized && window.PMLEQuiz) {
+          state.quizInitialized = true;
+          window.PMLEQuiz.init(window.PMLEStudyHub);
+        } else if (window.PMLEQuiz) {
+          window.PMLEQuiz.refresh();
+        }
+        updateQuizBadge();
         handleHashRoute();
       }
 
@@ -1307,7 +1339,15 @@
         readBtn.textContent = isRecommended ? 'Start / Read' : 'Read Chapter';
         readBtn.addEventListener('click', () => openReader(page.number));
 
+        const quizBtn = document.createElement('button');
+        quizBtn.type = 'button';
+        quizBtn.className = 'btn btn-sm';
+        quizBtn.textContent = 'Quiz';
+        quizBtn.title = `Quiz Chapter ${String(page.number).padStart(2, '0')}`;
+        quizBtn.addEventListener('click', () => showQuizzesView(`#quiz/chapter/${page.number}`));
+
         left.appendChild(readBtn);
+        left.appendChild(quizBtn);
 
         const doneBtn = document.createElement('button');
         doneBtn.type = 'button';
@@ -1376,8 +1416,18 @@
               <span class="module-range">CH ${minNum}–${maxNum}</span>
               <h2 class="module-title">${mod.title}</h2>
             </div>
-            <span class="module-progress${allModDone ? ' is-done' : ''}">${modDone} / ${modAll.length} done</span>
+            <div class="module-summary-right">
+              <span class="module-progress${allModDone ? ' is-done' : ''}">${modDone} / ${modAll.length} done</span>
+              <button type="button" class="btn btn-sm module-quiz-btn">Quiz Section</button>
+            </div>
           `;
+
+          const modQuizBtn = summary.querySelector('.module-quiz-btn');
+          modQuizBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            showQuizzesView(`#quiz/section/${mod.id}`);
+          });
 
           const body = document.createElement('div');
           body.className = 'module-body';
@@ -1414,14 +1464,90 @@
         el.readerCompleteNextBtn.disabled = idx === -1 || idx === state.pages.length - 1;
       }
 
+      function syncViewTabs() {
+        const isQuizzes = state.activeView === 'quizzes';
+        el.tabLibrary.toggleAttribute('aria-current', !isQuizzes);
+        if (!isQuizzes) el.tabLibrary.setAttribute('aria-current', 'page');
+        el.tabQuizzes.toggleAttribute('aria-current', isQuizzes);
+        if (isQuizzes) el.tabQuizzes.setAttribute('aria-current', 'page');
+        el.refreshBtn.hidden = isQuizzes;
+      }
+
+      function updateQuizBadge() {
+        if (!window.PMLEQuiz || !el.navWrongBadge) return;
+        const summary = window.PMLEQuiz.getSummary();
+        const wrong = summary ? summary.unresolvedWrong : 0;
+        if (wrong > 0) {
+          el.navWrongBadge.textContent = String(wrong);
+          el.navWrongBadge.hidden = false;
+          el.navWrongBadge.title = `${wrong} unresolved wrong answer${wrong === 1 ? '' : 's'} to retry`;
+        } else {
+          el.navWrongBadge.hidden = true;
+        }
+      }
+
+      function showLibraryView(moduleId = null, pushHash = true) {
+        state.activeNumber = null;
+        state.activeView = 'library';
+        el.readerFrame.src = 'about:blank';
+        el.readerView.classList.remove('is-active');
+        el.readerView.setAttribute('aria-hidden', 'true');
+        el.appTopbar.hidden = false;
+        el.libraryView.hidden = false;
+        el.quizzesView.hidden = true;
+        syncViewTabs();
+
+        if (pushHash) {
+          if (moduleId) {
+            history.pushState(null, '', `#${moduleId}`);
+          } else if (location.hash) {
+            history.pushState(null, '', location.pathname + location.search);
+          }
+        }
+
+        if (moduleId) {
+          requestAnimationFrame(() => {
+            const target = document.getElementById(moduleId);
+            if (target) {
+              target.open = true;
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          });
+        }
+      }
+
+      function showQuizzesView(hash = '#quizzes', pushHash = true) {
+        state.activeNumber = null;
+        state.activeView = 'quizzes';
+        el.readerFrame.src = 'about:blank';
+        el.readerView.classList.remove('is-active');
+        el.readerView.setAttribute('aria-hidden', 'true');
+        el.appTopbar.hidden = false;
+        el.libraryView.hidden = true;
+        el.quizzesView.hidden = false;
+        syncViewTabs();
+
+        const targetHash = hash || '#quizzes';
+        if (pushHash && location.hash !== targetHash) {
+          history.pushState(null, '', targetHash);
+        }
+        if (window.PMLEQuiz) {
+          window.PMLEQuiz.handleRoute(targetHash);
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
       function openReader(chapterNumber, pushHash = true) {
         const idx = state.pages.findIndex((p) => p.number === chapterNumber);
         if (idx === -1) return;
 
         const page = state.pages[idx];
         state.activeNumber = page.number;
+        state.activeView = 'reader';
 
-        el.libraryView.style.display = 'none';
+        el.appTopbar.hidden = true;
+        el.libraryView.hidden = true;
+        el.quizzesView.hidden = true;
         el.readerView.classList.add('is-active');
         el.readerView.setAttribute('aria-hidden', 'false');
 
@@ -1437,14 +1563,7 @@
       }
 
       function closeReader(pushHash = true) {
-        state.activeNumber = null;
-        el.readerFrame.src = 'about:blank';
-        el.readerView.classList.remove('is-active');
-        el.readerView.setAttribute('aria-hidden', 'true');
-        el.libraryView.style.display = '';
-        if (pushHash && location.hash) {
-          history.pushState(null, '', location.pathname + location.search);
-        }
+        showLibraryView(null, pushHash);
       }
 
       function stepChapter(delta) {
@@ -1457,20 +1576,49 @@
       }
 
       function handleHashRoute() {
-        const match = location.hash.match(/^#chapter=(\d+)$/);
-        if (match) {
-          const num = parseInt(match[1], 10);
+        const hash = location.hash || '';
+        const chMatch = hash.match(/^#chapter=(\d+)$/);
+        if (chMatch) {
+          const num = parseInt(chMatch[1], 10);
           if (state.pages.some((p) => p.number === num)) {
             openReader(num, false);
             return;
           }
         }
-        if (state.activeNumber !== null) {
-          closeReader(false);
+        if (hash === '#quizzes' || hash.startsWith('#quiz/')) {
+          showQuizzesView(hash, false);
+          return;
         }
+        const modMatch = hash.match(/^#(mod-\d+)$/);
+        if (modMatch) {
+          showLibraryView(modMatch[1], false);
+          return;
+        }
+        showLibraryView(null, false);
       }
 
+      window.PMLEStudyHub = {
+        openChapterReader: (chNum) => openReader(Number(chNum), true),
+        showLibraryView: (moduleId) => showLibraryView(moduleId || null, true),
+        showQuizzesView: (hash) => showQuizzesView(hash || '#quizzes', true),
+        getModules: () => MODULES.slice(),
+        getPages: () => state.pages.slice(),
+        getCompletedChapters: () => Array.from(state.completed),
+        setCompletedChapters: (arr) => {
+          state.completed = new Set((arr || []).map(String));
+          saveCompleted();
+          refreshViews(state.activeNumber);
+        },
+        onQuizStateChanged: updateQuizBadge
+      };
+
       // Event Listeners
+      el.brandLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        showLibraryView(null, true);
+      });
+      el.tabLibrary.addEventListener('click', () => showLibraryView(null, true));
+      el.tabQuizzes.addEventListener('click', () => showQuizzesView('#quizzes', true));
       el.themeToggle.addEventListener('click', toggleTheme);
       el.refreshBtn.addEventListener('click', discoverPages);
 
@@ -1495,6 +1643,11 @@
       });
       el.prevBtn.addEventListener('click', () => stepChapter(-1));
       el.nextBtn.addEventListener('click', () => stepChapter(1));
+      el.readerQuizBtn.addEventListener('click', () => {
+        if (state.activeNumber !== null) {
+          showQuizzesView(`#quiz/chapter/${state.activeNumber}`, true);
+        }
+      });
       el.readerCompleteBtn.addEventListener('click', () => {
         if (state.activeNumber !== null) {
           toggleComplete(state.activeNumber);

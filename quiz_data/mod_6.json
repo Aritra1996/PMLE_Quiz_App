@@ -1,0 +1,402 @@
+[
+  {
+    "id": "ch69-q01",
+    "chapter": 69,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A data engineering team that prefers SQL over Python wants to train a binary customer churn model directly on a table already stored in BigQuery, without moving data or managing separate infrastructure. When writing the CREATE MODEL statement with logistic regression, which requirement must the team satisfy for the target column?",
+    "options": [
+      "Alias the target column strictly as label in the SELECT query so BigQuery ML can identify what to predict.",
+      "Alias the target column strictly as target_class in the OPTIONS clause when creating the logistic model.",
+      "Move the target column into a separate BigQuery table linked to the training table using a foreign key.",
+      "Cast the target column to an array of strings and register it in an external ML pipeline before training."
+    ],
+    "answerIndex": 0,
+    "explanation": "BigQuery ML is a low-code tool that lets SQL-comfortable teams train and run models directly inside BigQuery without moving data, writing Python, or managing separate infrastructure. In a CREATE MODEL statement (such as a logistic regression model for binary churn prediction), the target column in the SELECT clause must always be aliased as label so BigQuery ML knows which column it is predicting.",
+    "sourceRef": "69_bigquery_ml.md"
+  },
+  {
+    "id": "ch69-q02",
+    "chapter": 69,
+    "moduleId": "mod-6",
+    "difficulty": "core",
+    "question": "After training a logistic regression churn model in BigQuery ML, an engineer calls ML.EVALUATE passing only the model reference and omits the evaluation SELECT query. How does BigQuery ML execute this call and structure the output?",
+    "options": [
+      "It fails with a syntax error because an explicit labeled SELECT query is always required for evaluation.",
+      "It uses the evaluation split reserved during training and returns a single row of aggregate metrics.",
+      "It scores all rows with NULL labels in the training table and returns one metric row per customer.",
+      "It automatically retrains the model on the entire dataset and outputs updated model feature weights."
+    ],
+    "answerIndex": 1,
+    "explanation": "Passing evaluation data to ML.EVALUATE is optional: when only the model reference is supplied, BigQuery ML evaluates against the split it reserved when the model was trained. Because the metrics (such as precision, recall, accuracy, F1 score, log loss, and ROC AUC) are aggregates across the entire evaluation set, ML.EVALUATE returns a single row rather than one row per prediction.",
+    "sourceRef": "69_bigquery_ml.md"
+  },
+  {
+    "id": "ch69-q03",
+    "chapter": 69,
+    "moduleId": "mod-6",
+    "difficulty": "core",
+    "question": "How do the metrics returned by ML.EVALUATE differ when evaluating a BigQuery ML linear regression model compared to a logistic regression model?",
+    "options": [
+      "Linear regression returns precision and recall per row, while logistic regression returns a single ROC AUC row.",
+      "Both models return the exact same set of metrics—accuracy, F1 score, log loss, and ROC AUC—in one row.",
+      "Linear regression returns error metrics such as MAE and MSE, while logistic regression returns classification metrics.",
+      "Linear regression returns per-feature attribution scores, while logistic regression returns raw predicted labels."
+    ],
+    "answerIndex": 2,
+    "explanation": "ML.EVALUATE adapts its returned metrics to the model type. A logistic regression model returns classification metrics (precision, recall, accuracy, F1 score, log loss, and ROC AUC), whereas a linear regression model returns error metrics such as mean absolute error (MAE) and mean squared error (MSE). Feature attribution scores come from ML.EXPLAIN_PREDICT or ML.GLOBAL_EXPLAIN, not ML.EVALUATE.",
+    "sourceRef": "69_bigquery_ml.md"
+  },
+  {
+    "id": "ch69-q04",
+    "chapter": 69,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A customer success team wants to score unlabeled customers (WHERE churn IS NULL) with a trained BigQuery ML churn model and also understand which three features most drove each individual customer's predicted probability. Which function and option should they use?",
+    "options": [
+      "Use ML.PREDICT with a WHERE churn IS NOT NULL filter to display predicted classes and feature weights.",
+      "Use ML.EVALUATE with the unlabeled customer rows to inspect per-customer log loss and ROC AUC scores.",
+      "Use ML.GLOBAL_EXPLAIN with a custom feature list to return three rows per customer in the output table.",
+      "Use ML.EXPLAIN_PREDICT with STRUCT(true AS top_k_features, 3 AS top_k) to get top feature attributions."
+    ],
+    "answerIndex": 3,
+    "explanation": "ML.EXPLAIN_PREDICT provides local, per-prediction feature attribution scores showing why the model made each individual prediction, outputting multiple rows per prediction (one per feature). Adding STRUCT(true AS top_k_features, 3 AS top_k) keeps the output manageable by returning the top three driving features. By contrast, ML.PREDICT returns predictions without attributions, ML.EVALUATE requires known labels for aggregate scoring, and ML.GLOBAL_EXPLAIN returns model-wide importance without an input query.",
+    "sourceRef": "69_bigquery_ml.md"
+  },
+  {
+    "id": "ch69-q05",
+    "chapter": 69,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "An ML engineer wants to know which features drive a BigQuery ML churn model's behavior overall—not just for a single customer—so they can keep strong signals and drop noisy features. Which query pattern accurately uses BigQuery ML to get this result?",
+    "options": [
+      "Call ML.GLOBAL_EXPLAIN with only the model reference to return one row per feature with averaged absolute attributions.",
+      "Call ML.GLOBAL_EXPLAIN with a full input SELECT query to compute signed attributions for each individual customer.",
+      "Call ML.EXPLAIN_PREDICT with no input query so BigQuery returns a single summary row covering all features combined.",
+      "Call ML.EVALUATE with top_k_features set to true to compare each feature's precision and recall across training rows."
+    ],
+    "answerIndex": 0,
+    "explanation": "ML.GLOBAL_EXPLAIN requires no input data and no feature list—only the model reference—because it uses the evaluation data the model already has. It averages the absolute value of each feature's per-row attribution scores into one row per feature, revealing overall feature importance so engineers can distinguish strong signals from noise.",
+    "sourceRef": "69_bigquery_ml.md"
+  },
+  {
+    "id": "ch70-q01",
+    "chapter": 70,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "An engineer adds a TRANSFORM clause with ML.MIN_MAX_SCALER(square_feet) OVER () AS square_feet_scaled inside a BigQuery ML CREATE MODEL statement for a housing price model. Why is the OVER () clause used, and how are new rows scaled later during prediction?",
+    "options": [
+      "OVER () partitions scaling per row, and BigQuery recomputes new min and max bounds on each prediction batch.",
+      "OVER () marks it as an analytic function across all rows, and the training min and max are stored with the model.",
+      "OVER () enables streaming normalization, and BigQuery requires engineers to pass min and max manually to ML.PREDICT.",
+      "OVER () converts the column into a wide one-hot matrix, and BigQuery discards scaling statistics after training completes."
+    ],
+    "answerIndex": 1,
+    "explanation": "ML.MIN_MAX_SCALER is an analytic function, so OVER () is required to compute the minimum and maximum across the full set of training rows rather than row by row. BigQuery ML stores those training statistics inside the model itself and automatically reuses them during evaluation and prediction so new data is scaled identically without recomputing or manually reapplying transforms.",
+    "sourceRef": "70_bigquery_ml_feature_preprocessing.md"
+  },
+  {
+    "id": "ch70-q02",
+    "chapter": 70,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A team plans to train several different BigQuery ML models on the same sales dataset and wants to define preprocessing rules once, inspect the transformed columns, and reuse those exact stored transformations across every model without training a model inside the preprocessor itself. What should they do?",
+    "options": [
+      "Train a full linear regression model solely for preprocessing and copy its raw SQL queries into each downstream model.",
+      "Run ML.EVALUATE on raw tables first so BigQuery automatically caches feature scaling rules globally for all datasets.",
+      "Create a model with model type TRANSFORM_ONLY and apply its stored rules to tables using the ML.TRANSFORM function.",
+      "Call ML.ONE_HOT_ENCODER inside ML.PREDICT so each downstream model dynamically computes independent feature scaling."
+    ],
+    "answerIndex": 2,
+    "explanation": "Setting the model type to TRANSFORM_ONLY creates a model that stores only the preprocessing transformations with no training at all, cleanly separating preprocessing from model training so multiple models can reuse the same rules. Calling ML.TRANSFORM with that model and a table applies the stored transformations (without recalculating statistics like min/max) and returns the transformed columns.",
+    "sourceRef": "70_bigquery_ml_feature_preprocessing.md"
+  },
+  {
+    "id": "ch70-q03",
+    "chapter": 70,
+    "moduleId": "mod-6",
+    "difficulty": "core",
+    "question": "When BigQuery ML encodes a single-value categorical string column with ML.ONE_HOT_ENCODER, how is the output represented, and which model family is excluded from automatic default one-hot encoding?",
+    "options": [
+      "It outputs one binary column per category, and linear regression models are excluded from default encoding.",
+      "It outputs a concatenated string of category names, and logistic regression models are excluded from default encoding.",
+      "It outputs numeric hashes in a single array column, and DNN models are excluded from default encoding.",
+      "It outputs compact index and value pairs for active categories, and tree-based models are excluded from default encoding."
+    ],
+    "answerIndex": 3,
+    "explanation": "Rather than creating a separate binary column for every category, ML.ONE_HOT_ENCODER returns a compact index and value pair (with value 1 for the active category index), which stays efficient even with thousands of categories. By default, BigQuery ML one-hot encodes all non-numeric, non-array, non-timestamp features except for tree-based models.",
+    "sourceRef": "70_bigquery_ml_feature_preprocessing.md"
+  },
+  {
+    "id": "ch70-q04",
+    "chapter": 70,
+    "moduleId": "mod-6",
+    "difficulty": "core",
+    "question": "A BigQuery table contains a food column where each row stores an array of strings, such as ['pizza', 'burger']. How does ML.MULTI_HOT_ENCODER encode that row compared to ML.ONE_HOT_ENCODER?",
+    "options": [
+      "It emits one index-and-value entry (value 1) per category present in the array and omits absent categories.",
+      "It generates one binary column per distinct category across the table, writing explicit zeros for missing items.",
+      "It hashes the entire array into a single index number per row so multi-label inputs match one-hot encoding.",
+      "It requires manual opt-in for every string array column because BigQuery ML only auto-encodes scalar strings."
+    ],
+    "answerIndex": 0,
+    "explanation": "ML.MULTI_HOT_ENCODER uses the same compact index-and-value structure as ML.ONE_HOT_ENCODER, but because an input row holds an array of multiple categories, it emits one entry (with value 1) per category present in that row while omitting absent categories. BigQuery ML multi-hot encodes all non-numeric array features by default.",
+    "sourceRef": "70_bigquery_ml_feature_preprocessing.md"
+  },
+  {
+    "id": "ch71-q01",
+    "chapter": 71,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A retail analytics team wants to segment customers into natural behavioral groups using historical purchase data in BigQuery, without any predefined segment labels. Which BigQuery ML model type is best suited for this task?",
+    "options": [
+      "Logistic regression, because it classifies rows into predefined binary outcome categories using labeled data.",
+      "Boosted trees, because they capture complex non-linear relationships for supervised regression and classification.",
+      "K-means clustering, because it supports unsupervised learning to discover natural groupings without labeled examples.",
+      "Principal component analysis (PCA), because it predicts discrete customer segment labels directly from raw sales."
+    ],
+    "answerIndex": 2,
+    "explanation": "K-means is BigQuery ML's unsupervised clustering algorithm, designed to discover natural groupings such as customer segments or similar products without requiring labeled examples. Logistic regression and boosted trees are supervised models, while PCA performs dimensionality reduction rather than clustering.",
+    "sourceRef": "71_bigquery_ml_supported_models.md"
+  },
+  {
+    "id": "ch71-q02",
+    "chapter": 71,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A company wants to forecast future daily sales in BigQuery ML by modeling historical trends and seasonality while also incorporating external predictors such as holidays and marketing spend. Which model type should they choose?",
+    "options": [
+      "Linear regression, because it models trends and seasonality automatically without any time-series handling.",
+      "ARIMA_PLUS, because it supports external predictor columns alongside standard univariate forecasting.",
+      "DNN regression, because it is BigQuery ML's dedicated time-series algorithm for seasonal external factors.",
+      "ARIMA_PLUS_XREG, because it extends time-series forecasting to incorporate external predictor variables."
+    ],
+    "answerIndex": 3,
+    "explanation": "BigQuery ML provides ARIMA_PLUS for standard time-series forecasting (trends and seasonality) and ARIMA_PLUS_XREG specifically when external predictors must be included in the forecast. Linear regression and DNN regression are general regression models rather than BigQuery ML's dedicated time-series forecasting options.",
+    "sourceRef": "71_bigquery_ml_supported_models.md"
+  },
+  {
+    "id": "ch71-q03",
+    "chapter": 71,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "An ML team has a high-dimensional BigQuery table with hundreds of correlated features and wants to reduce the number of variables while preserving the most important information to simplify visualization and improve downstream model performance. Which BigQuery ML model should they use?",
+    "options": [
+      "AutoML, to drop features automatically without transforming the original feature space into fewer dimensions.",
+      "Principal component analysis (PCA), to perform dimensionality reduction while retaining the most important information.",
+      "Random forest, to replace high-dimensional numeric features with a single binary classification boundary.",
+      "K-means, to compress correlated input columns into continuous trend and seasonality forecast components."
+    ],
+    "answerIndex": 1,
+    "explanation": "Principal component analysis (PCA) is BigQuery ML's dimensionality reduction technique for high-dimensional data. It reduces the number of variables while preserving the most important information, making data easier to visualize and helping improve the performance of other models. AutoML selects and tunes predictive algorithms, random forest handles supervised non-linear relationships, and K-means performs clustering.",
+    "sourceRef": "71_bigquery_ml_supported_models.md"
+  },
+  {
+    "id": "ch72-q01",
+    "chapter": 72,
+    "moduleId": "mod-6",
+    "difficulty": "core",
+    "question": "An engineer uses the BigQuery ML EXPORT MODEL statement to export a trained boosted tree classifier to a Cloud Storage location for use in an external Python service. Which file format and extension does BigQuery ML export?",
+    "options": [
+      "XGBoost format with a .bst file extension.",
+      "TensorFlow SavedModel directory format.",
+      "ONNX graph format with a .onnx file extension.",
+      "PyTorch checkpoint format with a .pt extension."
+    ],
+    "answerIndex": 0,
+    "explanation": "When exporting tree-based models—specifically boosted tree classifiers, boosted tree regressors, and random forest regressors—BigQuery ML exports them in XGBoost format with a .bst file extension, which is widely supported by XGBoost libraries across programming environments. Non-tree models are exported as TensorFlow SavedModel directories.",
+    "sourceRef": "72_exporting_and_registering_bigquery_ml_models.md"
+  },
+  {
+    "id": "ch72-q02",
+    "chapter": 72,
+    "moduleId": "mod-6",
+    "difficulty": "core",
+    "question": "You train a logistic regression model in BigQuery ML and run EXPORT MODEL to write it to Cloud Storage so it can be embedded in a web application outside BigQuery. Which format will BigQuery ML produce?",
+    "options": [
+      "XGBoost format with a .bst file containing the model's decision trees and metadata.",
+      "TensorFlow SavedModel directory containing the model architecture, weights, and metadata.",
+      "A standalone SQL script containing CREATE MODEL statements for local replay.",
+      "A JSON dictionary of raw linear coefficients without any serving metadata."
+    ],
+    "answerIndex": 1,
+    "explanation": "For all non-tree BigQuery ML models—including DNN classifiers, DNN regressors, K-means, linear regressors, logistic regression, PCA, and AutoML models—EXPORT MODEL writes a complete TensorFlow SavedModel directory containing the model architecture, weights, and metadata needed for serving, even when the user did not train a deep learning model. Only tree-based models export as XGBoost .bst files.",
+    "sourceRef": "72_exporting_and_registering_bigquery_ml_models.md"
+  },
+  {
+    "id": "ch72-q03",
+    "chapter": 72,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "Your team trained a model in BigQuery ML and wants to track its versions alongside models trained in Agent Platform and deploy it to an endpoint for online predictions—without manually exporting model artifacts to Cloud Storage first. Which approach satisfies these requirements?",
+    "options": [
+      "Run EXPORT MODEL to Cloud Storage and manually upload the SavedModel files to a Compute Engine instance.",
+      "Schedule a recurring ML.PREDICT query in BigQuery to simulate real-time online prediction endpoints.",
+      "Register the BigQuery ML model directly to Agent Platform Model Registry via the console, SQL, bq CLI, or API.",
+      "Convert the model into a TRANSFORM_ONLY object and invoke it externally via ML.TRANSFORM over REST."
+    ],
+    "answerIndex": 2,
+    "explanation": "BigQuery ML models (new or existing) can be registered directly to Agent Platform Model Registry using the console, SQL, the bq command-line tool, or the API—with no Cloud Storage export required. Once registered, you get versioning, centralized tracking alongside models trained in Agent Platform, and the ability to deploy the model to an endpoint for online predictions.",
+    "sourceRef": "72_exporting_and_registering_bigquery_ml_models.md"
+  },
+  {
+    "id": "ch73-q01",
+    "chapter": 73,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A large enterprise launches a public-facing customer service application powered by a large language model. During post-launch monitoring, the security team discovers that certain users are submitting adversarial inputs designed to bypass the safety filters, which causes the application to generate violent and inappropriate responses. You need to implement a solution that prevents the model from generating this unsafe content. What is the most effective way to mitigate this security risk?",
+    "options": [
+      "Configure Model Armor to apply safety filters to user inputs and model responses.",
+      "Perform supervised fine-tuning on the model with a curated dataset of safe interactions.",
+      "Update the system prompt template with strict guidelines against generating violent content.",
+      "Add a separate classifier model to check the output before it reaches the customer."
+    ],
+    "answerIndex": 0,
+    "explanation": "Configuring Model Armor filters both incoming adversarial prompts and outgoing model responses so unsafe content never reaches the end user, without requiring retraining or application logic changes. Supervised fine-tuning (B) demands heavy data preparation, compute, and effort without guaranteeing protection against creative adversarial prompts. System prompt updates (C) are fragile and can be bypassed with clever phrasing. Adding a separate classifier model (D) adds latency by processing every interaction twice and increases operational complexity by maintaining a second model.",
+    "sourceRef": "73_practice_questions.md"
+  },
+  {
+    "id": "ch73-q02",
+    "chapter": 73,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "You are deploying a multi-turn chat application using Gemini on Agent Platform that requires users to query a large set of product manual PDFs. To ensure predictable cost savings and full control over how long the document tokens remain stored, how should you configure the caching mechanism?",
+    "options": [
+      "Configure implicit context caching and adjust the automated refresh interval.",
+      "Enable implicit context caching within the standard model parameters.",
+      "Implement explicit context caching and define a custom time to live (TTL).",
+      "Set up explicit context caching without designating an expiration timestamp."
+    ],
+    "answerIndex": 2,
+    "explanation": "Explicit context caching with a custom time to live (TTL) pairs predictable cost savings with an administrator-defined retention window, letting you control exactly when the cached product manual tokens expire across multi-turn conversations. Both implicit caching options (A and B) rely on automatic cache management rather than an explicit retention window. Setting up explicit context caching without an expiration timestamp (D) fails to intentionally manage how long the tokens remain stored.",
+    "sourceRef": "73_practice_questions.md"
+  },
+  {
+    "id": "ch73-q03",
+    "chapter": 73,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A financial services firm wants to build a specialized customer support chatbot that automatically detects a client's emotional sentiment and responds using the precise tone, regulatory vocabulary, and phrasing of a senior wealth advisor. The development team has collected a massive dataset of compliant advisor communications and intends to host the resulting model on a dedicated virtual machine. They need to select the most appropriate strategy to achieve this highly tailored behavior. Which approach should the team select?",
+    "options": [
+      "Deploy the latest Llama model from Model Garden and rely on prompt engineering.",
+      "Train a ResNet-based model from TensorFlow Hub.",
+      "Fine-tune the latest Llama model from Model Garden on Agent Platform Pipelines.",
+      "Use the Gemini Flash foundational model to build the text generator."
+    ],
+    "answerIndex": 2,
+    "explanation": "Fine-tuning the latest Llama model from Model Garden on Agent Platform Pipelines automates the tailored training workflow across the full advisor dataset and lets the team export the resulting open model weights to host on their own dedicated VM. Prompt engineering alone (A) hits token context limits and cannot reliably replicate nuanced style across a massive dataset. ResNet (B) is built for image processing rather than text generation. Gemini Flash (D) is a fully managed API service whose underlying weights cannot be exported for self-hosting on a VM.",
+    "sourceRef": "73_practice_questions.md"
+  },
+  {
+    "id": "ch73-q04",
+    "chapter": 73,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "Your company is upgrading a customer support chatbot by evaluating a fine-tuned model against a baseline foundation model. You have executed batch predictions for both models on a test dataset and stored the outputs in Cloud Storage. You want to run an automated evaluation within your Agent Platform pipeline to compare model quality and log the metrics to BigQuery. What should you do?",
+    "options": [
+      "Use the Auto Side-by-Side pipeline component to evaluate the model outputs from Cloud Storage and write results to BigQuery.",
+      "Create a custom Python-based pipeline component to handle the evaluation.",
+      "Configure a managed Dataflow pipeline component for the same job.",
+      "Deploy a pre-built model evaluation pipeline component."
+    ],
+    "answerIndex": 0,
+    "explanation": "The Auto Side-by-Side pipeline component plugs directly into the batch prediction outputs already stored in Cloud Storage, compares the two text-generation models head to head, and writes the comparison metrics straight to BigQuery without custom code. Building a custom Python component (B) or a Dataflow pipeline component (C) introduces unnecessary engineering and maintenance overhead. The standard pre-built model evaluation component (D) is designed for traditional ML models or single-model evaluation, not side-by-side comparison of two generative text models.",
+    "sourceRef": "73_practice_questions.md"
+  },
+  {
+    "id": "ch73-q05",
+    "chapter": 73,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A financial compliance firm needs to extract specific data fields from millions of submitted PDF forms stored in Cloud Storage and combine this information with their existing analytics warehouse. The organization wants to leverage the skills of their current data analysts by allowing them to run document processing workflows natively using standard SQL commands to minimize the operational footprint of the solution. Which architecture should you recommend to fulfill these requirements?",
+    "options": [
+      "Process the documents using Document AI custom extractors and invoke them directly within BigQuery using remote connections.",
+      "Build a custom application on Cloud Run that calls the Gemini Pro model and writes to BigQuery.",
+      "Use Dataflow pipelines that invoke Agent Platform models and stream results into BigQuery.",
+      "Orchestrate the Vision API through Cloud Run functions and write the extracted text into BigQuery."
+    ],
+    "answerIndex": 0,
+    "explanation": "Invoking Document AI custom extractors directly within BigQuery via remote connections lets analysts use BigQuery ML functions on unstructured PDFs in object tables and join extracted fields with structured warehouse tables in a single SQL query—no separate compute clusters required. A Cloud Run app (B), Dataflow pipelines (C), and Cloud Run functions calling the Vision API (D) all add external compute infrastructure and custom code, preventing analysts from working natively in SQL and increasing the operational footprint.",
+    "sourceRef": "73_practice_questions.md"
+  },
+  {
+    "id": "ch73-q06",
+    "chapter": 73,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A financial services company needs to train a custom credit risk assessment model every month using an imported Python training application. The data science team wants a completely managed service that provisions the necessary compute resources only for the duration of the training execution and then automatically tears them down without any manual cluster management. Which service should the team select to run this monthly workload?",
+    "options": [
+      "Agent Platform serverless training custom job.",
+      "Agent Platform training clusters infrastructure.",
+      "Agent Platform pipeline processing execution.",
+      "Agent Platform hyperparameter tuning job."
+    ],
+    "answerIndex": 0,
+    "explanation": "An Agent Platform serverless training custom job automatically provisions compute for a single training run and tears it down immediately afterward, so the team never pays for idle machines or manages clusters for a monthly job. Persistent training clusters (B) add unnecessary complexity and ongoing cost meant for massive continuous or multi-node workloads. Pipeline processing (C) orchestrates multi-step workflows rather than a single standalone job, and hyperparameter tuning (D) runs multiple trial jobs to optimize parameters rather than executing one standard training run.",
+    "sourceRef": "73_practice_questions.md"
+  },
+  {
+    "id": "ch73-q07",
+    "chapter": 73,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "Your team is building a web crawling application that continuously gathers large volumes of unstructured data for a machine learning model. The model training job runs on an Agent Platform cluster and requires immediate, low-latency access to these freshly crawled files across multiple training nodes simultaneously. Which storage solution should you implement to meet these requirements?",
+    "options": [
+      "Mount a Cloud Filestore (NFS) instance to the training cluster.",
+      "Stream the raw crawled data into a Cloud Storage bucket.",
+      "Ingest the data into a BigQuery table connected to the cluster.",
+      "Use a replicated Cloud Bigtable instance to serve the data."
+    ],
+    "answerIndex": 0,
+    "explanation": "Mounting Cloud Filestore (NFS) gives the Agent Platform training cluster a native shared file system so multiple nodes can access freshly crawled files simultaneously as if they were local, avoiding object storage propagation delays and meeting low-latency requirements. Cloud Storage (B) does not provide the shared concurrent file-system access required for immediate high-frequency reads across nodes. BigQuery (C) is not designed to serve raw unstructured crawled files with file-system latency. Cloud Bigtable (D) requires specialized API calls rather than standard file paths.",
+    "sourceRef": "73_practice_questions.md"
+  },
+  {
+    "id": "ch73-q08",
+    "chapter": 73,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A company deployed a customer support chatbot utilizing Gemini Pro on Agent Platform. While the model delivers high-quality responses, the production team notices that the infrastructure costs are exceeding the budget and the response times are too slow for a live chat interface. The team needs to optimize the system for both cost and speed while maintaining acceptable performance. What should the team do?",
+    "options": [
+      "Fine-tune the Gemini Pro model.",
+      "Switch to Gemini Flash.",
+      "Update the prompt with few-shot examples.",
+      "Implement a retrieval-augmented generation (RAG) pipeline."
+    ],
+    "answerIndex": 1,
+    "explanation": "Switching to Gemini Flash directly addresses both budget overruns and slow response times because its smaller architecture processes requests faster and costs noticeably less per query than Gemini Pro. Fine-tuning Gemini Pro (A) requires major upfront compute and data investment without lowering inference latency or per-query tier cost. Adding few-shot examples (C) increases token counts on every request, raising both cost and latency. Adding a RAG pipeline (D) introduces extra search steps and infrastructure into the request path, typically increasing latency.",
+    "sourceRef": "73_practice_questions.md"
+  },
+  {
+    "id": "ch73-q09",
+    "chapter": 73,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A team of data scientists wants to collaboratively build and refine machine learning models in a shared environment. They require enterprise-grade security controls and native integration with Cloud Storage, but they also need the ability to concurrently edit code and see each other's updates in real time. Which development option should they select to support this real-time collaboration?",
+    "options": [
+      "Colab Enterprise notebooks.",
+      "Agent Platform Workbench notebooks.",
+      "Agent Platform custom training jobs.",
+      "JupyterLab environments on Compute Engine."
+    ],
+    "answerIndex": 0,
+    "explanation": "Colab Enterprise notebooks are built specifically for live co-editing, enabling multiple data scientists to open the same notebook, write code together, and see each other's updates instantly while retaining enterprise security controls and native Cloud Storage integration. Agent Platform Workbench notebooks (B) do not support native simultaneous multi-user live editing in one session. Custom training jobs (C) run non-interactive training scripts rather than interactive development. JupyterLab on Compute Engine (D) offers infrastructure control but lacks out-of-the-box real-time multi-user collaboration.",
+    "sourceRef": "73_practice_questions.md"
+  },
+  {
+    "id": "ch73-q10",
+    "chapter": 73,
+    "moduleId": "mod-6",
+    "difficulty": "scenario",
+    "question": "A retail company wants to build a custom chatbot that runs entirely within their own data center to meet strict data residency requirements. The chatbot needs to handle customer service inquiries and must not send any data to external cloud services. They are considering using an open-weight model. Which Google AI model should they use?",
+    "options": [
+      "Use Gemma through the Agent Platform Model Garden with managed deployments.",
+      "Use Gemma and deploy it on the company's own on-premises infrastructure.",
+      "Configure a private endpoint for Gemini within GCP.",
+      "Use Gemini through the Agent Platform API with VPC Service Controls enabled."
+    ],
+    "answerIndex": 1,
+    "explanation": "Because Gemma's weights are openly available, the company can download the model and run it entirely on its own on-premises hardware with zero connectivity to GCP, strictly meeting data residency requirements. Managed Gemma deployments through Model Garden (A) still require GCP connectivity. Gemini is a cloud-hosted service running on Google infrastructure, so neither a private endpoint (C) nor VPC Service Controls (D) prevents customer data from leaving the company's data center and entering GCP.",
+    "sourceRef": "73_practice_questions.md"
+  }
+]
