@@ -29,7 +29,7 @@ An interactive, static study portal for the **Google Cloud Professional Machine 
 - **Readiness & Progress Report (`#readiness`):**
   - Maps all 73 chapters and 604 questions (229 Quizzes + 375 Exam Bank) to **Google Cloud's 6 official PMLE exam sections** (`13%, 16%, 21%, 20%, 18%, 13%`).
   - Displays an **Estimated Pass Probability** SVG gauge (starting at **`0%`** with all 6 default baselines set to **`Does Not Meet`**), **Baseline vs. Current Practice** section grades (`Meets`, `Borderline`, `Does Not Meet`), **Highest-ROI study priorities**, **Strong vs. Weak breakdown**, and an inline SVG **Recent Score Trend** chart.
-  - Supports **Combined (Exam 1.5×)**, **Exam Bank Only**, and **Quizzes Only** modes, an optional baseline prior toggle, local-only baseline editing (no personal name or exam ID committed to Git), and one-click domain practice buttons.
+  - Uses **Combined scoring (Exam Bank 1.5×, Quizzes 1.0×)** with a starting baseline of **`Does Not Meet`** across all 6 sections and one-click domain practice buttons.
 - **Search, Filters & Dark Mode:** Filter by `All`, `Remaining`, or `Completed`, search by title/number, and toggle light/dark themes.
 - **100% Static:** Works on GitHub Pages, any static host, or directly via `file://`.
 

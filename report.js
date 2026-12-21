@@ -580,91 +580,6 @@
   let container = null;
   let prefs = loadPrefs();
 
-  function openBaselineEditor() {
-    const dlg = makeEl('dialog', { className: 'quiz-dialog report-dialog' });
-    dlg.appendChild(makeEl('h2', { textContent: 'Edit Official Exam Baseline' }));
-    dlg.appendChild(makeEl('p', {
-      textContent: 'Stored only in your browser localStorage (never committed to Git). Update after a retake or add a personal note.'
-    }));
-
-    const labelInput = makeEl('input', {
-      type: 'text',
-      className: 'search-input report-input',
-      value: prefs.baseline.label || '',
-      placeholder: 'Optional note or attempt ID (local only)'
-    });
-    const dateInput = makeEl('input', {
-      type: 'date',
-      className: 'search-input report-input',
-      value: prefs.baseline.date || '2026-09-26'
-    });
-    const resultSelect = makeEl('select', { className: 'quiz-select' }, [
-      makeEl('option', { value: 'Fail', textContent: 'Fail', selected: prefs.baseline.result === 'Fail' }),
-      makeEl('option', { value: 'Pass', textContent: 'Pass', selected: prefs.baseline.result === 'Pass' })
-    ]);
-
-    const form = makeEl('div', { className: 'baseline-form' }, [
-      makeEl('label', { className: 'baseline-field' }, [makeEl('span', { textContent: 'Label / ID (optional)' }), labelInput]),
-      makeEl('div', { className: 'baseline-row-2' }, [
-        makeEl('label', { className: 'baseline-field' }, [makeEl('span', { textContent: 'Exam Date' }), dateInput]),
-        makeEl('label', { className: 'baseline-field' }, [makeEl('span', { textContent: 'Result' }), resultSelect])
-      ])
-    ]);
-
-    const gradeSelects = {};
-    for (const dom of OFFICIAL_DOMAINS) {
-      const sel = makeEl('select', { className: 'quiz-select' }, [
-        makeEl('option', { value: 'dnm', textContent: 'Does Not Meet', selected: prefs.baseline.grades[dom.id] === 'dnm' }),
-        makeEl('option', { value: 'borderline', textContent: 'Borderline', selected: prefs.baseline.grades[dom.id] === 'borderline' }),
-        makeEl('option', { value: 'meets', textContent: 'Meets', selected: prefs.baseline.grades[dom.id] === 'meets' })
-      ]);
-      gradeSelects[dom.id] = sel;
-      form.appendChild(makeEl('label', { className: 'baseline-field' }, [
-        makeEl('span', { textContent: `Sec ${dom.num}: ${dom.shortTitle} (~${dom.weight}%)` }),
-        sel
-      ]));
-    }
-    dlg.appendChild(form);
-
-    const actions = makeEl('div', { className: 'dialog-actions', style: 'margin-block-start:1rem;flex-wrap:wrap' }, [
-      makeEl('button', {
-        type: 'button',
-        className: 'btn btn-ghost',
-        textContent: 'Reset Default',
-        onClick: () => {
-          const def = defaultPrefs().baseline;
-          prefs.baseline = def;
-          savePrefs(prefs);
-          dlg.close('reset');
-          render();
-        }
-      }),
-      makeEl('button', { type: 'button', className: 'btn', textContent: 'Cancel', onClick: () => dlg.close('cancel') }),
-      makeEl('button', {
-        type: 'button',
-        className: 'btn btn-primary',
-        textContent: 'Save Baseline',
-        onClick: () => {
-          const nextGrades = {};
-          for (const dom of OFFICIAL_DOMAINS) nextGrades[dom.id] = gradeSelects[dom.id].value;
-          prefs.baseline = {
-            label: labelInput.value.trim().slice(0, 80),
-            date: dateInput.value || '2026-09-26',
-            result: resultSelect.value === 'Pass' ? 'Pass' : 'Fail',
-            grades: nextGrades
-          };
-          savePrefs(prefs);
-          dlg.close('save');
-          render();
-        }
-      })
-    ]);
-    dlg.appendChild(actions);
-    dlg.addEventListener('close', () => dlg.remove());
-    document.body.appendChild(dlg);
-    dlg.showModal();
-  }
-
   function launchDomainSession(bankType, ids, label, filter = 'all') {
     if (!hub || !ids || ids.length === 0) return;
     const ctrl = bankType === 'exam' ? window.PMLEExamBank : window.PMLEQuiz;
@@ -729,44 +644,6 @@
         textContent: '← Back to Study Hub',
         onClick: () => hub.showLibraryView()
       })
-    ]));
-
-    // Controls Bar
-    const priorCheck = makeEl('input', {
-      type: 'checkbox',
-      checked: prefs.useBaselinePrior,
-      onChange: (e) => {
-        prefs.useBaselinePrior = e.target.checked;
-        savePrefs(prefs);
-        render();
-      }
-    });
-
-    root.appendChild(makeEl('section', { className: 'report-controls-bar' }, [
-      makeEl('div', { className: 'field-row' }, [
-        makeEl('span', { className: 'field-label', textContent: 'Score Source' }),
-        buildSegmentedToggle(prefs.sourceMode, [
-          { value: 'combined', label: 'Combined (Exam 1.5×)' },
-          { value: 'exam', label: 'Exam Bank' },
-          { value: 'quiz', label: 'Quizzes' }
-        ], (val) => {
-          prefs.sourceMode = val;
-          savePrefs(prefs);
-          render();
-        })
-      ]),
-      makeEl('div', { className: 'report-controls-right' }, [
-        makeEl('label', { className: 'check-row' }, [
-          priorCheck,
-          'Include baseline prior'
-        ]),
-        makeEl('button', {
-          type: 'button',
-          className: 'btn btn-sm',
-          textContent: 'Edit Baseline',
-          onClick: openBaselineEditor
-        })
-      ])
     ]));
 
     // Hero: Pass Probability Gauge + KPIs
