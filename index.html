@@ -1247,6 +1247,31 @@
         return `${PAGES_DIR}/${encodeURIComponent(filename)}`;
       }
 
+      function loadCompletedFromStorage() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_DONE_KEY) || '[]');
+          return new Set(Array.isArray(parsed) ? parsed.map(String) : []);
+        } catch {
+          return new Set();
+        }
+      }
+
+      function buildAppUrl(hash = '') {
+        const base = location.href.split('#')[0];
+        if (!hash || hash === '#') return base;
+        return `${base}${hash.startsWith('#') ? hash : `#${hash}`}`;
+      }
+
+      function openInNewTab(hash = '') {
+        const a = document.createElement('a');
+        a.href = buildAppUrl(hash);
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
       function saveCompleted() {
         localStorage.setItem(STORAGE_DONE_KEY, JSON.stringify(Array.from(state.completed)));
       }
@@ -1257,12 +1282,14 @@
       }
 
       function markComplete(chapterNumber) {
+        state.completed = loadCompletedFromStorage();
         state.completed.add(String(chapterNumber));
         saveCompleted();
         refreshViews(chapterNumber);
       }
 
       function toggleComplete(chapterNumber) {
+        state.completed = loadCompletedFromStorage();
         const key = String(chapterNumber);
         if (state.completed.has(key)) {
           state.completed.delete(key);
@@ -1440,7 +1467,7 @@
           el.recDesc.textContent = 'You have finished every chapter in the PMLE cram session. Revisit the scenario lab or any chapter for review.';
           const reviewTarget = state.pages[state.pages.length - 1];
           el.recStartBtn.textContent = `Review Chapter ${String(reviewTarget.number).padStart(2, '0')}`;
-          el.recStartBtn.onclick = () => openReader(reviewTarget.number);
+          el.recStartBtn.onclick = () => openInNewTab(`#chapter=${reviewTarget.number}`);
           return;
         }
 
@@ -1459,7 +1486,7 @@
           el.recStartBtn.textContent = `Continue ${chLabel}`;
         }
 
-        el.recStartBtn.onclick = () => openReader(nextPage.number);
+        el.recStartBtn.onclick = () => openInNewTab(`#chapter=${nextPage.number}`);
       }
 
       function getFilteredPages() {
@@ -1548,14 +1575,14 @@
         readBtn.type = 'button';
         readBtn.className = 'btn btn-primary';
         readBtn.textContent = isRecommended ? 'Start / Read' : 'Read Chapter';
-        readBtn.addEventListener('click', () => openReader(page.number));
+        readBtn.addEventListener('click', () => openInNewTab(`#chapter=${page.number}`));
 
         const quizBtn = document.createElement('button');
         quizBtn.type = 'button';
         quizBtn.className = 'btn btn-sm';
         quizBtn.textContent = 'Quiz';
         quizBtn.title = `Quiz Chapter ${String(page.number).padStart(2, '0')}`;
-        quizBtn.addEventListener('click', () => showQuizzesView(`#quiz/chapter/${page.number}`));
+        quizBtn.addEventListener('click', () => openInNewTab(`#quiz/chapter/${page.number}`));
 
         left.appendChild(readBtn);
         left.appendChild(quizBtn);
@@ -1639,14 +1666,14 @@
           modQuizBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            showQuizzesView(`#quiz/section/${mod.id}`);
+            openInNewTab(`#quiz/section/${mod.id}`);
           });
 
           const modExamBtn = summary.querySelector('.module-exam-btn');
           modExamBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (examCount > 0) showExamBankView(`#exam-bank/section/${mod.id}`);
+            if (examCount > 0) openInNewTab(`#exam-bank/section/${mod.id}`);
           });
 
           const body = document.createElement('div');
@@ -1958,6 +1985,7 @@
       }
 
       window.PMLEStudyHub = {
+        openInNewTab,
         openChapterReader: (chNum) => openReader(Number(chNum), true),
         showLibraryView: (moduleId) => showLibraryView(moduleId || null, true),
         showQuizzesView: (hash) => showQuizzesView(hash || '#quizzes', true),
@@ -1977,15 +2005,24 @@
         onExamStateChanged: updateExamBadge
       };
 
+      function openChapterDeltaInNewTab(delta) {
+        if (state.activeNumber === null) return;
+        const idx = state.pages.findIndex((p) => p.number === state.activeNumber);
+        const nextIdx = idx + delta;
+        if (nextIdx >= 0 && nextIdx < state.pages.length) {
+          openInNewTab(`#chapter=${state.pages[nextIdx].number}`);
+        }
+      }
+
       // Event Listeners
       el.brandLink.addEventListener('click', (e) => {
         e.preventDefault();
-        showLibraryView(null, true);
+        openInNewTab('');
       });
-      el.tabLibrary.addEventListener('click', () => showLibraryView(null, true));
-      el.tabQuizzes.addEventListener('click', () => showQuizzesView('#quizzes', true));
-      el.tabExamBank.addEventListener('click', () => showExamBankView('#exam-bank', true));
-      el.tabReport.addEventListener('click', () => showReportView('#readiness', true));
+      el.tabLibrary.addEventListener('click', () => openInNewTab(''));
+      el.tabQuizzes.addEventListener('click', () => openInNewTab('#quizzes'));
+      el.tabExamBank.addEventListener('click', () => openInNewTab('#exam-bank'));
+      el.tabReport.addEventListener('click', () => openInNewTab('#readiness'));
       el.themeToggle.addEventListener('click', toggleTheme);
 
       el.search.addEventListener('input', (e) => {
@@ -2003,20 +2040,20 @@
         });
       }
 
-      el.backToIndex.addEventListener('click', () => closeReader(true));
+      el.backToIndex.addEventListener('click', () => openInNewTab(''));
       el.readerSelect.addEventListener('change', (e) => {
         openReader(parseInt(e.target.value, 10));
       });
-      el.prevBtn.addEventListener('click', () => stepChapter(-1));
-      el.nextBtn.addEventListener('click', () => stepChapter(1));
+      el.prevBtn.addEventListener('click', () => openChapterDeltaInNewTab(-1));
+      el.nextBtn.addEventListener('click', () => openChapterDeltaInNewTab(1));
       el.readerQuizBtn.addEventListener('click', () => {
         if (state.activeNumber !== null) {
-          showQuizzesView(`#quiz/chapter/${state.activeNumber}`, true);
+          openInNewTab(`#quiz/chapter/${state.activeNumber}`);
         }
       });
       el.readerExamBtn.addEventListener('click', () => {
         if (state.activeNumber !== null) {
-          showExamBankView(`#exam-bank/chapter/${state.activeNumber}`, true);
+          openInNewTab(`#exam-bank/chapter/${state.activeNumber}`);
         }
       });
       el.readerCompleteBtn.addEventListener('click', () => {
@@ -2027,7 +2064,17 @@
       el.readerCompleteNextBtn.addEventListener('click', () => {
         if (state.activeNumber !== null) {
           markComplete(state.activeNumber);
-          stepChapter(1);
+          openChapterDeltaInNewTab(1);
+        }
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_DONE_KEY || e.key === null) {
+          state.completed = loadCompletedFromStorage();
+          refreshViews(state.activeNumber);
+        }
+        if (e.key === STORAGE_THEME_KEY || e.key === null) {
+          initTheme();
         }
       });
 

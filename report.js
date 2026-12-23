@@ -580,28 +580,56 @@
   let container = null;
   let prefs = loadPrefs();
 
-  function launchDomainSession(bankType, ids, label, filter = 'all') {
-    if (!hub || !ids || ids.length === 0) return;
-    const ctrl = bankType === 'exam' ? window.PMLEExamBank : window.PMLEQuiz;
-    if (!ctrl) return;
-    const started = ctrl.startQuiz({
-      mode: 'overall',
-      scopeId: 'domain',
-      filter,
-      specificIds: ids,
-      feedbackMode: 'practice',
-      customLabel: label
-    });
-    if (started) {
-      if (bankType === 'exam') hub.showExamBankView('#exam-bank');
-      else hub.showQuizzesView('#quizzes');
+  function openNav(hash) {
+    if (hub && typeof hub.openInNewTab === 'function') {
+      hub.openInNewTab(hash);
+    } else if (hub) {
+      if (hash.startsWith('#chapter=')) hub.openChapterReader(Number(hash.slice(9)));
+      else if (hash.startsWith('#exam-bank')) hub.showExamBankView(hash);
+      else if (hash.startsWith('#quiz') || hash === '#quizzes') hub.showQuizzesView(hash);
+      else hub.showLibraryView();
     }
   }
 
+  function buildDomainHash(bankType, domainId, filter = 'all') {
+    const p = bankType === 'exam' ? 'exam-bank' : 'quiz';
+    const params = new URLSearchParams({
+      mode: 'overall',
+      scope: 'domain',
+      domain: domainId,
+      feedback: 'practice'
+    });
+    if (filter && filter !== 'all') params.set('filter', filter);
+    return `#${p}/start?${params.toString()}`;
+  }
+
+  function getDomainSession(domainId, bankType, filter = 'all') {
+    const domain = OFFICIAL_DOMAINS.find((d) => d.id === domainId);
+    if (!domain) return null;
+    const isExam = bankType === 'exam';
+    const bank = Array.isArray(isExam ? window.PMLE_EXAM_QUESTIONS : window.PMLE_QUIZ_BANK)
+      ? (isExam ? window.PMLE_EXAM_QUESTIONS : window.PMLE_QUIZ_BANK)
+      : [];
+    const ctrl = isExam ? window.PMLEExamBank : window.PMLEQuiz;
+    const bankState = ctrl ? ctrl.getStateSnapshot() : loadBankState(isExam ? STORAGE_EXAM_KEY : STORAGE_QUIZ_KEY);
+    const chSet = new Set(domain.chapters);
+    const matching = bank.filter((q) => chSet.has(Number(q.chapter)));
+    const ids = filter === 'unresolved'
+      ? matching.filter((q) => bankState.questionStats[q.id]?.lastResult === 'wrong').map((q) => q.id)
+      : matching.map((q) => q.id);
+    return {
+      ids,
+      label: filter === 'unresolved' ? `Missed · ${domain.shortTitle}` : domain.shortTitle
+    };
+  }
+
+  function launchDomainSession(bankType, domainId, filter = 'all') {
+    openNav(buildDomainHash(bankType, domainId, filter));
+  }
+
   function launchChapter(bankType, chNum) {
-    if (!hub) return;
-    if (bankType === 'exam') hub.showExamBankView(`#exam-bank/chapter/${chNum}`);
-    else hub.showQuizzesView(`#quiz/chapter/${chNum}`);
+    if (bankType === 'exam') openNav(`#exam-bank/chapter/${chNum}`);
+    else openNav(`#quiz/chapter/${chNum}`);
   }
 
   function render() {
@@ -642,7 +670,7 @@
         type: 'button',
         className: 'btn',
         textContent: '← Back to Study Hub',
-        onClick: () => hub.showLibraryView()
+        onClick: () => openNav('')
       })
     ]));
 
@@ -746,7 +774,7 @@
             ]),
             makeEl('div', { className: 'list-row-actions' }, [
               makeEl('span', { className: `status-pill grade-${chGrade.key}`, textContent: chGrade.label }),
-              makeEl('button', { type: 'button', className: 'btn btn-sm', textContent: 'Read', onClick: () => hub.openChapterReader(row.chapter) }),
+              makeEl('button', { type: 'button', className: 'btn btn-sm', textContent: 'Read', onClick: () => openNav(`#chapter=${row.chapter}`) }),
               row.stats.quiz.totalQ > 0 ? makeEl('button', { type: 'button', className: 'btn btn-sm', textContent: 'Quiz', onClick: () => launchChapter('quiz', row.chapter) }) : null,
               row.stats.exam.totalQ > 0 ? makeEl('button', { type: 'button', className: 'btn btn-sm', textContent: 'Exam', onClick: () => launchChapter('exam', row.chapter) }) : null
             ])
@@ -797,25 +825,25 @@
             type: 'button',
             className: 'btn btn-primary btn-sm',
             textContent: `Practice Exam (${d.stats.exam.totalQ})`,
-            onClick: () => launchDomainSession('exam', d.stats.exam.allIds, d.domain.shortTitle)
+            onClick: () => launchDomainSession('exam', d.domain.id, 'all')
           }) : null,
           d.stats.quiz.totalQ > 0 ? makeEl('button', {
             type: 'button',
             className: 'btn btn-sm',
             textContent: `Practice Quiz (${d.stats.quiz.totalQ})`,
-            onClick: () => launchDomainSession('quiz', d.stats.quiz.allIds, d.domain.shortTitle)
+            onClick: () => launchDomainSession('quiz', d.domain.id, 'all')
           }) : null,
           d.stats.exam.unresolvedWrong > 0 ? makeEl('button', {
             type: 'button',
             className: 'btn btn-danger-soft btn-sm',
             textContent: `Retry Exam Wrong (${d.stats.exam.unresolvedWrong})`,
-            onClick: () => launchDomainSession('exam', d.stats.exam.wrongIds, `Missed · ${d.domain.shortTitle}`, 'unresolved')
+            onClick: () => launchDomainSession('exam', d.domain.id, 'unresolved')
           }) : null,
           d.stats.quiz.unresolvedWrong > 0 ? makeEl('button', {
             type: 'button',
             className: 'btn btn-danger-soft btn-sm',
             textContent: `Retry Quiz Wrong (${d.stats.quiz.unresolvedWrong})`,
-            onClick: () => launchDomainSession('quiz', d.stats.quiz.wrongIds, `Missed · ${d.domain.shortTitle}`, 'unresolved')
+            onClick: () => launchDomainSession('quiz', d.domain.id, 'unresolved')
           }) : null
         ]),
         chapterListDetails
@@ -844,7 +872,7 @@
           })
         ]),
         makeEl('div', { className: 'list-row-actions' }, [
-          makeEl('button', { type: 'button', className: 'btn btn-sm', textContent: 'Read', onClick: () => hub.openChapterReader(c.chapter) }),
+          makeEl('button', { type: 'button', className: 'btn btn-sm', textContent: 'Read', onClick: () => openNav(`#chapter=${c.chapter}`) }),
           c.stats.exam.totalQ > 0 ? makeEl('button', { type: 'button', className: 'btn btn-primary btn-sm', textContent: 'Exam', onClick: () => launchChapter('exam', c.chapter) }) : null,
           c.stats.quiz.totalQ > 0 ? makeEl('button', { type: 'button', className: 'btn btn-sm', textContent: 'Quiz', onClick: () => launchChapter('quiz', c.chapter) }) : null
         ])
@@ -914,7 +942,7 @@
               type: 'button',
               className: 'btn btn-primary btn-sm',
               textContent: 'Practice',
-              onClick: () => launchDomainSession('exam', d.stats.exam.allIds, d.domain.shortTitle)
+              onClick: () => launchDomainSession('exam', d.domain.id, 'all')
             }) : null
           ])
         ]);
@@ -984,12 +1012,27 @@
   function init(studyHubBridge) {
     hub = studyHubBridge;
     container = document.getElementById('report-view');
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_PREFS_KEY || e.key === null) {
+        prefs = loadPrefs();
+      }
+      if (
+        e.key === STORAGE_PREFS_KEY ||
+        e.key === STORAGE_QUIZ_KEY ||
+        e.key === STORAGE_EXAM_KEY ||
+        e.key === 'pmle_completed_chapters_v1' ||
+        e.key === null
+      ) {
+        render();
+      }
+    });
     render();
   }
 
   window.PMLEReport = {
     init,
     refresh: render,
+    getDomainSession,
     getPrefsSnapshot: () => JSON.parse(JSON.stringify(prefs)),
     applyPrefsSnapshot: (next) => {
       if (!next || typeof next !== 'object') return false;

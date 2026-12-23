@@ -584,6 +584,8 @@
     function finishSession() {
       if (!session || session.submitted) return;
       session.submitted = true;
+      // Merge onto the latest persisted state so concurrent open tabs never overwrite each other.
+      quizState = loadStore(config.storageKey);
       const answers = [];
       let score = 0;
       for (const item of session.items) {
@@ -595,7 +597,7 @@
       const total = session.items.length;
       const pct = total > 0 ? Math.round((score / total) * 100) : 0;
       const attempt = {
-        id: `${config.instanceId}_${Date.now()}`,
+        id: `${config.instanceId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         completedAt: new Date().toISOString(),
         mode: session.mode,
         scopeId: session.scopeId,
@@ -721,6 +723,31 @@
       showToast(`${config.shortLabel} data reset.`);
     }
 
+    function openNav(hash) {
+      if (hub && typeof hub.openInNewTab === 'function') {
+        hub.openInNewTab(hash);
+      } else if (hub) {
+        if (hash.startsWith('#chapter=')) hub.openChapterReader(Number(hash.slice(9)));
+        else if (hash.startsWith('#mod-')) hub.showLibraryView(hash.slice(1));
+        else hub.showLibraryView();
+      }
+    }
+
+    function buildStartHash(opts = {}) {
+      const p = config.routePrefix;
+      const params = new URLSearchParams();
+      params.set('mode', opts.mode || 'overall');
+      if (opts.scopeId !== undefined && opts.scopeId !== null) params.set('scope', String(opts.scopeId));
+      if (opts.filter && opts.filter !== 'all') params.set('filter', opts.filter);
+      if (opts.length !== undefined && opts.length !== null) params.set('length', String(opts.length));
+      if (opts.feedbackMode) params.set('feedback', opts.feedbackMode);
+      if (opts.order) params.set('order', opts.order);
+      if (opts.prioritizeWeak) params.set('weak', '1');
+      if (opts.domainId) params.set('domain', opts.domainId);
+      if (opts.customLabel) params.set('label', opts.customLabel);
+      return `#${p}/start?${params.toString()}`;
+    }
+
     function renderReferencesAndRelated(q) {
       const nodes = [];
 
@@ -730,7 +757,7 @@
           className: 'secondary-ch-chip',
           textContent: `Ch. ${String(ch).padStart(2, '0')}`,
           title: `Read Chapter ${String(ch).padStart(2, '0')}: ${getChapterTitle(ch)}`,
-          onClick: () => hub && hub.openChapterReader(ch)
+          onClick: () => openNav(`#chapter=${ch}`)
         }));
         nodes.push(makeEl('div', { className: 'meta-links-row' }, [
           makeEl('span', { className: 'meta-links-label', textContent: 'Related chapters:' }),
@@ -826,7 +853,7 @@
           type: 'button',
           className: 'btn',
           textContent: '← Back to Study Hub',
-          onClick: () => hub && hub.showLibraryView()
+          onClick: () => openNav('')
         })
       ]));
 
@@ -918,7 +945,7 @@
           type: 'button',
           className: 'btn btn-primary',
           textContent: config.featuredBtnLabel,
-          onClick: () => startQuiz({
+          onClick: () => openNav(buildStartHash({
             mode: 'overall',
             scopeId: 'all',
             filter: 'all',
@@ -926,7 +953,7 @@
             feedbackMode: ui.overallFeedback,
             prioritizeWeak: ui.prioritizeWeak,
             order: ui.overallOrder
-          })
+          }))
         })
       ]));
 
@@ -977,26 +1004,26 @@
           className: 'btn btn-primary',
           disabled: selSecStats.totalQ === 0,
           textContent: `Start Section (${selSecStats.totalQ})`,
-          onClick: () => startQuiz({
+          onClick: () => openNav(buildStartHash({
             mode: 'section',
             scopeId: ui.sectionId,
             filter: 'all',
             feedbackMode: ui.sectionFeedback,
             order: ui.sectionOrder
-          })
+          }))
         }),
         makeEl('button', {
           type: 'button',
           className: 'btn btn-danger-soft',
           disabled: selSecStats.unresolvedWrong === 0,
           textContent: `Retry Wrong (${selSecStats.unresolvedWrong})`,
-          onClick: () => startQuiz({
+          onClick: () => openNav(buildStartHash({
             mode: 'section',
             scopeId: ui.sectionId,
             filter: 'unresolved',
             feedbackMode: 'practice',
             order: ui.sectionOrder
-          })
+          }))
         })
       ]));
 
@@ -1051,26 +1078,26 @@
           className: 'btn btn-primary',
           disabled: selChStats.totalQ === 0,
           textContent: `Start Ch. ${String(ui.chapterNum).padStart(2, '0')} (${selChStats.totalQ})`,
-          onClick: () => startQuiz({
+          onClick: () => openNav(buildStartHash({
             mode: 'chapter',
             scopeId: ui.chapterNum,
             filter: 'all',
             feedbackMode: ui.chapterFeedback,
             order: ui.chapterOrder
-          })
+          }))
         }),
         makeEl('button', {
           type: 'button',
           className: 'btn btn-danger-soft',
           disabled: selChStats.unresolvedWrong === 0,
           textContent: `Retry Wrong (${selChStats.unresolvedWrong})`,
-          onClick: () => startQuiz({
+          onClick: () => openNav(buildStartHash({
             mode: 'chapter',
             scopeId: ui.chapterNum,
             filter: 'unresolved',
             feedbackMode: 'practice',
             order: ui.chapterOrder
-          })
+          }))
         })
       ]));
 
@@ -1152,12 +1179,12 @@
           className: 'btn btn-danger-soft',
           disabled: wrongPool.length === 0,
           textContent: wrongPool.length > 0 ? `Practice Wrong Answers (${wrongPool.length})` : 'No Wrong Answers in Scope',
-          onClick: () => startQuiz({
+          onClick: () => openNav(buildStartHash({
             mode: ui.wrongScope,
             scopeId: wrongScopeId,
             filter: ui.wrongFilter,
             feedbackMode: ui.wrongFeedback
-          })
+          }))
         })
       ]));
 
@@ -1203,19 +1230,19 @@
               className: 'btn btn-primary btn-sm',
               disabled: stats.totalQ === 0,
               textContent: 'Practice Section',
-              onClick: () => startQuiz({ mode: 'section', scopeId: mod.id, filter: 'all', feedbackMode: 'practice', order: ui.sectionOrder })
+              onClick: () => openNav(buildStartHash({ mode: 'section', scopeId: mod.id, filter: 'all', feedbackMode: 'practice', order: ui.sectionOrder }))
             }),
             stats.unresolvedWrong > 0 ? makeEl('button', {
               type: 'button',
               className: 'btn btn-danger-soft btn-sm',
               textContent: `Retry Wrong (${stats.unresolvedWrong})`,
-              onClick: () => startQuiz({ mode: 'section', scopeId: mod.id, filter: 'unresolved', feedbackMode: 'practice' })
+              onClick: () => openNav(buildStartHash({ mode: 'section', scopeId: mod.id, filter: 'unresolved', feedbackMode: 'practice' }))
             }) : null,
             makeEl('button', {
               type: 'button',
               className: 'btn btn-sm',
               textContent: 'Read Module',
-              onClick: () => hub && hub.showLibraryView(mod.id)
+              onClick: () => openNav(`#${mod.id}`)
             })
           ])
         ]));
@@ -1251,18 +1278,18 @@
                 type: 'button',
                 className: 'btn btn-sm',
                 textContent: 'Read',
-                onClick: () => hub && hub.openChapterReader(row.chapter)
+                onClick: () => openNav(`#chapter=${row.chapter}`)
               }),
               makeEl('button', {
                 type: 'button',
                 className: row.stats.unresolvedWrong > 0 ? 'btn btn-danger-soft btn-sm' : 'btn btn-primary btn-sm',
                 textContent: row.stats.unresolvedWrong > 0 ? `Retry (${row.stats.unresolvedWrong})` : 'Practice',
-                onClick: () => startQuiz({
+                onClick: () => openNav(buildStartHash({
                   mode: 'chapter',
                   scopeId: row.chapter,
                   filter: row.stats.unresolvedWrong > 0 ? 'unresolved' : 'all',
                   feedbackMode: 'practice'
-                })
+                }))
               })
             ])
           ]));
@@ -1303,13 +1330,7 @@
                 type: 'button',
                 className: 'btn btn-sm',
                 textContent: 'Review',
-                onClick: () => {
-                  lastResult = att;
-                  reviewFilter = 'all';
-                  subView = 'results';
-                  render();
-                  window.scrollTo({ top: 0, behavior: 'auto' });
-                }
+                onClick: () => openNav(`#${config.routePrefix}/review?id=${encodeURIComponent(att.id)}`)
               })
             ])
           ]));
@@ -1477,7 +1498,7 @@
               type: 'button',
               className: 'btn btn-sm',
               textContent: `Read Chapter ${String(item.q.chapter).padStart(2, '0')}`,
-              onClick: () => hub && hub.openChapterReader(item.q.chapter)
+              onClick: () => openNav(`#chapter=${item.q.chapter}`)
             })
           ])
         ];
@@ -1575,14 +1596,7 @@
             type: 'button',
             className: 'btn btn-danger-soft',
             textContent: `Retry Missed (${missedIds.length})`,
-            onClick: () => startQuiz({
-              mode: att.mode,
-              scopeId: att.scopeId,
-              filter: 'unresolved',
-              specificIds: missedIds,
-              feedbackMode: 'practice',
-              customLabel: `Missed from ${att.scopeLabel}`
-            })
+            onClick: () => openNav(`#${config.routePrefix}/retry?id=${encodeURIComponent(att.id)}`)
           }) : null,
           makeEl('button', {
             type: 'button',
@@ -1626,7 +1640,7 @@
                 type: 'button',
                 className: 'btn btn-sm',
                 textContent: 'Read Module',
-                onClick: () => hub && hub.showLibraryView(mid)
+                onClick: () => openNav(`#${mid}`)
               })
             ])
           ]));
@@ -1683,7 +1697,7 @@
                 type: 'button',
                 className: 'btn btn-sm',
                 textContent: `Read Chapter ${String(q.chapter).padStart(2, '0')}`,
-                onClick: () => hub && hub.openChapterReader(q.chapter)
+                onClick: () => openNav(`#chapter=${q.chapter}`)
               })
             ])
           ]));
@@ -1744,6 +1758,98 @@
         startQuiz({ mode: scope, scopeId: id, filter: 'unresolved', feedbackMode: 'practice' });
         return;
       }
+      const startMatch = hash.match(new RegExp(`^#${p}/start\\?(.*)$`));
+      if (startMatch) {
+        quizState = loadStore(config.storageKey);
+        const params = new URLSearchParams(startMatch[1]);
+        const mode = params.get('mode') || 'overall';
+        const rawScope = params.get('scope') || 'all';
+        const scopeId = mode === 'chapter' ? Number(rawScope) : rawScope;
+        const filter = params.get('filter') || 'all';
+        const length = params.get('length') || undefined;
+        const feedbackMode = params.get('feedback') || 'practice';
+        const order = params.get('order') || config.defaultOrder;
+        const prioritizeWeak = params.get('weak') === '1';
+        const domainId = params.get('domain');
+        let specificIds;
+        let customLabel = params.get('label') || undefined;
+
+        if (domainId) {
+          const bankType = config.instanceId === 'exam' ? 'exam' : 'quiz';
+          const info = window.PMLEReport && typeof window.PMLEReport.getDomainSession === 'function'
+            ? window.PMLEReport.getDomainSession(domainId, bankType, filter)
+            : null;
+          if (!info || info.ids.length === 0) {
+            showToast('No matching questions found for this section.');
+            subView = 'hub';
+            render();
+            return;
+          }
+          specificIds = info.ids;
+          if (!customLabel) customLabel = info.label;
+        }
+
+        const started = startQuiz({
+          mode,
+          scopeId,
+          filter,
+          length,
+          feedbackMode,
+          prioritizeWeak,
+          order,
+          specificIds,
+          customLabel
+        });
+        if (!started) {
+          subView = 'hub';
+          render();
+        }
+        return;
+      }
+      const reviewMatch = hash.match(new RegExp(`^#${p}/review\\?(.*)$`));
+      if (reviewMatch) {
+        quizState = loadStore(config.storageKey);
+        const id = new URLSearchParams(reviewMatch[1]).get('id');
+        const att = id ? quizState.attempts.find((a) => a.id === id) : null;
+        if (att) {
+          lastResult = att;
+          reviewFilter = 'all';
+          subView = 'results';
+          render();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        } else {
+          showToast('Saved attempt not found.');
+          subView = 'hub';
+          render();
+        }
+        return;
+      }
+      const retryMatch = hash.match(new RegExp(`^#${p}/retry\\?(.*)$`));
+      if (retryMatch) {
+        quizState = loadStore(config.storageKey);
+        const id = new URLSearchParams(retryMatch[1]).get('id');
+        const att = id ? quizState.attempts.find((a) => a.id === id) : null;
+        const missedIds = att ? att.answers.filter((a) => !a.isCorrect).map((a) => a.questionId) : [];
+        if (att && missedIds.length > 0) {
+          const started = startQuiz({
+            mode: att.mode,
+            scopeId: att.scopeId,
+            filter: 'unresolved',
+            specificIds: missedIds,
+            feedbackMode: 'practice',
+            customLabel: `Missed from ${att.scopeLabel}`
+          });
+          if (!started) {
+            subView = 'hub';
+            render();
+          }
+        } else {
+          showToast('No missed questions to retry for this attempt.');
+          subView = 'hub';
+          render();
+        }
+        return;
+      }
       subView = 'hub';
       render();
     }
@@ -1790,6 +1896,16 @@
       container = document.getElementById(config.containerId);
       indexBank(config.getBank());
       window.addEventListener('keydown', handleKeyDown);
+      window.addEventListener('storage', (e) => {
+        if (e.key === config.storageKey || e.key === null) {
+          quizState = loadStore(config.storageKey);
+          notifyChanged();
+          // Avoid interrupting an active quiz runner; finishSession() merges on save.
+          if (subView !== 'runner') {
+            render();
+          }
+        }
+      });
       notifyChanged();
       render();
     }
