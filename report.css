@@ -111,6 +111,20 @@
   gap: 0.85rem;
 }
 
+@media (max-width: 400px) {
+  .report-kpi-grid {
+    gap: 0.55rem;
+  }
+
+  .report-kpi-grid .kpi-card {
+    padding: 0.78rem;
+  }
+
+  .report-kpi-grid .kpi-value {
+    font-size: 1.35rem;
+  }
+}
+
 /* Google Cloud Competency Grade Pills */
 .status-pill.grade-meets { background: var(--success-soft); color: var(--success); }
 .status-pill.grade-borderline { background: var(--warning-soft); color: var(--warning); }

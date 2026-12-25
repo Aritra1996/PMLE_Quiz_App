@@ -359,6 +359,34 @@ def serve(port: int) -> None:
             print("\nStopped.")
 
 
+CHAPTER_MOBILE_CSS_TAG = '<link rel="stylesheet" href="../chapter-mobile.css?v=3">'
+CHAPTER_MOBILE_JS_TAG = '<script src="../chapter-mobile.js?v=3" defer></script>'
+CHAPTER_MOBILE_BLOCK_RE = re.compile(
+    r'\s*<link\s+rel=["\']stylesheet["\']\s+href=["\']\.\./chapter-mobile\.css(?:\?[^"\']*)?["\']\s*/?>'
+    r'(?:\s*<script\s+src=["\']\.\./chapter-mobile\.js(?:\?[^"\']*)?["\']\s+defer\s*></script>)?',
+    re.IGNORECASE,
+)
+
+
+def inject_chapter_mobile_assets() -> int:
+    """Idempotently inject shared mobile CSS/JS tags into all chapter HTML files."""
+    if not PAGES_DIR.is_dir():
+        return 0
+    block = f"\n  {CHAPTER_MOBILE_CSS_TAG}\n  {CHAPTER_MOBILE_JS_TAG}\n"
+    updated = 0
+    for entry in sorted(PAGES_DIR.glob("*.html")):
+        raw = entry.read_text(encoding="utf-8", errors="replace")
+        cleaned = CHAPTER_MOBILE_BLOCK_RE.sub("", raw)
+        if re.search(r"</head>", cleaned, flags=re.IGNORECASE):
+            new_raw = re.sub(r"</head>", f"{block}</head>", cleaned, count=1, flags=re.IGNORECASE)
+        else:
+            new_raw = f"{block}{cleaned}"
+        if new_raw != raw:
+            entry.write_text(new_raw, encoding="utf-8")
+            updated += 1
+    return updated
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Update PMLE page manifests, validate quiz bank, and optionally serve the site."
@@ -376,6 +404,8 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    injected = inject_chapter_mobile_assets()
+    print(f"Ensured mobile assets in {PAGES_DIR.name}/ ({injected} file(s) updated).")
     pages = build_manifest()
     print(f"Indexed {len(pages)} pages in {PAGES_DIR.name}/.")
     valid_chapters = {p["number"] for p in pages}

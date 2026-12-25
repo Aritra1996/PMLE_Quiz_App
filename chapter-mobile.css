@@ -1,0 +1,156 @@
+/* Shared mobile-responsive layer for all PMLE chapter HTML pages.
+ * Desktop layouts (> 680px) are untouched.
+ * Auto-injected idempotently by build_site.py.
+ */
+
+.pmle-scroll-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.pmle-scroll-hint {
+  display: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
+  color: #64748b;
+  text-align: right;
+  margin: 0.25rem 0 0.65rem;
+  user-select: none;
+}
+
+.pmle-scroll-hint.is-visible {
+  display: block;
+}
+
+@media (max-width: 680px) {
+  html,
+  body {
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+
+  img,
+  video,
+  canvas,
+  iframe {
+    max-width: 100% !important;
+    height: auto;
+  }
+
+  pre {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    font-size: 0.76rem !important;
+    line-height: 1.5 !important;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+  }
+
+  pre code {
+    overflow-wrap: normal;
+  }
+
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: break-word;
+  }
+
+  figure {
+    margin-inline: 0 !important;
+  }
+
+  /* Keep generous reading width without clipping */
+  main,
+  article,
+  section,
+  header,
+  figure,
+  aside,
+  .container,
+  .page,
+  .wrap,
+  .sheet,
+  .content,
+  .figure-block,
+  .figure-breakout,
+  .diagram-frame,
+  .svg-frame,
+  .chart-frame,
+  .chart-wrap,
+  .sim-shell,
+  .sim-controls,
+  .charts-area,
+  .panel,
+  .card {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  /* Collapse squeezed multi-column prose grids detected by chapter-mobile.js */
+  [data-pmle-stack="1"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-width: 0 !important;
+  }
+
+  [data-pmle-stack="1"] > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    width: auto !important;
+  }
+
+  /* Ensure single-column grid shells never expand past container via intrinsic child width */
+  .sim-shell,
+  .figure-breakout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rl-chart-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  /* Keep wide diagrams crisp inside a smooth horizontal scroll viewport */
+  .pmle-svg-wrap {
+    width: 100%;
+    padding-bottom: 2px;
+  }
+
+  .pmle-svg-wrap > svg {
+    display: block;
+    height: auto !important;
+    max-width: none !important;
+  }
+
+  /* Ensure wrapped tables have room to breathe instead of crushing columns */
+  .pmle-table-wrap > table {
+    border-collapse: collapse;
+    min-width: var(--pmle-table-minw, auto);
+  }
+
+  /* Slightly tighten very cramped mobile touch controls inside chapter labs */
+  button,
+  [role="tab"],
+  .tab-btn,
+  .pill-btn,
+  .chip-btn {
+    touch-action: manipulation;
+  }
+
+  /* Avoid horizontal scroll traps from oversized min-widths inside chapter containers */
+  [data-pmle-unmin="1"] {
+    min-width: 0 !important;
+  }
+}

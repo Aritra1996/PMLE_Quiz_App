@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="quiz.css?v=5">
-  <link rel="stylesheet" href="report.css?v=5">
+  <link rel="stylesheet" href="quiz.css?v=6">
+  <link rel="stylesheet" href="report.css?v=6">
   <style>
     :root {
       color-scheme: light;
@@ -127,22 +127,41 @@
       flex-wrap: wrap;
     }
 
+    .label-short {
+      display: none;
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      white-space: nowrap;
+    }
+
+    .theme-icon {
+      inline-size: 16px;
+      block-size: 16px;
+      flex-shrink: 0;
+    }
+
     @media (max-width: 680px) {
       .topbar-inner {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
-        gap: 0.5rem 0.65rem;
-        padding-block: 0.55rem;
-        padding-inline: 0.85rem;
+        gap: 0.45rem 0.5rem;
+        padding-block: 0.45rem 0.5rem;
+        padding-inline: 0.75rem;
       }
 
       .brand {
         min-inline-size: 0;
+        gap: 0.45rem;
       }
 
       .brand-title {
-        font-size: 0.92rem;
+        font-size: 0.88rem;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -152,18 +171,55 @@
         grid-column: 1 / -1;
         order: 3;
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         inline-size: 100%;
+        gap: 0.15rem;
+        padding: 0.18rem;
       }
 
       .topbar-inner .view-tab {
         justify-content: center;
-        padding-inline: 0.35rem;
+        padding-inline: 0.25rem;
+        padding-block: 0.36rem;
+        min-block-size: 36px;
         min-inline-size: 0;
+        font-size: 0.78rem;
+        white-space: nowrap;
+        gap: 0.25rem;
+      }
+
+      .topbar-inner .tab-badge {
+        font-size: 0.65rem;
+        padding-inline: 0.3rem;
       }
 
       .topbar-actions {
         order: 2;
+        gap: 0.35rem;
+        flex-wrap: nowrap;
+      }
+
+      .label-full {
+        display: none;
+      }
+
+      .label-short {
+        display: inline;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .brand-title {
+        display: none;
+      }
+
+      .theme-label {
+        display: none;
+      }
+
+      .theme-btn {
+        min-inline-size: 38px;
+        padding-inline: 0.55rem;
       }
     }
 
@@ -173,6 +229,7 @@
       gap: 0.75rem;
       text-decoration: none;
       color: inherit;
+      flex-shrink: 0;
     }
 
     .brand-badge {
@@ -181,10 +238,12 @@
       font-weight: 600;
       letter-spacing: 0.04em;
       padding-block: 0.25rem;
-      padding-inline: 0.5rem;
+      padding-inline: 0.55rem;
       border-radius: var(--radius-sm);
       background: var(--primary);
       color: #ffffff;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .brand-title {
@@ -935,32 +994,50 @@
 
     @media (max-width: 680px) {
       .reader-bar {
-        padding-inline: max(0.65rem, env(safe-area-inset-left, 0px)) max(0.65rem, env(safe-area-inset-right, 0px));
-        gap: 0.45rem;
+        padding-block: max(0.42rem, env(safe-area-inset-top, 0px)) 0.42rem;
+        padding-inline: max(0.6rem, env(safe-area-inset-left, 0px)) max(0.6rem, env(safe-area-inset-right, 0px));
+        gap: 0.38rem;
       }
 
       .reader-nav {
         inline-size: 100%;
         flex: 1 1 100%;
+        gap: 0.4rem;
+      }
+
+      .reader-nav .btn {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding-inline: 0.6rem;
+        min-block-size: 38px;
+        font-size: 0.8rem;
       }
 
       .reader-select {
         max-inline-size: none;
         flex: 1 1 auto;
-        font-size: 1rem;
+        min-block-size: 38px;
+        font-size: 0.9rem;
+        padding-block: 0.32rem;
+        padding-inline: 0.5rem;
       }
 
       .reader-bar .topbar-actions {
         inline-size: 100%;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.35rem;
+        grid-template-columns: 36px 36px minmax(0, 1fr) minmax(0, 1fr) 40px minmax(0, 1.15fr);
+        gap: 0.25rem;
       }
 
       .reader-bar .topbar-actions .btn {
-        padding-inline: 0.4rem;
-        font-size: 0.78rem;
+        padding-inline: 0.2rem;
+        padding-block: 0.3rem;
+        min-block-size: 36px;
+        font-size: 0.72rem;
         white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        justify-content: center;
       }
     }
 
@@ -1000,21 +1077,28 @@
         <span class="brand-title">Google Cloud Cram Session</span>
       </a>
       <nav class="view-tabs" aria-label="Workspace view">
-        <button type="button" class="view-tab" id="tab-library" aria-current="page">Study Hub</button>
+        <button type="button" class="view-tab" id="tab-library" aria-current="page">
+          <span class="label-full">Study Hub</span><span class="label-short">Hub</span>
+        </button>
         <button type="button" class="view-tab" id="tab-quizzes">
-          Quizzes
+          <span class="label-full">Quizzes</span><span class="label-short">Quiz</span>
           <span id="nav-wrong-badge" class="tab-badge" hidden></span>
         </button>
         <button type="button" class="view-tab" id="tab-exam-bank">
-          Exam Bank
+          <span class="label-full">Exam Bank</span><span class="label-short">Exam</span>
           <span id="nav-exam-wrong-badge" class="tab-badge" hidden></span>
         </button>
-        <button type="button" class="view-tab" id="tab-report">Readiness</button>
+        <button type="button" class="view-tab" id="tab-report">
+          <span class="label-full">Readiness</span><span class="label-short">Stats</span>
+        </button>
       </nav>
       <div class="topbar-actions">
         <div id="auth-slot" class="auth-slot"></div>
-        <button type="button" class="btn" id="theme-toggle" aria-label="Toggle dark mode">
-          Theme
+        <button type="button" class="btn theme-btn" id="theme-toggle" aria-label="Toggle dark mode">
+          <svg class="theme-icon" id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span class="theme-label" id="theme-label">Dark Mode</span>
         </button>
       </div>
     </div>
@@ -1140,16 +1224,26 @@
   <div id="reader-view" class="reader-shell" aria-hidden="true">
     <div class="reader-bar">
       <div class="reader-nav">
-        <button type="button" class="btn" id="back-to-index">&larr; All Chapters</button>
+        <button type="button" class="btn" id="back-to-index" aria-label="Back to all chapters">
+          <span class="label-full">&larr; All Chapters</span><span class="label-short">&larr; Hub</span>
+        </button>
         <select id="reader-select" class="reader-select" aria-label="Select chapter"></select>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="btn" id="prev-chapter" title="Previous chapter (Left Arrow)">&larr; Prev</button>
-        <button type="button" class="btn" id="next-chapter" title="Next chapter (Right Arrow)">Next &rarr;</button>
-        <button type="button" class="btn" id="reader-quiz-btn">Quiz Chapter</button>
+        <button type="button" class="btn" id="prev-chapter" title="Previous chapter (Left Arrow)" aria-label="Previous chapter">
+          <span class="label-full">&larr; Prev</span><span class="label-short">&larr;</span>
+        </button>
+        <button type="button" class="btn" id="next-chapter" title="Next chapter (Right Arrow)" aria-label="Next chapter">
+          <span class="label-full">Next &rarr;</span><span class="label-short">&rarr;</span>
+        </button>
+        <button type="button" class="btn" id="reader-quiz-btn">
+          <span class="label-full">Quiz Chapter</span><span class="label-short">Quiz</span>
+        </button>
         <button type="button" class="btn" id="reader-exam-btn">Exam Qs</button>
         <button type="button" class="btn" id="reader-complete-btn">Mark Complete</button>
-        <button type="button" class="btn btn-primary" id="reader-complete-next-btn">Complete &amp; Next &rarr;</button>
+        <button type="button" class="btn btn-primary" id="reader-complete-next-btn" aria-label="Mark complete and open next chapter">
+          <span class="label-full">Complete &amp; Next &rarr;</span><span class="label-short">Done &rarr;</span>
+        </button>
       </div>
     </div>
     <iframe id="reader-frame" class="reader-frame" title="PMLE Chapter Content"></iframe>
@@ -1227,12 +1321,28 @@
         readerFrame: document.getElementById('reader-frame')
       };
 
+      function updateThemeToggleUI(theme) {
+        const isDark = theme === 'dark';
+        const labelText = isDark ? 'Light Mode' : 'Dark Mode';
+        const labelEl = document.getElementById('theme-label');
+        const iconEl = document.getElementById('theme-icon');
+        if (labelEl) labelEl.textContent = labelText;
+        else el.themeToggle.textContent = labelText;
+        if (iconEl) {
+          iconEl.innerHTML = isDark
+            ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
+            : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+        }
+        el.themeToggle.setAttribute('aria-label', `Switch to ${labelText.toLowerCase()}`);
+        el.themeToggle.title = `Switch to ${labelText.toLowerCase()}`;
+      }
+
       function initTheme() {
         const saved = localStorage.getItem(STORAGE_THEME_KEY);
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         const theme = saved || (prefersDark ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', theme);
-        el.themeToggle.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+        updateThemeToggleUI(theme);
       }
 
       function toggleTheme() {
@@ -1240,7 +1350,7 @@
         const next = current === 'dark' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', next);
         localStorage.setItem(STORAGE_THEME_KEY, next);
-        el.themeToggle.textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
+        updateThemeToggleUI(next);
         if (window.PMLECloudSync && typeof window.PMLECloudSync.saveTheme === 'function') {
           window.PMLECloudSync.saveTheme(next);
         }
@@ -1721,13 +1831,17 @@
 
       function syncReaderCompleteButton() {
         const isDone = state.completed.has(String(state.activeNumber));
-        el.readerCompleteBtn.textContent = isDone ? 'Completed ✓' : 'Mark Complete';
+        el.readerCompleteBtn.innerHTML = isDone
+          ? '<span class="label-full">Completed &#10003;</span><span class="label-short">&#10003;</span>'
+          : '<span class="label-full">Mark Complete</span><span class="label-short">&#9675;</span>';
+        el.readerCompleteBtn.setAttribute('aria-label', isDone ? 'Completed (click to undo)' : 'Mark chapter as completed');
+        el.readerCompleteBtn.title = isDone ? 'Completed (click to undo)' : 'Mark as completed';
         el.readerCompleteBtn.classList.toggle('btn-success', isDone);
         const idx = state.pages.findIndex((p) => p.number === state.activeNumber);
         el.readerCompleteNextBtn.disabled = idx === -1 || idx === state.pages.length - 1;
         if (el.readerExamBtn) {
           const examCount = window.PMLEExamBank ? window.PMLEExamBank.getCountForChapter(state.activeNumber) : 0;
-          el.readerExamBtn.textContent = `Exam Qs (${examCount})`;
+          el.readerExamBtn.innerHTML = `<span class="label-full">Exam Qs (${examCount})</span><span class="label-short">Exam (${examCount})</span>`;
           el.readerExamBtn.disabled = examCount === 0;
           el.readerExamBtn.title = examCount > 0
             ? `Practice ${examCount} PDF exam question${examCount === 1 ? '' : 's'} for Chapter ${String(state.activeNumber).padStart(2, '0')}`
@@ -2024,7 +2138,7 @@
           const next = theme === 'dark' ? 'dark' : 'light';
           document.documentElement.setAttribute('data-theme', next);
           localStorage.setItem(STORAGE_THEME_KEY, next);
-          el.themeToggle.textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
+          updateThemeToggleUI(next);
         },
         exportAllProgress,
         importAllProgress,
