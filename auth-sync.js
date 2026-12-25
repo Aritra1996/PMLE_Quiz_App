@@ -3,10 +3,13 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
 import {
   GoogleAuthProvider,
+  createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
+  signInWithEmailAndPassword,
   signInWithPopup,
-  signOut
+  signOut,
+  updateProfile
 } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
 import {
   collection,
@@ -30,6 +33,8 @@ const STORAGE_EXAM_KEY = 'pmle_exam_state_v1';
 const STORAGE_PREFS_KEY = 'pmle_report_prefs_v2';
 const MAX_ATTEMPTS_CACHE = 200;
 const BATCH_CHUNK_SIZE = 400;
+const SYNTHETIC_EMAIL_DOMAIN = 'users.swift-folio-ng33w.firebaseapp.com';
+const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{1,22}[a-z0-9]$/;
 
 const OperationType = {
   CREATE: 'create',
@@ -98,6 +103,70 @@ function normalizePhotoUrl(val) {
 
 function normalizeDisplayName(val) {
   return typeof val === 'string' ? val.trim().slice(0, 120) : '';
+}
+
+function normalizeUsername(raw) {
+  return typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+}
+
+function validateUsername(raw) {
+  const u = normalizeUsername(raw);
+  if (!u) return { ok: false, error: 'Please enter a username.' };
+  if (u.length < 3 || u.length > 24) return { ok: false, error: 'Username must be 3–24 characters.' };
+  if (u.includes('..')) return { ok: false, error: 'Username cannot contain consecutive dots (..).' };
+  if (!USERNAME_RE.test(u)) {
+    return {
+      ok: false,
+      error: 'Use letters, numbers, dots (.), underscores (_), or hyphens (-), starting and ending with a letter or number.'
+    };
+  }
+  return { ok: true, username: u };
+}
+
+function usernameToEmail(raw) {
+  const v = validateUsername(raw);
+  if (!v.ok) return null;
+  return `${v.username}@${SYNTHETIC_EMAIL_DOMAIN}`;
+}
+
+function isUsernameEmail(email) {
+  return typeof email === 'string' && email.toLowerCase().endsWith(`@${SYNTHETIC_EMAIL_DOMAIN}`);
+}
+
+function getAccountLabel(user) {
+  if (!user) return '';
+  if (isUsernameEmail(user.email)) {
+    const handle = (user.displayName || user.email.split('@')[0] || '').trim();
+    return handle ? `@${handle}` : 'Account';
+  }
+  return user.email || user.displayName || 'Google account';
+}
+
+function formatAuthError(err, mode = 'login') {
+  const code = err && err.code ? err.code : '';
+  if (code === 'auth/email-already-in-use') {
+    return 'That username is already taken. Try logging in or pick another username.';
+  }
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+    return 'Incorrect username or password.';
+  }
+  if (code === 'auth/weak-password') {
+    return 'Password must be at least 6 characters.';
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return "Username/password sign-in isn't enabled yet in Firebase Console (Authentication → Sign-in method → Email/Password).";
+  }
+  if (code === 'auth/too-many-requests') {
+    return 'Too many attempts. Please wait a moment and try again.';
+  }
+  if (code === 'auth/network-request-failed') {
+    return 'Network error. Check your connection and try again.';
+  }
+  if (code === 'auth/invalid-email') {
+    return 'Please enter a valid username (letters, numbers, ., _, -).';
+  }
+  const verb = mode === 'register' ? 'Registration' : 'Sign-in';
+  return `${verb} failed: ${err && err.message ? err.message : String(err)}`;
 }
 
 function normalizeReportPrefs(raw) {
@@ -275,12 +344,17 @@ function createCloudSync() {
   let isMerging = false;
   let menuOpen = false;
   let cachedProfileCreatedAt = null;
+  let dialogMode = 'login'; // 'login' | 'register'
+  let dialogError = '';
+  let dialogBusy = false;
+  let showPassword = false;
 
   const ui = {
     slot: null,
     alert: null,
     alertMsg: null,
-    alertActions: null
+    alertActions: null,
+    dialog: null
   };
 
   function isEmbedded() {
@@ -332,11 +406,12 @@ function createCloudSync() {
 
   function updateStatusHints() {
     const hints = document.querySelectorAll('.sync-status-hint');
-    let text = 'Local only — sign in with Google to sync progress across devices.';
+    let text = 'Local only — sign in to sync progress across devices.';
     if (currentUser) {
-      if (syncState === 'syncing') text = `Syncing with ${currentUser.email || 'Google account'}…`;
-      else if (syncState === 'error') text = `Sync issue — changes stay saved locally in this browser.`;
-      else text = `Synced with ${currentUser.email || 'Google account'}.`;
+      const label = getAccountLabel(currentUser);
+      if (syncState === 'syncing') text = `Syncing with ${label}…`;
+      else if (syncState === 'error') text = 'Sync issue — changes stay saved locally in this browser.';
+      else text = `Synced with ${label}.`;
     }
     for (const el of hints) {
       el.textContent = text;
@@ -402,12 +477,11 @@ function createCloudSync() {
       btn.type = 'button';
       btn.className = 'btn auth-btn';
       btn.disabled = syncState === 'signing_in';
-      btn.appendChild(makeGoogleIcon());
       const label = document.createElement('span');
       label.textContent = syncState === 'signing_in' ? 'Signing in…' : 'Sign in';
       btn.appendChild(label);
-      btn.title = 'Sign in with Google to sync progress across devices';
-      btn.addEventListener('click', () => signInWithGoogle());
+      btn.title = 'Sign in or register to sync progress across devices';
+      btn.addEventListener('click', () => openAuthDialog('login'));
       ui.slot.appendChild(btn);
       return;
     }
@@ -421,12 +495,20 @@ function createCloudSync() {
           ? 'Sync error'
           : 'Connected';
 
+    const accountLabel = getAccountLabel(currentUser);
+    const chipLabel = isUsernameEmail(currentUser.email)
+      ? accountLabel
+      : (currentUser.displayName || currentUser.email || 'Account').split(' ')[0];
+    const avatarChar = isUsernameEmail(currentUser.email)
+      ? accountLabel.replace(/^@/, '').charAt(0).toUpperCase() || 'U'
+      : (currentUser.displayName || currentUser.email || 'U').charAt(0).toUpperCase();
+
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'account-chip';
     chip.setAttribute('aria-haspopup', 'menu');
     chip.setAttribute('aria-expanded', String(menuOpen));
-    chip.title = `${currentUser.displayName || currentUser.email || 'Account'} — ${statusLabel}`;
+    chip.title = `${accountLabel} — ${statusLabel}`;
 
     const photo = normalizePhotoUrl(currentUser.photoURL);
     if (photo) {
@@ -439,13 +521,13 @@ function createCloudSync() {
     } else {
       const initial = document.createElement('span');
       initial.className = 'account-avatar';
-      initial.textContent = (currentUser.displayName || currentUser.email || 'U').charAt(0).toUpperCase();
+      initial.textContent = avatarChar;
       chip.appendChild(initial);
     }
 
     const nameSpan = document.createElement('span');
     nameSpan.className = 'account-name';
-    nameSpan.textContent = (currentUser.displayName || currentUser.email || 'Account').split(' ')[0];
+    nameSpan.textContent = chipLabel;
     chip.appendChild(nameSpan);
 
     const dot = document.createElement('span');
@@ -470,7 +552,7 @@ function createCloudSync() {
     header.className = 'account-menu-header';
     const emailEl = document.createElement('div');
     emailEl.className = 'account-menu-email';
-    emailEl.textContent = currentUser.email || currentUser.displayName || 'Signed in';
+    emailEl.textContent = accountLabel || 'Signed in';
     const statusEl = document.createElement('div');
     statusEl.className = 'account-menu-status';
     const menuDot = document.createElement('span');
@@ -537,10 +619,11 @@ function createCloudSync() {
   }
 
   function buildUserDoc(uid, user, mergedProfile, existingCreatedAt) {
+    const rawName = user.displayName || (isUsernameEmail(user.email) ? user.email.split('@')[0] : '');
     return {
       uid,
       email: normalizeEmail(user.email),
-      displayName: normalizeDisplayName(user.displayName),
+      displayName: normalizeDisplayName(rawName),
       photoURL: normalizePhotoUrl(user.photoURL),
       theme: normalizeTheme(mergedProfile.theme),
       completedChapters: normalizeCompleted(mergedProfile.completedChapters),
@@ -783,6 +866,292 @@ function createCloudSync() {
     }
   }
 
+  function closeAuthDialog() {
+    if (ui.dialog && ui.dialog.open) {
+      ui.dialog.close();
+    }
+    dialogError = '';
+    dialogBusy = false;
+  }
+
+  function openAuthDialog(mode = 'login') {
+    dialogMode = mode === 'register' ? 'register' : 'login';
+    dialogError = '';
+    dialogBusy = false;
+    showPassword = false;
+    if (!ui.dialog) {
+      signInWithGoogle();
+      return;
+    }
+    renderAuthDialog();
+    if (!ui.dialog.open) {
+      ui.dialog.showModal();
+    }
+    const firstInput = ui.dialog.querySelector('#auth-username-input');
+    if (firstInput) firstInput.focus();
+  }
+
+  function renderAuthDialog(preserveUsername = '', preservePassword = '', preserveConfirm = '') {
+    const dlg = ui.dialog;
+    if (!dlg) return;
+    dlg.innerHTML = '';
+
+    const isRegister = dialogMode === 'register';
+
+    const header = document.createElement('div');
+    header.className = 'auth-dialog-header';
+    const title = document.createElement('h2');
+    title.id = 'auth-dialog-title';
+    title.textContent = isRegister ? 'Create account' : 'Sign in to sync progress';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'auth-dialog-close';
+    closeBtn.setAttribute('aria-label', 'Close sign-in dialog');
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('click', closeAuthDialog);
+    header.appendChild(title);
+    header.appendChild(closeBtn);
+    dlg.appendChild(header);
+
+    const tabs = document.createElement('div');
+    tabs.className = 'auth-mode-tabs';
+    tabs.setAttribute('role', 'tablist');
+    for (const [m, text] of [['login', 'Log in'], ['register', 'Register']]) {
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'auth-mode-tab';
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(dialogMode === m));
+      tab.textContent = text;
+      tab.disabled = dialogBusy;
+      tab.addEventListener('click', () => {
+        if (dialogMode === m) return;
+        const curUser = dlg.querySelector('#auth-username-input')?.value || '';
+        dialogMode = m;
+        dialogError = '';
+        renderAuthDialog(curUser, '', '');
+      });
+      tabs.appendChild(tab);
+    }
+    dlg.appendChild(tabs);
+
+    const form = document.createElement('form');
+    form.className = 'auth-form';
+    form.noValidate = true;
+
+    const userField = document.createElement('div');
+    userField.className = 'auth-field';
+    const userLabel = document.createElement('label');
+    userLabel.htmlFor = 'auth-username-input';
+    userLabel.textContent = 'Username';
+    const userInput = document.createElement('input');
+    userInput.id = 'auth-username-input';
+    userInput.className = 'auth-input';
+    userInput.type = 'text';
+    userInput.name = 'username';
+    userInput.autocomplete = 'username';
+    userInput.autocapitalize = 'none';
+    userInput.spellcheck = false;
+    userInput.maxLength = 24;
+    userInput.placeholder = isRegister ? 'e.g. aritra_96' : 'Enter your username';
+    userInput.value = preserveUsername;
+    userInput.disabled = dialogBusy;
+    userField.appendChild(userLabel);
+    userField.appendChild(userInput);
+    if (isRegister) {
+      const hint = document.createElement('div');
+      hint.className = 'auth-field-hint';
+      hint.textContent = '3–24 characters: letters, numbers, ., _, or -';
+      userField.appendChild(hint);
+    }
+    form.appendChild(userField);
+
+    const pwField = document.createElement('div');
+    pwField.className = 'auth-field';
+    const pwLabel = document.createElement('label');
+    pwLabel.htmlFor = 'auth-password-input';
+    pwLabel.textContent = 'Password';
+    const pwWrap = document.createElement('div');
+    pwWrap.className = 'auth-password-wrap';
+    const pwInput = document.createElement('input');
+    pwInput.id = 'auth-password-input';
+    pwInput.className = 'auth-input';
+    pwInput.type = showPassword ? 'text' : 'password';
+    pwInput.name = 'password';
+    pwInput.autocomplete = isRegister ? 'new-password' : 'current-password';
+    pwInput.placeholder = isRegister ? 'At least 6 characters' : 'Enter your password';
+    pwInput.value = preservePassword;
+    pwInput.disabled = dialogBusy;
+    const pwToggle = document.createElement('button');
+    pwToggle.type = 'button';
+    pwToggle.className = 'auth-pw-toggle';
+    pwToggle.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+    pwToggle.textContent = showPassword ? 'Hide' : 'Show';
+    pwToggle.addEventListener('click', () => {
+      showPassword = !showPassword;
+      pwInput.type = showPassword ? 'text' : 'password';
+      const cInput = dlg.querySelector('#auth-confirm-input');
+      if (cInput) cInput.type = showPassword ? 'text' : 'password';
+      pwToggle.textContent = showPassword ? 'Hide' : 'Show';
+      pwToggle.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+    });
+    pwWrap.appendChild(pwInput);
+    pwWrap.appendChild(pwToggle);
+    pwField.appendChild(pwLabel);
+    pwField.appendChild(pwWrap);
+    form.appendChild(pwField);
+
+    let confirmInput = null;
+    if (isRegister) {
+      const cField = document.createElement('div');
+      cField.className = 'auth-field';
+      const cLabel = document.createElement('label');
+      cLabel.htmlFor = 'auth-confirm-input';
+      cLabel.textContent = 'Confirm password';
+      confirmInput = document.createElement('input');
+      confirmInput.id = 'auth-confirm-input';
+      confirmInput.className = 'auth-input';
+      confirmInput.type = showPassword ? 'text' : 'password';
+      confirmInput.name = 'confirmPassword';
+      confirmInput.autocomplete = 'new-password';
+      confirmInput.placeholder = 'Re-enter your password';
+      confirmInput.value = preserveConfirm;
+      confirmInput.disabled = dialogBusy;
+      cField.appendChild(cLabel);
+      cField.appendChild(confirmInput);
+      form.appendChild(cField);
+
+      const note = document.createElement('div');
+      note.className = 'auth-form-note';
+      note.textContent = "No email required. Please remember your password — automatic password reset isn't available.";
+      form.appendChild(note);
+    }
+
+    if (dialogError) {
+      const errBox = document.createElement('div');
+      errBox.className = 'auth-form-error';
+      errBox.setAttribute('role', 'alert');
+      errBox.textContent = dialogError;
+      form.appendChild(errBox);
+    }
+
+    const submitBtn = document.createElement('button');
+    submitBtn.type = 'submit';
+    submitBtn.className = 'btn btn-primary auth-submit-btn';
+    submitBtn.disabled = dialogBusy;
+    submitBtn.textContent = dialogBusy
+      ? (isRegister ? 'Creating account…' : 'Logging in…')
+      : (isRegister ? 'Create account' : 'Log in');
+    form.appendChild(submitBtn);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (dialogBusy) return;
+      const uVal = userInput.value;
+      const pVal = pwInput.value;
+      const cVal = confirmInput ? confirmInput.value : '';
+      if (isRegister) {
+        await registerWithUsername(uVal, pVal, cVal);
+      } else {
+        await signInWithUsername(uVal, pVal);
+      }
+    });
+
+    dlg.appendChild(form);
+
+    const divider = document.createElement('div');
+    divider.className = 'auth-divider';
+    divider.innerHTML = '<span>or</span>';
+    dlg.appendChild(divider);
+
+    const googleBtn = document.createElement('button');
+    googleBtn.type = 'button';
+    googleBtn.className = 'btn auth-btn auth-google-full';
+    googleBtn.disabled = dialogBusy;
+    googleBtn.appendChild(makeGoogleIcon());
+    const gLabel = document.createElement('span');
+    gLabel.textContent = 'Continue with Google';
+    googleBtn.appendChild(gLabel);
+    googleBtn.addEventListener('click', () => {
+      signInWithGoogle();
+    });
+    dlg.appendChild(googleBtn);
+  }
+
+  async function registerWithUsername(rawUsername, password, confirmPassword) {
+    if (!auth) return false;
+    const v = validateUsername(rawUsername);
+    if (!v.ok) {
+      dialogError = v.error;
+      renderAuthDialog(rawUsername, password, confirmPassword);
+      return false;
+    }
+    if (!password || password.length < 6) {
+      dialogError = 'Password must be at least 6 characters.';
+      renderAuthDialog(rawUsername, password, confirmPassword);
+      return false;
+    }
+    if (password !== confirmPassword) {
+      dialogError = 'Passwords do not match.';
+      renderAuthDialog(rawUsername, password, confirmPassword);
+      return false;
+    }
+    const email = `${v.username}@${SYNTHETIC_EMAIL_DOMAIN}`;
+    hideAuthAlert();
+    dialogError = '';
+    dialogBusy = true;
+    renderAuthDialog(rawUsername, password, confirmPassword);
+    setStatus('signing_in');
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      try {
+        await updateProfile(cred.user, { displayName: v.username });
+      } catch {
+        // Non-fatal; buildUserDoc falls back to the username extracted from synthetic email.
+      }
+      closeAuthDialog();
+      return true;
+    } catch (err) {
+      dialogBusy = false;
+      dialogError = formatAuthError(err, 'register');
+      renderAuthDialog(rawUsername, password, confirmPassword);
+      setStatus('signed_out', dialogError);
+      return false;
+    }
+  }
+
+  async function signInWithUsername(rawUsername, password) {
+    if (!auth) return false;
+    const v = validateUsername(rawUsername);
+    if (!v.ok) {
+      dialogError = v.error;
+      renderAuthDialog(rawUsername, password);
+      return false;
+    }
+    if (!password) {
+      dialogError = 'Please enter your password.';
+      renderAuthDialog(rawUsername, password);
+      return false;
+    }
+    const email = `${v.username}@${SYNTHETIC_EMAIL_DOMAIN}`;
+    hideAuthAlert();
+    dialogError = '';
+    dialogBusy = true;
+    renderAuthDialog(rawUsername, password);
+    setStatus('signing_in');
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      closeAuthDialog();
+      return true;
+    } catch (err) {
+      dialogBusy = false;
+      dialogError = formatAuthError(err, 'login');
+      renderAuthDialog(rawUsername, password);
+      setStatus('signed_out', dialogError);
+      return false;
+    }
+  }
+
   async function signInWithGoogle() {
     if (!auth) return;
     if (window.location.hostname === '127.0.0.1') {
@@ -792,23 +1161,39 @@ function createCloudSync() {
       return;
     }
     if (isEmbedded()) {
-      showAuthAlert('Google Sign-In is restricted inside embedded preview frames. Open the site in a browser tab to sign in.', true);
+      closeAuthDialog();
+      showAuthAlert('Google Sign-In is restricted inside embedded preview frames. You can still use username & password here, or open the site in a browser tab.', true);
       return;
     }
     hideAuthAlert();
+    dialogError = '';
+    dialogBusy = true;
+    if (ui.dialog && ui.dialog.open) renderAuthDialog();
     setStatus('signing_in');
     try {
       const provider = new GoogleAuthProvider();
       await signInWithPopup(auth, provider);
+      closeAuthDialog();
     } catch (err) {
+      dialogBusy = false;
       const code = err && err.code ? err.code : '';
       if (code === 'auth/popup-blocked' || code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/unauthorized-domain') {
         const msg = code === 'auth/unauthorized-domain'
           ? `This domain (${window.location.hostname}) is not authorized for Google Sign-In yet.`
           : 'Sign-in popup was closed or blocked by the browser.';
+        if (ui.dialog && ui.dialog.open) {
+          dialogError = msg;
+          renderAuthDialog();
+        }
         showAuthAlert(msg, true);
       } else {
-        showAuthAlert(`Sign-in failed: ${err && err.message ? err.message : String(err)}`, false);
+        const msg = `Sign-in failed: ${err && err.message ? err.message : String(err)}`;
+        if (ui.dialog && ui.dialog.open) {
+          dialogError = msg;
+          renderAuthDialog();
+        } else {
+          showAuthAlert(msg, false);
+        }
       }
       setStatus('signed_out', err && err.message ? err.message : String(err));
     }
@@ -942,6 +1327,15 @@ function createCloudSync() {
     ui.alert = document.getElementById('auth-alert');
     ui.alertMsg = document.getElementById('auth-alert-msg');
     ui.alertActions = document.getElementById('auth-alert-actions');
+    ui.dialog = document.getElementById('auth-dialog');
+
+    if (ui.dialog) {
+      ui.dialog.addEventListener('click', (e) => {
+        if (e.target === ui.dialog) {
+          closeAuthDialog();
+        }
+      });
+    }
 
     document.addEventListener('click', () => {
       if (menuOpen) {
@@ -977,6 +1371,7 @@ function createCloudSync() {
           setStatus('signed_out');
           return;
         }
+        closeAuthDialog();
         renderAuthUI();
         mergeAndAttachListeners(user);
       });
@@ -990,6 +1385,9 @@ function createCloudSync() {
 
   return {
     init,
+    openAuthDialog,
+    registerWithUsername,
+    signInWithUsername,
     signInWithGoogle,
     signOutUser,
     saveCompleted: (arr) => writeProfilePatch({ completedChapters: normalizeCompleted(arr) }),
@@ -1000,6 +1398,7 @@ function createCloudSync() {
     resetBank,
     getStatus: () => ({
       state: syncState,
+      label: getAccountLabel(currentUser),
       user: currentUser ? { uid: currentUser.uid, email: currentUser.email, displayName: currentUser.displayName } : null,
       lastSyncedAt,
       error: lastError
@@ -1012,7 +1411,13 @@ function createCloudSync() {
       normalizeQuestionStats,
       mergeQuestionStats,
       normalizeAttemptForLocal,
-      mergeAttempts
+      mergeAttempts,
+      normalizeUsername,
+      validateUsername,
+      usernameToEmail,
+      isUsernameEmail,
+      getAccountLabel,
+      formatAuthError
     }
   };
 }

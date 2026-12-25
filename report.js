@@ -983,9 +983,10 @@
     root.appendChild(mGrid);
 
     // Unified Backup Bar
-    const syncHintText = window.PMLECloudSync && window.PMLECloudSync.getStatus().user
-      ? `Synced with ${window.PMLECloudSync.getStatus().user.email || 'Google account'}.`
-      : 'Local only — sign in with Google to sync progress across devices.';
+    const cloudStatus = window.PMLECloudSync && window.PMLECloudSync.getStatus();
+    const syncHintText = cloudStatus && cloudStatus.user
+      ? `Synced with ${cloudStatus.label || cloudStatus.user.email || 'Google account'}.`
+      : 'Local only — sign in to sync progress across devices.';
     root.appendChild(makeEl('section', { className: 'data-bar' }, [
       makeEl('div', {}, [
         makeEl('div', { textContent: 'All report preferences, baseline edits, chapter checkmarks, Quizzes, and Exam Bank progress are saved locally.' }),
