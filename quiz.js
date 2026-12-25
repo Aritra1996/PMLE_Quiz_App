@@ -617,6 +617,9 @@
         quizState.attempts = quizState.attempts.slice(0, 200);
       }
       saveStore(config.storageKey, quizState);
+      if (window.PMLECloudSync && typeof window.PMLECloudSync.recordAttempt === 'function') {
+        window.PMLECloudSync.recordAttempt(config.instanceId, attempt, quizState.questionStats);
+      }
       notifyChanged();
 
       lastResult = attempt;
@@ -635,7 +638,7 @@
       };
     }
 
-    function applyStateSnapshot(qs) {
+    function applyStateSnapshot(qs, options = {}) {
       if (!qs || typeof qs !== 'object') return false;
       if (typeof qs.questionStats !== 'object' || !Array.isArray(qs.attempts)) return false;
       quizState = {
@@ -644,11 +647,30 @@
         attempts: qs.attempts
       };
       saveStore(config.storageKey, quizState);
+      if (!options.skipCloud && window.PMLECloudSync && typeof window.PMLECloudSync.replaceBankSnapshot === 'function') {
+        window.PMLECloudSync.replaceBankSnapshot(config.instanceId, quizState);
+      }
       lastResult = null;
       session = null;
       subView = 'hub';
       notifyChanged();
       render();
+      return true;
+    }
+
+    function applyRemoteState(qs) {
+      if (!qs || typeof qs !== 'object') return false;
+      if (typeof qs.questionStats !== 'object' || !Array.isArray(qs.attempts)) return false;
+      quizState = {
+        version: 1,
+        questionStats: qs.questionStats,
+        attempts: qs.attempts
+      };
+      saveStore(config.storageKey, quizState);
+      notifyChanged();
+      if (subView !== 'runner') {
+        render();
+      }
       return true;
     }
 
@@ -715,6 +737,9 @@
       if (!confirmed) return;
       quizState = defaultQuizState();
       saveStore(config.storageKey, quizState);
+      if (window.PMLECloudSync && typeof window.PMLECloudSync.resetBank === 'function') {
+        window.PMLECloudSync.resetBank(config.instanceId);
+      }
       notifyChanged();
       lastResult = null;
       session = null;
@@ -1919,7 +1944,8 @@
       getCountForChapter,
       getCountForModule,
       getStateSnapshot,
-      applyStateSnapshot
+      applyStateSnapshot,
+      applyRemoteState
     };
   }
 

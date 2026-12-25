@@ -121,8 +121,11 @@
     }
   }
 
-  function savePrefs(p) {
+  function savePrefs(p, options = {}) {
     localStorage.setItem(STORAGE_PREFS_KEY, JSON.stringify(p));
+    if (!options.skipCloud && window.PMLECloudSync && typeof window.PMLECloudSync.saveReportPrefs === 'function') {
+      window.PMLECloudSync.saveReportPrefs(p);
+    }
   }
 
   function loadBankState(key) {
@@ -980,8 +983,14 @@
     root.appendChild(mGrid);
 
     // Unified Backup Bar
+    const syncHintText = window.PMLECloudSync && window.PMLECloudSync.getStatus().user
+      ? `Synced with ${window.PMLECloudSync.getStatus().user.email || 'Google account'}.`
+      : 'Local only — sign in with Google to sync progress across devices.';
     root.appendChild(makeEl('section', { className: 'data-bar' }, [
-      makeEl('span', { textContent: 'All report preferences, baseline edits, chapter checkmarks, Quizzes, and Exam Bank progress are saved locally.' }),
+      makeEl('div', {}, [
+        makeEl('div', { textContent: 'All report preferences, baseline edits, chapter checkmarks, Quizzes, and Exam Bank progress are saved locally.' }),
+        makeEl('div', { className: 'sync-status-hint', textContent: syncHintText })
+      ]),
       makeEl('div', { className: 'data-bar-actions' }, [
         makeEl('button', { type: 'button', className: 'btn btn-sm', textContent: 'Export Progress JSON', onClick: () => hub.exportAllProgress && hub.exportAllProgress() }),
         makeEl('button', {
@@ -1034,9 +1043,16 @@
     refresh: render,
     getDomainSession,
     getPrefsSnapshot: () => JSON.parse(JSON.stringify(prefs)),
-    applyPrefsSnapshot: (next) => {
+    applyPrefsSnapshot: (next, options = {}) => {
       if (!next || typeof next !== 'object') return false;
-      savePrefs(next);
+      savePrefs(next, options);
+      prefs = loadPrefs();
+      render();
+      return true;
+    },
+    applyRemotePrefs: (next) => {
+      if (!next || typeof next !== 'object') return false;
+      savePrefs(next, { skipCloud: true });
       prefs = loadPrefs();
       render();
       return true;

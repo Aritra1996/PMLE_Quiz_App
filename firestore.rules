@@ -1,0 +1,189 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection /users/{userId} (ID: Firebase Auth UID)
+//   fields: uid (string, required, immutable, == userId),
+//           email (string, required, empty or valid email, size <= 320),
+//           displayName (string, required, size <= 120),
+//           photoURL (string, required, empty or http(s) URL, size <= 2048),
+//           theme (string, required, 'light' | 'dark'),
+//           completedChapters (list, required, size <= 200),
+//           reportPrefs (map, required, keys: version, sourceMode, useBaselinePrior, domainSort, baseline),
+//           createdAt (timestamp, required, immutable),
+//           updatedAt (timestamp, required)
+// - Subcollection /users/{userId}/banks/{bankId} (ID: 'quiz' | 'exam')
+//   fields: ownerId (string, required, immutable, == userId),
+//           bankType (string, required, immutable, == bankId, 'quiz' | 'exam'),
+//           version (int, required, == 1),
+//           questionStats (map, required, size <= 1000),
+//           updatedAt (timestamp, required)
+// - Subcollection /users/{userId}/attempts/{attemptId} (ID: unique attempt id)
+//   fields: ownerId (string, required, immutable, == userId),
+//           bankType (string, required, immutable, 'quiz' | 'exam'),
+//           id (string, required, immutable, == attemptId, size 1..120),
+//           completedAt (string, required, immutable, ISO timestamp string, size 1..40),
+//           mode (string, required, 'overall' | 'section' | 'chapter'),
+//           scopeId (string size <= 64 or int 0..9999, required),
+//           scopeLabel (string, required, size <= 200),
+//           filter (string, required, 'all' | 'unresolved' | 'ever_missed'),
+//           order (string, required, 'shuffled' | 'sequential'),
+//           feedbackMode (string, required, 'exam' | 'practice'),
+//           score (int, required, 0..total),
+//           total (int, required, 0..1000),
+//           pct (int, required, 0..100),
+//           durationSec (int, required, 0..604800),
+//           answers (list, required, size <= 500),
+//           updatedAt (timestamp, required)
+//
+// Access Matrix:
+// - /users/{userId}: get/list/delete: owner only; create/update: owner only with strict schema validation and immutable uid/createdAt.
+// - /users/{userId}/banks/{bankId}: get/list/delete: owner only; create/update: owner only (bankId in ['quiz', 'exam']) with strict schema validation and immutable ownerId/bankType.
+// - /users/{userId}/attempts/{attemptId}: get/list/delete: owner only; create/update: owner only with strict schema validation and immutable ownerId/bankType/id/completedAt.
+// - All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() <= 320
+        && (email == '' || email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$"));
+    }
+
+    function isValidUrl(url) {
+      return url is string
+        && url.size() <= 2048
+        && (url == '' || url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidBaseline(baseline) {
+      return baseline is map
+        && hasRequiredFields(baseline, ['date', 'result', 'label', 'grades'])
+        && hasOnlyAllowedFields(baseline, ['date', 'result', 'label', 'grades'])
+        && baseline.date is string && baseline.date.size() > 0 && baseline.date.size() <= 32
+        && baseline.result is string && baseline.result in ['Fail', 'Pass']
+        && baseline.label is string && baseline.label.size() <= 80
+        && baseline.grades is map && baseline.grades.size() <= 12;
+    }
+
+    function isValidReportPrefs(prefs) {
+      return prefs is map
+        && hasRequiredFields(prefs, ['version', 'sourceMode', 'useBaselinePrior', 'domainSort', 'baseline'])
+        && hasOnlyAllowedFields(prefs, ['version', 'sourceMode', 'useBaselinePrior', 'domainSort', 'baseline'])
+        && prefs.version is int && prefs.version >= 1 && prefs.version <= 10
+        && prefs.sourceMode is string && prefs.sourceMode in ['combined', 'exam', 'quiz']
+        && prefs.useBaselinePrior is bool
+        && prefs.domainSort is string && prefs.domainSort in ['official', 'weakest', 'weight']
+        && isValidBaseline(prefs.baseline);
+    }
+
+    function isValidUser(data, userId) {
+      return hasRequiredFields(data, ['uid', 'email', 'displayName', 'photoURL', 'theme', 'completedChapters', 'reportPrefs', 'createdAt', 'updatedAt'])
+        && hasOnlyAllowedFields(data, ['uid', 'email', 'displayName', 'photoURL', 'theme', 'completedChapters', 'reportPrefs', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid.size() > 0 && data.uid.size() <= 128
+        && isValidEmail(data.email)
+        && data.displayName is string && data.displayName.size() <= 120
+        && isValidUrl(data.photoURL)
+        && data.theme is string && data.theme in ['light', 'dark']
+        && data.completedChapters is list && data.completedChapters.size() <= 200
+        && isValidReportPrefs(data.reportPrefs)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBankStats(data, userId, bankId) {
+      return bankId in ['quiz', 'exam']
+        && hasRequiredFields(data, ['ownerId', 'bankType', 'version', 'questionStats', 'updatedAt'])
+        && hasOnlyAllowedFields(data, ['ownerId', 'bankType', 'version', 'questionStats', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.bankType is string && data.bankType == bankId && data.bankType in ['quiz', 'exam']
+        && data.version is int && data.version == 1
+        && data.questionStats is map && data.questionStats.size() <= 1000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScopeId(scopeId) {
+      return (scopeId is string && scopeId.size() <= 64)
+        || (scopeId is int && scopeId >= 0 && scopeId <= 9999);
+    }
+
+    function isValidAttempt(data, userId, attemptId) {
+      return hasRequiredFields(data, [
+          'ownerId', 'bankType', 'id', 'completedAt', 'mode', 'scopeId',
+          'scopeLabel', 'filter', 'order', 'feedbackMode', 'score', 'total',
+          'pct', 'durationSec', 'answers', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields(data, [
+          'ownerId', 'bankType', 'id', 'completedAt', 'mode', 'scopeId',
+          'scopeLabel', 'filter', 'order', 'feedbackMode', 'score', 'total',
+          'pct', 'durationSec', 'answers', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId.size() > 0 && data.ownerId.size() <= 128
+        && data.bankType is string && data.bankType in ['quiz', 'exam']
+        && data.id is string && data.id == attemptId && data.id.size() > 0 && data.id.size() <= 120
+        && data.completedAt is string && data.completedAt.size() > 0 && data.completedAt.size() <= 40
+        && data.mode is string && data.mode in ['overall', 'section', 'chapter']
+        && isValidScopeId(data.scopeId)
+        && data.scopeLabel is string && data.scopeLabel.size() <= 200
+        && data.filter is string && data.filter in ['all', 'unresolved', 'ever_missed']
+        && data.order is string && data.order in ['shuffled', 'sequential']
+        && data.feedbackMode is string && data.feedbackMode in ['exam', 'practice']
+        && data.total is int && data.total >= 0 && data.total <= 1000
+        && data.score is int && data.score >= 0 && data.score <= data.total
+        && data.pct is int && data.pct >= 0 && data.pct <= 100
+        && data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 604800
+        && data.answers is list && data.answers.size() <= 500
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get, list, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidUser(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidUser(request.resource.data, userId)
+        && areImmutableFieldsUnchanged(['uid', 'createdAt']);
+
+      match /banks/{bankId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidBankStats(request.resource.data, userId, bankId);
+        allow update: if isOwner(userId)
+          && isValidBankStats(request.resource.data, userId, bankId)
+          && areImmutableFieldsUnchanged(['ownerId', 'bankType']);
+      }
+
+      match /attempts/{attemptId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidAttempt(request.resource.data, userId, attemptId);
+        allow update: if isOwner(userId)
+          && isValidAttempt(request.resource.data, userId, attemptId)
+          && areImmutableFieldsUnchanged(['ownerId', 'bankType', 'id', 'completedAt']);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

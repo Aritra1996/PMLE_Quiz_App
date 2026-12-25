@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="quiz.css?v=3">
+  <link rel="stylesheet" href="quiz.css?v=4">
   <link rel="stylesheet" href="report.css?v=5">
   <style>
     :root {
@@ -1012,12 +1012,18 @@
         <button type="button" class="view-tab" id="tab-report">Readiness</button>
       </nav>
       <div class="topbar-actions">
+        <div id="auth-slot" class="auth-slot"></div>
         <button type="button" class="btn" id="theme-toggle" aria-label="Toggle dark mode">
           Theme
         </button>
       </div>
     </div>
   </header>
+
+  <div id="auth-alert" class="auth-alert" role="alert" hidden>
+    <span id="auth-alert-msg"></span>
+    <div id="auth-alert-actions" class="auth-alert-actions"></div>
+  </div>
 
   <!-- Library / Index Shell -->
   <div id="library-view">
@@ -1151,8 +1157,9 @@
   <script src="pmle_site_pages/manifest.js?v=3"></script>
   <script src="quiz_data/questions.js?v=3"></script>
   <script src="exam_questions/questions.js?v=3"></script>
-  <script src="quiz.js?v=3"></script>
-  <script src="report.js?v=5"></script>
+  <script src="quiz.js?v=4"></script>
+  <script src="report.js?v=6"></script>
+  <script type="module" src="auth-sync.js?v=1"></script>
   <script>
     (() => {
       const PAGES_DIR = 'pmle_site_pages';
@@ -1232,6 +1239,9 @@
         document.documentElement.setAttribute('data-theme', next);
         localStorage.setItem(STORAGE_THEME_KEY, next);
         el.themeToggle.textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
+        if (window.PMLECloudSync && typeof window.PMLECloudSync.saveTheme === 'function') {
+          window.PMLECloudSync.saveTheme(next);
+        }
       }
 
       function fallbackTitleFromSlug(slug) {
@@ -1272,8 +1282,12 @@
         a.remove();
       }
 
-      function saveCompleted() {
-        localStorage.setItem(STORAGE_DONE_KEY, JSON.stringify(Array.from(state.completed)));
+      function saveCompleted(options = {}) {
+        const arr = Array.from(state.completed);
+        localStorage.setItem(STORAGE_DONE_KEY, JSON.stringify(arr));
+        if (!options.skipCloud && window.PMLECloudSync && typeof window.PMLECloudSync.saveCompleted === 'function') {
+          window.PMLECloudSync.saveCompleted(arr);
+        }
       }
 
       function getRecommendedPage() {
@@ -1998,6 +2012,17 @@
           state.completed = new Set((arr || []).map(String));
           saveCompleted();
           refreshViews(state.activeNumber);
+        },
+        applyRemoteCompleted: (arr) => {
+          state.completed = new Set((arr || []).map(String));
+          saveCompleted({ skipCloud: true });
+          refreshViews(state.activeNumber);
+        },
+        applyRemoteTheme: (theme) => {
+          const next = theme === 'dark' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', next);
+          localStorage.setItem(STORAGE_THEME_KEY, next);
+          el.themeToggle.textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
         },
         exportAllProgress,
         importAllProgress,

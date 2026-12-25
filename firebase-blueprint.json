@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile & Study Progress",
+      "description": "Private owner-only profile containing chapter completion checkmarks, theme preference, and readiness report preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "description": "Owner email from Google Sign-In (may be empty string if unavailable).",
+          "maxLength": 320
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Owner display name.",
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Owner avatar URL (HTTPS/HTTP or empty string).",
+          "maxLength": 2048
+        },
+        "theme": {
+          "type": "string",
+          "description": "Preferred UI theme: light or dark.",
+          "enum": ["light", "dark"]
+        },
+        "completedChapters": {
+          "type": "array",
+          "description": "List of completed chapter numbers as strings (max 200).",
+          "maxItems": 200,
+          "items": {
+            "type": "string",
+            "maxLength": 16
+          }
+        },
+        "reportPrefs": {
+          "type": "object",
+          "description": "Readiness report preferences matching pmle_report_prefs_v2.",
+          "properties": {
+            "version": { "type": "integer" },
+            "sourceMode": { "type": "string", "enum": ["combined", "exam", "quiz"] },
+            "useBaselinePrior": { "type": "boolean" },
+            "domainSort": { "type": "string", "enum": ["official", "weakest", "weight"] },
+            "baseline": {
+              "type": "object",
+              "properties": {
+                "date": { "type": "string", "maxLength": 32 },
+                "result": { "type": "string", "enum": ["Fail", "Pass"] },
+                "label": { "type": "string", "maxLength": 80 },
+                "grades": { "type": "object" }
+              },
+              "required": ["date", "result", "label", "grades"]
+            }
+          },
+          "required": ["version", "sourceMode", "useBaselinePrior", "domainSort", "baseline"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when the profile was first created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp of last update."
+        }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "theme", "completedChapters", "reportPrefs", "createdAt", "updatedAt"]
+    },
+    "BankStats": {
+      "title": "Question Bank Statistics",
+      "description": "Per-question aggregate statistics map for either the quiz bank or the exam bank.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "maxLength": 128
+        },
+        "bankType": {
+          "type": "string",
+          "description": "Bank identifier matching the document ID (immutable).",
+          "enum": ["quiz", "exam"]
+        },
+        "version": {
+          "type": "integer",
+          "description": "Schema version (1)."
+        },
+        "questionStats": {
+          "type": "object",
+          "description": "Map of questionId -> { attempts, correct, wrong, lastResult, lastSelected, lastAnsweredAt, streak } (max 1000 keys)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp of last update."
+        }
+      },
+      "required": ["ownerId", "bankType", "version", "questionStats", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "Completed Quiz or Exam Attempt",
+      "description": "One document per completed test attempt to stay well below Firestore's 1 MiB document size limit and avoid cross-device conflicts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable).",
+          "maxLength": 128
+        },
+        "bankType": {
+          "type": "string",
+          "description": "Source bank for this attempt (immutable).",
+          "enum": ["quiz", "exam"]
+        },
+        "id": {
+          "type": "string",
+          "description": "Unique attempt ID matching the document ID (immutable).",
+          "maxLength": 120
+        },
+        "completedAt": {
+          "type": "string",
+          "description": "ISO 8601 completion timestamp string (immutable).",
+          "maxLength": 40
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["overall", "section", "chapter"]
+        },
+        "scopeId": {
+          "type": "string",
+          "description": "Scope ID (string such as 'all', 'mod-1', 'domain', or numeric chapter number)."
+        },
+        "scopeLabel": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "filter": {
+          "type": "string",
+          "enum": ["all", "unresolved", "ever_missed"]
+        },
+        "order": {
+          "type": "string",
+          "enum": ["shuffled", "sequential"]
+        },
+        "feedbackMode": {
+          "type": "string",
+          "enum": ["exam", "practice"]
+        },
+        "score": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "durationSec": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 604800
+        },
+        "answers": {
+          "type": "array",
+          "description": "Per-question graded answers (max 500).",
+          "maxItems": 500
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "bankType", "id", "completedAt", "mode", "scopeId", "scopeLabel", "filter", "order", "feedbackMode", "score", "total", "pct", "durationSec", "answers", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Owner-only profile, completed chapters, theme, and readiness report preferences."
+    },
+    "/users/{userId}/banks/{bankId}": {
+      "schema": "BankStats",
+      "description": "Owner-only aggregate per-question stats for quiz and exam banks (bankId is 'quiz' or 'exam')."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": "QuizAttempt",
+      "description": "Owner-only completed test attempts, one document per attempt."
+    }
+  }
+}
